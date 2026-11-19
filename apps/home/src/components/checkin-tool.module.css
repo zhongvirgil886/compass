@@ -1,0 +1,140 @@
+.tool {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  align-items: start;
+  gap: 28px;
+}
+.form {
+  display: grid;
+  gap: 20px;
+  border: 1px solid #cbd6c2;
+  border-radius: 10px;
+  padding: 32px;
+  background: #eef2e8;
+}
+.field {
+  display: grid;
+  gap: 8px;
+  font-size: 13px;
+}
+.field label {
+  font-weight: 500;
+}
+.labelRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+}
+.labelRow span {
+  font-size: 11px;
+  color: var(--muted-foreground);
+  font-variant-numeric: tabular-nums;
+}
+.labelRow .over {
+  color: var(--destructive);
+}
+.field input {
+  height: 40px;
+  background: #ffffffb3;
+}
+.select {
+  height: 40px;
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--input);
+  border-radius: var(--radius-lg, 8px);
+  padding: 0 10px;
+  background: #ffffffb3;
+  font-size: 14px;
+  outline: none;
+}
+.select:focus-visible {
+  border-color: var(--ring);
+  box-shadow: 0 0 0 3px color-mix(in oklch, var(--ring), transparent 50%);
+}
+.select[aria-invalid="true"] {
+  border-color: var(--destructive);
+}
+.error {
+  font-size: 12px;
+  color: var(--destructive);
+}
+.actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+.actions p {
+  font-size: 12px;
+  color: var(--primary);
+}
+.actions .warn,
+.history .warn {
+  color: var(--destructive);
+}
+.history header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding-bottom: 14px;
+  border-bottom: 1px solid #d9e1d1;
+}
+.history h3 {
+  font: 22px var(--serif);
+}
+.history header span {
+  font-size: 13px;
+  color: var(--muted-foreground);
+}
+.history > .warn,
+.empty {
+  margin-top: 16px;
+  font-size: 12px;
+}
+.empty {
+  color: var(--muted-foreground);
+}
+.history ol {
+  max-height: 420px;
+  overflow-y: auto;
+  padding: 0;
+  list-style: none;
+}
+.history li {
+  padding: 16px 0;
+  border-bottom: 1px solid #d9e1d1;
+}
+.history li > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+}
+.history li strong {
+  font-weight: 500;
+}
+.history time {
+  flex-shrink: 0;
+  font-size: 12px;
+  color: var(--muted-foreground);
+  font-variant-numeric: tabular-nums;
+}
+.history li p {
+  margin-top: 6px;
+  font-size: 13px;
+  line-height: 1.8;
+  color: var(--muted-foreground);
+  overflow-wrap: anywhere;
+}
+@media (max-width: 900px) {
+  .tool {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 600px) {
+  .form {
+    padding: 22px 18px;
+  }
+}

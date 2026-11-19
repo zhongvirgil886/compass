@@ -15,6 +15,7 @@ import {
 import { StoryPage } from "@/components/story-page";
 import { Disclosure } from "@/components/ui/disclosure";
 import { CopyBlock, FAQ, ReadinessChecklist } from "@/components/learning-tools";
+import { CheckinTool } from "@/components/checkin-tool";
 import s from "@/components/engineering-story.module.css";
 import l from "./learning.module.css";
 
@@ -26,6 +27,7 @@ export const metadata: Metadata = {
 const chapters = [
   ["rhythm", "授课模式"],
   ["ready", "课前准备"],
+  ["checkin", "学习打卡"],
   ["materials", "随课资料"],
   ["assignment", "作业与检查点"],
   ["submission", "提交方案"],
@@ -233,6 +235,25 @@ export default function LearningPage() {
               </article>
             </div>
           </div>
+        </div>
+      </section>
+      <section
+        id="checkin"
+        data-chapter
+        className={`${s.screen} ${s.mist}`}
+        aria-labelledby="checkin-title"
+      >
+        <div className={s.inner}>
+          <header className={s.heading}>
+            <p className={s.kicker}>学习打卡 · 课前练习</p>
+            <h2 id="checkin-title">
+              每学一课，<em>记下一句收获。</em>
+            </h2>
+            <p className={s.lead}>
+              选择课次和学习日期，写下一句收获。记录只保存在当前浏览器，换浏览器或清除站点数据后不会保留。
+            </p>
+          </header>
+          <CheckinTool />
         </div>
       </section>
       <section

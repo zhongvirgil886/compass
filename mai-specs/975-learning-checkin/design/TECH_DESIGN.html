@@ -1,0 +1,433 @@
+<!doctype html>
+<html lang="zh-CN" data-generated-by="my-render-design-html">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="referrer" content="no-referrer">
+  <title>Home 学习打卡工具 · 技术方案</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined&amp;icon_names=account_tree,code,database,folder,route,summarize,rule&amp;display=block">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.11.1/styles/github.min.css" media="(prefers-color-scheme: light)">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.11.1/styles/github-dark.min.css" media="(prefers-color-scheme: dark)">
+  <script defer src="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.11.1/highlight.min.js"></script>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --project-accent: #1c5145;
+      --system-accent: #315db6;
+      --accent: var(--project-accent, var(--system-accent));
+      --page: #f6f8f4;
+      --panel: #fff;
+      --soft: #eef2e8;
+      --ink: #172219;
+      --muted: #55655b;
+      --line: #d9e1d1;
+      --warn: #b5382c;
+      font-family: system-ui, "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: var(--page);
+      color: var(--ink);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --project-accent: #7fc4ad;
+        --page: #111613;
+        --panel: #18201b;
+        --soft: #212b24;
+        --ink: #e9efe9;
+        --muted: #aebbb1;
+        --line: #36423a;
+        --warn: #f0877b;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      max-width: 76rem;
+      margin: 0 auto;
+      padding: 0 clamp(1rem, 4vw, 3.5rem);
+      line-height: 1.7;
+      accent-color: var(--accent);
+      background: var(--page);
+    }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+    a { color: inherit; text-decoration-color: var(--accent); text-underline-offset: .25em; }
+    p, ul { margin: .6rem 0 0; }
+    h1, h2, h3 { margin: 0; line-height: 1.25; }
+    h1 { font-size: clamp(2.2rem, 4.4vw, 3.4rem); letter-spacing: -.03em; text-wrap: balance; }
+    h2 { font-size: clamp(1.4rem, 3vw, 1.9rem); }
+    h3 { font-size: 1.1rem; }
+    .hero {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
+      gap: clamp(1.25rem, 4vw, 3rem);
+      align-items: center;
+      padding-block: clamp(2.5rem, 8vw, 5rem) clamp(1.75rem, 5vw, 3rem);
+      border-top: 4px solid var(--accent);
+    }
+    .eyebrow { margin: 0 0 .8rem; color: var(--muted); font-size: .85rem; font-weight: 650; }
+    .lead { max-width: 32em; margin-top: 1rem; color: var(--muted); font-size: 1.08rem; }
+    .hero-graphic, .diagram, .table-scroll {
+      min-width: 0;
+      border: 1px solid var(--line);
+      border-radius: 1rem;
+      background: var(--panel);
+    }
+    .hero-graphic { margin: 0; padding: clamp(.6rem, 1.6vw, 1.15rem); }
+    .hero-graphic svg { display: block; width: 100%; height: auto; color: var(--ink); }
+    .hero-graphic .track { fill: none; stroke: var(--line); }
+    .hero-graphic .route { fill: none; stroke: var(--accent); stroke-width: 2.5; }
+    .hero-graphic .route-warn { fill: none; stroke: var(--warn); stroke-width: 2; stroke-dasharray: 5 4; }
+    .hero-graphic .arrow { fill: var(--accent); }
+    .hero-graphic .arrow-warn { fill: var(--warn); }
+    .hero-graphic .node { fill: var(--panel); stroke: var(--line); stroke-width: 1.5; }
+    .hero-graphic .node-primary { fill: var(--soft); stroke: var(--accent); stroke-width: 2; }
+    .hero-graphic .node-warn { fill: var(--panel); stroke: var(--warn); stroke-width: 1.5; stroke-dasharray: 5 4; }
+    .hero-graphic .node-kind { fill: var(--muted); font-size: 14px; }
+    .hero-graphic .node-label { fill: currentColor; font-size: 19px; font-weight: 650; }
+    .hero-graphic .edge-label { fill: var(--muted); font-size: 13px; }
+    nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: .4rem 1.25rem;
+      padding-block: .8rem;
+      border-block: 1px solid var(--line);
+      font-size: .92rem;
+    }
+    main { padding-bottom: 4rem; }
+    section { padding-block: clamp(1.55rem, 4vw, 2.75rem); border-bottom: 1px solid var(--line); }
+    section > p, section > ul { max-width: 58em; }
+    section > h3 { margin-top: 1.4rem; }
+    figure { margin: 1rem 0 0; }
+    .diagram, .table-scroll { padding: clamp(.75rem, 2vw, 1.25rem); }
+    .diagram-output, .table-scroll, pre { overflow-x: auto; }
+    .diagram-output > svg {
+      display: block;
+      width: clamp(calc(var(--diagram-width) * .85), 100%, var(--diagram-width));
+      max-width: none !important;
+      height: auto;
+      margin-inline: auto;
+    }
+    figcaption, summary { color: var(--muted); font-size: .9rem; }
+    .diagram-output:not([hidden]) + figcaption { margin-top: .8rem; }
+    summary { cursor: pointer; margin-top: .45rem; }
+    table { width: 100%; border-collapse: collapse; text-align: left; }
+    th, td { padding: .5rem .7rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+    pre, code { font-family: ui-monospace, "SFMono-Regular", Consolas, monospace; }
+    pre {
+      margin: .7rem 0 0;
+      padding: .9rem 1rem;
+      border: 1px solid var(--line);
+      border-radius: .65rem;
+      background: var(--soft);
+      font-size: .86rem;
+      line-height: 1.6;
+      tab-size: 2;
+    }
+    pre > code.hljs { padding: 0; background: transparent; }
+    :not(pre) > code { overflow-wrap: anywhere; }
+    .tag { display: inline-block; margin-inline-end: .4rem; padding: 0 .45rem; border: 1px solid var(--line); border-radius: .4rem; color: var(--muted); font-size: .78rem; }
+    .material-symbols-outlined { display: none; }
+    .symbols-ready .material-symbols-outlined {
+      display: inline-block;
+      margin-inline-end: .4rem;
+      vertical-align: -.12em;
+      color: var(--muted);
+      font: normal 1.25rem/1 "Material Symbols Outlined";
+      font-feature-settings: "liga";
+      white-space: nowrap;
+    }
+    @media (max-width: 46rem) {
+      .hero { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header class="hero">
+    <div>
+      <p class="eyebrow">技术方案 · 开发者审阅</p>
+      <h1>Home 学习打卡工具</h1>
+      <p class="lead">在学习指南里选课次、填日期、写一句收获，记录存进当前浏览器。规则全部放在一个纯函数模块里，组件只负责读写和展示。</p>
+    </div>
+    <figure class="hero-graphic">
+      <svg viewBox="0 0 530 250" role="img" aria-labelledby="hero-title hero-desc">
+        <title id="hero-title">一次打卡的主路径</title>
+        <desc id="hero-desc">表单提交交给 checkin.ts 校验和判重，成功后写入 localStorage；写入失败时记录留在页面内存中。</desc>
+        <defs>
+          <marker id="hero-arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+            <path class="arrow" d="M0 0 L8 4 L0 8 Z"></path>
+          </marker>
+          <marker id="hero-arrow-warn" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+            <path class="arrow-warn" d="M0 0 L8 4 L0 8 Z"></path>
+          </marker>
+        </defs>
+        <path class="track" d="M265 12V238" stroke-dasharray="4 5"></path>
+        <path class="route" d="M145 96H186" marker-end="url(#hero-arrow)"></path>
+        <path class="route" d="M342 96H382" marker-end="url(#hero-arrow)"></path>
+        <path class="route-warn" d="M300 145V186H382" marker-end="url(#hero-arrow-warn)"></path>
+        <rect class="node" x="14" y="61" width="130" height="70" rx="10"></rect>
+        <rect class="node-primary" x="187" y="49" width="155" height="94" rx="12"></rect>
+        <rect class="node" x="384" y="61" width="132" height="70" rx="10"></rect>
+        <rect class="node-warn" x="384" y="160" width="132" height="56" rx="10"></rect>
+        <g text-anchor="middle">
+          <text class="node-kind" x="79" y="88">客户端组件</text>
+          <text class="node-label" x="79" y="113">打卡表单</text>
+          <text class="node-kind" x="265" y="85">纯函数</text>
+          <text class="node-label" x="265" y="110">checkin.ts</text>
+          <text class="node-kind" x="265" y="130">校验 · 判重 · 排序</text>
+          <text class="node-kind" x="450" y="88">浏览器</text>
+          <text class="node-label" x="450" y="113">localStorage</text>
+          <text class="node-kind" x="450" y="183">写入失败</text>
+          <text class="node-label" x="450" y="204" style="font-size:16px">页面内存</text>
+          <text class="edge-label" x="330" y="178">降级</text>
+        </g>
+      </svg>
+      <figcaption>规则集中在 checkin.ts；存储失败不阻断打卡，只提示刷新后会丢失。</figcaption>
+    </figure>
+  </header>
+  <nav aria-label="页内目录">
+    <a href="#principles">设计原则与架构</a>
+    <a href="#data">数据结构</a>
+    <a href="#flow">数据流程</a>
+    <a href="#modules">模块抽象</a>
+    <a href="#code">变更文件与核心代码</a>
+    <a href="#summary">方案小结</a>
+  </nav>
+  <main>
+    <section id="principles">
+      <h2><span class="material-symbols-outlined" aria-hidden="true">account_tree</span>设计原则与整体架构</h2>
+      <ul>
+        <li>纯前端，只改 Home；不加后端、依赖或共享包。</li>
+        <li>规则与 React 分离：<code>checkin.ts</code> 不依赖 DOM 和其他模块，<code>node --test</code> 可直接导入。</li>
+        <li>沿用课前清单的存储订阅和失败降级做法；不提前抽成通用 hook，因为只有两个使用方且语义不同。</li>
+      </ul>
+      <figure class="diagram" data-diagram>
+        <div class="diagram-output" tabindex="0" hidden></div>
+        <figcaption>学习页只负责摆放；组件依赖逻辑模块和课程地图，逻辑模块不依赖任何项目代码。</figcaption>
+        <details>
+          <summary>查看图源</summary>
+          <pre data-mermaid>flowchart LR
+  accTitle: 打卡功能的模块依赖
+  page["learning/page.tsx<br/>新增 #checkin 一屏"] --&gt; tool["CheckinTool<br/>checkin-tool.tsx"]
+  tool --&gt; logic["checkin.ts<br/>校验 / 判重 / 排序 / 读写"]
+  tool --&gt; map["course-map.ts<br/>课次标题"]
+  tool --&gt; ui["ui/input · ui/button"]
+  logic --&gt; ls[("localStorage<br/>compass-home-checkin-v1")]
+  test["tests/checkin.test.mjs"] --&gt; logic</pre>
+        </details>
+      </figure>
+    </section>
+
+    <section id="data">
+      <h2><span class="material-symbols-outlined" aria-hidden="true">database</span>数据结构</h2>
+      <p>存储值是一个 JSON 数组，每条记录如下。同一课次 + 同一学习日期只允许一条。</p>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>字段</th><th>类型</th><th>含义与约束</th></tr></thead>
+          <tbody>
+            <tr><td><code>id</code></td><td>string</td><td>React key；<code>crypto.randomUUID()</code>，不可用时退回时间戳 + 随机数</td></tr>
+            <tr><td><code>lesson</code></td><td>number</td><td>课次，1–43 的整数</td></tr>
+            <tr><td><code>date</code></td><td>string</td><td>学习日期 <code>YYYY-MM-DD</code>，必须是真实日历日期；新增时不能晚于浏览器本地的今天</td></tr>
+            <tr><td><code>note</code></td><td>string</td><td>学习收获，去首尾空格后 1–140 字（按码点计）</td></tr>
+            <tr><td><code>createdAt</code></td><td>string</td><td>ISO 时间，用于同日排序</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>读取时坏 JSON 或坏条目被丢弃并提示；不在读取时检查“不晚于今天”，避免换时区后丢掉已保存的记录。</p>
+    </section>
+
+    <section id="flow">
+      <h2><span class="material-symbols-outlined" aria-hidden="true">route</span>数据流程</h2>
+      <figure class="diagram" data-diagram>
+        <div class="diagram-output" tabindex="0" hidden></div>
+        <figcaption>每次提交都重新读存储再判重，所以连点第二次一定能看到第一次写入的记录。</figcaption>
+        <details>
+          <summary>查看图源</summary>
+          <pre data-mermaid>sequenceDiagram
+  accTitle: 一次提交的调用顺序
+  actor U as 学员
+  participant C as CheckinTool
+  participant L as checkin.ts
+  participant S as localStorage
+  U-&gt;&gt;C: 点“打卡”或按 Enter
+  C-&gt;&gt;L: readStored + parseCheckins（有降级列表时用降级列表）
+  L-&gt;&gt;S: getItem
+  S--&gt;&gt;L: 原文或 null
+  C-&gt;&gt;L: addCheckin(base, input, ctx)
+  alt 校验失败或重复
+    L--&gt;&gt;C: errors
+    C--&gt;&gt;U: 字段下方提示，焦点移到第一个错误，输入保留
+  else 通过
+    L--&gt;&gt;C: 新列表（已排序）
+    C-&gt;&gt;L: writeStored(新列表)
+    L-&gt;&gt;S: setItem
+    alt 写入成功
+      C--&gt;&gt;U: “已打卡”，清空收获，派发 compass-checkin 事件
+    else 写入抛错
+      C--&gt;&gt;U: 记录留在页面内存，提示刷新后会丢失
+    end
+  end</pre>
+        </details>
+      </figure>
+      <figure class="diagram" data-diagram>
+        <div class="diagram-output" tabindex="0" hidden></div>
+        <figcaption>判重优先于收获校验：连点时第二次收获已清空，仍应提示“已打卡”。</figcaption>
+        <details>
+          <summary>查看图源</summary>
+          <pre data-mermaid>flowchart TD
+  accTitle: addCheckin 的判定顺序
+  A[validateCheckin] --&gt; B{课次和日期合法?}
+  B -- 是 --&gt; C{同课次同日期已存在?}
+  C -- 是 --&gt; D[只返回重复错误]
+  C -- 否 --&gt; E{还有其他错误?}
+  B -- 否 --&gt; E
+  E -- 是 --&gt; F[返回全部字段错误]
+  E -- 否 --&gt; G[追加记录并排序<br/>日期倒序，同日按创建时间倒序]</pre>
+        </details>
+      </figure>
+    </section>
+
+    <section id="modules">
+      <h2><span class="material-symbols-outlined" aria-hidden="true">rule</span>模块抽象</h2>
+      <figure class="diagram" data-diagram>
+        <div class="diagram-output" tabindex="0" hidden></div>
+        <figcaption>函数式模块，按职责列出导出函数；组件只持有表单状态、错误、状态文案和降级列表。</figcaption>
+        <details>
+          <summary>查看图源</summary>
+          <pre data-mermaid>classDiagram
+  accTitle: checkin.ts 与组件的职责
+  class checkin_ts {
+    +CHECKIN_STORAGE_KEY
+    +NOTE_MAX = 140
+    +validateCheckin(input, today) CheckinErrors
+    +addCheckin(records, input, ctx) AddResult
+    +sortCheckins(records) Checkin[]
+    +parseCheckins(raw) records + corrupted
+    +readStored(storage) string or null
+    +writeStored(storage, records) boolean
+    +localDate(now) string
+  }
+  class CheckinTool {
+    -stored useSyncExternalStore
+    -fallbackRef 最新降级列表
+    -lesson / date / note
+    -errors / status
+    +submit(event)
+  }
+  CheckinTool ..&gt; checkin_ts : 调用</pre>
+        </details>
+      </figure>
+    </section>
+
+    <section id="code">
+      <h2><span class="material-symbols-outlined" aria-hidden="true">folder</span>变更文件与核心代码</h2>
+      <pre tabindex="0"><code class="language-diff">apps/home/
+! src/app/learning/page.tsx                 # 章节加入“学习打卡”，插入 #checkin 一屏
++ src/components/checkin-tool.tsx           # 表单 + 历史的客户端组件
++ src/components/checkin-tool.module.css    # 组件样式：两栏，≤ 900px 单栏
++ src/lib/checkin.ts                        # 校验、判重、排序、解析、读写
++ tests/checkin.test.mjs                    # 样例与边界单测</code></pre>
+
+      <h3><span class="tag">现有实现</span><code>src/lib/checkin.ts</code> · <code>addCheckin</code></h3>
+      <pre tabindex="0"><code class="language-ts">export function addCheckin(
+  records: Checkin[],
+  input: CheckinInput,
+  ctx: { today: string; now: string; id: string },
+): AddResult {
+  const errors = validateCheckin(input, ctx.today);
+  // 重复优先：连点时第二次的收获已清空，仍提示“已打卡”
+  if (
+    !errors.lesson &amp;&amp;
+    !errors.date &amp;&amp;
+    records.some((r) =&gt; r.lesson === input.lesson &amp;&amp; r.date === input.date)
+  ) {
+    return { ok: false, errors: { lesson: `第 ${input.lesson} 课在 ${input.date} 已打卡` } };
+  }
+  if (Object.keys(errors).length &gt; 0) return { ok: false, errors };
+  const record: Checkin = { id: ctx.id, lesson: input.lesson, date: input.date,
+    note: input.note.trim(), createdAt: ctx.now };
+  // 纯函数：不修改传入的 records
+  return { ok: true, record, records: sortCheckins([...records, record]) };
+}</code></pre>
+
+      <h3><span class="tag">现有实现</span><code>src/components/checkin-tool.tsx</code> · <code>submit</code></h3>
+      <pre tabindex="0"><code class="language-ts">function submit(event: FormEvent&lt;HTMLFormElement&gt;) {
+  event.preventDefault();
+  // 每次重新读存储；降级模式下读 ref，保证连点看到最新列表
+  const base = fallbackRef.current ?? parseCheckins(readStored(localStorage)).records;
+  const result = addCheckin(base, { lesson, date, note },
+    { today: localDate(), now: new Date().toISOString(), id: newId() });
+  if (!result.ok) { setErrors(result.errors); /* 聚焦第一个出错字段，输入保留 */ return; }
+  setErrors({}); setNote(""); noteRef.current?.focus();
+  if (writeStored(localStorage, result.records)) {
+    fallbackRef.current = null; setFallback(null);
+    window.dispatchEvent(new Event("compass-checkin"));   // 同页刷新；其他标签页靠 storage 事件
+    setStatus({ tone: "ok", text: `已打卡：第 ${result.record.lesson} 课 · ${result.record.date}` });
+  } else {
+    fallbackRef.current = result.records; setFallback(result.records);  // 已有记录一并保留
+    setStatus({ tone: "warn", text: "当前浏览器无法保存，这条记录刷新后会丢失。" });
+  }
+}</code></pre>
+      <p>日期默认值用 <code>useSyncExternalStore</code> 取浏览器本地日期，服务端快照为空串，避免静态生成时把构建日期写进页面，也不需要在 effect 里 setState。</p>
+    </section>
+
+    <section id="summary">
+      <h2><span class="material-symbols-outlined" aria-hidden="true">summarize</span>方案小结</h2>
+      <p>学习指南新增一屏打卡工具，记录存在 <code>localStorage</code>，刷新和多标签页都能看到。关键取舍是把规则做成不依赖 React 的纯函数，让核心行为在现有 <code>node --test</code> 下可测，交互部分用浏览器手工验收，不为此引入 UI 测试框架。</p>
+    </section>
+  </main>
+  <script type="module">
+    window.hljs?.highlightAll();
+    document.fonts.load('20px "Material Symbols Outlined"').then(fonts => {
+      if (fonts.length) document.documentElement.classList.add('symbols-ready');
+    }).catch(() => {});
+
+    const diagrams = [...document.querySelectorAll('[data-diagram]')];
+    if (diagrams.length) {
+      try {
+        const { default: mermaid } = await import('https://cdn.jsdelivr.net/npm/mermaid@11.16.0/dist/mermaid.esm.min.mjs');
+        const colorScheme = matchMedia('(prefers-color-scheme: dark)');
+        let pending = Promise.resolve();
+        let renderedTheme;
+
+        async function renderDiagrams() {
+          const theme = colorScheme.matches ? 'dark' : 'neutral';
+          if (theme === renderedTheme) return;
+          mermaid.initialize({
+            startOnLoad: false,
+            securityLevel: 'strict',
+            suppressErrorRendering: true,
+            htmlLabels: false,
+            theme,
+            fontFamily: getComputedStyle(document.body).fontFamily
+          });
+          for (const [index, figure] of diagrams.entries()) {
+            const output = figure.querySelector('.diagram-output');
+            const source = figure.querySelector('[data-mermaid]');
+            try {
+              const { svg } = await mermaid.render(`review-${theme}-${index + 1}`, source.textContent.trim());
+              output.innerHTML = svg;
+              const drawing = output.querySelector('svg');
+              drawing.style.setProperty('--diagram-width', `${drawing.viewBox.baseVal.width}px`);
+              output.hidden = false;
+              source.closest('details').hidden = true;
+            } catch (error) {
+              output.hidden = true;
+              source.closest('details').hidden = false;
+              console.warn('图表未能绘制', error);
+            }
+          }
+          renderedTheme = theme;
+        }
+
+        function scheduleRender() {
+          pending = pending.then(renderDiagrams);
+        }
+
+        colorScheme.addEventListener('change', scheduleRender);
+        scheduleRender();
+      } catch (error) {
+        console.warn('图表组件未能加载', error);
+      }
+    }
+  </script>
+</body>
+</html>
