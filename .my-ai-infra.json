@@ -2,7 +2,8 @@
   "version": 1,
   "tools": [
     "codex",
-    "cursor"
+    "cursor",
+    "claudecode"
   ],
   "skills": [
     "my-auto-design",
@@ -17,6 +18,8 @@
     "my-implement-code",
     "my-review-code",
     "my-render-design-html",
-    "my-create-memory"
+    "my-create-memory",
+    "project-load",
+    "project-save"
   ]
 }
