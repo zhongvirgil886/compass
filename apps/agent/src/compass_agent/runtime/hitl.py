@@ -114,6 +114,47 @@ class HumanDecisions:
             run.status, run.execution_epoch, run.cleanup_status = "waiting", None, "confirmed"
             self.store.outbox(tx, session, run, [approval_event(wait)])
 
+    def owner_decision(self, wait):
+        if wait.kind != "approval" or not wait.private_proposal:
+            return None
+        snapshot = self.store.private.open(wait.run_id, "proposal", wait.private_proposal)
+        kind = snapshot.get("kind")
+        return (
+            kind
+            if kind
+            in {
+                "schedule_owner",
+                "semantic_choice",
+                "semantic_result_choice",
+                "semantic_draft",
+                "semantic_revision",
+                "semantic_submit",
+            }
+            else None
+        )
+
+    def is_schedule_approval(self, wait):
+        return self.owner_decision(wait) == "schedule_owner"
+
+    def assert_confirmation_scope(self, session, wait, context):
+        kind = self.owner_decision(wait)
+        if kind and (session.owner_user_id != context.actor_user_id or session.deleted_at):
+            raise ModelError("not_found", 404)
+        return kind
+
+    def authorization_kind(self, run_id, wait_id, context):
+        with self.store.transaction() as tx:
+            session, run = self.store.lock(tx, run_id)
+            if context.scope.kind != "tenant" or (session.tenant_id, session.workspace_id) != (
+                context.scope.tenant_id,
+                context.scope.workspace_id,
+            ):
+                raise ModelError("not_found", 404)
+            wait = tx.get(AgentWait, wait_id)
+            if wait is None or wait.run_id != run.id:
+                raise ModelError("not_found", 404)
+            return self.assert_confirmation_scope(session, wait, context)
+
     def get(self, run_id, wait_id, context, *, may_approve=False):
         with self.store.transaction() as tx:
             session, run = self.store.lock(tx, run_id, None if may_approve else context)
@@ -125,6 +166,7 @@ class HumanDecisions:
             wait = tx.get(AgentWait, wait_id)
             if wait is None or wait.run_id != run_id:
                 raise ModelError("not_found", 404)
+            self.assert_confirmation_scope(session, wait, context)
             actions = []
             if wait.status == "pending" and (
                 wait.expires_at is None
@@ -139,11 +181,18 @@ class HumanDecisions:
                     wait.kind == "reconciliation" and session.owner_user_id == context.actor_user_id
                 ):
                     actions.append("reconcile")
+            extra = {}
+            if wait.status == "pending" and self.owner_decision(wait):
+                from compass_agent.semantic.decisions import card
+
+                private = self.store.private.open(run.id, "proposal", wait.private_proposal)
+                extra = card(self.store, run, context, private)
             return WaitView.model_validate(
                 {
                     **approval_event(wait)["payload"]["value"],
                     "runVersion": run.version,
                     "allowedActions": actions,
+                    **extra,
                 }
             )
 
@@ -207,6 +256,9 @@ class HumanDecisions:
             )
             if wait is None:
                 raise ModelError("not_found", 404)
+            decision_kind = self.assert_confirmation_scope(session, wait, context)
+            if command.custom_definition is not None and decision_kind != "semantic_choice":
+                raise ModelError("invalid_parameters", 422)
             if (wait.proposal_id, wait.proposal_revision, wait.proposal_sha256) != (
                 command.proposal_id,
                 command.proposal_revision,
@@ -234,9 +286,34 @@ class HumanDecisions:
             if expired:
                 self.close_wait(tx, session, run, wait, "expired", "approval_expired")
             elif command.decision == "reject":
+                if wait.private_proposal:
+                    from compass_agent.semantic.results import dismiss_proposal
+
+                    dismiss_proposal(
+                        tx,
+                        self.store,
+                        run,
+                        self.store.private.open(run.id, "proposal", wait.private_proposal),
+                    )
                 wait.decision_id, wait.decider_user_id = command.decision_id, context.actor_user_id
                 self.close_wait(tx, session, run, wait, "rejected", "approval_rejected")
             else:
+                selection = None
+                if wait.private_proposal:
+                    from compass_agent.semantic.decisions import apply
+
+                    private = self.store.private.open(run.id, "proposal", wait.private_proposal)
+                    if (
+                        private.get("kind", "").startswith("semantic_")
+                        or command.choice_id
+                        or command.custom_definition
+                        or command.draft_edits
+                    ):
+                        from compass_agent.semantic.clarification import retain_selection
+
+                        apply(self.store, run, context, private, command)
+                        selection = retain_selection(tx, self.store, session, run, private)
+                        wait.private_proposal = self.store.private.seal(run.id, "proposal", private)
                 wait.status, wait.decision_id, wait.decider_user_id, wait.decided_at = (
                     "approved",
                     command.decision_id,
@@ -253,7 +330,8 @@ class HumanDecisions:
                         wait_id=wait.id,
                         step_id=wait.step_id,
                         proposal_sha256=wait.proposal_sha256,
-                        state="pending",
+                        state="applied" if selection else "pending",
+                        receipt=selection,
                         created_at=now(),
                         updated_at=now(),
                     )

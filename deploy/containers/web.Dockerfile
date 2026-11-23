@@ -6,7 +6,6 @@ COPY package.json pnpm-workspace.yaml pnpm-lock.yaml ./
 COPY apps/web/package.json apps/web/package.json
 COPY apps/agent/package.json apps/agent/package.json
 COPY apps/memory/package.json apps/memory/package.json
-COPY apps/worker/package.json apps/worker/package.json
 ARG COMPASS_NPM_REGISTRY=https://registry.npmjs.org/
 RUN --mount=type=cache,id=compass-pnpm,target=/pnpm/store \
     pnpm install --frozen-lockfile --store-dir=/pnpm/store --fetch-timeout=300000 --network-concurrency=8 --registry=${COMPASS_NPM_REGISTRY}
@@ -23,6 +22,7 @@ WORKDIR /app
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 HOSTNAME=0.0.0.0 PORT=8100
 COPY --from=build --chown=node:node /app/apps/web/.next/standalone ./
 COPY --from=build --chown=node:node /app/apps/web/.next/static ./apps/web/.next/static
+RUN install -d -o node -g node -m 0700 /var/lib/compass/document-pins
 USER node
 EXPOSE 8100
 CMD ["node", "apps/web/server.js"]

@@ -8,6 +8,7 @@ from pydantic import (
     ConfigDict,
     Field,
     JsonValue,
+    PrivateAttr,
     RootModel,
     SecretStr,
     StringConstraints,
@@ -59,10 +60,15 @@ class TrustedContext(StrictModel):
         "test",
         "chat",
         "module_read",
+        "knowledge_manage",
         "data_manage",
         "mcp_manage",
         "runtime_diagnostics",
         "runtime_usage",
+        "schedule_manage",
+        "schedule_owner",
+        "schedule_run",
+        "promptops_manage",
     ]
 
 
@@ -358,6 +364,7 @@ class ChatMessage(StrictModel):
 
 
 RUN_CONTEXT_MESSAGES = 512
+TOOL_CATALOG_LIMIT = 32
 
 
 class GenerateInput(StrictModel):
@@ -366,7 +373,7 @@ class GenerateInput(StrictModel):
     stream: bool = False
     thinking: bool = False
     reasoning_effort: Literal["low", "medium", "high", "max"] | None = None
-    tools: list[ToolDefinition] = Field(default_factory=list, max_length=16)
+    tools: list[ToolDefinition] = Field(default_factory=list, max_length=TOOL_CATALOG_LIMIT)
     output_format: Literal["text", "json", "schema"] = "text"
     output_schema: dict | None = None
     max_tokens: int = Field(default=8192, ge=1, le=32768)
@@ -480,6 +487,9 @@ type ModelInputError = Literal[
 RunError = Literal[
     ModelInputError,
     "model_failed",
+    "model_rate_limited",
+    "runtime_overloaded",
+    "run_budget_exhausted",
     "model_incomplete",
     "model_unavailable",
     "run_timeout",
@@ -737,6 +747,9 @@ class RunArtifact(RunContractModel):
 
 
 class RunCompleted(RunContractModel):
+    _delivery: Any = PrivateAttr(default=None)
+    _citations: Any = PrivateAttr(default=None)
+    _answer_acceptance: Any = PrivateAttr(default=None)
     status: Literal["completed"]
     final_answer: Annotated[
         str,
@@ -1288,6 +1301,7 @@ class ModelErrorDetail(StrictModel):
     message: str
     requestId: str
     currentVersion: int | None = None
+    reasonCode: str | None = None
 
 
 class ModelErrorResponse(StrictModel):
@@ -1603,6 +1617,22 @@ class DecisionCommand(ControlCommand):
     proposal_digest: str = Field(alias="proposalDigest", pattern=r"^[a-f0-9]{64}$")
     decision_id: UUID = Field(alias="decisionId", strict=False)
     decision: Literal["approve", "reject"]
+    choice_id: UUID | None = Field(default=None, alias="choiceId", strict=False)
+    custom_definition: str | None = Field(
+        default=None, alias="customDefinition", min_length=1, max_length=1600
+    )
+    draft_edits: dict[str, str] | None = Field(default=None, alias="draftEdits", max_length=16)
+
+    @model_validator(mode="after")
+    def validate_custom_definition(self):
+        if self.custom_definition is not None and (
+            self.decision != "approve"
+            or self.choice_id
+            or self.draft_edits
+            or not self.custom_definition.strip()
+        ):
+            raise ValueError("submit one clarification for the selected metric")
+        return self
 
 
 class ReconcileCommand(ControlCommand):
@@ -1639,6 +1669,12 @@ class RunPublicSnapshot(RunContractModel):
 
 class MessageContent(RunContractModel):
     text: str = Field(max_length=RUN_STREAM_LIMITS["answerBytes"])
+    answer_mode: Literal["plain", "evidence"] | None = Field(
+        default_factory=lambda: None, alias="answerMode", exclude_if=lambda value: value is None
+    )
+    completion: Literal["complete", "partial"] | None = Field(
+        default_factory=lambda: None, exclude_if=lambda value: value is None
+    )
     artifact_ids: list[RunUUID] = Field(alias="artifactIds", default_factory=list, max_length=40)
 
 
@@ -1686,19 +1722,118 @@ class PublicApproval(RunContractModel):
     reason_code: str | None = Field(alias="reasonCode", max_length=80)
 
 
+class DashboardWidget(RunContractModel):
+    kind: Literal["metric", "table", "bar", "line"]
+    title: str = Field(min_length=1, max_length=160)
+    fact_ref: str = Field(alias="factRef", min_length=1, max_length=200)
+    columns: list[str] = Field(min_length=1, max_length=50)
+    rows: list[list[str | int | float | bool | None]] = Field(max_length=50)
+
+
+class DashboardDocumentV1(RunContractModel):
+    schema_version: Literal[1] = Field(alias="schemaVersion")
+    title: str = Field(min_length=1, max_length=160)
+    scope: str = Field(min_length=1, max_length=500)
+    as_of: str = Field(alias="asOf", min_length=1, max_length=64)
+    widgets: list[DashboardWidget] = Field(min_length=1, max_length=24)
+
+
 class PublicArtifact(RunContractModel):
     id: RunUUID
     name: str = Field(min_length=1, max_length=160)
-    media_type: Literal["image/png", "text/csv"] = Field(alias="mediaType")
+    media_type: Literal["image/png", "text/csv", "application/json", "text/markdown"] = Field(
+        alias="mediaType"
+    )
     byte_size: int = Field(alias="byteSize", ge=1, le=2097152)
     sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
     step_id: RunUUID = Field(alias="stepId")
     tool_call_id: str = Field(alias="toolCallId", max_length=200)
 
 
+class SemanticOption(RunContractModel):
+    id: RunUUID
+    version_id: RunUUID = Field(alias="versionId")
+    name: str
+    description: str
+    unit: str
+    version: int
+
+
+class SemanticFieldChange(RunContractModel):
+    field: str
+    before: str
+    after: str
+
+
+class SemanticRevisionPreview(RunContractModel):
+    name: str
+    code: str
+    changes: list[SemanticFieldChange]
+
+
 class WaitView(PublicApproval):
+    revision_preview: SemanticRevisionPreview | None = Field(default=None, alias="revisionPreview")
+    semantic_kind: Literal["choice", "result", "draft", "submit", "revision"] | None = Field(
+        default=None, alias="semanticKind"
+    )
+    options: list[SemanticOption] | None = None
+    fields: dict[str, JsonValue] | None = None
+    scopes: list[dict[str, JsonValue]] | None = None
     run_version: int = Field(alias="runVersion", ge=1)
     allowed_actions: list[Literal["approve", "reject", "reconcile"]] = Field(alias="allowedActions")
+
+
+class SemanticOpenResult(RunContractModel):
+    proposal: dict[str, JsonValue] = Field(default_factory=dict)
+    result_ref: UUID
+    created_at: datetime
+    columns: list[str]
+    status: Literal["active", "confirmed", "dismissed", "saved"]
+    reusable: bool
+    draft_id: UUID | None = None
+
+
+class CitationAnchor(RunContractModel):
+    citation_id: RunUUID = Field(alias="citationId")
+    ordinal: int = Field(ge=1)
+    start: int = Field(ge=0)
+    end: int = Field(ge=1)
+
+
+class RunCitations(RunContractModel):
+    message_id: RunUUID = Field(alias="messageId")
+    revision: int = Field(ge=1)
+    text_digest: str = Field(alias="textDigest", pattern=r"^[a-f0-9]{64}$")
+    anchors: list[CitationAnchor] = Field(max_length=96)
+
+
+class CitationSource(RunContractModel):
+    kind: Literal["metric", "definition", "detail", "knowledge", "history", "external"]
+    title: str
+    version: str
+    locator: str
+    scope: str
+    excerpt: str
+
+
+class CitationDetail(RunContractModel):
+    citation_id: RunUUID = Field(alias="citationId")
+    claim_id: RunUUID = Field(alias="claimId")
+    revision: int = Field(ge=1)
+    status: Literal["supported", "refuted", "insufficient", "contested"]
+    statement: str
+    calculation: str | None = None
+    sources: list[CitationSource] = Field(max_length=64)
+
+
+class SemanticResults(RunContractModel):
+    items: list[SemanticOpenResult]
+
+
+class SemanticResultDecision(RunContractModel):
+    result_ref: UUID = Field(strict=False)
+    action: Literal["confirm", "dismiss", "save"]
+    fields: dict[str, JsonValue] | None = Field(default=None, max_length=32)
 
 
 class PublicWorkflow(RunContractModel):
@@ -1867,34 +2002,6 @@ class SessionDeleted(RunContractModel):
     session_id: RunUUID = Field(alias="sessionId")
 
 
-class WorkerBoot(RunContractModel):
-    boot_id: Annotated[UUID, Field(strict=False)] = Field(alias="bootId")
-
-
-class ExecutionGrant(RunContractModel):
-    run_id: Annotated[UUID, Field(strict=False)] = Field(alias="runId")
-    worker_id: str = Field(alias="workerId", min_length=1, max_length=64)
-    boot_id: Annotated[UUID, Field(strict=False)] = Field(alias="bootId")
-    epoch: Annotated[UUID, Field(strict=False)]
-    expires_at: Annotated[datetime, Field(strict=False)] = Field(alias="expiresAt")
-    checkpoint_no: int = Field(alias="checkpointNo", ge=0)
-
-
-class WorkerLeaseCommand(RunContractModel):
-    grant: ExecutionGrant
-
-
-class WorkerAdvanceCommand(WorkerLeaseCommand):
-    expected_checkpoint: int = Field(alias="expectedCheckpoint", ge=0)
-
-
-class WorkerAdvanceAck(RunContractModel):
-    command_id: Annotated[UUID, Field(strict=False)] = Field(alias="commandId")
-    status: Literal["running", "continue", "parked", "done", "interrupted"]
-    checkpoint_no: int = Field(alias="checkpointNo", ge=0)
-    reason_code: str | None = Field(alias="reasonCode", max_length=80)
-
-
 class SchedulingPublic(RunContractModel):
     phase: Literal["scheduling"] = "scheduling"
     status: Literal["ready", "leased", "reclaiming", "parked", "done"]
@@ -1934,4 +2041,376 @@ class RuntimeTimelineEntry(RunContractModel):
 
 class RuntimeTimeline(RunContractModel):
     run_id: Annotated[UUID, Field(strict=False)] = Field(alias="runId")
+    schedule_id: Annotated[UUID, Field(strict=False)] | None = Field(
+        default=None, alias="scheduleId"
+    )
+    trigger_id: Annotated[UUID, Field(strict=False)] | None = Field(default=None, alias="triggerId")
     entries: list[RuntimeTimelineEntry] = Field(max_length=4096)
+
+
+ScheduleStatus = Literal["enabled", "disabled", "deleted"]
+DeliveryStatus = Literal[
+    "pending",
+    "dispatching",
+    "retry_wait",
+    "reconcile_pending",
+    "submitted",
+    "delivery_failed",
+    "skipped",
+]
+
+
+class ScheduleInput(RunContractModel):
+    question: str = Field(min_length=1, max_length=8000)
+    selection: MainModelSelection
+    workflow_asset_ref: WorkflowAssetRef | None = Field(default=None, alias="workflowAssetRef")
+    constraints: RunConstraints | None = None
+
+
+class ScheduleFields(ScheduleInput):
+    name: str = Field(min_length=1, max_length=120)
+    cron: str = Field(min_length=1, max_length=120)
+    timezone: str = Field(min_length=1, max_length=128)
+    enabled: bool = True
+
+
+class ScheduleCreate(ScheduleFields):
+    request_id: UUID = Field(alias="requestId", strict=False)
+
+
+class SchedulePatch(RunContractModel):
+    name: str | None = Field(default=None, min_length=1, max_length=120)
+    question: str | None = Field(default=None, min_length=1, max_length=8000)
+    selection: MainModelSelection | None = None
+    cron: str | None = Field(default=None, min_length=1, max_length=120)
+    timezone: str | None = Field(default=None, min_length=1, max_length=128)
+    enabled: bool | None = None
+    workflow_asset_ref: WorkflowAssetRef | None = Field(default=None, alias="workflowAssetRef")
+    constraints: RunConstraints | None = None
+
+    @model_validator(mode="after")
+    def validate_patch(self):
+        if not self.model_fields_set or any(
+            getattr(self, field) is None
+            for field in self.model_fields_set - {"workflow_asset_ref", "constraints"}
+        ):
+            raise ValueError("Provide at least one valid editable field")
+        return self
+
+
+class ScheduleDelete(RunContractModel):
+    request_id: UUID = Field(alias="requestId", strict=False)
+    expected_revision: int = Field(alias="expectedRevision", ge=1)
+
+
+class ScheduleUpdate(ScheduleDelete):
+    patch: SchedulePatch
+
+
+class SchedulePreview(RunContractModel):
+    selection: MainModelSelection | None = None
+    cron: str = Field(min_length=1, max_length=120)
+    timezone: str = Field(min_length=1, max_length=128)
+
+
+class ScheduleAutoRouting(RunContractModel):
+    flash: bool
+    pro: bool
+
+
+class SchedulePreviewResult(RunContractModel):
+    times: list[datetime]
+    warning_code: Literal["capability_not_supported"] | None = Field(
+        default=None, alias="warningCode"
+    )
+    auto_routing: ScheduleAutoRouting | None = Field(default=None, alias="autoRouting")
+
+
+class ScheduleWriteReceipt(RunContractModel):
+    id: UUID
+    revision: int
+    status: ScheduleStatus
+    next_fire_at: datetime | None = Field(alias="nextFireAt")
+
+
+class TriggerView(RunContractModel):
+    id: UUID
+    schedule_id: UUID = Field(alias="scheduleId")
+    schedule_revision: int = Field(alias="scheduleRevision")
+    scheduled_at: datetime = Field(alias="scheduledAt")
+    detected_at: datetime = Field(alias="detectedAt")
+    coalesced_from_at: datetime | None = Field(alias="coalescedFromAt")
+    delivery_status: DeliveryStatus = Field(alias="deliveryStatus")
+    reason_code: str | None = Field(alias="reasonCode")
+    delivery_attempts: int = Field(alias="deliveryAttempts")
+    next_attempt_at: datetime | None = Field(alias="nextAttemptAt")
+    run_id: UUID | None = Field(alias="runId")
+    session_id: UUID | None = Field(alias="sessionId")
+    run_status: DurableStatus | None = Field(alias="runStatus")
+    run_reason_code: str | None = Field(alias="runReasonCode")
+    observed_at: datetime | None = Field(alias="observedAt")
+    finished_at: datetime | None = Field(alias="finishedAt")
+
+
+class ScheduleView(ScheduleWriteReceipt, ScheduleInput):
+    name: str
+    cron: str
+    timezone: str
+    updated_at: datetime = Field(alias="updatedAt")
+    latest_trigger: TriggerView | None = Field(alias="latestTrigger")
+
+
+class SchedulePage(RunContractModel):
+    items: list[ScheduleView]
+    next_cursor: str | None = Field(alias="nextCursor")
+
+
+class TriggerPage(RunContractModel):
+    items: list[TriggerView]
+    next_cursor: str | None = Field(alias="nextCursor")
+
+
+class TriggerDelivery(RunContractModel):
+    delivery_token: UUID = Field(alias="deliveryToken", strict=False)
+
+
+class TriggerAdmission(RunContractModel):
+    outcome: Literal["accepted", "closed", "ready"]
+    run_id: UUID | None = Field(default=None, alias="runId")
+
+
+# PromptOps management contracts for the authenticated Web BFF.
+PromptPath = Annotated[str, Field(min_length=1, max_length=512)]
+PromptBody = Annotated[str, Field(max_length=262144)]
+PromptChoice = Literal["local", "online", "merge"]
+
+
+class PromptFileEntry(StrictModel):
+    path: str
+    origin: Literal["bundled", "online"]
+    current_version: int | None
+    edit_rev: int
+    active_epoch: int
+    has_draft: bool
+    used: bool
+
+
+class PromptTree(StrictModel):
+    generation: int | None
+    snapshot_no: int
+    items: list[PromptFileEntry]
+    next_cursor: str | None
+
+
+class PromptFileDetail(PromptFileEntry):
+    body: str | None
+    draft_body: str | None
+    draft_base_version: int | None
+    draft_base_epoch: int | None
+    usages: list[str]
+    variables: list[str]
+    version: int | None
+    kind: Literal["markdown", "json", "tool"] = "markdown"
+    contract_sha256: str | None = None
+    retired: bool = False
+
+
+class PromptHistoricalVersion(StrictModel):
+    path: str
+    version: int
+    sha256: str
+    created_at: datetime
+    created_by: UUID
+    note: str
+
+
+class PromptHistory(StrictModel):
+    items: list[PromptHistoricalVersion]
+    next_cursor: str | None
+
+
+class PromptSnapshotEntry(StrictModel):
+    snapshot_no: int
+    generation: int
+    policy_version: str
+    policy_digest: str
+    manifest_digest: str
+    created_at: datetime
+    created_by: UUID
+    note: str
+
+
+class PromptSnapshots(StrictModel):
+    items: list[PromptSnapshotEntry]
+    next_cursor: str | None
+
+
+class PromptSnapshotFile(StrictModel):
+    path: str
+    version: int
+
+
+class PromptSnapshot(PromptSnapshotEntry):
+    items: list[PromptSnapshotFile]
+    next_cursor: str | None
+
+
+class PromptDraftBase(StrictModel):
+    path: PromptPath
+    expected_edit_rev: int = Field(ge=0)
+    base_epoch: int = Field(ge=0)
+    request_id: UUID
+
+
+class PromptDraft(PromptDraftBase):
+    body: PromptBody
+
+
+class PromptDraftFromVersion(PromptDraftBase):
+    version: int = Field(gt=0)
+
+
+class PromptRenderInput(StrictModel):
+    path: PromptPath
+    body: PromptBody
+    variables: dict[str, str] = Field(default_factory=dict, max_length=64)
+
+
+class PromptRendered(StrictModel):
+    rendered: str
+    variables: list[str]
+
+
+class PromptImportPreviewInput(StrictModel):
+    path: PromptPath | None = None
+    cursor: str | None = Field(default=None, max_length=512)
+    limit: int = Field(default=100, ge=1, le=200)
+
+
+class PromptImportEntry(StrictModel):
+    path: str
+    state: Literal["new", "unchanged", "local", "online", "conflict"]
+    edit_rev: int
+    base_body: str | None = None
+    local_body: str | None = None
+    online_body: str | None = None
+
+
+class PromptImportPreview(StrictModel):
+    package_digest: str
+    confirmation_hash: str
+    items: list[PromptImportEntry]
+    next_cursor: str | None
+    total: int
+
+
+class PromptImportChoice(StrictModel):
+    path: PromptPath
+    choice: PromptChoice
+    body: PromptBody | None = None
+
+
+class PromptImport(StrictModel):
+    request_id: UUID
+    confirmation_hash: str = Field(min_length=64, max_length=64)
+    package_digest: str = Field(min_length=64, max_length=64)
+    choices: list[PromptImportChoice] = Field(default_factory=list, max_length=2048)
+
+
+class PromptReleaseTarget(StrictModel):
+    action: Literal["file", "all", "restore"]
+    path: PromptPath | None = None
+    snapshot_no: int | None = Field(default=None, gt=0)
+
+    @model_validator(mode="after")
+    def check_target(self):
+        if (self.action == "file") != (self.path is not None) or (
+            (self.action == "restore") != (self.snapshot_no is not None)
+        ):
+            raise ValueError("Choose the target for this release action")
+        return self
+
+
+class PromptRelease(PromptReleaseTarget):
+    confirmation_hash: str = Field(min_length=64, max_length=64)
+    note: str = Field(min_length=1, max_length=500)
+    request_id: UUID
+
+
+class PromptChange(StrictModel):
+    path: str
+    old_version: int | None
+    new_version: int | None
+    usages: list[str]
+
+
+class PromptReleasePreview(StrictModel):
+    generation: int | None
+    snapshot_no: int | None
+    changes: list[PromptChange]
+    since_snapshot: list[PromptChange]
+    errors: list[str]
+    confirmation_hash: str
+
+
+class PromptReceipt(StrictModel):
+    action: str
+    generation: int | None = None
+    snapshot_no: int | None = None
+    path: str | None = None
+    version: int | None = None
+    edit_rev: int | None = None
+    adopted: int = 0
+    changed_count: int = 0
+    retained: int = 0
+    skipped: int = 0
+
+
+class StarterModel(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True, populate_by_name=True)
+
+
+class StarterSuggestion(StarterModel):
+    label: str
+    question: str = Field(min_length=1, max_length=8000)
+    constraints: RunConstraints | None = None
+
+
+class StarterGroup(StarterModel):
+    title: str
+    suggestions: list[StarterSuggestion]
+
+
+class StarterQuestion(StarterModel):
+    id: str
+    type: Literal["choice", "noul", "score"]
+    instructions: str
+    criteria: str
+
+
+class StarterDecision(StarterModel):
+    id: str
+    title: str
+    description: str
+    state_format: Literal["text", "json"] = Field(alias="stateFormat")
+    state: str
+    questions: list[StarterQuestion]
+
+
+class PromptStarterCards(StarterModel):
+    generation: int
+    analysis: list[StarterGroup] = Field(default_factory=list)
+    models: list[StarterDecision] = Field(default_factory=list)
+    default_choice: str | None = None
+    tool_description: str | None = None
+    workflow_parts: list[str] = Field(default_factory=list)
+
+
+class KnowledgeEmbeddingBatch(StrictModel):
+    texts: list[Annotated[str, Field(min_length=1, max_length=10000)]] = Field(
+        min_length=1, max_length=32
+    )
+
+
+class KnowledgeEmbeddings(StrictModel):
+    vectors: list[list[float]]

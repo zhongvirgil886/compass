@@ -8,7 +8,12 @@ import sys
 from dataclasses import asdict, replace
 from uuid import uuid5
 
-from compass_agent.execution_context import current_execution, execution_scope, recorded
+from compass_agent.execution_context import (
+    current_execution,
+    execution_path,
+    execution_scope,
+    recorded,
+)
 from compass_agent.harness.autonomy import AutonomyStopped
 from compass_agent.harness.contracts import RunFailure, Step, ToolResult
 from compass_agent.harness.subagent_process import FRAME_LIMIT, MAX_STEPS
@@ -19,6 +24,7 @@ from compass_agent.tools.contracts import (
     PhaseCanceled,
     ResourceUnconfirmed,
     ToolBatchPolicy,
+    ToolExecutionResult,
     ToolRejected,
     json_bytes,
 )
@@ -27,10 +33,27 @@ from compass_agent.tools.dispatcher import CallControl
 CHILD_TOOLS = frozenset({"database_query"})
 
 
+def child_tools(entries, visible, protocol):
+    if protocol != 2:
+        return CHILD_TOOLS.intersection(visible)
+    return frozenset(
+        name
+        for name, entry in entries.items()
+        if name in visible
+        and entry.policy.effect == "read_only"
+        and entry.policy.approval == "none"
+        and not entry.local_effect
+        and not entry.completion
+        and not getattr(entry.binding, "orchestrates", False)
+    )
+
+
 def _tool_observation(result):
     payload = result["payload"]
     if payload is None:
         payload = {"status": result["status"], "code": result["reason_code"]}
+        if result.get("proposal"):
+            payload = {**payload, "requiresParentAction": True, "proposal": result["proposal"]}
     return json_bytes(payload).decode()
 
 
@@ -76,11 +99,19 @@ class SubAgent:
                 journal.parent.reset(parent)
 
     async def _process(self, prompt, context, node_id):
+        from compass_agent.prompt_assets import prompt_text
+        from compass_agent.schemas import RUN_STREAM_LIMITS
+
         bindings = self.bindings
         runtime = bindings.runtime
         assert runtime is not None
         trace = bindings.state.trace
-        names = CHILD_TOOLS.intersection(context.visible_names)
+        journal = current_execution.get()
+        names = child_tools(
+            runtime.registry.entries,
+            context.visible_names,
+            (getattr(journal, "context_binding", None) or {}).get("answerProtocol"),
+        )
         declarations = runtime.registry.definitions(names)
         process = await asyncio.create_subprocess_exec(
             sys.executable,
@@ -109,6 +140,15 @@ class SubAgent:
             await send(
                 {
                     "prompt": prompt,
+                    "system": "\n".join(
+                        (
+                            prompt_text("support/subagent/analysis.md"),
+                            prompt_text("shared/fragments/tool-limit.md").replace(
+                                "{{tool_limit}}", str(RUN_STREAM_LIMITS["toolsPerStep"])
+                            ),
+                            prompt_text("shared/tools/database-query.md"),
+                        )
+                    ),
                     "tools": [item.model_dump(mode="json") for item in declarations],
                     "controlled": bindings.controlled is not None,
                 }
@@ -121,7 +161,12 @@ class SubAgent:
                 frame = json.loads(line)
                 kind = frame["type"]
                 if kind == "done" and steps:
-                    return {"answer": bindings.executor._final_answer(frame["answer"])}
+                    journal = current_execution.get()
+                    evidence = getattr(journal, "answer_evidence", {}).get(execution_path.get(), {})
+                    return {
+                        "answer": bindings.executor._final_answer(frame["answer"]),
+                        **({"evidenceIds": list(evidence)} if evidence else {}),
+                    }
                 if kind == "error":
                     raise ToolRejected("subagent_incomplete")
                 index = frame["index"]
@@ -133,7 +178,15 @@ class SubAgent:
                         raise ToolRejected("subagent_protocol_error")
                     step, model_node, response = await self._model(index, request, context, node_id)
                     steps[index] = (step, model_node, response.tool_calls)
-                    await send(response.model_dump(mode="json"))
+                    reply = response.model_dump(mode="json")
+                    if step.prepared_request is not None:
+                        reply = {
+                            "response": reply,
+                            "messages": [
+                                m.model_dump(mode="json") for m in step.prepared_request.messages
+                            ],
+                        }
+                    await send(reply)
                 elif kind == "tools" and index == len(steps) and index in steps:
                     step, model_node, calls = steps[index]
                     if not calls or tuple(
@@ -209,7 +262,8 @@ class SubAgent:
                     raise AutonomyStopped("execution_timeout")
             bindings.executor._require_complete(response)
         if trace and node:
-            trace.model_content(str(step.id), response, node_id=node)
+            if response.tool_calls:
+                trace.model_content(str(step.id), response, node_id=node)
             if not response.tool_calls:
                 trace.finish(node)
         return step, node, response
@@ -218,6 +272,8 @@ class SubAgent:
         runtime = self.bindings.runtime
         trace = self.bindings.state.trace
         assert runtime is not None
+        if step.prepared_request is not None:
+            names = names.intersection(t.function.name for t in step.prepared_request.tools)
         if trace and node:
             trace.steps[str(step.id)] = node
             trace.bind_calls(str(step.id), calls, ())
@@ -227,6 +283,7 @@ class SubAgent:
                 trace.begin_call(str(step.id), prepared.call_id)
 
         def event(value):
+            self.bindings.publish_execution(value)
             if trace and (identifier := trace.calls.get((str(step.id), value.tool_call_id))):
                 trace.finish(
                     identifier,
@@ -250,6 +307,8 @@ class SubAgent:
                 runtime.dispatcher, calls, child_context, ToolBatchPolicy()
             ):
                 receipt = asdict(item)
+                if item.proposal is not None:
+                    receipt["proposal"] = item.proposal.model_dump(mode="json")
                 # The model fingerprints the exact tool message, including JSON key order.
                 receipt["observation_json"] = _tool_observation(receipt)
                 results.append(receipt)
@@ -262,6 +321,23 @@ class SubAgent:
             dispatch,
             list[dict],
         )
+        journal = current_execution.get()
+        if (getattr(journal, "context_binding", None) or {}).get("answerProtocol") == 2:
+            from compass_agent.context_runtime.evidence import after_tool_batch, model_observation
+
+            step.tool_calls = calls
+            receipts = [
+                ToolExecutionResult(**{k: v for k, v in item.items() if k != "observation_json"})
+                for item in results
+            ]
+            observations = await asyncio.to_thread(
+                after_tool_batch, journal, step, receipts, runtime.registry, context.trusted
+            )
+            for item, observed in zip(results, observations, strict=True):
+                if observed["evidence"] or observed.get("feedback"):
+                    item["observation_json"] = json_bytes(
+                        model_observation(item["payload"], observed)
+                    ).decode()
         for item in results:
             if item["cleanup"] == "unconfirmed":
                 raise ResourceUnconfirmed()

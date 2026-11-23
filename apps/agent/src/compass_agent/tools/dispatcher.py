@@ -3,6 +3,7 @@
 import asyncio
 from contextlib import asynccontextmanager, nullcontext
 from dataclasses import replace
+from functools import partial
 from time import monotonic
 from typing import Any, cast
 from uuid import uuid4
@@ -10,6 +11,7 @@ from uuid import uuid4
 from jsonschema import Draft202012Validator
 
 from compass_agent.execution_context import current_execution, recorded
+from compass_agent.observability.privacy import tool_label, tool_operation
 from compass_agent.schemas import ToolCall
 from compass_agent.tools.artifacts import ArtifactStore
 from compass_agent.tools.contracts import (
@@ -29,7 +31,7 @@ from compass_agent.tools.contracts import (
     ToolRejected,
     json_bytes,
 )
-from compass_agent.tools.registry import ToolRegistry
+from compass_agent.tools.registry import ToolRegistry, bounded_payload, check_depth
 
 
 class ExecutionSlots:
@@ -160,26 +162,39 @@ class ToolDispatcher:
         context = replace(context, call_id=prepared.call_id)
         tool = prepared.tool
         tool.authorize(prepared.args, context)
-        if tool.policy.approval == "required":
-            assert tool.prepare_proposal is not None
+        if tool.policy.approval == "required" or prepared.approval is not None:
             journal = current_execution.get()
+            if journal and journal.approves(prepared, context.step_id):
+                return None
+            if prepared.approval:
+                proposal, private = prepared.approval.proposal, prepared.approval.private
+            elif tool.prepare_proposal:
+                proposal, private = tool.prepare_proposal(prepared.args, context), {}
+            else:
+                raise ToolRejected("tool_approval_unavailable")
             if journal:
-                proposal = tool.prepare_proposal(prepared.args, context)
                 journal.pending_proposal = {
+                    **private,
                     "toolName": tool.name,
                     "callId": prepared.call_id,
                     "stepId": str(context.step_id),
                     "args": prepared.args,
                     "proposal": proposal.model_dump(mode="json", by_alias=True),
                 }
-                if journal.approves(prepared, context.step_id):
-                    return None
-            return ToolExecutionResult(
-                prepared.call_id, "waiting", proposal=tool.prepare_proposal(prepared.args, context)
-            )
+            return ToolExecutionResult(prepared.call_id, "waiting", proposal=proposal)
         if tool.binding is None:
             return ToolExecutionResult(prepared.call_id, "rejected", reason_code="tool_unavailable")
         return None
+
+    async def prepare_approval(self, prepared, context):
+        prepare = prepared.tool.prepare_approval
+        if prepare is None or prepared.approval is not None:
+            return prepared
+        journal = current_execution.get()
+        if journal and journal.approves(prepared, context.step_id):
+            return prepared
+        approval = await prepare(prepared.args, replace(context, call_id=prepared.call_id))
+        return replace(prepared, approval=approval)
 
     async def revalidate(self, prepared, context):
         context.require_running()
@@ -197,6 +212,7 @@ class ToolDispatcher:
         result: ToolExecutionResult | None = None
         try:
             await self.revalidate(prepared, context)
+            prepared = await self.prepare_approval(prepared, context)
             result = self.admission(prepared, context)
             if result is not None:
                 return result
@@ -209,8 +225,10 @@ class ToolDispatcher:
                 result = self.admission(prepared, context)
                 if result is not None:
                     return result
-                context.budget.start_tool()
-                context.on_start(prepared)
+                if not context.search_dispatch:
+                    if not prepared.tool.completion:
+                        context.budget.start_tool()
+                    context.on_start(prepared)
                 control = CallControl(
                     context.control,
                     min(
@@ -233,7 +251,12 @@ class ToolDispatcher:
                         else None
                     )
                     async with asyncio.timeout_at(tool_deadline):
-                        receipt = await self._invoke(prepared, call_context)
+                        if context.search_dispatch:
+                            receipt = await context.search_dispatch(
+                                prepared, call_context, lambda: self._invoke(prepared, call_context)
+                            )
+                        else:
+                            receipt = await self._invoke(prepared, call_context)
                 except PhaseCanceled as error:
                     receipt = ExecutionReceipt(
                         prepared.call_id,
@@ -323,10 +346,13 @@ class ToolDispatcher:
                             if result.payload is not None
                             else {"status": result.status, "code": result.reason_code}
                         ).decode(),
+                        operation=tool_operation(prepared.tool.name, prepared.args),
                     )
                 )
 
     async def _invoke(self, prepared, context):
+        if prepared.tool.local_effect:
+            return await self._govern(await self._invoke_live(prepared, context), context)
         if not isinstance(
             prepared.tool.binding, InProcessBinding
         ) or prepared.tool.policy.effect in {"external_write", "unknown"}:
@@ -363,23 +389,77 @@ class ToolDispatcher:
             value["file"] = (
                 base64.b64decode(value["file"], validate=True) if value["file"] else None
             )
-            return ExecutionReceipt(**value)
-        return await self._invoke_live(prepared, context)
+            return await self._govern(ExecutionReceipt(**value), context)
+        return await self._govern(await self._invoke_live(prepared, context), context)
+
+    async def _govern(self, receipt, context):
+        results = getattr(current_execution.get(), "context_results", None)
+        return await results.govern(receipt, context) if results is not None else receipt
 
     async def _invoke_live(self, prepared, context):
         binding = prepared.tool.binding
         if isinstance(binding, InProcessBinding):
-            return await binding.handler(prepared.args, context)
-        if isinstance(binding, SandboxBinding) and self.sandbox:
-            return await self.sandbox.execute(binding, prepared.args, context)
-        if isinstance(binding, McpBinding) and self.mcp:
-            return await self.mcp.execute(binding, prepared.args, context)
-        raise ToolRejected("tool_backend_unavailable")
+            original_invoke = binding.handler
+        elif isinstance(binding, SandboxBinding) and self.sandbox:
+            original_invoke = partial(self.sandbox.execute, binding)
+        elif isinstance(binding, McpBinding) and self.mcp:
+            original_invoke = partial(self.mcp.execute, binding)
+        else:
+            raise ToolRejected("tool_backend_unavailable")
+
+        async def invoke(args, call_context):
+            receipt = await original_invoke(args, call_context)
+            journal = current_execution.get()
+            results = getattr(journal, "context_results", None)
+            if results is not None:
+                try:
+                    if receipt.context_result is None:
+                        if prepared.tool.validate_payload is bounded_payload:
+                            check_depth(receipt.payload, maximum_nodes=None)
+                            json_bytes(receipt.payload)
+                        elif receipt.payload is not None or receipt.status in {"ok", "empty"}:
+                            receipt = replace(
+                                receipt, payload=prepared.tool.validate_payload(receipt.payload)
+                            )
+                except (ValueError, TypeError, RecursionError, ToolRejected):
+                    return replace(
+                        receipt, status="error", reason_code="invalid_tool_result", payload=None
+                    )
+            return receipt
+
+        root = context.observation
+        # Durable handlers can replay accepted inner operations. The committed tool
+        # receipt is observed once by ProgressSink, including across worker handoffs.
+        if root is None or current_execution.get() is not None:
+            return await invoke(prepared.args, context)
+        # Only a physical backend call opens this span. Preflight rejection and
+        # durable replay are handled by the caller before reaching this boundary.
+        with root.child(
+            "compass.tool.execute",
+            tool=tool_label(prepared.tool.name),
+            step_id=str(context.step_id),
+        ) as span:
+            span.native("type", "tool")
+            span.set(tool_operation=tool_operation(prepared.tool.name, prepared.args))
+            try:
+                receipt = await invoke(prepared.args, replace(context, observation=span))
+            except ToolBusinessStopped:
+                span.set(tool_status="canceled")
+                span.complete("canceled")
+                raise
+            span.set(tool_status=receipt.status)
+            if receipt.status not in {"ok", "empty"}:
+                span.complete("canceled" if receipt.status == "canceled" else "failed")
+            return receipt
 
     def _receive(self, prepared, receipt, context):
         try:
             payload = (
-                prepared.tool.validate_payload(receipt.payload)
+                (
+                    bounded_payload
+                    if receipt.context_result is not None or receipt.governed
+                    else prepared.tool.validate_payload
+                )(receipt.payload)
                 if receipt.payload is not None or receipt.status in {"ok", "empty"}
                 else None
             )
@@ -394,6 +474,7 @@ class ToolDispatcher:
                 receipt.cleanup,
                 receipt.reason_code,
                 payload=payload,
+                context_result=receipt.context_result,
             )
         refs, artifact_status = (), "none"
         if receipt.file is not None:
@@ -411,4 +492,5 @@ class ToolDispatcher:
             payload=payload,
             artifacts=refs,
             artifact_status=artifact_status,
+            context_result=receipt.context_result,
         )

@@ -13,12 +13,12 @@ from threading import Event
 from types import SimpleNamespace
 from uuid import UUID, uuid4
 
-import httpx
 import psycopg
 import pytest
-from compass_agent.api import worker_runs
+from compass_agent.context_runtime.source_access import project_sources
 from compass_agent.data_connections.transport import AuthorizedDatabaseBinding
 from compass_agent.execution_context import current_execution
+from compass_agent.models.attempts import AttemptRecorder
 from compass_agent.models.entities import ModelCall
 from compass_agent.models.errors import ModelError
 from compass_agent.models.repository import ModelRepository
@@ -46,7 +46,7 @@ from compass_agent.runtime.hitl import HumanDecisions
 from compass_agent.runtime.journal import BoundaryYield, ExecutionJournal, RecoveryStop
 from compass_agent.runtime.legacy import start_legacy
 from compass_agent.runtime.resources import RuntimeResources
-from compass_agent.runtime.run_scheduler import WorkerIdentity
+from compass_agent.runtime.run_scheduler import AdvanceCommand, ConsumerSlot
 from compass_agent.runtime.store import RuntimeStore
 from compass_agent.schemas import (
     AnalysisFileNone,
@@ -57,18 +57,18 @@ from compass_agent.schemas import (
     RunCompleted,
     RunWaiting,
     TenantScope,
-    WorkerAdvanceCommand,
 )
 from compass_agent.settings import Settings
 from compass_agent.tools.builtin.database_query.handler import registration
+from compass_agent.tools.contracts import PhaseCanceled
+from compass_agent.tools.sandbox.allocations import Allocations
 from compass_agent.workflows.assets import WorkflowAssets
 from compass_agent.workflows.drafts import WorkflowDrafts
-from fastapi import FastAPI, Request
-from fastapi.responses import JSONResponse
 from pydantic import SecretStr
-from sqlalchemy import create_engine, event, func, select, text
+from sqlalchemy import MetaData, Table, create_engine, event, func, select, text
 from sqlalchemy.orm import Session
 
+from .context_fixture import capability_grants, install_prompts
 from .test_agent_run import CHAT, model_result
 from .test_database_tools_integration import db
 from .test_database_tools_integration import targets as targets
@@ -92,7 +92,7 @@ def owner(tenant=TENANT_A):
 def engine(targets):
     url, _ = targets("scheduler")
     db.migrate()
-    value = create_engine(url)
+    value = install_prompts(create_engine(url))
     try:
         yield value
     finally:
@@ -101,13 +101,29 @@ def engine(targets):
 
 @asynccontextmanager
 async def runtime_service(engine, **settings):
+    small = {
+        "compass_runtime_max_active": 2,
+        "compass_runtime_tenant_active": 1,
+        "compass_runtime_max_backlog": 12,
+        "compass_runtime_tenant_backlog": 4,
+    }
     runtime = DurableRuntime(
-        engine, Settings().model_copy(update=settings), RunRegistry(), schedule_jobs=True
+        engine,
+        Settings().model_copy(update={**small, **settings}),
+        RunRegistry(),
+        schedule_jobs=True,
     )
 
     async def allowed(context, **kwargs):
+        if kwargs.get("run_environment"):
+            return {
+                "tenantName": "定时租户",
+                "workspaceName": "调度组",
+                "timezone": "Asia/Shanghai",
+            }
         return None
 
+    runtime.access.capabilities = capability_grants
     runtime.access.check = allowed
     await runtime.start()
     assert runtime.store.ready, "The isolated PostgreSQL/Redis runtime must be ready"
@@ -212,12 +228,18 @@ def test_acceptance_is_atomic_idempotent_and_rolls_back_every_record(engine, mon
                 "agent_run": 1,
                 "agent_run_job": 1,
                 "agent_tenant_schedule": 1,
-                "agent_message": 2,
+                "agent_message": 3,
                 "agent_outbox": 1,
                 "agent_command": 1,
                 "agent_attempt": 0,
                 "agent_action": 0,
             }
+            with Session(engine) as tx:
+                assert sorted(tx.scalars(select(AgentMessage.channel))) == [
+                    "context",
+                    "conversation",
+                    "conversation",
+                ]
             identifier = UUID(results[0]["runId"])
             run = runtime.store.read_run(identifier)
             assert run.status == "created" and run.execution_epoch is None
@@ -235,7 +257,9 @@ def test_acceptance_is_atomic_idempotent_and_rolls_back_every_record(engine, mon
                     runtime.store.submit(command(), owner(TENANT_B))
             assert counts(engine) == before
             await runtime.publisher.flush(identifier)
-            snapshot = runtime.reader.messages(run.session_id, owner())
+            snapshot = project_sources(
+                runtime.store, runtime.reader.messages(run.session_id, owner()), owner()
+            )
             assert any(
                 packet.event.type == "view.upsert" and packet.event.payload.kind == "timeline"
                 for packet in snapshot.packets
@@ -270,7 +294,7 @@ def test_concurrent_admission_enforces_tenant_and_global_backlog(engine, limit):
             assert all(e.code == "runtime_backpressure" and e.status == 429 for e in rejected)
             result = counts(engine)
             assert result["agent_run"] == result["agent_run_job"] == capacity
-            assert result["agent_message"] == capacity * 2
+            assert result["agent_message"] == capacity * 3
             assert result["agent_outbox"] == result["agent_command"] == capacity
             assert runtime.tasks == {}
             first = next(
@@ -307,7 +331,7 @@ def test_parked_task_keeps_backlog_and_resume_reuses_reserved_position(engine):
     async def scenario():
         async with runtime_service(engine, compass_runtime_tenant_backlog=2) as runtime:
             first = await submit(runtime)
-            worker = WorkerIdentity("worker-a", uuid4())
+            worker = ConsumerSlot("worker-a", uuid4())
             grant = await claim(runtime, worker, first)
             await checkpoint(runtime, first, grant.epoch)
             control(runtime.store, first, "pause", control_command(runtime, first), owner())
@@ -330,7 +354,7 @@ def test_parked_task_keeps_backlog_and_resume_reuses_reserved_position(engine):
                 control(runtime.store, first, "resume", control_command(runtime, first), owner())
             await runtime.publisher.flush(first)
             await claim(runtime, worker, second)
-            assert scheduler(runtime).claim(WorkerIdentity("worker-b", uuid4())) is None
+            assert scheduler(runtime).claim(ConsumerSlot("worker-b", uuid4())) is None
             assert counts(engine)["agent_run_job"] == 2
 
     asyncio.run(scenario())
@@ -348,7 +372,7 @@ def test_resume_reuses_original_constraints_and_remaining_active_time(engine):
             receipt = runtime.store.submit(submitted, owner())
             run_id = UUID(receipt["runId"])
             await runtime.publisher.flush(run_id)
-            worker = WorkerIdentity("worker-a", uuid4())
+            worker = ConsumerSlot("worker-a", uuid4())
             first = await claim(runtime, worker, run_id)
             await checkpoint(runtime, run_id, first.epoch)
             runtime.store.record_active_time(run_id, first.epoch, 4000)
@@ -393,9 +417,7 @@ def test_claim_skips_locked_candidate_without_changing_its_fairness_position(eng
                     select(locked_table).where(locked_table.id == identifier).with_for_update()
                 )
                 granted = await asyncio.wait_for(
-                    asyncio.to_thread(
-                        scheduler(runtime).claim, WorkerIdentity("worker-a", uuid4())
-                    ),
+                    asyncio.to_thread(scheduler(runtime).claim, ConsumerSlot("worker-a", uuid4())),
                     2,
                 )
                 assert granted is not None and granted.run_id == second
@@ -405,7 +427,7 @@ def test_claim_skips_locked_candidate_without_changing_its_fairness_position(eng
                     assert a is not None and b is not None
                     assert a.last_claimed_at is None and b.last_claimed_at is not None
             await runtime.publisher.flush(second)
-            await claim(runtime, WorkerIdentity("worker-b", uuid4()), first)
+            await claim(runtime, ConsumerSlot("worker-b", uuid4()), first)
 
     asyncio.run(scenario())
 
@@ -417,27 +439,25 @@ def test_claim_recovers_lost_response_and_enforces_boot_worker_and_active_slots(
             await submit(runtime)
             second = await submit(runtime, TENANT_B)
             third = await submit(runtime, TENANT_C)
-            worker = WorkerIdentity("worker-a", uuid4())
+            worker = ConsumerSlot("worker-a", uuid4())
             results = await asyncio.gather(
                 *(asyncio.to_thread(scheduler(runtime).claim, worker) for _ in range(6))
             )
             assert all(value == results[0] for value in results)
             assert results[0] is not None and results[0].run_id == first
             assert job(engine, first).claim_count == 1
-            assert scheduler(runtime).claim(WorkerIdentity(worker.worker_id, uuid4())) is None
-            grant_b = await claim(runtime, WorkerIdentity("worker-b", uuid4()), second)
-            assert scheduler(runtime).claim(WorkerIdentity("worker-c", uuid4())) is None
-            assert scheduler(runtime).heartbeat(
-                WorkerIdentity("worker-b", grant_b.boot_id), grant_b
-            )
+            assert scheduler(runtime).claim(ConsumerSlot(worker.worker_id, uuid4())) is None
+            grant_b = await claim(runtime, ConsumerSlot("worker-b", uuid4()), second)
+            assert scheduler(runtime).claim(ConsumerSlot("worker-c", uuid4())) is None
+            assert scheduler(runtime).heartbeat(ConsumerSlot("worker-b", grant_b.boot_id), grant_b)
             with pytest.raises(ModelError, match="lease_lost"):
-                scheduler(runtime).heartbeat(WorkerIdentity("worker-c", grant_b.boot_id), grant_b)
+                scheduler(runtime).heartbeat(ConsumerSlot("worker-c", grant_b.boot_id), grant_b)
             scheduler(runtime).release(worker, results[0])
             assert job(engine, first).status == "reclaiming"
-            assert scheduler(runtime).claim(WorkerIdentity("worker-c", uuid4())) is None
+            assert scheduler(runtime).claim(ConsumerSlot("worker-c", uuid4())) is None
             await runtime.recover_scheduled()
             await runtime.publisher.flush(first)
-            await claim(runtime, WorkerIdentity("worker-c", uuid4()), third)
+            await claim(runtime, ConsumerSlot("worker-c", uuid4()), third)
 
     asyncio.run(scenario())
 
@@ -446,7 +466,7 @@ def test_heartbeat_changes_only_lease_expiry_and_rejects_expired_grant(engine):
     async def scenario():
         async with runtime_service(engine) as runtime:
             run_id = await submit(runtime)
-            worker = WorkerIdentity("worker-a", uuid4())
+            worker = ConsumerSlot("worker-a", uuid4())
             grant = await claim(runtime, worker, run_id)
             before = runtime.store.read_run(run_id)
             before_counts = counts(engine)
@@ -474,7 +494,7 @@ def test_waiting_for_row_lock_past_ttl_uses_current_database_clock(engine, opera
     async def scenario():
         async with runtime_service(engine) as runtime:
             run_id = await submit(runtime)
-            worker = WorkerIdentity("worker-a", uuid4())
+            worker = ConsumerSlot("worker-a", uuid4())
             grant = await claim(runtime, worker, run_id)
             with Session(engine) as tx, tx.begin():
                 lease = tx.get(AgentRunJob, run_id)
@@ -493,7 +513,7 @@ def test_waiting_for_row_lock_past_ttl_uses_current_database_clock(engine, opera
                 if operation == "heartbeat":
                     return scheduler(runtime).heartbeat(worker, grant)
                 if operation == "advance":
-                    request = WorkerAdvanceCommand(grant=grant, expectedCheckpoint=0)
+                    request = AdvanceCommand(grant=grant, expectedCheckpoint=0)
                     return scheduler(runtime).prepare_advance(worker, request)
                 return runtime.store.progress(run_id, grant.epoch, [])
 
@@ -521,9 +541,9 @@ def test_advance_polling_and_old_committed_receipt_do_not_repeat_an_attempt(engi
     async def scenario():
         async with runtime_service(engine) as runtime:
             run_id = await submit(runtime)
-            worker = WorkerIdentity("worker-a", uuid4())
+            worker = ConsumerSlot("worker-a", uuid4())
             grant = await claim(runtime, worker, run_id)
-            request = WorkerAdvanceCommand(grant=grant, expectedCheckpoint=0)
+            request = AdvanceCommand(grant=grant, expectedCheckpoint=0)
             accepted = await asyncio.gather(
                 *(
                     asyncio.to_thread(scheduler(runtime).prepare_advance, worker, request)
@@ -547,7 +567,7 @@ def test_advance_polling_and_old_committed_receipt_do_not_repeat_an_attempt(engi
             assert scheduler(runtime).prepare_advance(worker, request) == (committed, False)
             with pytest.raises(ModelError, match="runtime_unavailable") as unavailable:
                 scheduler(runtime).prepare_advance(
-                    worker, WorkerAdvanceCommand(grant=refreshed, expectedCheckpoint=1)
+                    worker, AdvanceCommand(grant=refreshed, expectedCheckpoint=1)
                 )
             assert unavailable.value.status == 503
             assert counts(engine) == before_unavailable
@@ -555,13 +575,13 @@ def test_advance_polling_and_old_committed_receipt_do_not_repeat_an_attempt(engi
             scheduler(runtime).release(worker, refreshed)
             await runtime.recover_scheduled()
             await runtime.publisher.flush(run_id)
-            successor = await claim(runtime, WorkerIdentity("worker-b", uuid4()), run_id)
+            successor = await claim(runtime, ConsumerSlot("worker-b", uuid4()), run_id)
             assert successor.epoch != grant.epoch and successor.checkpoint_no == 1
             before = counts(engine)
             assert scheduler(runtime).prepare_advance(worker, request) == (committed, False)
             with pytest.raises(ModelError, match="lease_lost"):
                 scheduler(runtime).prepare_advance(
-                    worker, WorkerAdvanceCommand(grant=grant, expectedCheckpoint=1)
+                    worker, AdvanceCommand(grant=grant, expectedCheckpoint=1)
                 )
             with pytest.raises(ModelError, match="execution_fenced"):
                 runtime.store.progress(run_id, grant.epoch, [])
@@ -578,12 +598,12 @@ def test_advance_polling_and_old_committed_receipt_do_not_repeat_an_attempt(engi
 
 def test_agent_restart_reclaims_unstarted_advance_and_preserves_original_attempt(engine):
     async def scenario():
-        worker = WorkerIdentity("worker-a", uuid4())
+        worker = ConsumerSlot("worker-a", uuid4())
         async with runtime_service(engine) as runtime:
             run_id = await submit(runtime)
             grant = await claim(runtime, worker, run_id)
             await checkpoint(runtime, run_id, grant.epoch)
-            request = WorkerAdvanceCommand(grant=grant, expectedCheckpoint=1)
+            request = AdvanceCommand(grant=grant, expectedCheckpoint=1)
             ack, start = scheduler(runtime).prepare_advance(worker, request)
             assert start and ack.status == "running"
             with Session(engine) as tx:
@@ -597,7 +617,7 @@ def test_agent_restart_reclaims_unstarted_advance_and_preserves_original_attempt
                 ).one()
                 assert receipt.response["state"] == "interrupted"
                 assert tx.scalars(select(AgentAttempt.id)).all() == [original_attempt]
-            fresh = await claim(restarted, WorkerIdentity("worker-a", uuid4()), run_id)
+            fresh = await claim(restarted, ConsumerSlot("worker-a", uuid4()), run_id)
             assert fresh.epoch != grant.epoch and fresh.checkpoint_no == 1
             with pytest.raises(ModelError, match="lease_lost"):
                 scheduler(restarted).prepare_advance(worker, request)
@@ -713,7 +733,7 @@ def test_legacy_control_admission_is_atomic_and_every_success_only_enqueues(engi
             with pytest.raises(ModelError, match="worker_required"):
                 runtime.store.claim(run_id, runtime.boot_id)
             await runtime.publisher.flush(run_id)
-            grant = await claim(runtime, WorkerIdentity("worker-a", uuid4()), run_id)
+            grant = await claim(runtime, ConsumerSlot("worker-a", uuid4()), run_id)
             assert grant.checkpoint_no == (0 if entry == "created" else 1)
 
     asyncio.run(scenario())
@@ -748,7 +768,7 @@ def test_cancel_and_reclaim_block_new_dispatch_until_resources_are_settled(engin
     async def scenario():
         async with runtime_service(engine, compass_runtime_tenant_backlog=1) as runtime:
             run_id = await submit(runtime)
-            worker = WorkerIdentity("worker-a", uuid4())
+            worker = ConsumerSlot("worker-a", uuid4())
             grant = await claim(runtime, worker, run_id) if claimed else None
             request = control_command(runtime, run_id)
             receipt = control(runtime.store, run_id, "cancel", request, owner())
@@ -756,11 +776,15 @@ def test_cancel_and_reclaim_block_new_dispatch_until_resources_are_settled(engin
             if grant:
                 assert job(engine, run_id).status == "reclaiming"
                 assert job(engine, run_id).worker_id == worker.worker_id
+                repeated = control(
+                    runtime.store, run_id, "cancel", control_command(runtime, run_id), owner()
+                )
+                assert repeated["status"] == "cancelling"
                 with pytest.raises(ModelError, match="runtime_backpressure"):
                     runtime.store.submit(command(), owner())
                 with pytest.raises(ModelError, match="lease_lost"):
                     scheduler(runtime).prepare_advance(
-                        worker, WorkerAdvanceCommand(grant=grant, expectedCheckpoint=0)
+                        worker, AdvanceCommand(grant=grant, expectedCheckpoint=0)
                     )
                 with pytest.raises(ModelError, match="lease_lost"):
                     scheduler(runtime).heartbeat(worker, grant)
@@ -778,7 +802,322 @@ def test_cancel_and_reclaim_block_new_dispatch_until_resources_are_settled(engin
                 for packet in snapshot.packets
             )
             next_run = await submit(runtime)
-            await claim(runtime, WorkerIdentity("worker-b", uuid4()), next_run)
+            await claim(runtime, ConsumerSlot("worker-b", uuid4()), next_run)
+
+    asyncio.run(scenario())
+
+
+def test_reclaim_waits_for_cleanup_without_canceling_it_again(engine):
+    async def scenario():
+        async with runtime_service(engine) as runtime:
+            run_id = await submit(runtime)
+            await claim(runtime, ConsumerSlot("worker-draining", uuid4()), run_id)
+            entered, cleaning, release = asyncio.Event(), asyncio.Event(), asyncio.Event()
+
+            async def active():
+                entered.set()
+                try:
+                    await asyncio.Event().wait()
+                finally:
+                    cleaning.set()
+                    await release.wait()
+
+            task = asyncio.create_task(active())
+            runtime.tasks[run_id] = task
+            await entered.wait()
+            control(runtime.store, run_id, "cancel", control_command(runtime, run_id), owner())
+            try:
+                await runtime.recover_scheduled()
+                assert cleaning.is_set() and not task.done()
+                await runtime.recover_scheduled()
+                assert not task.done() and task.cancelling() == 1
+                assert job(engine, run_id).status == "reclaiming"
+            finally:
+                release.set()
+                await asyncio.gather(task, return_exceptions=True)
+            await runtime.recover_scheduled()
+            assert runtime.store.read_run(run_id).status == "canceled"
+
+    asyncio.run(scenario())
+
+
+def test_cancel_after_model_commit_keeps_its_checkpoint_and_frees_the_slot(engine):
+    async def scenario():
+        async with runtime_service(engine) as runtime:
+            run_id = await submit(runtime)
+            grant = await claim(runtime, ConsumerSlot("worker-returned", uuid4()), run_id)
+            entered = asyncio.Event()
+            model_returned = asyncio.Event()
+
+            class DelayedPublisher:
+                def require_owner(self):
+                    runtime.publisher.require_owner()
+
+                async def flush(self, key):
+                    if model_returned.is_set():
+                        entered.set()
+                        await asyncio.Event().wait()
+                    else:
+                        await runtime.publisher.flush(key)
+
+            journal = ExecutionJournal(runtime.store, DelayedPublisher(), run_id, grant.epoch)
+
+            async def completed():
+                model_returned.set()
+                return {"status": "completed", "text": "settled"}
+
+            task = asyncio.create_task(
+                journal.call(
+                    "model", "root/model:returned", {}, completed, dict, yield_boundary=False
+                )
+            )
+            await asyncio.wait_for(entered.wait(), 10)
+            assert journal.has_step("root/model:returned")
+            control(runtime.store, run_id, "cancel", control_command(runtime, run_id), owner())
+            task.cancel()
+            with pytest.raises(PhaseCanceled) as canceled:
+                await task
+            assert canceled.value.cleanup_confirmed
+            await runtime.recover_scheduled()
+            assert runtime.store.read_run(run_id).status == "canceled"
+            assert job(engine, run_id).status == "done"
+            with Session(engine) as tx:
+                attempt = tx.scalars(
+                    select(AgentAttempt).where(AgentAttempt.run_id == run_id)
+                ).one()
+                assert attempt.status == "completed"
+
+    asyncio.run(scenario())
+
+
+@pytest.mark.parametrize("receipt_state", ["confirmed", "late", "prepared", "absent"])
+def test_cancel_reclaims_fenced_model_with_confirmed_cleanup(engine, receipt_state):
+    async def scenario():
+        async with runtime_service(engine) as runtime:
+            repository = ModelRepository(
+                engine, SecretStore(os.environ["COMPASS_MODEL_ENCRYPTION_KEY"]), ORIGINS
+            )
+            _, provider = create_provider(repository, alias="Cancel model fixture")
+            run_id = await submit(runtime)
+            grant = await claim(runtime, ConsumerSlot("worker-model-cancel", uuid4()), run_id)
+            journal = ExecutionJournal(runtime.store, runtime.publisher, run_id, grant.epoch)
+            step_id, attempt_id, _ = journal.prepare("model", "root/model:1", {}, None)
+            journal.dispatched(attempt_id)
+            physical_id = None
+            if receipt_state != "absent":
+                _, physical_id = ledger_attempt(
+                    runtime,
+                    repository,
+                    provider.provider_id,
+                    owner(),
+                    usage={},
+                    actual_cost=None,
+                    status="dispatched",
+                    reserved_tokens=120,
+                    run_id=run_id,
+                    agent_attempt_id=attempt_id,
+                )
+            control(runtime.store, run_id, "cancel", control_command(runtime, run_id), owner())
+            journal.unknown(attempt_id)
+            if receipt_state == "late":
+                await runtime.recover_scheduled()
+                assert job(engine, run_id).status == "parked"
+                await runtime.publisher.flush(run_id)
+                view = runtime.store.read_run(run_id).public_view["run"]
+                assert (view["status"], view["recoveryStatus"]) == ("cancelling", "blocked")
+            if physical_id:
+                with Session(engine) as tx, tx.begin():
+                    physical = tx.get(ModelAttempt, physical_id)
+                    assert physical is not None
+                    if receipt_state == "prepared":
+                        physical.status, physical.sent = "prepared", False
+                        physical.dispatched_at, physical.outcome_unknown = None, False
+                    else:
+                        physical.status, physical.cleanup_confirmed = "canceled", True
+                        physical.finished_at = tx.scalar(select(func.clock_timestamp()))
+            await runtime.recover_scheduled()
+            await runtime.publisher.flush(run_id)
+
+            run = runtime.store.read_run(run_id)
+            assert (run.status, run.cleanup_status, run.recovery_status) == (
+                "canceled",
+                "confirmed",
+                "ready",
+            )
+            assert run.public_view["run"]["status"] == "canceled"
+            assert job(engine, run_id).status == "done"
+            with Session(engine) as tx:
+                logical = tx.get(AgentAttempt, attempt_id)
+                step = tx.get(AgentStep, step_id)
+                assert logical and logical.status == "canceled"
+                assert step and step.status == "canceled"
+                if physical_id:
+                    physical = tx.get(ModelAttempt, physical_id)
+                    assert physical and physical.status == "canceled"
+                    assert physical.cleanup_confirmed and physical.reserved_tokens == 120
+                    assert physical.outcome_unknown == (receipt_state != "prepared")
+            assert runtime.store.submit(command(sessionId=str(run.session_id)), owner())
+
+    asyncio.run(scenario())
+
+
+def test_cancel_during_model_dispatch_records_that_provider_was_never_called(engine):
+    async def scenario():
+        async with runtime_service(engine) as runtime:
+            repository = ModelRepository(
+                engine, SecretStore(os.environ["COMPASS_MODEL_ENCRYPTION_KEY"]), ORIGINS
+            )
+            _, provider = create_provider(repository, alias="Cancel before model send")
+            run_id = await submit(runtime)
+            grant = await claim(runtime, ConsumerSlot("worker-before-send", uuid4()), run_id)
+            journal = ExecutionJournal(runtime.store, runtime.publisher, run_id, grant.epoch)
+            _, attempt_id, _ = journal.prepare("model", "root/model:1", {}, None)
+            journal.dispatched(attempt_id)
+            _, physical_id = ledger_attempt(
+                runtime,
+                repository,
+                provider.provider_id,
+                owner(),
+                usage={},
+                actual_cost=None,
+                status="prepared",
+                run_id=run_id,
+                agent_attempt_id=attempt_id,
+            )
+            with Session(engine) as tx, tx.begin():
+                physical = tx.get(ModelAttempt, physical_id)
+                assert physical is not None
+                physical.sent = physical.outcome_unknown = False
+                physical.dispatched_at = None
+
+            entered, release = Event(), Event()
+
+            def slow_dispatch(connection, cursor, statement, parameters, context, executemany):
+                if statement.startswith("UPDATE model_attempt") and not entered.is_set():
+                    entered.set()
+                    assert release.wait(5)
+
+            token = current_execution.set(journal)
+            try:
+                recorder = AttemptRecorder(repository)
+            finally:
+                current_execution.reset(token)
+            event.listen(engine, "before_cursor_execute", slow_dispatch)
+            try:
+                dispatch = asyncio.create_task(recorder.dispatched(physical_id))
+                assert await asyncio.to_thread(entered.wait, 5)
+                dispatch.cancel()
+                await asyncio.sleep(0)
+                release.set()
+                with pytest.raises(asyncio.CancelledError):
+                    await dispatch
+            finally:
+                release.set()
+                event.remove(engine, "before_cursor_execute", slow_dispatch)
+            with Session(engine) as tx:
+                physical = tx.get(ModelAttempt, physical_id)
+                assert physical and physical.status == "canceled" and physical.cleanup_confirmed
+                assert not physical.sent and not physical.outcome_unknown
+
+            control(runtime.store, run_id, "cancel", control_command(runtime, run_id), owner())
+            await runtime.recover_scheduled()
+            assert runtime.store.read_run(run_id).status == "canceled"
+
+    asyncio.run(scenario())
+
+
+@pytest.mark.parametrize("receipt", ["before_call", "closed", "returned", "unknown"])
+def test_cancel_fences_tool_output_but_accepts_confirmed_cleanup(engine, receipt):
+    async def scenario():
+        async with runtime_service(engine) as runtime:
+            run_id = await submit(runtime)
+            grant = await claim(runtime, ConsumerSlot("worker-tool-cancel", uuid4()), run_id)
+            journal = ExecutionJournal(runtime.store, runtime.publisher, run_id, grant.epoch)
+            dispatched, release = Event(), Event()
+            invoked = asyncio.Event()
+            record_dispatch = journal.dispatched
+
+            def delayed_dispatch(attempt_id):
+                record_dispatch(attempt_id)
+                dispatched.set()
+                assert release.wait(5)
+
+            async def operation():
+                invoked.set()
+                try:
+                    await asyncio.Event().wait()
+                except asyncio.CancelledError:
+                    if receipt == "returned":
+                        return {"status": "canceled", "cleanup": "confirmed"}
+                    raise PhaseCanceled(cleanup_confirmed=receipt == "closed") from None
+
+            if receipt == "before_call":
+                journal.dispatched = delayed_dispatch
+            task = asyncio.create_task(journal.call("tool", "root/test-tool", {}, operation, dict))
+            try:
+                if receipt == "before_call":
+                    assert await asyncio.to_thread(dispatched.wait, 5)
+                else:
+                    await asyncio.wait_for(invoked.wait(), 5)
+                control(runtime.store, run_id, "cancel", control_command(runtime, run_id), owner())
+                task.cancel()
+            finally:
+                release.set()
+            if receipt == "returned":
+                with pytest.raises(ModelError, match="execution_fenced"):
+                    await task
+            else:
+                with pytest.raises(PhaseCanceled) as canceled:
+                    await task
+                assert canceled.value.cleanup_confirmed == (receipt != "unknown")
+            assert invoked.is_set() == (receipt != "before_call")
+            await runtime.recover_scheduled()
+            await runtime.publisher.flush(run_id)
+            run = runtime.store.read_run(run_id)
+            if receipt == "unknown":
+                assert run.public_view["run"]["recoveryStatus"] == "blocked"
+                assert run.status == "cancelling" and job(engine, run_id).status == "reclaiming"
+            else:
+                assert run.status == "canceled" and job(engine, run_id).status == "done"
+            with Session(engine) as tx:
+                attempt = tx.scalars(
+                    select(AgentAttempt).where(AgentAttempt.run_id == run_id)
+                ).one()
+                assert attempt.output_content is None and run.checkpoint_no is None
+                assert attempt.status == ("dispatched" if receipt == "unknown" else "canceled")
+
+    asyncio.run(scenario())
+
+
+def test_cancellation_finishes_after_sandbox_reconciliation(engine):
+    async def scenario():
+        async with runtime_service(engine) as runtime:
+            run_id = await submit(runtime)
+            grant = await claim(runtime, ConsumerSlot("worker-sandbox-cancel", uuid4()), run_id)
+            journal = ExecutionJournal(runtime.store, runtime.publisher, run_id, grant.epoch)
+            step_id, attempt_id, _ = journal.prepare("tool", "root/sandbox", {}, None)
+            journal.dispatched(attempt_id)
+            scope = owner().scope
+            assert isinstance(scope, TenantScope)
+            allocations = Allocations(engine, "cancel-test")
+            allocation = allocations.reserve(
+                (scope.tenant_id, scope.workspace_id, owner().actor_user_id),
+                run_id,
+                step_id,
+                "test-call",
+                uuid4(),
+                "fixture-digest",
+            )
+            control(runtime.store, run_id, "cancel", control_command(runtime, run_id), owner())
+            journal.unknown(attempt_id, sandbox_execution_id=str(allocation.id))
+            await runtime.recover_scheduled()
+            assert runtime.store.read_run(run_id).reason_code == "cleanup_unconfirmed"
+            assert job(engine, run_id).status == "reclaiming"
+
+            allocations.confirmed(allocation)
+            await runtime.recover_scheduled()
+            assert runtime.store.read_run(run_id).status == "canceled"
+            assert job(engine, run_id).status == "done"
 
     asyncio.run(scenario())
 
@@ -787,21 +1126,21 @@ def test_unknown_dispatched_attempt_remains_blocked_and_is_never_replayed(engine
     async def scenario():
         async with runtime_service(engine) as runtime:
             run_id = await submit(runtime)
-            worker = WorkerIdentity("worker-a", uuid4())
+            worker = ConsumerSlot("worker-a", uuid4())
             grant = await claim(runtime, worker, run_id)
             journal = ExecutionJournal(runtime.store, runtime.publisher, run_id, grant.epoch)
             step_id, attempt_id, _ = journal.prepare("tool", "unresolved-write", {}, None)
             journal.dispatched(attempt_id)
             expire_lease(engine, run_id)
             await runtime.recover_scheduled()
-            assert scheduler(runtime).claim(WorkerIdentity("worker-b", uuid4())) is None
+            assert scheduler(runtime).claim(ConsumerSlot("worker-b", uuid4())) is None
             run = runtime.store.read_run(run_id)
             assert run.recovery_status == "blocked"
             assert run.execution_epoch is None
             retained = job(engine, run_id)
             assert retained.status == "reclaiming" and retained.worker_id == worker.worker_id
             assert retained.worker_boot_id == worker.boot_id
-            assert scheduler(runtime).claim(WorkerIdentity(worker.worker_id, uuid4())) is None
+            assert scheduler(runtime).claim(ConsumerSlot(worker.worker_id, uuid4())) is None
             with Session(engine) as tx:
                 attempts = tx.scalars(
                     select(AgentAttempt).where(AgentAttempt.step_id == step_id)
@@ -818,7 +1157,7 @@ def test_unconfirmed_resources_retain_worker_tenant_and_global_slots(engine):
     async def scenario():
         async with runtime_service(engine, compass_runtime_tenant_backlog=1) as runtime:
             first = await submit(runtime)
-            worker = WorkerIdentity("worker-a", uuid4())
+            worker = ConsumerSlot("worker-a", uuid4())
             grant = await claim(runtime, worker, first)
             runtime.store.finish(
                 first, grant.epoch, "paused", reason="cleanup_unconfirmed", cleanup="unconfirmed"
@@ -831,11 +1170,11 @@ def test_unconfirmed_resources_retain_worker_tenant_and_global_slots(engine):
             assert held.worker_boot_id == worker.boot_id
             with pytest.raises(ModelError, match="runtime_backpressure"):
                 runtime.store.submit(command(), owner())
-            assert scheduler(runtime).claim(WorkerIdentity("worker-a", uuid4())) is None
+            assert scheduler(runtime).claim(ConsumerSlot("worker-a", uuid4())) is None
             second = await submit(runtime, TENANT_B)
-            await claim(runtime, WorkerIdentity("worker-b", uuid4()), second)
+            await claim(runtime, ConsumerSlot("worker-b", uuid4()), second)
             await submit(runtime, TENANT_C)
-            assert scheduler(runtime).claim(WorkerIdentity("worker-c", uuid4())) is None
+            assert scheduler(runtime).claim(ConsumerSlot("worker-c", uuid4())) is None
             control(runtime.store, first, "cancel", control_command(runtime, first), owner())
             await runtime.recover_scheduled()
             assert runtime.store.read_run(first).status == "cancelling"
@@ -871,138 +1210,12 @@ class BoundaryRunner:
         )
 
 
-def test_worker_http_credentials_bind_identity_and_private_grants(engine):
-    async def scenario():
-        credentials = {
-            "worker-a": "isolated-worker-a-secret",
-            "worker-b": "isolated-worker-b-secret",
-        }
-        async with runtime_service(
-            engine,
-            compass_worker_credentials=SecretStr(json.dumps(credentials)),
-            compass_agent_service_token="isolated-service-secret",
-        ) as runtime:
-            run_id = await submit(runtime)
-            app = FastAPI()
-            app.state.durable_runtime = runtime
-            app.include_router(worker_runs.router)
-            executor = BoundaryRunner()
-            app.dependency_overrides[worker_runs.get_worker_executor] = lambda: executor
-
-            @app.exception_handler(ModelError)
-            async def errors(request: Request, error: ModelError):
-                return JSONResponse({"code": error.code}, status_code=error.status)
-
-            async with httpx.AsyncClient(
-                transport=httpx.ASGITransport(app=app), base_url="http://scheduler.test"
-            ) as client:
-                boot = {"bootId": str(uuid4())}
-                for token in (None, "isolated-service-secret", "unknown-worker-secret"):
-                    response = await client.post(
-                        "/internal/runtime/jobs/claim",
-                        json=boot,
-                        headers={} if token is None else {"Authorization": "Bearer " + token},
-                    )
-                    assert response.status_code == 401
-                headers = {"Authorization": "Bearer " + credentials["worker-a"]}
-                accepted = await client.post(
-                    "/internal/runtime/jobs/claim", json=boot, headers=headers
-                )
-                assert accepted.status_code == 200, accepted.text
-                assert accepted.headers["cache-control"] == "no-store"
-                grant = accepted.json()
-                assert set(grant) == {
-                    "runId",
-                    "workerId",
-                    "bootId",
-                    "epoch",
-                    "expiresAt",
-                    "checkpointNo",
-                }
-                assert grant["runId"] == str(run_id) and grant["workerId"] == "worker-a"
-                replay = await client.post(
-                    "/internal/runtime/jobs/claim", json=boot, headers=headers
-                )
-                assert replay.json() == grant
-                stale_boot = await client.post(
-                    "/internal/runtime/jobs/claim", json={"bootId": str(uuid4())}, headers=headers
-                )
-                assert stale_boot.status_code == 204 and stale_boot.headers["retry-after"] == "1"
-                forged = await client.post(
-                    "/internal/runtime/jobs/heartbeat",
-                    json={"grant": grant},
-                    headers={"Authorization": "Bearer " + credentials["worker-b"]},
-                )
-                assert forged.status_code == 409 and forged.json()["code"] == "lease_lost"
-                assert job(engine, run_id).claim_count == 1
-                renewed = await client.post(
-                    "/internal/runtime/jobs/heartbeat", json={"grant": grant}, headers=headers
-                )
-                assert renewed.status_code == 200, renewed.text
-                request = {"grant": renewed.json(), "expectedCheckpoint": 0}
-                await runtime.publisher.flush(run_id)
-                accepted_advance = await client.post(
-                    "/internal/runtime/jobs/advance", json=request, headers=headers
-                )
-                assert accepted_advance.status_code == 200, accepted_advance.text
-                assert accepted_advance.json()["status"] == "running"
-                await asyncio.wait_for(executor.started.wait(), 3)
-                # The original response can be discarded; identical retries only poll its receipt.
-                repeated = await asyncio.gather(
-                    *(
-                        client.post("/internal/runtime/jobs/advance", json=request, headers=headers)
-                        for _ in range(6)
-                    )
-                )
-                assert all(
-                    r.status_code == 200 and r.json() == accepted_advance.json() for r in repeated
-                )
-                assert executor.calls == 1
-                executor.release.set()
-                await asyncio.wait_for(runtime.tasks[run_id], 5)
-                committed = await client.post(
-                    "/internal/runtime/jobs/advance", json=request, headers=headers
-                )
-                assert committed.status_code == 200, committed.text
-                assert committed.json()["status"] == "continue"
-                assert committed.json()["checkpointNo"] == 1
-                continuation = {**request, "expectedCheckpoint": 1}
-                following = await client.post(
-                    "/internal/runtime/jobs/advance", json=continuation, headers=headers
-                )
-                assert following.status_code == 200, following.text
-                await asyncio.wait_for(runtime.tasks[run_id], 5)
-                completed = await client.post(
-                    "/internal/runtime/jobs/advance", json=continuation, headers=headers
-                )
-                assert completed.status_code == 200, completed.text
-                assert completed.json()["status"] == "done"
-                assert executor.calls == 1
-                assert job(engine, run_id).status == "done"
-                final = runtime.store.read_run(run_id)
-                assert final.status == "completed"
-                assert any(
-                    packet.event.type == "message.upsert"
-                    and packet.event.payload.role == "assistant"
-                    and packet.event.payload.status == "completed"
-                    and packet.event.payload.content.text == "计算结果为 190。"
-                    for packet in runtime.reader.messages(final.session_id, owner()).packets
-                )
-                with Session(engine) as tx:
-                    attempts = tx.scalars(
-                        select(AgentAttempt).where(AgentAttempt.run_id == run_id)
-                    ).all()
-                    assert len(attempts) == 1 and attempts[0].status == "completed"
-
-    asyncio.run(scenario())
-
-
 async def advance_to_boundary_stop(runtime, worker, grant, executor, context):
     checkpoint_no = grant.checkpoint_no
     continuations = []
     for _ in range(50):
         grant = scheduler(runtime).heartbeat(worker, grant)
-        request = WorkerAdvanceCommand(grant=grant, expectedCheckpoint=checkpoint_no)
+        request = AdvanceCommand(grant=grant, expectedCheckpoint=checkpoint_no)
         ack, start = scheduler(runtime).prepare_advance(worker, request)
         assert start and ack.status == "running"
         runtime.start_boundary(grant.run_id, executor, context)
@@ -1070,7 +1283,7 @@ def test_workflow_tool_finishes_across_worker_boundaries(engine, monkeypatch):
     async def scenario():
         async with runtime_service(engine, compass_runtime_lease_seconds=60) as runtime:
             run_id = await submit(runtime)
-            worker = WorkerIdentity("worker-workflow", uuid4())
+            worker = ConsumerSlot("worker-workflow", uuid4())
             grant = await claim(runtime, worker, run_id)
             models = ParentAndChildModels([create_call(), model_result(text="试跑完成。")])
             executor = service_for(
@@ -1084,7 +1297,9 @@ def test_workflow_tool_finishes_across_worker_boundaries(engine, monkeypatch):
             assert checkpoints
             assert len(models.children) == 6
             assert runner_lookups == 1
-            snapshot = runtime.reader.messages(run.session_id, owner())
+            snapshot = project_sources(
+                runtime.store, runtime.reader.messages(run.session_id, owner()), owner()
+            )
             assert any(
                 packet.event.type == "view.upsert" and packet.event.payload.kind == "workflow"
                 for packet in snapshot.packets
@@ -1118,9 +1333,12 @@ def test_workflow_rejection_and_child_query_replay_across_worker_boundaries(engi
             return model_result(text="17")
 
     async def scenario():
-        async with runtime_service(engine, compass_runtime_lease_seconds=60) as runtime:
+        # Replay a pre-registry workflow whose SQL binding is supplied by the legacy fixture.
+        async with runtime_service(
+            engine, compass_runtime_lease_seconds=60, compass_context_runtime_enabled=False
+        ) as runtime:
             run_id = await submit(runtime)
-            worker = WorkerIdentity("worker-workflow-replay", uuid4())
+            worker = ConsumerSlot("worker-workflow-replay", uuid4())
             grant = await claim(runtime, worker, run_id)
             models = Models(
                 [
@@ -1254,10 +1472,10 @@ def test_diagnostics_tenant_usage_unknown_reservations_and_private_timeline(engi
             run_a = await submit(runtime)
             await submit(runtime)
             run_b = await submit(runtime, TENANT_B)
-            worker = WorkerIdentity("diagnostic-worker-a", uuid4())
+            worker = ConsumerSlot("diagnostic-worker-a", uuid4())
             grant = await claim(runtime, worker, run_a)
-            await claim(runtime, WorkerIdentity("diagnostic-worker-b", uuid4()), run_b)
-            request = WorkerAdvanceCommand(grant=grant, expectedCheckpoint=0)
+            await claim(runtime, ConsumerSlot("diagnostic-worker-b", uuid4()), run_b)
+            request = AdvanceCommand(grant=grant, expectedCheckpoint=0)
             advance, start = scheduler(runtime).prepare_advance(worker, request)
             assert start
             journal = ExecutionJournal(runtime.store, runtime.publisher, run_a, grant.epoch)
@@ -1451,6 +1669,8 @@ def test_0009_upgrade_preserves_completed_runtime_records_and_runtime_permission
 
     async def legacy_run():
         async with legacy_service(source_engine) as runtime:
+            # 0009 predates managed context frames and encrypted source projections.
+            runtime.store.context_enabled = False
             assert runtime.store.scheduler is None
             executor = BoundaryRunner()
             executor.release.set()
@@ -1484,7 +1704,14 @@ def test_0009_upgrade_preserves_completed_runtime_records_and_runtime_permission
             ):
                 table_name = model.__tablename__
                 if before[table_name]:
-                    tx.execute(AgentRun.metadata.tables[table_name].insert(), before[table_name])
+                    table = Table(table_name, MetaData(), autoload_with=tx)
+                    tx.execute(
+                        table.insert(),
+                        [
+                            {col.name: row[col.name] for col in table.columns}
+                            for row in before[table_name]
+                        ],
+                    )
         assert len(before["agent_session"]) == len(before["agent_run"]) == 1
         assert before["agent_command"] and before["agent_outbox"] and before["agent_checkpoint"]
         assert db.migrate(mode=mode, start="0009") == "applied"
@@ -1521,7 +1748,7 @@ def test_old_epoch_boundary_cannot_adopt_a_new_worker_grant(engine):
     async def scenario():
         async with runtime_service(engine) as runtime:
             run_id = await submit(runtime)
-            previous_worker = WorkerIdentity("previous-worker", uuid4())
+            previous_worker = ConsumerSlot("previous-worker", uuid4())
             previous = await claim(runtime, previous_worker, run_id)
             scheduler(runtime).release(previous_worker, previous)
             await runtime.recover_scheduled()
@@ -1529,7 +1756,7 @@ def test_old_epoch_boundary_cannot_adopt_a_new_worker_grant(engine):
             with pytest.raises(ModelError, match="execution_fenced"):
                 runtime.store.progress(run_id, None, [])
             await runtime.publisher.flush(run_id)
-            worker = WorkerIdentity("replacement-worker", uuid4())
+            worker = ConsumerSlot("replacement-worker", uuid4())
             replacement = await claim(runtime, worker, run_id)
             assert replacement.epoch != previous.epoch
             before = counts(engine)
@@ -1556,3 +1783,203 @@ def test_old_epoch_boundary_cannot_adopt_a_new_worker_grant(engine):
             assert runtime.store.read_run(run_id).status == "completed"
 
     asyncio.run(scenario())
+
+
+def test_due_triggers_keep_published_context_through_worker_takeover(engine, monkeypatch):
+    """Cross the publication boundary while a real scheduled Run has an accepted model step."""
+    from compass_agent.api import promptops
+    from compass_agent.context_runtime.model_step import call_model
+    from compass_agent.llm.contracts import AgentCallResponse
+    from compass_agent.main import app
+    from compass_agent.runtime.context import RunRoute
+    from compass_agent.scheduler.admission import TriggerAdmissionService
+    from compass_agent.scheduler.entities import AgentSchedule, AgentScheduleTrigger
+    from compass_agent.scheduler.lease import SchedulerLeaseStore
+    from compass_agent.scheduler.repository import ScheduleRepository
+    from compass_agent.scheduler.service import ScheduleService
+    from compass_agent.schemas import ChatMessage, GenerateInput, ModelTokenLimits, ScheduleCreate
+    from compass_agent.settings import get_settings
+    from fastapi.testclient import TestClient
+    from sqlalchemy.engine import make_url
+
+    from .test_promptops import headers, publish, save
+
+    admin_url = make_url(os.environ["AGENT_TEST_ADMIN_URL"]).set(
+        database=engine.url.database, drivername="postgresql+psycopg"
+    )
+    scan_engine = create_engine(
+        admin_url, connect_args={"options": "-c role=compass_agent_scheduler"}
+    )
+    monkeypatch.setattr(promptops, "get_engine", lambda: engine)
+    monkeypatch.setattr(get_settings(), "compass_agent_service_token", "promptops-test-credential")
+    editor = TestClient(app, base_url="http://testserver/v1/promptops/")
+    editor.headers.update(headers(uuid4()))
+    path = "tasks/business_qa/system.md"
+    marker = "本次定时发布验收的版本标记"
+
+    async def scenario():
+        async with runtime_service(
+            engine, compass_runtime_tenant_active=3, compass_runtime_max_active=3
+        ) as runtime:
+            context = owner()
+            plans = ScheduleService(runtime.store, runtime.access, None, runtime.settings)
+            scans = ScheduleRepository(
+                scan_engine, runtime.settings.compass_runtime_state_key.get_secret_value()
+            )
+            leases = SchedulerLeaseStore(scan_engine)
+            lease = leases.acquire(uuid4())
+            assert lease is not None
+            admission = TriggerAdmissionService(runtime)
+            audience = command()
+            route = RunRoute(
+                uuid4(),
+                1,
+                "fixture",
+                "SC-01",
+                "",
+                False,
+                False,
+                deliverable="business_qa",
+                limits=ModelTokenLimits(max_input_tokens=65536),
+            )
+            draft = GenerateInput(messages=[ChatMessage(role="user", content=audience.question)])
+            invocations = []
+
+            async def invoke(step, value, *args, **kwargs):
+                invocations.append(step.id)
+                return AgentCallResponse.model_validate(model_result(text="定时问答").model_dump())
+
+            target = SimpleNamespace(
+                models=SimpleNamespace(root_observation=None), _invoke_model_live=invoke
+            )
+
+            async def deliver(name):
+                with Session(engine) as tx, tx.begin():
+                    value = ScheduleCreate(
+                        requestId=uuid4(),
+                        name=name,
+                        question=audience.question,
+                        cron="0 0 * * *",
+                        timezone="UTC",
+                        selection=audience.selection,
+                    )
+                    receipt = plans.apply(tx, context, None, value)
+                    plan = tx.get(AgentSchedule, receipt.id)
+                    assert plan is not None
+                    plan.next_fire_at = scheduler(runtime).clock(tx) - timedelta(days=1)
+                leases.renew(lease)
+                assert scans.scan(lease) == 1 and scans.scan(lease) == 0
+                [delivery] = scans.claim(lease, reconciliation=False)
+                receipt = await admission.submit(delivery.trigger_id, delivery.token)
+                assert receipt.run_id is not None
+                assert await admission.submit(delivery.trigger_id, delivery.token) == receipt
+                assert await admission.reconcile(delivery.trigger_id, delivery.token) == receipt
+                await runtime.publisher.flush(receipt.run_id)
+                return receipt.run_id
+
+            async def model_step(grant, step_id, *, replay=False):
+                journal = ExecutionJournal(
+                    runtime.store, runtime.publisher, grant.run_id, grant.epoch
+                )
+                journal.context_phase = "generate"
+                journal.capabilities = lambda: capability_grants(context)
+                step = SimpleNamespace(id=step_id)
+                invocation = call_model(
+                    journal, target, step, draft, route, context, None, None, None
+                )
+                if replay:
+                    result = await invocation
+                    assert result.text == "定时问答"
+                else:
+                    with pytest.raises(BoundaryYield):
+                        await invocation
+                journal.validate_checkpoint()
+
+            def assert_checkpoint(run_id, generation, version, steps):
+                with Session(engine) as tx:
+                    run = tx.get(AgentRun, run_id)
+                    assert (
+                        run is not None
+                        and run.config_snapshot["contextRuntime"]["generation"] == generation
+                    )
+                    checkpoint_row = tx.get(AgentCheckpoint, (run_id, run.checkpoint_no))
+                    assert (
+                        checkpoint_row is not None and len(checkpoint_row.completed_refs) == steps
+                    )
+                    for ref in checkpoint_row.completed_refs:
+                        step = tx.get(AgentStep, UUID(ref["stepId"]))
+                        assert step is not None and step.accepted_attempt_id == UUID(
+                            ref["attemptId"]
+                        )
+                        assert step.prepared_context is not None
+                        frame = runtime.store.private.open(
+                            run_id, "model-frame", step.prepared_context
+                        )
+                        assert frame["receipt"]["generation"] == generation
+                        assert [
+                            (f["path"], f["version"])
+                            for f in frame["receipt"]["files"]
+                            if f["path"] == path
+                        ] == [(path, version)]
+                        system = frame["input"]["request"]["messages"][0]["content"]
+                        assert "Asia/Shanghai" in system
+                        organization = frame["input"]["request"]["messages"][1]
+                        assert json.loads(organization["content"])["workspaceName"] == "调度组"
+                        assert (marker in system) == (version == 2)
+
+            original = editor.get("tree").json()
+            old_id = await deliver("发布前")
+            worker = ConsumerSlot("before-release", uuid4())
+            old = await claim(runtime, worker, old_id)
+            first_step = uuid4()
+            await model_step(old, first_step)
+            assert_checkpoint(old_id, original["generation"], 1, 1)
+            save(editor, path, marker)
+            updated = publish(editor, "file", path=path)
+            during_id = await deliver("单文件发布后")
+            restored = publish(editor, "restore", snapshot_no=original["snapshot_no"])
+            after_id = await deliver("恢复后")
+            for rid, expected_generation, expected_version in (
+                (during_id, updated["generation"], 2),
+                (after_id, restored["generation"], 1),
+            ):
+                grant = await claim(runtime, ConsumerSlot("next-run", uuid4()), rid)
+                await model_step(grant, uuid4())
+                assert_checkpoint(rid, expected_generation, expected_version, 1)
+                runtime.store.finish(rid, grant.epoch, "completed", answer="定时问答")
+                await runtime.publisher.flush(rid)
+            expire_lease(engine, old_id)
+            await runtime.recover_scheduled()
+            await runtime.publisher.flush(old_id)
+            assert job(engine, old_id).status == "ready", runtime.store.read_run(old_id).reason_code
+            resumed = await claim(runtime, ConsumerSlot("replacement", uuid4()), old_id)
+            assert resumed.epoch != old.epoch and resumed.checkpoint_no == 1
+            await model_step(resumed, first_step, replay=True)
+            await model_step(resumed, uuid4())
+            assert_checkpoint(old_id, original["generation"], 1, 2)
+            runtime.store.finish(old_id, resumed.epoch, "completed", answer="定时问答")
+            await runtime.publisher.flush(old_id)
+            leases.renew(lease)
+            assert scans.sync(lease) == 3
+            with Session(engine) as tx:
+                rows = tx.scalars(select(AgentScheduleTrigger)).all()
+                expected_runs = {old_id, during_id, after_id}
+                assert {t.run_id for t in rows} == expected_runs
+                assert set(tx.scalars(select(AgentRun.id))) == expected_runs
+                assert set(tx.scalars(select(AgentRunJob.run_id))) == expected_runs
+                assert len(rows) == 3 and all(
+                    t.finished_at and t.delivery_attempts == 1 for t in rows
+                )
+                assert (
+                    tx.scalar(select(func.count()).select_from(AgentAttempt))
+                    == len(set(invocations))
+                    == len(invocations)
+                    == 4
+                )
+            leases.release(lease)
+
+    try:
+        asyncio.run(scenario())
+    finally:
+        editor.close()
+        scan_engine.dispose()

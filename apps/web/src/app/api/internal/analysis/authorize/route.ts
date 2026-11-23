@@ -13,10 +13,19 @@ const input = z.strictObject({
       z.strictObject({ kind: z.literal("tenant"), tenant_id: uuid, workspace_id: uuid }),
       z.strictObject({ kind: z.literal("platform") }),
     ]),
-    purpose: z.enum(["chat", "runtime_usage", "runtime_diagnostics"]),
+    purpose: z.enum([
+      "chat",
+      "runtime_usage",
+      "runtime_diagnostics",
+      "schedule_manage",
+      "schedule_owner",
+      "schedule_run",
+    ]),
   }),
   approval: z.boolean(),
   visibility: z.boolean().optional(),
+  capabilityGrants: z.boolean().optional(),
+  runEnvironment: z.boolean().optional(),
 });
 export async function POST(request: Request) {
   const expected = process.env.COMPASS_AGENT_SERVICE_TOKEN;
@@ -31,9 +40,21 @@ export async function POST(request: Request) {
     return Response.json({ allowed: false }, { status: 403, headers });
   try {
     const value = input.parse(await readJson(request, 4096));
-    const visibility = await authorizeRuntime(value.context, value.approval);
+    const { details, revision, capabilityGrants, runEnvironment } = await authorizeRuntime(
+      value.context,
+      value.approval,
+      value.capabilityGrants,
+      value.runEnvironment,
+    );
+    if (value.capabilityGrants && !capabilityGrants)
+      return Response.json({ allowed: false }, { status: 403, headers });
     return Response.json(
-      { allowed: true, ...(value.visibility ? { visibility } : {}) },
+      {
+        allowed: true,
+        ...(runEnvironment ? { runEnvironment } : {}),
+        ...(value.visibility ? { visibility: { details, revision } } : {}),
+        ...(value.capabilityGrants ? { capabilityGrants, revision } : {}),
+      },
       { headers },
     );
   } catch (error) {

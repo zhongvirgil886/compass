@@ -13,6 +13,7 @@ from compass_agent.harness.contracts import ToolResult
 from compass_agent.runtime.subagent import SubAgent
 from compass_agent.runtime.workflow_tools import WorkflowTools
 from compass_agent.schemas import (
+    TOOL_CATALOG_LIMIT,
     ExecutionEnvironment,
     ExecutionOrigin,
     RunArtifact,
@@ -37,6 +38,7 @@ from compass_agent.tools.contracts import (
     SandboxBinding,
     ToolExecutionContext,
     ToolExecutionEvent,
+    ToolRejected,
     json_bytes,
 )
 from compass_agent.tools.loader import RunTools
@@ -64,10 +66,12 @@ class RunToolBindings:
         *,
         entries=(),
         workflow=False,
+        catalog=None,
     ):
         self.entries = tuple(entries)
         self.assets_by_tool: dict[str, WorkflowAssetView] = {}
         self.workflow = workflow
+        self.catalog = catalog
         self.subagent = SubAgent(self)
         self.workflow_tools = (
             WorkflowTools(self, executor.workflow_assets, executor.workflow_drafts)
@@ -79,17 +83,32 @@ class RunToolBindings:
         self.loader, self.discovered, self.supported = loader, discovered, supported
         self.runtime: RunTools | None = None
         self.budget = controlled.budget if controlled else AutonomyBudget((), AutonomyLimits())
+        from compass_agent.context_runtime.search_control import SearchDispatch, SearchProgress
+        from compass_agent.execution_context import current_execution
+
+        journal = current_execution.get()
+        pin = (getattr(journal, "context_binding", None) or {}).get("search")
+        self.search = SearchProgress(pin) if pin else None
+        self.search_dispatch = (
+            SearchDispatch(journal, pin, self.budget, self.restore_plan) if pin else None
+        )
+        if self.search and journal:
+            journal.search_progress = self.search
+            if controlled:
+                controlled.search_progress = self.search
         self.artifacts: list[RunArtifact] = []
         self.todo_plan = controlled.plan if controlled else ExecutionPlan[TodoDefinition]()
 
     async def with_workflows(self, declarations, snapshot):
         assert self.workflow_tools is not None
         if snapshot is None:
-            if len(declarations) >= 16:
+            if len(declarations) >= TOOL_CATALOG_LIMIT:
                 return
             assert self.workflow_tools.assets is not None
             assets = await asyncio.to_thread(
-                self.workflow_tools.assets.active_tools, self.trusted, limit=16 - len(declarations)
+                self.workflow_tools.assets.active_tools,
+                self.trusted,
+                limit=TOOL_CATALOG_LIMIT - len(declarations),
             )
             candidates = [(asset, None) for asset in assets]
         else:
@@ -121,12 +140,15 @@ class RunToolBindings:
     def freeze(self):
         if self.runtime is not None:
             return
-        context = CatalogContext(
+        context = self.catalog or CatalogContext(
             self.executor.definition.builtin_tools,
             sandbox=self.loader.sandbox is not None,
             workflow=self.workflow,
         )
-        entries = [*self.entries, *registrations(context, self._handler)]
+        entries = [
+            *self.entries,
+            *registrations(replace(context, workflow=self.workflow), self._handler),
+        ]
         self.runtime = self.loader.assemble(
             entries if self.supported else (), self.discovered if self.supported else None
         )
@@ -148,7 +170,7 @@ class RunToolBindings:
                     required=False,
                     data={
                         "catalogId": self.runtime.registry.catalog_id,
-                        "loadedMcpTools": self.discovered.summary.loaded if self.discovered else 0,
+                        "loadedMcpTools": len(self.discovered.entries) if self.discovered else 0,
                         "skippedMcpConnections": self.discovered.summary.skipped
                         if self.discovered
                         else 0,
@@ -161,6 +183,15 @@ class RunToolBindings:
         self.freeze()
         assert self.runtime is not None
         return self.runtime.registry.definitions()
+
+    def restore_plan(self, prepared, context, receipt):
+        from compass_agent.models.errors import ModelError
+        from compass_agent.tools.builtin.todo_write.plan import TODO_ACTION
+
+        parent = next(step for step in self.state.steps if step.id == context.step_id)
+        self.todo_plan.apply(TODO_ACTION.validate_python(prepared.args), parent.index)
+        if {"status": "ok", **self.todo_plan.snapshot()} != receipt.payload:
+            raise ModelError("execution_replay_mismatch", 409)
 
     def _handler(self, name):
         if self.workflow_tools:
@@ -198,12 +229,61 @@ class RunToolBindings:
 
         return invoke
 
+    def publish_execution(self, value: ToolExecutionEvent):
+        assert self.runtime is not None
+        record = {
+            "runId": str(value.run_id),
+            "stepId": str(value.step_id),
+            "toolCallId": value.tool_call_id,
+            "toolName": value.tool_name,
+            "catalogId": self.runtime.registry.catalog_id,
+            "environment": value.environment,
+            "effect": value.effect,
+            "approval": value.approval,
+            "status": value.status,
+            "cleanup": value.cleanup,
+            "elapsedMs": value.elapsed_ms,
+            "reasonCode": value.reason_code,
+            "environmentId": value.environment_id,
+        }
+        if value.operation is not None:
+            record["operation"] = value.operation
+        logging.getLogger(__name__).info(
+            "tool.execution.finished", extra={"tool_execution": record}
+        )
+        self.emit(
+            StreamExtension(
+                type="stream.extension",
+                payload=RunExtensionPayload(
+                    name="compass.tool.execution", version=1, required=False, data=record
+                ),
+            )
+        )
+
     async def dispatch(self, step, definitions):
         self.freeze()
         assert self.runtime is not None
         runtime = self.runtime
         trace = self.state.trace
         visible = frozenset(tool.function.name for tool in definitions)
+        from compass_agent.execution_context import current_execution
+
+        journal = current_execution.get()
+        if getattr(journal, "context_binding", None):
+            from compass_agent.context_runtime.source_access import require_run_sources
+
+            grants = await journal.capabilities() if journal.capabilities else {}
+            if not grants.get("analysis") or not grants.get("model"):
+                raise ToolRejected("permission_denied")
+            if not grants.get("plugins"):
+                visible = frozenset(n for n in visible if not n.startswith(("mcp_", "workflow_")))
+            await asyncio.to_thread(
+                require_run_sources,
+                journal.store,
+                journal.run_id,
+                self.trusted,
+                epoch=journal.epoch,
+            )
         if self.controlled and step.index >= self.controlled.budget.limits.steps:
             raise AutonomyStopped("max_steps")
 
@@ -211,11 +291,15 @@ class RunToolBindings:
             if not trace or not (identifier := trace.calls.get((str(step.id), prepared.call_id))):
                 return
             binding = prepared.tool.binding
-            fields: dict[str, object] = {
-                "detail": trace.tool_detail(
+            fields: dict[str, object] = {}
+            if (
+                not self.search
+                and not prepared.tool.completion
+                and prepared.tool.public_projection == "normal"
+            ):
+                fields["detail"] = trace.tool_detail(
                     identifier, input_json=json_bytes(prepared.args).decode()
                 )
-            }
             if isinstance(binding, McpBinding):
                 fields["origin"] = ExecutionOrigin(
                     kind="mcp", toolName=binding.remote_name, serverId=str(binding.connection_id)
@@ -232,32 +316,16 @@ class RunToolBindings:
                 trace.begin_call(str(step.id), prepared.call_id, **fields)
 
         def event(value: ToolExecutionEvent):
-            record = {
-                "runId": str(value.run_id),
-                "stepId": str(value.step_id),
-                "toolCallId": value.tool_call_id,
-                "toolName": value.tool_name,
-                "catalogId": runtime.registry.catalog_id,
-                "environment": value.environment,
-                "effect": value.effect,
-                "approval": value.approval,
-                "status": value.status,
-                "cleanup": value.cleanup,
-                "elapsedMs": value.elapsed_ms,
-                "reasonCode": value.reason_code,
-                "environmentId": value.environment_id,
-            }
-            logging.getLogger(__name__).info(
-                "tool.execution.finished", extra={"tool_execution": record}
-            )
-            self.emit(
-                StreamExtension(
-                    type="stream.extension",
-                    payload=RunExtensionPayload(
-                        name="compass.tool.execution", version=1, required=False, data=record
-                    ),
-                )
-            )
+            if value.status in {"ok", "empty"} and (
+                value.environment == "mcp" or value.tool_name in self.assets_by_tool
+            ):
+                from compass_agent.context_runtime.source_access import record_source
+                from compass_agent.execution_context import current_execution
+
+                journal = current_execution.get()
+                if getattr(journal, "context_binding", None):
+                    record_source(journal, {"kind": "transient"})
+            self.publish_execution(value)
             if trace and (identifier := trace.calls.get((str(step.id), value.tool_call_id))):
                 entry = runtime.registry.entries.get(value.tool_name)
                 binding = entry.binding if entry else None
@@ -279,7 +347,10 @@ class RunToolBindings:
                     output = json_bytes(
                         {"status": value.status, "code": value.reason_code}
                     ).decode()
-                fields["detail"] = trace.tool_detail(identifier, output_json=output)
+                if not self.search and not (
+                    entry and (entry.completion or entry.public_projection == "status_only")
+                ):
+                    fields["detail"] = trace.tool_detail(identifier, output_json=output)
                 status = {
                     "ok": "completed",
                     "empty": "empty",
@@ -304,6 +375,8 @@ class RunToolBindings:
             sources=runtime.sources,
             emit=event,
             on_start=started,
+            search_dispatch=self.search_dispatch.invoke if self.search_dispatch else None,
+            observation=getattr(self.executor.models, "root_observation", None),
         )
         policy = runtime.policy
         # Tools that declare ordered state changes run serially.
@@ -316,6 +389,25 @@ class RunToolBindings:
         results = await self.control.perform(
             lambda: dispatch_batch(runtime.dispatcher, step.tool_calls, context, policy)
         )
+        observations = {}
+        if (getattr(journal, "context_binding", None) or {}).get("answerProtocol") == 2:
+            from compass_agent.context_runtime.evidence import after_tool_batch
+
+            admitted = await asyncio.to_thread(
+                after_tool_batch, journal, step, results, runtime.registry, self.trusted
+            )
+            observations = {item["callId"]: item for item in admitted}
+        self.last_results = results
+        if self.search and all(
+            r.cleanup != "unconfirmed" and r.status not in {"waiting", "canceled", "timeout"}
+            for r in results
+        ):
+            from compass_agent.context_runtime.search_verification import verify_batch
+
+            observations = await asyncio.to_thread(
+                verify_batch, journal, step, results, self.trusted
+            )
+            self.search.record(step, results, observations, self.budget)
         waiting = None
         for result in results:
             payload = (
@@ -349,6 +441,15 @@ class RunToolBindings:
                     ],
                 }
             observation = json_bytes(payload).decode()
+            if result.call_id in observations and (
+                observations[result.call_id]["evidence"]
+                or observations[result.call_id].get("feedback")
+            ):
+                from compass_agent.context_runtime.evidence import model_observation
+
+                observation = json_bytes(
+                    model_observation(payload, observations[result.call_id])
+                ).decode()
             self.state.record_tool_result(
                 step,
                 ToolResult(
@@ -372,4 +473,13 @@ class RunToolBindings:
                     continuation="execute_tool",
                     proposal=result.proposal,
                 )
+        if journal and getattr(journal, "context_results", None) and waiting is None:
+            from compass_agent.context_runtime.history import record_batch
+            from compass_agent.execution_context import execution_path
+
+            restored = await record_batch(
+                journal, step, self.state.messages[-len(results) - 1 :], execution_path.get()
+            )
+            if restored is not None:
+                self.state.messages[-len(results) - 1 :] = restored
         return waiting

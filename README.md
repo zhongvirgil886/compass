@@ -13,14 +13,14 @@
 已有 `.env`、依赖、数据库和账号后，日常启动只需一条命令：
 
 ```bash
-pnpm start             # Web、Agent、Home、Memory、两个 Worker，以及 PostgreSQL、Redis、沙箱
+pnpm start             # Web、两个 Agent 副本、Scheduler、Home、Memory、PostgreSQL、Redis、沙箱
 pnpm start --langfuse  # 同时启动 Langfuse 并启用观测
 pnpm stop              # 停止应用和依赖容器，保留全部数据卷
-pnpm restart           # 一键停止并重新启动，默认不启 Langfuse
+pnpm restart           # 清理应用端口占用并重启全部服务，默认不启 Langfuse
 pnpm restart -- --langfuse # 重启并启用 Langfuse
 ```
 
-Docker API 不可用时会尝试启动 Docker Desktop，并轮询等待引擎就绪（最多 120 秒）；桌面应用已打开时也会等待。启动会加载根 `.env`、沙箱配置并执行 Web / Agent 迁移；两个 Worker 使用 `COMPASS_WORKER_CREDENTIALS` 中各自的令牌。默认关闭应用观测，不启动 Langfuse；已单独运行的 Langfuse 保持原状。应用端口被占用时提示先停旧进程。Ctrl+C 停止本次应用进程，依赖容器继续运行并保留数据。`pnpm stop` 通过当前仓库专属控制 socket 停止由 `start` / `restart` 管理的应用，再停止 `compass` 和 `compass-sandbox` 项目的容器（包括已启动的 Langfuse），保留容器和全部数据卷；重复停止安全。单独用 `pnpm dev` 启动的进程请在原终端停止。
+Docker API 不可用时会尝试启动 Docker Desktop，并轮询等待引擎就绪（每次最多 120 秒）；启动失败或引擎持续无响应时，自动强制停止 Desktop 后重新启动一次。启动会加载根 `.env`、沙箱配置并执行 Web / Agent 迁移；Agent 后台槽执行 Run，Scheduler 使用独立凭据交付定时任务。默认关闭应用观测，不启动 Langfuse；已单独运行的 Langfuse 保持原状。`pnpm start` 遇到端口占用时提示使用 `pnpm restart`。重启会清理 8100–8103 的监听进程和同一仓库的启动器／热重载父进程，先发 SIGTERM，5 秒后仍未退出则发 SIGKILL；随后确认端口释放。Docker 映射的目标端口通过停止对应容器释放，数据卷保留。Ctrl+C 停止本次应用进程，依赖容器继续运行并保留数据。`pnpm stop` 通过当前仓库专属控制 socket 停止由 `start` / `restart` 管理的应用，再停止 `compass` 和 `compass-sandbox` 项目的容器（包括已启动的 Langfuse），保留容器和全部数据卷；重复停止安全。`pnpm restart` 也会清理手动启动的应用及同仓库的 Scheduler；停止阶段遇到 Docker API 不可用会继续进入启动恢复。`pnpm run restart` 和直接运行 `node scripts/restart.mjs` 同样执行完整重启。Home 日常启动复用已有分发资源，资源缺失时生成；更新课程资料使用 `pnpm dev -F home` 或对应单课同步命令。
 
 首次安装从本目录执行：
 
@@ -38,9 +38,11 @@ pnpm db:manage -F web -- create-user --login-name local.admin --display-name 本
 pnpm start
 ```
 
+首次启动后，用平台管理员登录 Web，进入「平台管理 → PromptOps」，预览并导入随包文件，再执行「整体发布」。查看首个快照 S001 后即可提交受管分析任务。后续可按文件保存草稿、预览并单独发布。即时和定时任务在受理时固定当时的生效清单。[发布、升级与恢复](apps/agent/db/main/README.md#0016-提示词发布与运行上下文)
+
 打开 <http://127.0.0.1:8100/login> 使用刚创建的账号登录；受管工具会提示隐藏输入密码。原链路演示位于 <http://127.0.0.1:8100/demo>。API 文档位于 <http://127.0.0.1:8102/docs>。在另一个终端执行 `pnpm smoke` 验证整个链路。停止开发服务使用 Ctrl+C；`pnpm db:down` 停止数据库并保留数据卷。
 
-默认端口：home 8101、Web 8100、agent 8102、memory 8103、PostgreSQL 55432；worker 不监听 HTTP 端口。 Langfuse 本机入口为 8104，Web 浏览器测试使用 8110；8105–8109 预留。启动前确认端口空闲。`.env` 只由根任务脚本加载；绕过根入口直接运行子应用脚本或 `next start` 时需显式注入环境。不要把 `.env` 复制到 Web 目录或提交 Git。
+默认端口：home 8101、Web 8100、agent 8102、memory 8103、PostgreSQL 55432；Scheduler 不监听 HTTP 端口。 Langfuse 本机入口为 8104，Web 浏览器测试使用 8110；8105–8109 预留。启动前确认端口空闲。`.env` 只由根任务脚本加载；绕过根入口直接运行子应用脚本或 `next start` 时需显式注入环境。不要把 `.env` 复制到 Web 目录或提交 Git。
 
 根命令通过 Turborepo 筛选子应用。统一规范为 `pnpm <任务> -F <应用短名>`，短名从 workspace 的 `package.json` 包名自动解析，新增 app 无需登记别名：
 
@@ -49,12 +51,11 @@ pnpm dev -F home       # 只启动官网，端口 8101；只需 Node.js 与 pnpm
 pnpm dev -F web        # 只启动 Web / BFF，仍加载根 .env
 pnpm dev -F agent      # 推理后台，需要 uv 与 Python 环境
 pnpm dev -F memory     # 记忆服务脚手架，端口 8103
-pnpm dev -F worker     # HTTP 队列消费者，无 HTTP 监听端口
 pnpm build -F home     # 只构建官网，使用 Turbo 缓存
 pnpm typecheck -F home
 ```
 
-`pnpm dev` 启动全部五个应用；`pnpm dev -F home -F web -F agent` 只启动基础环境。支持 `-F home`、`--filter home`、`--filter=home` 和重复筛选；`-F '!home'` 排除对应应用。完整包名 `-F @compass/home` 和目录 `-F ./apps/home` 继续可用。依赖图、glob、Git 等复合 Turbo 筛选保持原生语法，其中包名写完整，如 `-F '@compass/web...'`。`--` 后面的参数直接交给子应用。
+`pnpm dev` 启动全部四个应用；`pnpm dev -F home -F web -F agent` 只启动基础环境。支持 `-F home`、`--filter home`、`--filter=home` 和重复筛选；`-F '!home'` 排除对应应用。完整包名 `-F @compass/home` 和目录 `-F ./apps/home` 继续可用。依赖图、glob、Git 等复合 Turbo 筛选保持原生语法，其中包名写完整，如 `-F '@compass/web...'`。`--` 后面的参数直接交给子应用。
 
 `pnpm -F home dev` 由 pnpm 直接调用子应用脚本，会绕过根环境加载及 Turbo 编排；日常使用上面的统一入口。新增应用必须遵守 [应用准入规范](apps/README.md)，短名冲突会报错，`pnpm check` 会自动验证所有 app 的短名启动入口。
 
@@ -83,8 +84,8 @@ Agent 与编辑器配置保存在本地的 `.agents/`、`.claude/`、`.codex/` �
 从本目录执行：
 
 ```bash
-pnpm run deploy        # 构建、迁移、启动并验证全部五个应用
-pnpm run deploy home   # 仅部署指定应用；也可选 web / agent / memory / worker
+pnpm run deploy        # 构建、迁移、启动并验证全部四个应用
+pnpm run deploy home   # 仅部署指定应用；也可选 web / agent / memory
 pnpm deploy:status     # 查看状态，可追加 app 名称
 pnpm deploy:logs web   # 查看最近日志
 pnpm deploy:down       # 停止整个 Compose 项目，保留数据卷与镜像
@@ -102,7 +103,6 @@ pnpm deploy:down       # 停止整个 Compose 项目，保留数据卷与镜像
 | [apps/web](apps/web/README.md)       | Next.js App Router、页面、BFF、生成类型与网络响应校验                       |
 | [apps/agent](apps/agent/README.md)   | FastAPI、运行相关数据、应用迁移及三天演示样本                               |
 | [apps/memory](apps/memory/README.md) | FastAPI 记忆服务脚手架，独立健康检查与构建                                  |
-| [apps/worker](apps/worker/README.md) | HTTP 队列消费者，独立心跳、信号退出与构建                                   |
 | [packages](packages/README.md)       | 共享包准入规则；达到两个 app 消费时才提取                                   |
 | [contracts](contracts/README.md)     | 从 API DTO 生成的版本化网络契约                                             |
 | [data](data/README.md)               | 已验收学员数据、Git LFS 压缩包与初始化说明                                  |
@@ -121,8 +121,9 @@ pnpm deploy:down       # 停止整个 Compose 项目，保留数据卷与镜像
 
 - 示例接口显式启用 `COMPASS_DEMO_ENABLED=true` 后才开放，数据全部为固定合成数据。接口不接受租户、SQL 或自由代码输入；尚未接入真实经营数据。
 - 本地登录、数据库会话、租户与成员、个人权限、CSRF、设置、通知和审计已接入；第 15～18 课已接入进程内运行编排、Workflow、统一工具、MCP 和本地 Sandbox/NFS；第 19 课接入持久会话、恢复与人工确认；企业 OIDC、云端部署验收与 EvalOps 留待后续 Feature。模型 Runtime 的管理、测试和 Chat 调用见 [993](mai-specs/993-lesson-11-llm-runtime/BRIEF.md)。第 18 课启动及验收见 [工具执行指南](docs/lesson-18-tool-runtime.md)。第 19 课配置、恢复及审批见 [持久运行指南](docs/lesson-19-durable-runtime.md)。共享部署需配置 HTTPS、私有凭据及备份策略。
-- Python 应用已创建：`agent`（原 agent-api）、`memory`、`worker`。memory 当前提供服务健康检查；worker 已接入 Agent 同库队列、租约和逐 Checkpoint 推进。第 20 课的单 Agent 与双 Worker 拓扑见 [运行说明](docs/lesson-20-production-runtime.md)。
-- 当前 Web 已搭齐原型框架；分析 Chat 已接入本页对话、两级意图分类、字典特征和静态/自动选模；闲聊通过专用 Flash prompt 引导回业务数据任务，响应结构可在回答下方展开，模型接入提供平台管理与租户只读摘要；除第 15 课固定 Retail 工具外，通用数据查询、文件上传、报告、看板及其余 Agent/Memory 业务继续保持待接入状态。实现及验收见 [995](mai-specs/995-web-management-foundation/README.md)。
+- Agent 副本共用队列、租约和 Checkpoint。定时任务可以从 Web 或 Chat 管理，由同一镜像的 Scheduler 角色交付。Memory 提供健康检查。部署、容量、恢复及定时规则见 [第 20 课运行说明](docs/lesson-20-production-runtime.md)。
+- 分析 Chat 支持经营问答、数据分析、看板和经营报告。Context Runtime 按任务与租户工作区选择提示词、可用工具和 Skill，使用已发布清单组装模型上下文。平台管理员在 Web 的 PromptOps 管理随包文件、在线草稿、单文件版本和整体快照。模型接入保留平台管理与租户只读摘要。[第 21 课说明](mai-specs/975-lesson-21-context-runtime-promptops/BRIEF.md)
+- 第 22 课提供工作区指标口径管理、双人审批和版本发布。Chat 可在原会话澄清同名指标，按当前授权查询已发布口径，也可把确认过的开放分析结果保存为私有草稿。[实施与验收](mai-specs/974-lesson-22-enterprise-semantic-governance/IMPLEMENTATION.md)
 - 第 15 课已将分析 Chat 接入进程内 Agent Run：一次发送可顺序完成多轮固定 Retail 只读查询、展示工具过程、提交最终回答与有界 CSV，并能按 Run ID 终止在途模型或数据库查询。当前采用单 Agent owner，运行状态及产物已由第 19 课持久化；课堂配置及复现见 [Agent Run 说明](docs/lesson-15-agent-run.md)。
 - 本工程没有授予开源许可证；依赖许可证由各上游项目提供。
 
@@ -140,6 +141,8 @@ pnpm data:prepare
 ```
 
 `data:prepare` 校验压缩包与解压 SQL，生成 `data/retail/compass-retail.sql`；仅需 Node.js / pnpm，无需 Python、数据库或重新生成数据。完整导入命令见 [学员初始化步骤](data/retail/README.md#导入)。`pnpm db:migrate -F agent` / `pnpm db:seed -F agent` 初始化三天工程样本，与完整零售数据入口分开。
+
+两租户的经营术语、指标及查询绑定通过 Web 教学包独立安装。完成 Web 教学身份初始化后执行 `pnpm db:seed -F web -- --fixture retail-semantics`，也可直接运行[单文件入库 SQL](apps/web/db/main/seeds/retail-v1.sql)。
 
 `pnpm data:seed` 调用 [tools/data-seed](tools/data-seed/README.md) 的独立 Python 工具，提供 Feature 998 的业务包生成、校验、候选库装载和发布入口。支持边界小样、1 万单 dev、10 万单工程 demo 和固定机会量的 diagnostic；提供学员单文件 SQL 导出、固定业务历史、十二类场景输入和源侧只读权限。使用专用零售库配置，原 `pnpm db:seed` 保留。
 
@@ -159,4 +162,4 @@ Feature 990 增加 OTel 请求链路、Logical Call / Attempt、调用编号复�
 
 Feature 989 在既有模型路由与可靠执行上增加同步 ReAct 循环、Run / Step 控制、`compass.run` v1 进度流、固定 Retail 工具、CSV 和全链路终止。Web 仍负责会话、工作区与双权限校验；Agent 根据可信工作区读取库内的连接配置，使用独立只读身份。平台管理员在「数据与语义 → 数据连接」管理多条 PostgreSQL 或 MySQL 连接，本地默认 Retail 连接随 Agent seed 导入。架构取舍见 [ADR 0002](docs/adr/0002-agent-execution-kernel.md)，配置、对照数据、正常与故障演示见 [课堂复现](docs/lesson-15-agent-run.md)。
 
-第 20 课队列、两个独立 Worker、0010 迁移与恢复入口见 [运行说明](docs/lesson-20-production-runtime.md)。
+第 20 课多副本队列、Scheduler、0015 迁移与恢复入口见 [运行说明](docs/lesson-20-production-runtime.md)。

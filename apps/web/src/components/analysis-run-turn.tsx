@@ -1,10 +1,10 @@
 "use client";
 
+import { sourceAccessNotice } from "@/contracts/source-access";
 import Image from "next/image";
 import { memo, useEffect, useLayoutEffect, useMemo, useState } from "react";
 import { Download, FileSpreadsheet, Sparkles } from "lucide-react";
-import Markdown, { defaultUrlTransform, type Components } from "react-markdown";
-import remarkGfm from "remark-gfm";
+import { AnalysisMarkdown } from "./analysis-markdown";
 import type {
   AnalysisFileView,
   AnalysisRunScope,
@@ -12,8 +12,10 @@ import type {
   AnalysisTurnView,
 } from "@/client/analysis-run";
 import type { RunView } from "@/contracts/agent-response";
+import { CitedAnswer } from "./cited-answer";
 import { DurableRunActions } from "./durable-run-actions";
 import { WorkflowSaveCard } from "./workflow-save-card";
+import { withDatabaseQuerySummary } from "./ui/database-query-summary";
 import {
   executionEntries,
   UiExecutionTimeline,
@@ -26,6 +28,9 @@ const runErrors: Record<string, string> = {
   input_token_limit_exceeded: "模型拒绝了超出输入或上下文窗口限制的请求。",
   output_token_limit_exceeded: "模型拒绝了请求的输出 token 上限。",
   invalid_model_input: "模型拒绝了本次请求的输入或生成参数。",
+  model_rate_limited: "上游模型限流，请稍后重试或更换模型。",
+  runtime_overloaded: "模型调用容量已满，请稍后重试。",
+  run_budget_exhausted: "本次运行预算已耗尽，请核对分析范围后重试。",
   model_failed: "模型调用失败，本轮分析未完成。",
   model_incomplete: "模型返回结果不完整，本轮分析未完成。",
   model_unavailable: "所选模型当前不可用，请重新选择后再试。",
@@ -65,6 +70,7 @@ function processLabel(turn: AnalysisTurnView) {
   if (turn.errorMessage) return "结果待确认";
   if (turn.stopState === "unconfirmed") return "终止请求未确认";
   if (turn.stopState === "already_terminal") return "已结束，等待结果";
+  if (turn.cancellationBlocked) return "终止待核对";
   if (turn.stopState !== "idle") return "正在终止";
   switch (turn.runStatus) {
     case "created":
@@ -84,12 +90,7 @@ function dateRange(period: { start: string; end: string }) {
 }
 
 function toolTitle(tool: AnalysisToolView) {
-  if (tool.toolKind === "database_query") {
-    const input = parsePreview(tool.inputPreview);
-    if (input?.op === "list_tables") return "查看可查询的数据表";
-    if (input?.op === "describe_table") return `查看 ${input.schema}.${input.table} 的字段`;
-    return "执行 SQL 查询";
-  }
+  if (tool.toolKind === "database_query") return "执行查询";
   if (!tool.params) return "检查查询请求";
   return tool.params.dimension === "channel"
     ? "比较渠道实付金额"
@@ -103,52 +104,13 @@ function resultText(tool: AnalysisToolView) {
   if (tool.status === "error") {
     if (tool.toolKind === "database_query" && tool.errorCode === "invalid_parameters")
       return "请使用当前连接可访问的表，并提交一条受支持的只读 SELECT。";
-    return toolErrors[tool.errorCode ?? ""] ?? "工具调用失败。";
+    return (
+      sourceAccessNotice(tool.errorCode) ?? toolErrors[tool.errorCode ?? ""] ?? "工具调用失败。"
+    );
   }
   if (tool.status === "canceled") return "本次调用已停止。";
   return "尚未确认本次调用结果。";
 }
-
-function parsePreview(source: string | null | undefined): Record<string, unknown> | undefined {
-  if (!source) return undefined;
-  try {
-    const value: unknown = JSON.parse(source);
-    if (value && typeof value === "object" && !Array.isArray(value))
-      return value as Record<string, unknown>;
-  } catch {
-    return undefined;
-  }
-}
-
-const markdownComponents: Components = {
-  table: ({ children }) => (
-    <div className="analysis-markdown-table" tabIndex={0} role="region" aria-label="数据表格">
-      <table>{children}</table>
-    </div>
-  ),
-  pre: ({ children }) => <pre tabIndex={0}>{children}</pre>,
-};
-
-const AnalysisMarkdown = memo(function AnalysisMarkdown({
-  source,
-  revealing,
-}: {
-  source: string;
-  revealing: boolean;
-}) {
-  return (
-    <div className="analysis-markdown" data-revealing={revealing}>
-      <Markdown
-        remarkPlugins={[remarkGfm]}
-        components={markdownComponents}
-        skipHtml
-        urlTransform={(url) => defaultUrlTransform(url) || undefined}
-      >
-        {source}
-      </Markdown>
-    </div>
-  );
-});
 
 function markdownPrefix(source: string, end: number) {
   if (end === source.length) return source;
@@ -245,13 +207,14 @@ const failureStages = {
   verification: "核验结果",
 };
 
-function TurnNotice({ turn }: { turn: AnalysisTurnView }) {
+function TurnNotice({ turn, retry }: { turn: AnalysisTurnView; retry?: () => void }) {
   let title = "";
   let detail = "";
   let tone: "neutral" | "waiting" | "error" = "neutral";
   if (turn.terminal?.status === "failed") {
     title = turn.autonomy?.outcome === "human_required" ? "需要人工核对" : "本轮分析未完成";
     detail =
+      sourceAccessNotice(turn.runtimeFailure?.reasonCode ?? turn.terminal.errorCode) ??
       (turn.autonomy && autonomyReasons.get(turn.autonomy.reason)) ??
       runErrors[turn.terminal.errorCode] ??
       "本轮分析执行失败。";
@@ -281,6 +244,11 @@ function TurnNotice({ turn }: { turn: AnalysisTurnView }) {
     <section className="analysis-run-notice" data-tone={tone} role="status">
       <strong>{title}</strong>
       <p>{detail}</p>
+      {retry && turn.terminal?.status === "failed" && (
+        <button type="button" className="secondary compact" onClick={retry}>
+          调整原问题并重试
+        </button>
+      )}
       {turn.terminal?.status === "failed" && (
         <details>
           <summary>失败详情</summary>
@@ -378,27 +346,32 @@ function legacyExecutionEntries(turn: AnalysisTurnView, active: boolean): Execut
             title: "",
           },
         ]),
-    ...step.tools.map((tool): ExecutionEntry => ({
-      id: `${step.stepId}:${tool.toolIndex}`,
-      kind: "tool",
-      title: toolTitle(tool),
-      status:
-        tool.status === "ok"
-          ? "completed"
-          : tool.status === "error"
-            ? "failed"
-            : !active && tool.status === "running"
-              ? "incomplete"
-              : tool.status,
-      summary: resultText(tool),
-      context: [
-        ...(tool.params ? [`时段 · ${dateRange(tool.params.period)}`] : []),
-        ...(tool.params?.compareTo ? [`对比时段 · ${dateRange(tool.params.compareTo)}`] : []),
-      ],
-      input: tool.inputPreview,
-      output: tool.resultPreview,
-      language: "json",
-    })),
+    ...step.tools.map((tool): ExecutionEntry => {
+      const entry: ExecutionEntry = {
+        id: `${step.stepId}:${tool.toolIndex}`,
+        kind: "tool",
+        title: toolTitle(tool),
+        status:
+          tool.status === "ok"
+            ? "completed"
+            : tool.status === "error"
+              ? "failed"
+              : !active && tool.status === "running"
+                ? "incomplete"
+                : tool.status,
+        summary: resultText(tool),
+        context: [
+          ...(tool.params ? [`时段 · ${dateRange(tool.params.period)}`] : []),
+          ...(tool.params?.compareTo ? [`对比时段 · ${dateRange(tool.params.compareTo)}`] : []),
+        ],
+        input: tool.inputPreview,
+        output: tool.resultPreview,
+        language: "json",
+      };
+      return tool.toolKind === "database_query"
+        ? withDatabaseQuerySummary(entry, tool.rowCount)
+        : entry;
+    }),
     ...(step.status === "running" ? (step.preparingTools ?? []) : [])
       .filter((index) => !step.tools.some((tool) => tool.toolIndex === index))
       .map((index): ExecutionEntry => ({
@@ -419,6 +392,7 @@ export const AnalysisRunTurn = memo(function AnalysisRunTurn({
   pluginHref,
   saved = false,
   partialText,
+  retry,
   durable,
 }: {
   turn: AnalysisTurnView;
@@ -428,6 +402,7 @@ export const AnalysisRunTurn = memo(function AnalysisRunTurn({
   pluginHref?: string;
   saved?: boolean;
   partialText?: string;
+  retry?: () => void;
   durable?: { run: RunView; sessionId: string; reload: () => void };
 }) {
   const completed = turn.terminal?.status === "completed" ? turn.terminal : undefined;
@@ -455,19 +430,66 @@ export const AnalysisRunTurn = memo(function AnalysisRunTurn({
     submittedAtMs: turn.submittedAtMs,
     durationMs: turn.durationMs,
   };
+  const finalMessage =
+    durable &&
+    Object.values(durable.run.messages).find(
+      (m) => m.role === "assistant" && (m.status === "completed" || m.status === "incomplete"),
+    );
+  const finalBody =
+    completed &&
+    (saved ? (
+      <AnalysisMarkdown source={completed.finalAnswer} />
+    ) : (
+      <StreamingAnswer source={completed.finalAnswer} onReveal={onReveal} />
+    ));
   const answer = (
     <>
       {!completed && partialText && (
-        <section aria-label="正在生成的回答">
-          <AnalysisMarkdown source={partialText} revealing={false} />
+        <section
+          aria-label={finalMessage?.status === "incomplete" ? "已核实的部分答复" : "正在生成的回答"}
+        >
+          {finalMessage?.status === "incomplete" &&
+          durable &&
+          scope &&
+          (finalMessage.content.answerMode === "evidence" ||
+            (!finalMessage.content.answerMode && /\[\d+\]/.test(partialText))) ? (
+            <CitedAnswer
+              key={finalMessage.messageId + ":" + finalMessage.revision}
+              source={partialText}
+              message={finalMessage}
+              runId={durable.run.runId}
+              scope={scope}
+            >
+              <AnalysisMarkdown source={partialText} revealing={false} />
+            </CitedAnswer>
+          ) : (
+            <AnalysisMarkdown source={partialText} revealing={false} />
+          )}
         </section>
       )}
       {completed && (
         <section className="analysis-final-answer" aria-label="最终回答">
-          {saved ? (
-            <AnalysisMarkdown source={completed.finalAnswer} revealing={false} />
+          {finalMessage?.content.completion === "partial" && (
+            <p className="text-sm text-muted-foreground">部分回答</p>
+          )}
+          {finalMessage &&
+          durable &&
+          scope &&
+          (finalMessage.content.answerMode === "evidence" ||
+            (!finalMessage.content.answerMode && /\[\d+\]/.test(completed.finalAnswer))) ? (
+            <CitedAnswer
+              key={
+                finalMessage.messageId + ":" + finalMessage.revision + ":" + completed.finalAnswer
+              }
+              message={finalMessage}
+              runId={durable.run.runId}
+              scope={scope}
+              source={completed.finalAnswer}
+            >
+              {finalBody}
+            </CitedAnswer>
           ) : (
-            <StreamingAnswer source={completed.finalAnswer} onReveal={onReveal} />
+            finalBody
           )}
           {readyFile && (
             <AnalysisFileCard file={readyFile} onDownload={() => onDownload(readyFile)} />
@@ -523,7 +545,7 @@ export const AnalysisRunTurn = memo(function AnalysisRunTurn({
           <StreamingAnswer source={waiting.proposal.summary} onReveal={onReveal} />
         </section>
       )}
-      <TurnNotice turn={turn} />
+      <TurnNotice turn={turn} retry={retry} />
     </>
   );
 

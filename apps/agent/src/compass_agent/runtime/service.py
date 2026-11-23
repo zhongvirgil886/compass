@@ -11,7 +11,11 @@ from uuid import uuid5
 
 from sqlalchemy.exc import DBAPIError
 
-from compass_agent.harness.autonomy import AutonomyBudget, AutonomyLimits, AutonomyStopped
+from compass_agent.harness.autonomy import (
+    AutonomyBudget,
+    AutonomyLimits,
+    AutonomyStopped,
+)
 from compass_agent.harness.context import ContextLimit
 from compass_agent.harness.contracts import RunFailure
 from compass_agent.harness.verification import (
@@ -22,14 +26,17 @@ from compass_agent.harness.verification import (
 )
 from compass_agent.models.errors import ModelError
 from compass_agent.models.service import ModelInvocationCanceled, ModelService
+from compass_agent.prompt_assets import prompt_text
 from compass_agent.routing.service import RoutingService, SelectedRoute
 from compass_agent.runtime.context import AgentDefinition, RunRoute, initial_messages
 from compass_agent.runtime.control import RunControl
 from compass_agent.runtime.execution_trace import ExecutionTrace
+from compass_agent.runtime.schedule_effect import execute_effect
 from compass_agent.runtime.session import RuntimeSession
 from compass_agent.runtime.task_state import TaskState
 from compass_agent.runtime.tool_bindings import RunToolBindings
 from compass_agent.runtime.turn import RuntimeTurn
+from compass_agent.scheduler.service import ScheduleService
 from compass_agent.schemas import (
     AnalysisRunInput,
     ChatCallInput,
@@ -95,6 +102,18 @@ ToolsProvider = Callable[
 ]
 
 
+def route_supports_tools(selected, journal):
+    if (getattr(journal, "context_binding", None) or {}).get("answerProtocol") == 2:
+        return selected.provider.capabilities.tools.state == "supported"
+    if getattr(journal, "context_binding", None) and selected.deliverable in {
+        "existing",
+        "clarify",
+    }:
+        if selected.features.response_mode == "clarify":
+            return False
+    return selected.provider.capabilities.tools.state == "supported"
+
+
 class RunService(RuntimeTurn):
     def __init__(
         self,
@@ -113,6 +132,7 @@ class RunService(RuntimeTurn):
     ):
         super().__init__(models)
         self.tool_loader = tool_loader or ToolLoader()
+        self.schedules: ScheduleService | None = None
         self.routing, self.definition = routing, definition or AgentDefinition()
         self.tools_provider = tools_provider
         self.workflow_assets, self.workflow_drafts = workflow_assets, workflow_drafts
@@ -129,6 +149,12 @@ class RunService(RuntimeTurn):
         *,
         verifiers: tuple[RunVerifier, ...] = (),
     ) -> RunResult:
+        from compass_agent.context_runtime.run_facts import prompt_environment
+
+        with prompt_environment(context):
+            return await self._run(command, context, control, emit, verifiers=verifiers)
+
+    async def _run(self, command, context, control, emit, *, verifiers):
         trace = ExecutionTrace(emit)
         emit = trace.emit
         state: TaskState | None = None
@@ -136,60 +162,42 @@ class RunService(RuntimeTurn):
         limits = self.autonomy_limits
         if command.constraints and command.constraints.max_steps is not None:
             limits = replace(limits, steps=min(limits.steps, command.constraints.max_steps))
+        from compass_agent.execution_context import current_execution
+
+        journal = current_execution.get()
+        if journal:
+            journal.execution_trace = trace
+        search = (getattr(journal, "context_binding", None) or {}).get("search")
+        if search and search.get("maxToolCalls") is not None:
+            limits = replace(limits, tools=min(limits.tools, search["maxToolCalls"]))
         controlled = (
             RuntimeSession(self.autonomy_profiles, limits)
             if self.autonomy_profiles is not None
             else None
         )
-        from compass_agent.execution_context import current_execution
-
-        journal = current_execution.get()
         stop_reason: str | None = None
         candidate: RunResult = RunFailed(status="failed", errorCode="internal_error")
         stage = "tool_setup"
         try:
+            if search and not self.autonomy_profiles:
+                raise AutonomyStopped("model_budget_unavailable")
             # Retained user assets are readable, but retired execution contracts are unavailable.
             if command.workflow_asset_ref is not None:
                 raise RunFailure("workflow_unavailable")
-            discovered = await control.perform(lambda: self.tool_loader.discover(context, control))
+            discovered = await self._discover_tools(context, control, journal)
             provider = self.tools_provider
             provided = (
                 await control.perform(lambda: provider(context, control, emit)) if provider else ()
             )
             entries = (*self.definition.tools, *provided)
-            declarations = [entry.definition for entry in entries if entry.definition is not None]
             snapshot = (
                 await control.perform(lambda: asyncio.to_thread(journal.catalog_declarations))
                 if journal and self.workflow_assets is not None
                 else None
             )
-            declarations.extend(
-                catalog_definitions(
-                    CatalogContext(
-                        self.definition.builtin_tools,
-                        sandbox=self.tool_loader.sandbox is not None,
-                    )
-                )
+            catalog, declarations, workflow = await self.tool_catalog(
+                context, journal, entries, discovered, snapshot
             )
-            if discovered:
-                declarations.extend(
-                    entry.definition for entry in discovered.entries if entry.definition
-                )
-            workflow_definitions = catalog_definitions(
-                CatalogContext(frozenset({"workflow"}), workflow=True)
-            )
-            workflow = (
-                "workflow" in self.definition.builtin_tools
-                and self.workflow_assets is not None
-                and (
-                    CREATE_WORKFLOW in snapshot
-                    if snapshot is not None
-                    else has_catalog_room([*declarations, *workflow_definitions])
-                )
-            )
-            if workflow:
-                declarations.extend(workflow_definitions)
-            validate_catalog(declarations)
             budget = controlled.budget if controlled else None
             stage = "routing"
             selected = await control.perform(
@@ -204,22 +212,42 @@ class RunService(RuntimeTurn):
             )
             stage = "tool_setup"
             capabilities = selected.provider.capabilities
-            supported = capabilities.tools.state == "supported"
+            supported = route_supports_tools(selected, journal)
             route = RunRoute(
                 provider_id=selected.provider.id,
                 binding_version=selected.provider.binding_version,
                 model_label=selected.provider.alias,
                 scene_id=selected.intent.scene_id,
+                task_type=selected.features.task_type,
+                schema_output=capabilities.schema_output.state == "supported",
                 route_prompt=selected.prompt,
                 stream=capabilities.stream.state == "supported",
                 thinking=capabilities.thinking.state == "supported",
                 deepseek=selected.provider.vendor == "deepseek"
                 and (journal is None or getattr(journal, "deepseek_thinking", False)),
                 tools_enabled=supported and bool(declarations),
+                deliverable=getattr(selected, "deliverable", None),
+                limits=selected.provider.generation_profile.effective_limits
+                if getattr(selected.provider, "generation_profile", None)
+                else None,
+                requires_plan=bool(command.constraints and command.constraints.plan == "required")
+                or (bool(search) and selected.features.task_type == "复合任务"),
+                vendor=selected.provider.vendor,
+                model=selected.provider.api_model,
             )
             state = TaskState(
                 initial_messages(self.definition, command, route, workflow=workflow and supported)
             )
+            if "schedule_read" in catalog.enabled:
+                guidance = prompt_text(
+                    "shared/tools/schedule-guidance.md"
+                    if supported
+                    else "shared/tools/schedule-unavailable.md"
+                )
+                first = state.messages[0]
+                state.messages[0] = first.model_copy(
+                    update={"content": (first.content or "") + "\n" + guidance}
+                )
             state.trace = trace
             bindings = RunToolBindings(
                 self,
@@ -234,6 +262,7 @@ class RunService(RuntimeTurn):
                 supported,
                 entries=entries,
                 workflow=workflow,
+                catalog=catalog,
             )
             state.tools = bindings
             if workflow and supported:
@@ -289,6 +318,8 @@ class RunService(RuntimeTurn):
                 code = "run_timeout"
             elif stop_reason == "max_steps":
                 code = "step_limit"
+            elif stop_reason in {"token_budget", "cost_budget", "max_tool_calls"}:
+                code = "run_budget_exhausted"
             elif stop_reason == "model_budget_unavailable":
                 code = "model_unavailable"
             candidate = RunFailed(status="failed", errorCode=code)
@@ -316,7 +347,15 @@ class RunService(RuntimeTurn):
             self._close_open_step(state, "failed", emit)
             if error.code in {"intent_invalid", "intent_unavailable"}:
                 stop_reason = error.code
-            _failure_diagnostic(emit, control, stage, error, error.code)
+            _failure_diagnostic(
+                emit,
+                control,
+                stage,
+                error,
+                (error.reason_code or error.code)
+                if error.code == "source_access_denied"
+                else error.code,
+            )
             code = (
                 "workflow_failed"
                 if error.code == "workflow_replay_mismatch"
@@ -341,14 +380,156 @@ class RunService(RuntimeTurn):
         result = control.commit(candidate)
         trace.settle(result.status)
         if controlled:
+            if search and state and state.tools and state.tools.search_dispatch:
+                # A canceled physical request can outlive its logical receipt. Its
+                # durable reservation still contributes to the terminal accounting.
+                controlled.budget.tools = await asyncio.to_thread(
+                    state.tools.search_dispatch.reserved_count
+                )
             emit(controlled.result_event(result, stop_reason))
         return result
 
-    async def _select_route(self, command, context, control, budget, question, **options):
-        from compass_agent.execution_context import recorded
+    async def _discover_tools(self, context, control, journal):
+        binding = getattr(journal, "context_binding", None)
+        if binding:
+            grants = await journal.capabilities() if journal.capabilities else {}
+            if not grants.get("analysis") or not grants.get("model"):
+                raise ModelError("forbidden", 403)
+            from compass_agent.context_runtime.profiles import discover_plugins
 
+            if grants.get("plugins") is not True or (
+                binding.get("answerProtocol") != 2
+                and not discover_plugins(binding["scopeProfile"], bool(binding.get("registry")))
+            ):
+                return None
+        options = (
+            {"defer_catalog_limit": True}
+            if self.schedules and journal and journal.schedule_tools
+            else {}
+        )
+        return await control.perform(lambda: self.tool_loader.discover(context, control, **options))
+
+    async def tool_catalog(self, context, journal, entries, discovered, snapshot):
+        capabilities = self.definition.builtin_tools
+        answer_protocol = (getattr(journal, "context_binding", None) or {}).get(
+            "answerProtocol"
+        ) == 2
+        if answer_protocol:
+            capabilities |= {"completion", "documents"}
+        schedules = self.schedules if journal and journal.schedule_tools else None
+        if schedules:
+            capabilities |= await self.schedule_capabilities(context, journal, snapshot)
+        semantic = None
+        if journal and (getattr(journal, "context_binding", None) or {}).get("registry"):
+            from compass_agent.semantic.service import RegistryTools
+
+            semantic = RegistryTools(journal, context)
+            try:
+                grants = (await semantic.api("manifest"))["capabilities"]
+            except ModelError as exc:
+                journal.registry_issue = {"status": "unavailable", "code": exc.code}
+                grants = {}
+            capabilities = capabilities | {f"semantic_{k}" for k, v in grants.items() if v}
+        documents = None
+        if answer_protocol:
+            from compass_agent.documents.service import DocumentTools
+
+            documents = DocumentTools(journal, context)
+        elif search := getattr(journal, "search_snapshot", None):
+            if set(search["kinds"]) & {"knowledge", "history", "external"}:
+                from compass_agent.documents.service import DocumentTools
+
+                documents = DocumentTools(journal, context)
+                capabilities = capabilities | {"documents"}
+        result_reader = getattr(journal, "context_results", None)
+        if result_reader is not None:
+            capabilities = capabilities | {"context_results"}
+        catalog = CatalogContext(
+            frozenset(capabilities),
+            result_reader=result_reader.read if result_reader else None,
+            documents=documents,
+            semantics=semantic,
+            sandbox=self.tool_loader.sandbox is not None,
+            schedules=schedules,
+            schedule_effect=execute_effect if schedules else None,
+        )
+        declarations = [entry.definition for entry in entries if entry.definition is not None]
+        declarations.extend(catalog_definitions(catalog))
+        if discovered:
+            if schedules or answer_protocol:
+                self.fit_mcp_tools(declarations, discovered, snapshot)
+            else:
+                declarations.extend(
+                    entry.definition for entry in discovered.entries if entry.definition
+                )
+        workflow_definitions = catalog_definitions(
+            CatalogContext(frozenset({"workflow"}), workflow=True)
+        )
+        workflow = (
+            "workflow" in self.definition.builtin_tools
+            and self.workflow_assets is not None
+            and (
+                CREATE_WORKFLOW in snapshot
+                if snapshot is not None
+                else has_catalog_room([*declarations, *workflow_definitions])
+            )
+        )
+        if workflow:
+            declarations.extend(workflow_definitions)
+        validate_catalog(declarations)
+        return catalog, declarations, workflow
+
+    async def schedule_capabilities(self, context, journal, snapshot):
+        if snapshot is not None:
+            return set(snapshot).intersection({"schedule_read", "schedule_write"})
+        assert self.schedules is not None
+        try:
+            await self.schedules.read_access(context)
+        except ModelError as error:
+            if error.status != 403:
+                raise
+            return set()
+        return {"schedule_read"} if journal.scheduled else {"schedule_read", "schedule_write"}
+
+    @staticmethod
+    def fit_mcp_tools(declarations, discovered, snapshot):
+        selected = []
+        required = discovered.required_tools
+        for entry in sorted(discovered.entries, key=lambda item: item.name not in required):
+            declaration = entry.definition
+            if snapshot is not None and entry.name not in snapshot:
+                continue
+            if declaration and not has_catalog_room([*declarations, declaration]):
+                if entry.name in required:
+                    raise ToolRejected("tool_catalog_limit")
+                logger.info("analysis.tool_skipped tool=%s reason=catalog_limit", entry.name)
+                continue
+            selected.append(entry)
+            if declaration:
+                declarations.append(declaration)
+        discovered.entries = tuple(selected)
+
+    async def _select_route(self, command, context, control, budget, question, **options):
+        from compass_agent.execution_context import current_execution, recorded
+
+        journal = current_execution.get()
+        if getattr(journal, "context_optimizer", None) and not journal.context_binding.get(
+            "search"
+        ):
+            journal.context_routing_messages = await journal.context_optimizer.before_route(
+                self.models, context, control, budget, question
+            )
+        if getattr(journal, "context_binding", None):
+            from compass_agent.context_runtime.source_access import require_run_sources
+
+            await asyncio.to_thread(
+                require_run_sources, journal.store, journal.run_id, context, epoch=journal.epoch
+            )
         return await recorded(
-            "routing",
+            "routing_host"
+            if getattr(journal, "context_binding", None)
+            and isinstance(self.routing, RoutingService)
+            else "routing",
             "routing",
             {
                 "question": question,
@@ -373,10 +554,27 @@ class RunService(RuntimeTurn):
         *,
         intent_hint: Intent | None,
     ) -> SelectedRoute:
+        from compass_agent.execution_context import current_execution
+
+        messages = []
+        binding = getattr(current_execution.get(), "context_binding", None) or {}
+        optimizer = getattr(current_execution.get(), "context_optimizer", None)
+        if optimizer and not binding.get("search"):
+            messages = getattr(current_execution.get(), "context_routing_messages", [])
+        elif binding and not binding.get("search"):
+            for pair in command.history:
+                messages.extend(
+                    (
+                        ChatMessage(role="user", content=pair.question),
+                        ChatMessage(role="assistant", content=pair.answer),
+                    )
+                )
         routing_command = ChatCallInput(
             call_id=uuid5(control.id, "routing"),
             main_model=command.selection,
-            input=GenerateInput(messages=[ChatMessage(role="user", content=question)]),
+            input=GenerateInput(messages=[ChatMessage(role="user", content=question)]).model_copy(
+                update={"messages": [*messages, ChatMessage(role="user", content=question)]}
+            ),
         )
         try:
             return await self.routing.select_route(

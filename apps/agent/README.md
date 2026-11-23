@@ -5,7 +5,7 @@
 从工程根运行 `pnpm dev -F agent`，统一加载根 `.env`。本目录 `turbo.json` 为构建和静态检查声明 Python 工具链缓存指纹；开发、迁移及 seed 不缓存。
 
 - `/healthz`：进程存活，无数据库依赖。
-- `/readyz`：数据库连接、演示、模型、数据连接和工作流资产表可用性，未迁移至 0014、Runtime 密钥/Redis/执行权不可用时返回 503。
+- `/readyz` 检查数据库版本 0018、运行表、模型与数据连接、工作流资产和提示词表。迁移、Runtime 密钥、Redis、运行协议或共享策略检查失败时返回 503。
 - `/v1/demo/overview`：固定合成数据聚合；默认关闭，启用后仍只读。空数据或数据库故障返回 503。
 
 Feature 993 增加进程内 LLM Runtime、平台模型 Provider 配置、能力测试和 Chat 调用。`models/` 拥有配置与元记录，`llm/` 统一参数、适配器、结果和错误；`api/models.py` 提供内部 HTTP 入口。账户、租户与权限由 Web / BFF 拥有，每次调用先完成短事务鉴权，再携服务令牌及可信上下文调用 Agent。Agent 校验上下文与 Provider 状态，不访问 Web 业务表。Feature 989 在此基础上增加进程内 Run / Step、顺序 ReAct、固定 Retail 查询、SSE 进度、CSV 与在途终止；第 16～18 课补充计划预算、Workflow、统一工具调度、MCP 与独立 Sandbox；第 19 课接入持久 Session/Run、Redis 投影与人工确认，见 [运行说明](../../docs/lesson-19-durable-runtime.md)。
@@ -63,7 +63,7 @@ Base URL 可留空使用 SDK 默认端点；自定义端点须在 `COMPASS_MODEL
 
 主生成最多两次尝试，分类/诊断/决策各一次；整轮 Chat 共用 180 秒父期限。进程默认 K=8、N=32。已输出片段的中断不自动重试，失败片段不进入后续上下文；取槽后到期正常形成超时摘要，关闭未确认时隔离执行槽。
 
-平台管理员的 `/v1/models/reliability/scenarios` 和 `/v1/models/reliability/runs` 提供固定模拟演示，运行真实 SDK/Runtime/执行器，无真实供应商出站或业务表写入。入口由 BFF 平台权限及可信上下文保护；运行每进程最多一个、最多 20 条调用/20 秒。详见 [演示模块](src/compass_agent/reliability/README.md)。可靠性摘要由 0004 引入，当前数据库版本为 0013，升级和恢复见 [agent/main](db/main/README.md)。
+平台管理员的 `/v1/models/reliability/scenarios` 和 `/v1/models/reliability/runs` 提供固定模拟演示，运行真实 SDK/Runtime/执行器，无真实供应商出站或业务表写入。入口由 BFF 平台权限及可信上下文保护；运行每进程最多一个、最多 20 条调用/20 秒。详见 [演示模块](src/compass_agent/reliability/README.md)。可靠性摘要由 0004 引入，当前数据库版本为 0018，升级和恢复见 [agent/main](db/main/README.md)。
 
 ## 第 14 课调用观测
 
@@ -97,7 +97,9 @@ Agent 使用 OTel 1.45.2 显式关联请求、分类、路由、逻辑调用、�
 
 0008 增加个人 MCP 配置与 Sandbox 分配租约。OpenSandbox + NFS-Ganesha 本地启动入口为 `pnpm sandbox up`。工具的环境、副作用、审批和批次策略分别配置；审批与原 Run 接续由第 19 课持久服务处理。
 
-第 20 课队列、两个独立 Worker、0010 迁移与恢复入口见 [运行说明](../../docs/lesson-20-production-runtime.md)。
+在独立沙箱运行 `pnpm test:integration -F agent` 时，用 `COMPASS_SANDBOX_TEST_DOMAIN`、`COMPASS_SANDBOX_TEST_HOST`、`COMPASS_SANDBOX_TEST_VOLUME_PREFIX` 和 `COMPASS_SANDBOX_TEST_SLOTS` 指定控制端、主机和私有卷。启用 `COMPASS_SANDBOX_FAULT_TESTS=true` 后，可通过 `COMPASS_SANDBOX_TEST_CONTROL_CONTAINER` 与 `COMPASS_SANDBOX_TEST_NAS_CONTAINER` 指定中断测试的两个容器。测试会核对容器的 `compass.acceptance.owner` 标签与测试主机名。
+
+第 20 课多副本消费、Scheduler、0015 迁移与恢复入口见 [运行说明](../../docs/lesson-20-production-runtime.md)。
 
 会话首次受理时保存由首条消息生成的临时标题。Agent 后台用已选模型或 Auto 的 Flash 模型生成短标题，持久化到会话。手动改名优先，已结束会话支持软删除。数据库升级与恢复见 [agent/main](db/main/README.md)。
 
@@ -108,3 +110,31 @@ Agent 使用 OTel 1.45.2 显式关联请求、分类、路由、逻辑调用、�
 `AgentDefinition` 提供系统提示词、`RegisteredTool` 集合和启用的内置能力。Runtime 默认定义为空工具集；产品 HTTP 入口通过 `compass_definition()` 显式装配 Todo、数据库、Python 与 Workflow 能力。任务可以提供自己的提示词与工具，个人 MCP 工具继续通过同一 Registry 加载。单纯使用自定义工具的 Agent 不加载 Retail 连接。
 
 课程案例与手输问题使用同一请求结构和模型循环。新请求拒绝 showcase 和 constraints.verification。已受理的旧请求由仅回读回执的兼容边界处理；旧历史解码不重新启用已移除能力。通用工具策略、审批、预算和持久恢复继续共用 Runtime。
+
+模型指令、场景 SOP 和工具描述遵循 [Prompt 资产格式规范](../../docs/prompt-format.md)，按 LangGPT 结构组织并注明模板变量；格式修订保持原有约束、输出协议与工具 Schema。
+
+平台管理员可在 Web 的 Prompts 导入随包 Markdown 与 JSON 资产并整体发布首个版本。场景说明集中为一份 JSON，工具显示完整声明，参数 Schema 以代码为权威来源，在线可编辑描述、参数说明和调用示例。阶段、公共规则与前端示例按职责归组。每次发布生成完整生效清单，受管 Context Runtime 在新 Run 受理时固定该清单。[资产结构与显式数据升级](../../mai-specs/975-lesson-21-context-runtime-promptops/design/ASSET_MODEL_UPDATE.md)说明了历史保留、草稿迁移和旧格式快照恢复；表结构说明见 [Agent 数据库 0016](db/main/README.md#0016-提示词发布与运行上下文)。
+
+## 第 22 课语义查询
+
+Agent 在受理时固定工作区的发布清单。正式查询通过 Registry 解析指标版本、允许的维度和执行绑定，再使用当前主体的受限连接取数。模型根据工具回执继续查询、澄清或交付已有结果。缺少可执行绑定时，可按用户指定的定义从获准明细试算，并说明计算方式。报告和回看会核对实际权限。开放分析结果可经本人确认转为私有指标草稿。七个工具、启用条件和部署顺序见[工具目录](src/compass_agent/tools/README.md)和[第 22 课发布说明](../../deploy/README.md#工作区经营语义-registry)。
+
+## 第 23 课跨源检索
+
+普通 Chat 的新 Run 使用同一个 AgentLoop，自由选择语义、数据库、知识库、代码执行、MCP 和现有委派工具。没有搜索模式开关。Run 固定语义与 PromptOps 版本；文档工具首次调用时固定资料，空库返回空状态，访问权限继续由工具及来源 owner 执行。
+
+工具结果通过注册的 evidence_adapter 接入 after_tool_batch。模型调用 final_answer 提交 plain / evidence 候选；before_delivery 检查结构、引用与计算，再由同主模型在既有 Loop 中执行 purpose=verify 审阅。缺口回到工作步骤；合格的部分回答可以交付。最终正文、引用、附件与出箱事件原子保存，前端按 answerMode 划分正文呈现。
+
+新 Run 固定 answerProtocol=2，候选与 Review 使用既有私有运行记录。旧 Run 保留原协议恢复。模型上游需支持工具调用或结构化输出，提示词更新沿既有 PromptOps 发布入口进行。通用方法和工具说明随源码提供，运行前核对发布版本。
+
+课堂资料、受限数据库、教学分析员的资产授权及独立金标准由[第 23 课课堂入口](../../examples/showcases/lesson-23-agentic-search/README.md)装配。当前实现与验证见[技术方案](../../mai-specs/973-lesson-23-agentic-search/design/TECH_DESIGN.md)。
+
+## 第 24 课上下文选择与压缩
+
+`COMPASS_CONTEXT_OPTIMIZATION_ENABLED=true` 为新 Run 固定优化版本。小工具结果直接追加；超过 2,048 的 UTF-8 token 上界时保存完整原件，模型收到至多 512 的回执，通过 `read_tool_result` 分页读取。数据库 SELECT 在同次快照中流式保存全部实际返回行。
+
+历史达到 8 个完整轮或请求达到有效输入容量的 70% 时先用 JEV 选择旧轮，最近 3 轮受保护。JEV 不可用或完整共享背景超窗时保留未判断轮；仍有容量压力则剪枝、摘要并按预算回填最近完整轮。系统提示词和内置材料沿原装配逻辑保留。
+
+JEV 复用平台启用的 decision Provider；可通过 `COMPASS_ROUTING_JEV_PROVIDER_ID` 显式指定。需在 `COMPASS_AUTONOMY_MODEL_PROFILES` 中登记对应 Provider、绑定版本、输入输出预算及费率；decision 的 `sdk_model` 可为 null。预算缺失只跳过可选选择调用。选择与摘要按原 Journal 结算、取消及恢复。
+
+`COMPASS_CONTEXT_RESULTS_ROOT` 应设置为所有 Agent Worker 可访问的同一绝对路径；目录权限 0700、文件 0600，禁止映射为公开静态目录。原件引用随会话删除清理，跨 Run 回读重新检查身份、会话重置点及来源权限。关闭优化只影响新 Run；旧 Run 继续按受理时的版本恢复。本课新增 0 张表，修改 0 张表。

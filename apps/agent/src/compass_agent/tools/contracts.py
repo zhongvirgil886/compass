@@ -6,7 +6,7 @@ import asyncio
 import json
 from collections.abc import Awaitable, Callable, MutableMapping
 from dataclasses import dataclass, field
-from typing import Any, Literal, Protocol
+from typing import TYPE_CHECKING, Any, Literal, Protocol
 from uuid import UUID
 
 from compass_agent.schemas import (
@@ -15,6 +15,9 @@ from compass_agent.schemas import (
     ToolDefinition,
     TrustedContext,
 )
+
+if TYPE_CHECKING:
+    from compass_agent.observability.observer import Observation
 
 
 class StopRequested(Exception):
@@ -136,6 +139,9 @@ class ExecutionReceipt:
     reason_code: str | None = None
     file: bytes | None = field(default=None, repr=False)
     environment_id: str | None = None
+    context_result: dict | None = field(default=None, repr=False)
+    governed: bool = field(default=False, repr=False)
+    source_deps: tuple[dict, ...] | None = field(default=None, repr=False)
 
 
 @dataclass(frozen=True, slots=True)
@@ -148,6 +154,7 @@ class ToolExecutionResult:
     artifacts: tuple[ArtifactRef, ...] = ()
     artifact_status: str = "none"
     proposal: BudgetProposal | ToolApprovalProposal | None = None
+    context_result: dict | None = field(default=None, repr=False)
 
 
 @dataclass(frozen=True, slots=True)
@@ -165,6 +172,7 @@ class ToolExecutionEvent:
     reason_code: str | None = None
     environment_id: str | None = None
     output_json: str | None = field(default=None, repr=False)
+    operation: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -188,6 +196,10 @@ class ToolExecutionContext:
     emit: Callable[[ToolExecutionEvent], None] = field(default=lambda _: None, repr=False)
     call_id: str = ""
     on_start: Callable[[PreparedToolCall], None] = field(default=lambda _: None, repr=False)
+    observation: Observation | None = field(default=None, repr=False)
+    search_dispatch: Callable[..., Awaitable[ExecutionReceipt]] | None = field(
+        default=None, repr=False
+    )
 
     @property
     def owner(self) -> tuple[UUID, UUID, UUID]:
@@ -236,6 +248,12 @@ class ToolBackend(Protocol):
 
 
 @dataclass(frozen=True, slots=True)
+class PreparedApproval:
+    proposal: ToolApprovalProposal
+    private: dict
+
+
+@dataclass(frozen=True, slots=True)
 class RegisteredTool:
     name: str
     definition: ToolDefinition | None
@@ -250,6 +268,14 @@ class RegisteredTool:
     parallel_safe: bool = False
     timeout_s: float = 20
     revalidate: Callable[[ToolExecutionContext], Awaitable[None]] | None = None
+    prepare_approval: (
+        Callable[[object, ToolExecutionContext], Awaitable[PreparedApproval | None]] | None
+    ) = None
+    local_effect: bool = False
+    # Code-owned capabilities. Remote declarations cannot opt into these ports.
+    completion: bool = False
+    public_projection: Literal["normal", "status_only"] = "normal"
+    evidence_adapter: Callable | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -257,3 +283,4 @@ class PreparedToolCall:
     call_id: str
     tool: RegisteredTool
     args: object = field(repr=False)
+    approval: PreparedApproval | None = None
