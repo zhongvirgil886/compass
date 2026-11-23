@@ -14,7 +14,7 @@
 | 984  | [第 20 课｜从单进程到企业级 Runtime：实现异步调度、资源治理与可靠性验证](984-lesson-20-production-agent-runtime/BRIEF.md)      | standard | P1     | 接入异步 Run API、Queue/Worker、租户配额与事件流，并验收故障接管、取消竞态和运行追踪。                                       |
 | 983  | [第 25 课｜长任务上下文治理：让数小时运行和多 Agent 协作不丢目标、不重做、不漂移](983-lesson-25-long-task-context/BRIEF.md)    | standard | P1     | 登记第 25 课首批需求：并发 Child Run、父子上下文交接和分析 Chat 内的授权执行轨迹下钻。                                       |
 | 981 | [分析会话标题与管理](981-session-management/BRIEF.md) | simple | P1 | 首次发送展示临时标题，Agent 异步生成并持久化语义标题，侧栏支持改名和确认删除。 |
-| 975 | [Home 学习打卡工具](975-learning-checkin/BRIEF.md) | simple | P1 | 在 Home 学习指南中记录所学课次、学习日期和一句学习收获，查看打卡历史，记录保存在当前浏览器。 |
+| 500 | [Home 学习打卡工具](500-learning-checkin/BRIEF.md) | simple | P1 | 在 Home 学习指南中记录所学课次、学习日期和一句学习收获，查看打卡历史，记录保存在当前浏览器。 |
 
 ## 进行中
 

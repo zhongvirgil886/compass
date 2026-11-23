@@ -1,6 +1,6 @@
 # PRD：Home 学习打卡工具
 
-> Feature：975 | Profile：simple | 状态：draft
+> Feature：500 | Profile：simple | 状态：draft
 > 需求来源：Home 学习指南“课前练习 · 最小 SDD Feature”（`apps/home/src/app/learning/page.tsx` `#practice`）与已确认对齐卡 [alignment.md](../alignment.md)（2026-11-18） | 模板来源：`.claude/skills/my-create-prd/assets/templates/PRD.simple.tmpl.md`（项目无 simple 覆盖模板）
 
 返回 [BRIEF](../BRIEF.md)

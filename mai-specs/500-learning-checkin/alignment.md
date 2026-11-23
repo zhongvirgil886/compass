@@ -1,6 +1,6 @@
 ---
 document: alignment-card
-task: "975-learning-checkin"
+task: "500-learning-checkin"
 status: confirmed
 mode: 先看样品
 updated: "2026-11-18"
@@ -14,7 +14,7 @@ updated: "2026-11-18"
 
 目标：完成课前练习“最小 SDD Feature”。学员在 Home 记录每节课学了什么，并回看历史；做完后连同需求、方案、Prompt 和验收记录一起交作业。
 方案：在 `/learning` 学习指南新增“学习打卡”一屏，放一个客户端组件，记录存在当前浏览器的 `localStorage`。读写和校验逻辑放在独立模块里，方便单测；沿用现有课前清单的存储和失败降级做法。
-产出：`apps/home` 中的打卡组件、逻辑模块和单测；`mai-specs/975-learning-checkin/` 下的 PRD（简版）、技术方案（简版）、Prompt 记录和验收记录。打开 http://127.0.0.1:8101/learning#checkin 查看。
+产出：`apps/home` 中的打卡组件、逻辑模块和单测；`mai-specs/500-learning-checkin/` 下的 PRD（简版）、技术方案（简版）、Prompt 记录和验收记录。打开 http://127.0.0.1:8101/learning#checkin 查看。
 预计时间：约 2 小时（含 SDD 文档）
 
 ## 输入 → 输出

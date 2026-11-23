@@ -1,4 +1,4 @@
-# Prompt 记录 — 975 Home 学习打卡工具
+# Prompt 记录 — 500 Home 学习打卡工具
 
 返回 [BRIEF](../BRIEF.md)
 
@@ -19,8 +19,8 @@
 | 阶段 | Skill | 输入 | 产物 |
 |---|---|---|---|
 | 创建 Feature | `my-create-feature` | slug `learning-checkin`、标题“Home 学习打卡工具”、simple、模块 `apps/home`（先 `--check` 预检，再正式执行） | [BRIEF.md](../BRIEF.md)、[_INDEX.md](_INDEX.md)、ROADMAP 登记 |
-| 需求 | `my-create-prd` | `mai-specs/975-learning-checkin（simple 档位，输入以已确认的 alignment.md 为准）` | [PRD.md](../spec/PRD.md) |
-| 技术方案 | `my-create-design` → `my-render-design-html` | `mai-specs/975-learning-checkin（simple，需求源 spec/PRD.md）` | [TECH_DESIGN.md](../design/TECH_DESIGN.md)、[TECH_DESIGN.html](../design/TECH_DESIGN.html) |
+| 需求 | `my-create-prd` | `mai-specs/500-learning-checkin（simple 档位，输入以已确认的 alignment.md 为准）` | [PRD.md](../spec/PRD.md) |
+| 技术方案 | `my-create-design` → `my-render-design-html` | `mai-specs/500-learning-checkin（simple，需求源 spec/PRD.md）` | [TECH_DESIGN.md](../design/TECH_DESIGN.md)、[TECH_DESIGN.html](../design/TECH_DESIGN.html) |
 | 实现与验收 | 按全局规则（先把样例写成失败的检查，再实现） | 已确认的 S-001～S-003 与 PRD AC | `apps/home` 代码与单测、[ACCEPTANCE.md](../test/ACCEPTANCE.md) |
 
 创建 Feature 的参数（`init-feature.mjs`）：

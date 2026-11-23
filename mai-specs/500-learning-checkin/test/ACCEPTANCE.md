@@ -1,4 +1,4 @@
-# 验收记录 — 975 Home 学习打卡工具
+# 验收记录 — 500 Home 学习打卡工具
 
 返回 [BRIEF](../BRIEF.md) · 需求与 AC：[PRD](../spec/PRD.md) · 样例：[对齐卡](../alignment.md)
 

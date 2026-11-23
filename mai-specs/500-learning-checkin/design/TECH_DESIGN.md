@@ -1,6 +1,6 @@
 # 技术方案：Home 学习打卡工具
 
-> Feature：975 | Profile：simple | 状态：draft | 代码基线：`main@ce360a9`，工作区仅有 `.gitignore`、`.my-ai-infra.json`、`mai-specs/` 的未提交改动，`apps/home` 无改动
+> Feature：500 | Profile：simple | 状态：draft | 代码基线：`main@ce360a9`，工作区仅有 `.gitignore`、`.my-ai-infra.json`、`mai-specs/` 的未提交改动，`apps/home` 无改动
 > 需求来源：[PRD](../spec/PRD.md)（2026-11-18） | 模板来源：`.claude/skills/my-create-design/assets/templates/TECH_DESIGN.simple.tmpl.md`（项目无 simple 覆盖模板）
 
 返回 [BRIEF](../BRIEF.md)
@@ -167,7 +167,7 @@ export function CheckinTool() {
 | T2 逻辑模块 | `src/lib/checkin.ts` | AC-01～AC-07 | T1 | T1 用例全部通过 |
 | T3 组件与页面接入 | `src/components/checkin-tool.tsx`、`checkin-tool.module.css`、`src/app/learning/page.tsx` | AC-01～AC-03、AC-08 | T2 | 浏览器 `/learning#checkin` 走 S-001～S-003；章节导航出现“学习打卡” |
 | T4 回归 | — | AC-09 | T3 | `pnpm lint -F home`、`pnpm typecheck -F home`、`pnpm test -F home` 通过 |
-| T5 验收补齐（样品通过后） | `mai-specs/975-learning-checkin/` 验收记录、Prompt 记录 | AC-08、全部 | T4 | `pnpm build -F home`；桌面、390px 与键盘检查；逐条记录 pass/fail |
+| T5 验收补齐（样品通过后） | `mai-specs/500-learning-checkin/` 验收记录、Prompt 记录 | AC-08、全部 | T4 | `pnpm build -F home`；桌面、390px 与键盘检查；逐条记录 pass/fail |
 
 ## 关键决定与未决问题
 
