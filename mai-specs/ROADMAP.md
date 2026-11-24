@@ -18,6 +18,7 @@
 | 972 | [第 24 课｜动态上下文选择与压缩](972-lesson-24-context-selection-compression/BRIEF.md) | standard | P1 | 为 SQL、异常归因与经营报告按预算选择和压缩上下文，验证关键事实与任务质量。 |
 | 971 | [第 26 课｜ContextOps](971-lesson-26-context-ops/BRIEF.md) | standard | P1 | 从经营分析错误定位上下文决策，回放策略并经评测、灰度和回滚完成发布。 |
 | 499 | [第 25 课练习｜长任务压缩与子任务交接](499-lesson-25-long-task-handoff/BRIEF.md) | standard | P1 | 月度经营分析长任务在压缩与恢复后不丢目标、不重做已完成工作；父 Run 把库存子任务交给 Child Run 时只传最小必要的上下文、权限与预算。 |
+| 498 | [第 24 课练习｜大工具结果落盘与按需回读](498-lesson-24-tool-result-readback/BRIEF.md) | standard | P1 | 工具结果超过 2,048 tokens 时保存原件，模型只收到不超过 512 tokens 的有界回执，并可用 read_tool_result 按引用、范围或游标回读，原工具无需重跑。 |
 
 ## 进行中
 
