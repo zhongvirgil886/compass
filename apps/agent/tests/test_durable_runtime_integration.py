@@ -64,9 +64,7 @@ def prepare(targets):
 
 @asynccontextmanager
 async def service(engine):
-    # These fixtures exercise the pre-context protocol and its persisted workflows.
-    # The v2 answer path has separate real-PostgreSQL coverage in context integration.
-    value = DurableRuntime(engine, Settings(compass_context_runtime_enabled=False), RunRegistry())
+    value = DurableRuntime(engine, Settings(), RunRegistry())
 
     async def allowed(context, **kwargs):
         return None
