@@ -144,3 +144,14 @@ ADR 的日期条目保留当时的实施背景；当前四应用结构见应用 
 - 需求和任务材料放入 `mai-specs/NNN-<slug>/`，依 [SDD 工作区说明](../mai-specs/README.md) 使用 Feature 初始化入口与有效路径契约；当前任务进度不写入长期记忆。所有承诺条件有当前通过证据后才结项。
 - Feature 文件访问严格限定于当前正在开发的 Feature。对于非当前开发、已完成或已归档的 Feature，禁止尝试读取或更新其中的任何文件，包括通过搜索、批量扫描、工具或子代理间接访问；仅当用户明确强制要求访问这些 Feature 时，才可按其指定范围操作。检索前必须限定当前 Feature 路径，禁止为补充上下文或参考历史实现而扩大访问范围。
 - `.agents/`、`.claude/`、`.codex/` 和 `.vscode/` 由本地维护。Skill 行为变化需同步相应 Eval；工具生成目录不作为唯一编辑源。
+
+<!-- BEGIN:turborepo-agent-rules -->
+
+# This is NOT the Turborepo you know
+
+Turborepo configuration, task behavior, and CLI commands can vary between installed versions and may differ from your training data. Resolve the `turbo` package from this file's directory or relevant workspace; in monorepos, it may not be visible from the repository root. For example, run `node -p "require.resolve('turbo/package.json')"` from a workspace that depends on `turbo`.
+
+Read `docs/README.md` inside that installed package first, then read the relevant pages from its `docs/` directory before changing Turborepo configuration or commands. Heed deprecation notices. These bundled docs match the installed package version and are available without network access.
+
+This block is written and re-added by `turbo` before repository-scoped commands when an AI agent is detected. In the Turborepo source repository, its template is defined in `crates/turborepo-cli/src/cli/agent_guidance.rs`. Removing the managed block while updates are enabled means a later qualifying invocation will add it again. Set `"agentGuidance": false` in the root `turbo.json` or `turbo.jsonc` to opt out; this does not remove an existing block. Keep the block committed with your work to avoid an uncommitted change on the next agent invocation.
+<!-- END:turborepo-agent-rules -->
