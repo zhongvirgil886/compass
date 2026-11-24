@@ -17,7 +17,6 @@
 | 973 | [第 23 课 Agentic Search：企业知识库与跨源经营诊断](973-lesson-23-agentic-search/BRIEF.md) | standard | P1 | 为学员提供合成企业知识库、可复算的零售样本和需要多轮跨源检索的经营任务。 |
 | 972 | [第 24 课｜动态上下文选择与压缩](972-lesson-24-context-selection-compression/BRIEF.md) | standard | P1 | 为 SQL、异常归因与经营报告按预算选择和压缩上下文，验证关键事实与任务质量。 |
 | 971 | [第 26 课｜ContextOps](971-lesson-26-context-ops/BRIEF.md) | standard | P1 | 从经营分析错误定位上下文决策，回放策略并经评测、灰度和回滚完成发布。 |
-| 500 | [Home 学习打卡工具](500-learning-checkin/BRIEF.md) | simple | P1 | 在 Home 学习指南中记录所学课次、学习日期和一句学习收获，查看打卡历史，记录保存在当前浏览器。 |
 
 ## 进行中
 
@@ -44,3 +43,4 @@
 | 995  | [Web 工程基座与完整界面框架](995-web-management-foundation/BRIEF.md)                        | standard | P1     | 8 表基座与原型完整框架已交付；21 项 AC 验收、代码复评通过，Agent/Memory 业务保留空页。                                  |
 | 998  | [初始化业务数据生成与数据库导入工具](998-business-data-seeding-tool/BRIEF.md)               | standard | P1     | 诊断增量与学员单 SQL 完成；retail_v3 已发布，普通角色空库实导及三种子验收通过，旧版保留。                               |
 | 982  | [数据连接管理与默认 Retail 接入](982-managed-data-connections/BRIEF.md)                     | standard | P1     | 已支持工作区多条 PostgreSQL/MySQL 连接，原本地 Retail 保留为默认。升级、浏览器、真实数据库和容器验收通过。              |
+| 500 | [Home 学习打卡工具](500-learning-checkin/BRIEF.md) | simple | P1 | `/learning#checkin` 打卡与历史已交付，记录存于当前浏览器；Home 命令检查、S-001～S-003 与窄屏复验通过。 |

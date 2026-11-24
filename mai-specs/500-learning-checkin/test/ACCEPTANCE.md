@@ -39,4 +39,23 @@
 
 - 组件交互没有自动化 UI 测试，靠上述浏览器手工步骤验证。项目当前没有 Home 的 UI 测试框架，本次不引入。
 - 技术方案 HTML 审阅版：通过 Home dev 服务临时托管验证，4 张 Mermaid 图都能解析并渲染，代码高亮 3 处，390px 无横向滚动。验证后已删除临时副本。
-- 所有改动未提交 Git。
+- 以上为 2026-11-18 首次验收，当时改动未提交 Git；实现随后在 `a9c8e54` 提交。
+
+## 结项复验（2026-11-23）
+
+- 环境：macOS，`main@e5b8a85`（已合并老师第 21–24 课）；`pnpm dev -F home` 启动的 `http://localhost:8101`；Claude 桌面版内置浏览器。
+- 自 `a9c8e54` 起，打卡模块、组件、样式、单测与 `learning/page.tsx` 均无改动。
+
+| 检查 | 结果 | 证据 |
+|---|---|---|
+| `pnpm test -F home` | pass | tests 44 / pass 44 / fail 0 |
+| `pnpm lint -F home`、`pnpm typecheck -F home` | pass | exit 0 |
+| `pnpm build -F home` | pass | exit 0，`/learning` 静态生成（○） |
+| Prettier（打卡相关 5 个文件） | pass | All matched files use Prettier code style |
+| S-001 / AC-01 | pass | 清空存储后第 11 课 + 当天打卡：“共 1 条”，状态“已打卡：第 11 课 · 2026-11-23”，收获清空、焦点回到收获；刷新后仍 1 条 |
+| S-002 / AC-02 | pass | 同课次同日再提交：存储仍 1 条，课次下方“第 11 课在 2026-11-23 已打卡”，`aria-invalid=true`，焦点在课次，收获保留 |
+| S-003 / AC-03 | pass | `setItem` 抛 `QuotaExceededError` 后提交第 14 课：页面“共 2 条”，存储仍 1 条，状态区显示刷新后会丢失 |
+| AC-08 窄屏 | pass | 390×844：`scrollWidth` 390，表单在历史之上 |
+| 控制台 | pass | 无错误 |
+
+- 复验后已清除测试用存储。AC-04～AC-07 由单测覆盖，键盘 Tab 顺序沿用首次验收结果，本次未重走。
