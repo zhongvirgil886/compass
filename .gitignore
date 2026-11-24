@@ -22,6 +22,7 @@ coverage/
 /.claude/
 /.codex/
 /.vscode/
+/.idea/
 
 # Local work and generated output.
 /work/
