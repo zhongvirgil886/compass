@@ -201,6 +201,9 @@ class DurableRuntime:
             engine, settings.compass_runtime_state_key.get_secret_value(), settings=settings
         )
         self.store.distributed = distributed
+        from compass_agent.context_ops.recorder import ContextOpsRecorder
+
+        self.store.contextops = ContextOpsRecorder(engine, settings)
         self.streams = RedisStream(
             settings.compass_redis_url, settings.compass_redis_password.get_secret_value()
         )
@@ -227,6 +230,7 @@ class DurableRuntime:
         self.consumers: list[asyncio.Task] = []
         self.ticker = None
         self.progress_ticker = None
+        self.goal_ticker = None
         self.owner_healthy = False
         self.fault: Callable[[str, UUID], Awaitable[None]] | None = None
         self.recovered = False
@@ -366,6 +370,9 @@ class DurableRuntime:
             logger.warning("runtime.readiness_unavailable reason=%s", code)
         self.ticker = asyncio.create_task(self.maintain())
         self.progress_ticker = asyncio.create_task(self.publish_progress())
+        from compass_agent.goal.loop import goal_loop
+
+        self.goal_ticker = asyncio.create_task(goal_loop(self))
 
     async def publish_progress(self):
         while not self.closing:
@@ -807,7 +814,7 @@ class DurableRuntime:
             await asyncio.gather(*self.consumers, return_exceptions=True)
         self.closing = True
         self.store.ready = False
-        tickers = [task for task in (self.ticker, self.progress_ticker) if task]
+        tickers = [task for task in (self.ticker, self.progress_ticker, self.goal_ticker) if task]
         for task in tickers:
             task.cancel()
         await asyncio.gather(*tickers, return_exceptions=True)
@@ -819,6 +826,8 @@ class DurableRuntime:
                 task.cancel()
             await asyncio.gather(*pending, return_exceptions=True)
         await self.streams.close()
+        if self.store.contextops:
+            await asyncio.to_thread(self.store.contextops.close)
         if self.owner is not None:
             if not self.owner.invalidated:
                 unlock = (
