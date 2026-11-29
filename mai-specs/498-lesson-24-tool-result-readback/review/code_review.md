@@ -2,6 +2,97 @@
 
 > 返回 [BRIEF](../BRIEF.md)。契约：[PRD](../spec/PRD.md)（AC-01～AC-12）、[技术方案](../design/TECH_DESIGN.md)（D1～D13）、[代码设计附录](../design/CODE_DESIGN.md)、[方案评审](design_review.md)、[实施记录](../IMPLEMENTATION.md)。首轮评审由独立代码评审代理完成，主会话复核了 P1 的代码证据和复现探针。复评（2026-11-26）由独立代码评审代理完成，结论见下文「复评」各节。
 
+## 第七轮复评（增量，2026-11-29）：建议合并
+
+本节由独立代码评审代理完成，范围只限第六轮未关闭的 N-16、N-17。本节结论替代第六轮中这两项的状态，其余内容不变。
+
+**结论**：建议合并（代码层面）。
+- N-16、N-17 已关闭，依据见下文。
+- 本轮新增 N-18（P2，文档，非阻断）：§4「不兼容（仅受管 Run）」的限定偏窄，绑定当前发布的平台辅助调用在重新发布前同样失败。不影响 N-16 关闭，可在下次文档修订时顺带处理。
+- Feature 结项前仍需：受管 Run 的端到端（被基线缺陷阻塞）、已发布清单上的升级场景实测、CI 确认。
+
+### 比较对象（第七轮）
+
+- HEAD `633668f`（文档修复已并入该提交），`git status` 只有无关的 `apps/web/next-env.d.ts`；受审文件相对 HEAD 无未提交修改（`git diff --stat HEAD` 为空）。
+- 关键文件 SHA-256 前 12 位。`pipeline.py` 与第六轮一致，本轮未改代码：
+
+| 文件 | 哈希 |
+|---|---|
+| `design/TECH_DESIGN.md` | `b5821c704a6b` |
+| `design/TECH_DESIGN.html` | `92b411a1fd82` |
+| `IMPLEMENTATION.md` | `aa5e734fd20d` |
+| `apps/agent/README.md` | `68c92dca1fea` |
+| `context_runtime/pipeline.py` | `1da07ca4f181` |
+| `context_runtime/profiles.py` | `eecf66505e8c` |
+| `promptops/layout.py` / `legacy_layout.json` | `3a057256b7f2` / `3132173e08b8` |
+| `promptops/reader.py` | `2d9008890e30` |
+| `runtime/durable_service.py` / `runtime/journal.py` | `8f369b0dd7ed` / `5c1c05884b79` |
+| `prompt_assets.py` / `api/models.py` | `e5e68e5f7ebe` / `2682b5f13d89` |
+
+### 本轮执行的核对
+
+| 命令或动作 | 退出码 | 观察结果 |
+|---|---|---|
+| 摘要探针（scratchpad 脚本，`python3 -I`，按 `profiles.py:19-48` 的输入用 `git show` 分别重算 `0db593d` 与 HEAD） | 0 | 基线 `e2b866971776`，HEAD `33965424d752`；基线不在 HEAD 的 `LEGACY_POLICY_DIGESTS` 中，也不等于 `FILE_POLICY_DIGEST`（`afc5fd0aeb8a`）。与第六轮一致 |
+| `uv run --locked python -I -c "…POLICY_DIGEST"`（`apps/agent`） | 0 | 运行时 `POLICY_DIGEST` 为 `33965424d752`，与探针一致 |
+| `git diff --stat 0db593d HEAD -- …/assembly.json …/promptops/` | 0 | 摘要输入中只有 `assembly.json` 改动（1 行） |
+| `git diff --check HEAD~1 HEAD -- <498 目录> apps/agent/README.md` | 0 | 无空白问题 |
+| `pnpm exec prettier --check` TECH_DESIGN.md、IMPLEMENTATION.md、apps/agent/README.md | 0 | 通过 |
+| 用 Python `html.parser` 检查 TECH_DESIGN.html 的表格标签配对，并核对第 747～748 行列数 | 0 | 0 处不配对；两行均为 3 列，与表头一致 |
+| `grep` 498 文档与 README 中的 `missing_prompt`、`尚未验证`、`与 CI 一致`、`覆盖了 shell` | — | 仅 §4 第 278 行以「不会出现 `missing_prompt`」的否定形式出现；其余均无残留 |
+| 静态阅读调用链（见 N-16 依据） | — | 见下文 |
+
+未执行：`[partial]` 用例重跑（本机 PostgreSQL 未启动，未为评审启动容器；N-17 的复验要求为文档检查，第六轮已实测直接 pytest 沙箱开启的结果）；已发布基线清单上的升级实测；HTML 无头渲染（只做了标签结构检查）。
+
+### N-16：已关闭
+
+逐条核对 §4 第 277～278 行、HTML 第 747～748 行、`apps/agent/README.md:137`：
+
+1. **非受管 Run 用随包资产，不受已发布清单影响**：成立（对 Run 而言）。
+   - `durable_service.py:622-625` 只在 `journal.context_binding` 存在时进入 `use_prompts(journal.prompt)`；否则直接执行。
+   - 未设置读取器时，`prompt_assets.py:45-48` 的 `prompt_text` 回退到 `factory_text`（随包资产），`tool_text`（`:55-58`）回退到 `raw_factory_text`。
+   - `context_binding` 只由 `store.py:444-449` 在 `context_enabled` 时由 `pin()` 写入；默认 `compass_context_runtime_enabled=True`（`settings.py:70`），与「受管 Run（默认开启 context runtime）」相符。
+2. **非受管非检索 Run 恢复时停在 `tool_catalog_changed`**：成立。`journal.py:205-206`（别名集合不同）与 `:217-218`（声明不同）抛 `RecoveryStop("tool_catalog_changed")`，由 `tool_bindings.py:157` 的 `freeze` 调用。
+3. **受管新 Run 在 `pin()` 失败、旧 Run 在 `exact()` 失败，早于 `load_exact`，不会出现 `missing_prompt`**：成立。
+   - `pipeline.py:52-66`：`pin()` 先 `pin_current`、`describe`，再 `compatible_policy`，不兼容即抛 `context_policy_unavailable`（503），发生在 Run 创建时（`store.py:446-449`）。前提是已有发布；从未发布时为既有的 `baseline_unavailable`（`reader.py:63-66`），§4 该行限定在「已发布」环境，表述无误。
+   - `pipeline.py:86-99`：`exact()` 第一步就校验绑定的摘要（`:89-92`），`load_exact` 在 `:99`，所以 `missing_prompt`（`reader.py:109-115`）不会先出现。
+   - 受管 Run 的所有提示词读取都经 `journal.prompt` → `prefetch_prompts` → `exact()`（`journal.py:136-148`）；路由在受管时先 `prefetch_prompts`（`routing/service.py:184-188`），工具声明经 `tool_text` 读取同一读取器，二者都先于 `freeze_catalog`。「早于 `freeze_catalog`」成立。
+   - `compatible_policy`（`pipeline.py:42-49`）只接受当前摘要、`LEGACY_POLICY_DIGESTS`（`layout.py:8`）或非注册模式下的 `FILE_POLICY_DIGEST`；基线摘要三者都不是（本轮重算确认）。
+4. **重新发布后旧受管 Run 仍不能续跑**：成立。`exact()` 校验的是绑定里记录的旧摘要，与当前 head 无关；`promptops/sync.py:184-213` 的 `--reset-runtime-policy` 只检查有效租约并清空 `agent_runtime_control.policy_sha256`，不改写 Run 的绑定。运行策略指纹（`deployment.py` 的 `verify_policy`）不含 `POLICY_DIGEST`，单纯升级代码不会先触发 `runtime_policy_mismatch`。
+5. **「尚未验证」已删除，证据状态如实**：§4 第 277 行注明「摘要为实算，调用链为静态推断」；第 278 行注明本机发布 generation 1 后新建受管 Run 通过摘要校验，「发布前无旧清单，升级场景未实测」；IMPLEMENTATION「未验证与缺口」第 192 行保留「对旧受管 Run 的影响未实测」。三处一致，没有把静态推断写成实测。
+6. **HTML 与 README**：
+   - HTML 两行的错误码、受管 / 非受管划分、「重新发布后仍不能续跑」与 Markdown 一致。HTML 省略了证据状态括注和「不会出现 `missing_prompt`」一句，与第六轮认可的阅读版取舍一致，不影响一致性。
+   - README 第 137 行已改为 `context_policy_unavailable`（新建受管 Run）、旧受管 Run 重新发布后不能续跑、非受管非检索 Run 停在 `tool_catalog_changed`，与 §4 一致。
+7. **与 T9 一节自洽**：T9 在 `COMPASS_CONTEXT_RUNTIME_ENABLED=false` 下以非受管 Run 执行，与 §4「非受管 Run 用随包资产」不矛盾；受管 Run `24ec6e4c` 创建成功、后续以 `source_access_denied` 失败，与 §4 第 278 行「发布 generation 1 后新建的受管 Run 通过摘要校验」相符。
+
+### N-17：已关闭
+
+- `IMPLEMENTATION.md:150` 的验证说明已改为：集成测试按 `test:integration` 参数直接用 pytest 运行、加载 `work/sandbox/local.env`、沙箱开启；注明经根入口运行时该用例不声明 `python_analysis`，全量集成结果不能证明 N-14，以直接 pytest、沙箱开启的结果为准；根因未查明。满足第六轮的最小修复要求。
+- 「与 CI 一致」与「`.env` 覆盖 shell 值」两种说法在 498 文档中已无残留。
+- 余留说明（不影响关闭）：第 157 行「全量集成测试……`[partial]` 已通过」现在归入「直接 pytest」口径。该次运行的实际入口属于历史记录，本轮无法独立复核；第六轮已实测直接 pytest、沙箱开启时 `[partial]` 2 passed，能支撑 N-14 的结论。
+
+### 本轮新增发现
+
+#### N-18（P2，非阻断，文档）「不兼容（仅受管 Run）」偏窄：绑定当前发布的平台辅助调用在重新发布前同样返回 `context_policy_unavailable`
+
+- **位置**：`design/TECH_DESIGN.md:278`（「**不兼容（仅受管 Run）**」）及 HTML 第 748 行；代码 `promptops/reader.py:15-27`、`api/models.py:246-250,341-346`。
+- **触发条件**：context runtime 开启（默认），升级后、重新发布前，调用模型能力测试 `POST /providers/{id}/tests` 且输出格式不是 text，或调用可靠性诊断 `POST /reliability/runs`。
+- **机制**：这两个入口经 `current_bodies` 读取当前发布，`current_bodies` 用当前 generation 的摘要构造绑定后调用 `exact()`（`reader.py:20-27`），`registry` 为假。基线摘要不兼容，抛 `context_policy_unavailable`。这是 `assembly.json` 改变摘要的直接后果，由本次「仅受管 Run」的新限定引入，第六轮未涉及。
+- **影响**：较小。上线步骤要求停服、升级、重新发布后再启动，按步骤操作不会暴露这个窗口。只在跳过重新发布或排查升级故障时，运维会误以为只有受管 Run 受影响。
+- **证据**：静态推断；未实测。
+- **最小修复**：把「仅受管 Run」改为「受管 Run 及绑定当前发布的平台辅助调用（结构化输出的能力测试、可靠性诊断）」，HTML 同步；README 第 137 行可选补一句。
+- **复验**：文档检查。
+
+### 待验证事项（第七轮）
+
+| 事项 | 状态 | 完成条件 |
+|---|---|---|
+| 已发布基线清单上的升级实测（N-16 的错误码） | 未执行 | 先发布基线清单，再升级；观察新建受管 Run（`context_policy_unavailable`）、恢复旧受管 Run（同左）、恢复旧非受管非检索 Run（`tool_catalog_changed`）；重新发布后新建 Run 通过 |
+| 受管 Run 的 Web 端到端（AC-12 受管路径） | 被基线缺陷阻塞 | 基线缺陷修复后补测，或由负责人登记为已知范围外项 |
+| CI 上的替身修改（Web 浏览器、副本 E2E） | 未执行 | CI 通过 |
+| 零售测试库的 2 项集成用例 | 未执行 | 准备 `AGENT_RETAIL_TEST_*` 后通过 |
+| 根入口与直接 pytest 的沙箱声明差异（N-17 根因） | 原因未查明 | 可选 |
+
 ## 第六轮复评（增量，2026-11-26）：建议合并
 
 本节由独立代码评审代理完成，复核第五轮 N-12～N-15 的修复。本节结论替代第五轮中这四项的状态，其余内容不变。
@@ -1035,3 +1126,4 @@ N-1 探针复用上一轮的 SQL：先快速返回 60 行、每行约 9 KB，随
 | 2026-11-26 | 第五轮复评：指纹 `fcd34324…ba5ff63`。N-10、N-11 已关闭：背景主张独立核实成立；子 Agent 保持基线、无重名；变异实测确认 provider 用例与 row 8001 用例能捕获 N-10 回退，替身跳过能捕获 N-11。新增 N-12（托管 Run 无连接时单独声明回读工具）、N-13（托管档位可达性无用例约束，finance 档位变异未被发现）、N-14（替身全量调用受每步 4 个上限约束，沙箱开启时 `[partial]` 修复前后都失败，属既有问题，N-11 证据依赖环境）、N-15（§4 未写明 `tool_catalog_changed` 确定性中止），均为 P2 | 建议合并；N-12～N-15 按发现修复或登记；Feature 结项前补齐 T9、PromptOps 发布与 CI 确认 |
 | 2026-11-26 | 负责人选择修复 N-12～N-15。主会话修复：`pipeline.py` 以 `QUERY_TOOLS` 在无连接时同时移除两个工具（N-12）；新增 `resolve_profile` 三档位 × 五阶段 × 检索参数化用例与无连接 `prepare_input` 用例（N-13），两处变异均被捕获；替身按 `toolsPerStep` 截断首轮调用，`[partial]` 沙箱开关均通过，并更正 N-11 证据（N-14）；TECH_DESIGN §4、任务表与 HTML 写明 `tool_catalog_changed` 确定停住及上线前处理 paused / 等待审批 Run（N-15）。单元 586 passed；沙箱开启全量集成 148 passed，剩余 1 failed / 2 errors 为既有环境项 | N-12～N-15 待复评 |
 | 2026-11-26 | 第六轮复评：指纹 `c239b5f1…`。N-12、N-13、N-14 已关闭（pipeline 回退、finance 档位、去掉截断三组变异均被捕获；`registry=True` 不影响被测门控，探针对照 `False` 结果相同；续跑、检索、循环导入、摘要均无影响）。N-15 部分关闭。新增 N-16（托管 Run 升级后先停在 `context_policy_unavailable`：基线 `POLICY_DIGEST` `e2b866971776` 不兼容，§4 错写为 `tool_catalog_changed` / `missing_prompt`）、N-17（根入口下 `[partial]` 不声明沙箱工具，全量集成不能证明 N-14；更正第五轮关于 `.env` 覆盖与 CI 基线失败的推断），均为 P2 文档 / 证据 | 建议合并；N-16、N-17 修正文档；Feature 结项前补齐 T9、PromptOps 发布与 CI 确认 |
+| 2026-11-29 | 第七轮复评：HEAD `633668f`，TECH_DESIGN.md `b5821c704a6b`、HTML `92b411a1fd82`、IMPLEMENTATION `aa5e734fd20d`、README `68c92dca1fea`，代码未变（`pipeline.py` `1da07ca4f181`）。N-16 关闭：受管 / 非受管错误码、`pin()` / `exact()` 早于 `load_exact`、重新发布后旧受管 Run 不能续跑均经代码核实，基线摘要重算仍为 `e2b866971776`，「尚未验证」已删，证据状态如实，HTML 与 README 一致。N-17 关闭：验证说明改为直接 pytest、沙箱开启，注明根入口不声明 `python_analysis`，「与 CI 一致」已无残留。新增 N-18（§4「仅受管 Run」偏窄，能力测试与可靠性诊断经 `current_bodies` 同样失败），P2 文档 | 建议合并；N-18 可在下次文档修订时处理；Feature 结项前补齐升级实测、受管 Run 端到端与 CI 确认 |

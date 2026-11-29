@@ -1,6 +1,6 @@
 # 498 实施记录
 
-> 返回 [BRIEF](BRIEF.md)。依据：[技术方案](design/TECH_DESIGN.md) 与[代码设计附录](design/CODE_DESIGN.md)（2026-11-26 修订稿，复评条件已落实）；需求源 [PRD](spec/PRD.md)（AC-01～AC-12）。代码基线 `practice/lesson-24` @ `0db593d`，改动均未提交。
+> 返回 [BRIEF](BRIEF.md)。依据：[技术方案](design/TECH_DESIGN.md) 与[代码设计附录](design/CODE_DESIGN.md)（2026-11-26 修订稿，复评条件已落实）；需求源 [PRD](spec/PRD.md)（AC-01～AC-12）。代码基线 `practice/lesson-24` @ `0db593d`，实现提交 `633668f`（已推送 `origin/practice/lesson-24`）。2026-11-29 结项，结论见「与老师第 24 课实现对照」与「结项时的已知缺口」。
 
 ## 任务进度
 
@@ -185,11 +185,44 @@ AC 覆盖：
 
 受管 Run 阻塞（基线缺陷，498 未改动相关代码）：受管 Run 中，普通 PostgreSQL 的 `ReadSql` 只登记 `transient` 来源（`database_query/__init__.py` 基线即如此）；调度器在每个顶层步骤后让出（`run_scheduler.accepted_boundary`），续跑重放已接受的模型步骤时 `revalidate` 以 `epoch=None` 复核（`model_step.py`、`journal.py`），`transient` 必然不通过。实测题卡 Run `24ec6e4c` 以 `source_access_denied` 失败；对照 Run `9d34a19e`（只数 `channel` 行数，结果远小于 2 KB，不走落盘路径）同样以 `source_result_expired` 失败，确认与结果大小及本 Feature 无关。
 
-## 未验证与缺口
+## 与老师第 24 课实现对照（2026-11-29）
+
+结项前按 BRIEF 约定与老师 `lesson-24-checkpoint-20261123`（`588ee4f`）对照。用户授权读取 972 的设计与需求文档及该标签代码，未读第 25 课及以后的实现。对照由独立代理只读完成，阈值、`epoch` 修复与会话清理三条已抽查确认，其余标注为读代码确认或推断。
+
+**范围**：老师第 24 课分三块：① 大工具结果落盘与回读；② JEV 按当前问题选择历史；③ 容量紧张时剪枝、摘要并回填最近完整轮。498 只做第 ① 块，且只接 `database_query`、只支持同 Run 回读，与 BRIEF 的范围取舍一致。
+
+**一致之处**：回执、回读协议与工具描述正文相同；`assembly.json` 改动逐字相同。
+
+**老师更完整之处**：
+
+| 项目 | 老师 | 498 |
+|---|---|---|
+| 接入面 | `tools/dispatcher.py::_govern` 统一治理所有工具回执（含 MCP、python_analysis、子 Agent） | 只在 `database_query` 生产者内治理 |
+| 原件登记与跨 Run | manifest 随回执进 Journal，`runtime/context_results.py` 按会话、租户、来源授权跨 Run 解析，共享卷支持跨 Worker | 进程内 `context.results`，同 Run、单进程 |
+| 生命周期 | 删除会话时 `ToolResultStore.remove_session` 清理（`runtime/session_management.py:92`），按会话分目录 | 不做物理清理（D8），失败 Run 留有原件 |
+| 回读完整性 | cursor 绑定整份文件 sha256，每次读重算 | cursor 绑定 ref 摘要，读前只核对文件大小 |
+
+**498 更稳之处**（老师侧风险为读代码推断，未运行验证）：
+
+- 保留基线语句、4 秒软期限、32 MiB 上限，完整取数失败回退基线 50 行；老师只执行一条流式语句，慢查询或第 51 行之后出错会整体失败，数据库路径的 `OSError` 未捕获。
+- 语义复核指纹按基线有界行计算（D13）；老师的复核路径与原始结果的 `rows / truncated` 可能不一致。
+- 大结果回执不带 `resultId`（D11），避免 python_analysis 把样本当全量；老师保留了 `resultId`。
+- 阈值严格按课程文档 2,048（`utf8_upper_bound`）；老师代码为 `INLINE_TOKENS = 20_000`（`tools/result_store.py:21`），与其设计文档不一致。
+
+**偏重之处**：数据库流式取数的取消与期限窗口处理（`CANCEL_SLACK_S`、`MIN_STREAM_S`、`Published`）经多轮评审累积，复杂度明显高于老师实现。每项都有真实 PostgreSQL 复现证据，作为练习保留；生产化应改用通用治理加更简单的超时策略。
+
+**受管 Run 基线缺陷**：T9 中阻塞受管 Run 的「重放时 `epoch=None`、`transient` 来源必然复核失败」，老师在第 24 课已修复：标签中 `context_runtime/model_step.py` 改为传 `epoch=journal.epoch`（第 442、449 行），基线为 `journal.epoch if fresh else None`。
+
+**结论**：498 范围内没有必须修改的正确性问题；下一课以老师标签为起点，498 代码不延续，不再调整代码。经验：范围可以定小，设计应贴近通用治理；评审只处理 P0、P1，不在边角反复加防护。
+
+## 结项时的已知缺口
+
+498 于 2026-11-29 结项，以下缺口不再在本 Feature 内处理：
 
 - **零售测试库相关的 2 项集成用例**：需要按 CI 准备 `compass_retail_test_readonly`，本机未执行。
 - **CI 的副本恢复与 Web 浏览器验收**：`replica_e2e/runtime_e2e.py` 需要四应用容器部署，Web 浏览器验收复用 `provider_fixture.py`；本机未运行，N-11、N-14 的替身修改需在 CI 上确认。
 - **升级时的旧 Run**：本机开发库已 `--apply` 发布 generation 1，发布时无旧 Run。旧非检索 Run 恢复时会因 `tool_catalog_changed` 停住（N-15，机制已有用例覆盖）；`POLICY_DIGEST` 变化对旧受管 Run 的影响（第六轮复评 N-16）未实测。
-- **受管 Run 的 Web 端到端**：被上节基线缺陷阻塞，未实测；受管路径的 498 改动（`pipeline.py`、档位过滤）由单元与集成用例覆盖。基线缺陷的修复超出本 Feature 范围。
-- **失败 Run 的原件留存**：失败的受管 Run `24ec6e4c` 在原件目录留有一份 `.jsonl`，未核对其清理时机是否符合设计。
-- **第六轮复评遗留**：N-12～N-14 已关闭，N-15 部分关闭。N-16 已修文档（2026-11-29）：TECH_DESIGN §4 两行按受管 / 非受管写出错误码（受管 `context_policy_unavailable`，重新发布后旧受管 Run 仍不能续跑；非受管 `tool_catalog_changed`），删去「尚未验证」，HTML 同步（无头渲染桌面 / 窄屏 / 深色：7 图、13 段代码、0 错误）；`apps/agent/README.md` 的 `missing_prompt` 说法同步更正。N-17 的证据措辞已在第五轮修复验证说明中更正。两项均待复评确认。
+- **受管 Run 的 Web 端到端**：被上节基线缺陷阻塞，未实测；受管路径的 498 改动（`pipeline.py`、档位过滤）由单元与集成用例覆盖。该缺陷老师第 24 课已修复（见「与老师第 24 课实现对照」），后续课程以老师标签起步时重测。
+- **失败 Run 的原件留存**：498 不做物理清理（D8），失败的受管 Run `24ec6e4c` 在原件目录留有一份 `.jsonl`；老师实现按会话删除清理。
+- **CI**：练习分支 CI 只挂 `test_production_wheel_excludes_showcases`（`uv build --offline` 退出码 2），`main` 自 2026-11-24 起同样失败，与 498 无关；该失败使 CI 停在 `pnpm check`，构建、部署、副本恢复与浏览器验收未运行。修复另立任务。
+- **代码评审**：第七轮复评关闭 N-16、N-17；N-18（P2 文档：§4「仅受管 Run」限定偏窄，模型能力测试与可靠性诊断也经 `current_bodies` 受影响）经负责人决定不修，保持开放。
