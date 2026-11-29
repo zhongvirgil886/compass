@@ -18,12 +18,12 @@
 | 972 | [第 24 课｜动态上下文选择与压缩](972-lesson-24-context-selection-compression/BRIEF.md) | standard | P1 | 为 SQL、异常归因与经营报告按预算选择和压缩上下文，验证关键事实与任务质量。 |
 | 971 | [第 26 课｜ContextOps](971-lesson-26-context-ops/BRIEF.md) | standard | P1 | 从经营分析错误定位上下文决策，回放策略并经评测、灰度和回滚完成发布。 |
 | 499 | [第 25 课练习｜长任务压缩与子任务交接](499-lesson-25-long-task-handoff/BRIEF.md) | standard | P1 | 月度经营分析长任务在压缩与恢复后不丢目标、不重做已完成工作；父 Run 把库存子任务交给 Child Run 时只传最小必要的上下文、权限与预算。 |
-| 498 | [第 24 课练习｜大工具结果落盘与按需回读](498-lesson-24-tool-result-readback/BRIEF.md) | standard | P1 | 工具结果超过 2,048 tokens 时保存原件，模型只收到不超过 512 tokens 的有界回执，并可用 read_tool_result 按引用、范围或游标回读，原工具无需重跑。 |
 
 ## 进行中
 
 | 需求 | 标题                                                                                                       | 规格     | 优先级 | 说明                                                                                                           |
 | ---- | ---------------------------------------------------------------------------------------------------------- | -------- | ------ | -------------------------------------------------------------------------------------------------------------- |
+| 498 | [第 24 课练习｜大工具结果落盘与按需回读](498-lesson-24-tool-result-readback/BRIEF.md) | standard | P1 | 同 Run 内大结果落盘与 read_tool_result 回读已实现，Agent 检查与一万行 PostgreSQL 用例通过；端到端题卡与代码评审待完成。 |
 | 974 | [第 22 课｜企业经营语义治理](974-lesson-22-enterprise-semantic-governance/BRIEF.md) | standard | P1 | 交付 Compass 经营语义资产库、AI 治理、人工审批与发布、语义解析与受控查询，以及效果验收。 |
 | 975 | [第 21 课｜系统提示词与 Context Runtime](975-lesson-21-context-runtime-promptops/BRIEF.md) | standard | P1 | 四类经营任务和 PromptOps 已完成开发与端到端验收，进入交付评审。 |
 | 996  | [RAG 业务知识文档数据生产](996-rag-knowledge-document-seeding/BRIEF.md)                                    | standard | P1     | 23 篇文档已生成，附 206 条原句引用、101 个章节片段与 14 个演示案例；离线检查通过，待业务审阅，向量接入未执行。 |

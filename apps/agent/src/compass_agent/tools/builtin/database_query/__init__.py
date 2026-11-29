@@ -1,8 +1,11 @@
 """Read-only PostgreSQL discovery and queries on authorized workspace connections."""
 
 import asyncio
+import contextlib
 import json
-from dataclasses import dataclass
+import logging
+from dataclasses import dataclass, replace
+from pathlib import Path
 from typing import Annotated, Any, Literal
 
 import psycopg
@@ -30,10 +33,48 @@ from compass_agent.schemas import (
 from compass_agent.tools.catalog_contracts import ToolSpec
 from compass_agent.tools.contracts import ToolControl
 from compass_agent.tools.registry import parse_arguments as parse_tool_arguments
+from compass_agent.tools.result_store import (
+    PREVIEW_ROWS,
+    Finished,
+    ResultWriter,
+    Returned,
+    StoredResult,
+    excerpt,
+    new_ref,
+)
+
+logger = logging.getLogger(__name__)
 
 DATABASE_QUERY = "database_query"
 MAX_ROWS = 50
 MAX_RESULT_BYTES = 4096
+MIN_STREAM_S = 0.1  # Below this the full stream is skipped and the baseline stands.
+CANCEL_SLACK_S = 0.05  # A server timeout lands at or after the client-side deadline.
+
+
+class Published:
+    """Originals one call published. They are removed if the caller never gets the result (N-4).
+
+    The read runs as a shielded task, so it can publish after the caller was stopped or timed
+    out; a file kept after ``abandon`` is removed at once.
+    """
+
+    def __init__(self) -> None:
+        self.paths: list[Path] = []
+        self.abandoned = False
+
+    def keep(self, path: Path) -> None:
+        self.paths.append(path)
+        if self.abandoned:
+            self.abandon()
+
+    def abandon(self) -> None:
+        self.abandoned = True
+        for path in self.paths:
+            with contextlib.suppress(OSError):
+                path.unlink(missing_ok=True)
+        self.paths = []
+
 
 _FUNCTIONS = frozenset(
     """
@@ -200,13 +241,26 @@ class DatabaseResult:
     truncated: bool
     next_offset: int | None = None
     source_ref: dict | None = None
+    # ``rows`` / ``truncated`` always come from the unchanged baseline statement. The fields below
+    # are set only when the caller asked for the full result (a ``ResultWriter``).
+    raw_rows: tuple[tuple[Any, ...], ...] | None = None
+    stored: StoredResult | None = None
+    preview: tuple[tuple[Any, ...], ...] | None = None
+    returned: Returned | None = None
+    store_error: str | None = None
+
+    @property
+    def governed(self) -> bool:
+        return self.stored is not None or self.store_error is not None
 
     def observation(self, *, include_result_id: bool = True) -> str:
+        """Baseline JSON; a small full result shows all of its rows."""
+        raw = self.raw_rows is not None
         payload = {
             "status": "ok",
             "columns": self.columns,
-            "rows": self.rows,
-            "truncated": self.truncated,
+            "rows": self.raw_rows if raw else self.rows,
+            "truncated": False if raw else self.truncated,
         }
         if include_result_id:
             payload["resultId"] = self.id
@@ -251,7 +305,11 @@ def _bounded_result(raw_rows: list[tuple[str]], offset: int | None) -> DatabaseR
 
 
 async def query_database(
-    call: ToolCall, binding: AuthorizedDatabaseBinding, control: ToolControl
+    call: ToolCall,
+    binding: AuthorizedDatabaseBinding,
+    control: ToolControl,
+    *,
+    writer: ResultWriter | None = None,
 ) -> DatabaseResult | RunToolError:
     from compass_agent.execution_context import recorded
 
@@ -264,14 +322,22 @@ async def query_database(
             "connectionId": str(binding.connection_id) if binding.connection_id else None,
             "revision": binding.revision,
         },
-        lambda: query_database_live(call, binding, control),
+        # The writer is a local storage choice fixed per Run, so it is not part of the inputs.
+        lambda: query_database_live(call, binding, control, writer=writer),
         DatabaseResult | RunToolError,
     )
 
 
 async def query_database_live(
-    call: ToolCall, binding: AuthorizedDatabaseBinding, control: ToolControl
+    call: ToolCall,
+    binding: AuthorizedDatabaseBinding,
+    control: ToolControl,
+    *,
+    writer: ResultWriter | None = None,
 ) -> DatabaseResult | RunToolError:
+    # The full stream shares one budget with connect and the baseline statement (P1-1).
+    budget_end = asyncio.get_running_loop().time() + (writer.soft_deadline_s if writer else 0)
+    published = Published()
     try:
         action = DATABASE_ACTION.validate_python(parse_tool_arguments(call.function.arguments))
         values = None
@@ -360,11 +426,19 @@ async def query_database_live(
                         "revision": binding.revision,
                         "connection": str(binding.connection_id or binding.workspace_id),
                     }
-            from dataclasses import replace
+            bounded = replace(_bounded_result(rows, offset), source_ref=ref)
+            if writer is None or not isinstance(action, ReadSql):
+                return bounded
+            return await _stream_full(
+                cursor, query, writer, control, bounded, budget_end, published
+            )
 
-            return replace(_bounded_result(rows, offset), source_ref=ref)
-
-        return await read_database(binding, control, read)
+        full = writer is not None and isinstance(action, ReadSql)
+        try:
+            return await read_database(binding, control, read, snapshot=full)
+        except BaseException:
+            published.abandon()  # Stopped, timed out or unconfirmed: nobody references the file.
+            raise
     except (ValueError, RecursionError):
         return "invalid_parameters"
     except DatabaseIdentityMismatch:
@@ -373,6 +447,98 @@ async def query_database_live(
         return "database_query_timeout"
     except psycopg.Error:
         return "database_query_failed"
+
+
+async def _stream_full(
+    cursor,
+    query: str,
+    writer: ResultWriter,
+    control: ToolControl,
+    bounded: DatabaseResult,
+    budget_end: float,
+    published: Published | None = None,
+) -> DatabaseResult:
+    """Stream every row of an accepted query in the same REPEATABLE READ snapshot.
+
+    The stream never makes the answer worse than the baseline: when it is cut short with no more
+    rows than the bounded statement already returned, or when it fails after the baseline answered,
+    the bounded result is returned unchanged.
+    """
+    loop = asyncio.get_running_loop()
+    deadline = budget_end
+    if control.phase_deadline is not None:
+        deadline = min(deadline, control.phase_deadline)
+    remaining = deadline - loop.time()
+    if remaining < MIN_STREAM_S:
+        return bounded
+    # statement_timeout also bounds a slow first row; 0 would disable it, so the floor matters.
+    await cursor.execute(f"SET LOCAL statement_timeout = {max(1, int(remaining * 1000))}")
+    ref = new_ref()
+    sink = writer.open(control.id, ref, bounded.id)
+    preview: list[tuple[Any, ...]] = []
+    columns: tuple[str, ...] = ()
+    complete = True
+    try:
+        try:
+            # stream() is an async generator holding the connection lock; aclosing runs its
+            # cleanup (cancel and drain) as soon as the loop stops early, so the transaction can
+            # roll back.
+            async with contextlib.aclosing(
+                cursor.stream(
+                    f"SELECT pg_catalog.row_to_json(result)::text FROM ({query}) AS result"
+                )
+            ) as stream:
+                async for (line,) in stream:
+                    control.require_running()
+                    decoded = json.loads(line, object_pairs_hook=JsonPairs, parse_float=str)
+                    if not columns:
+                        columns = tuple(name for name, _ in decoded)
+                        sink.set_columns(columns)
+                    row = tuple(_json_value(value) for _, value in decoded)
+                    if not sink.add_row(row):
+                        complete = False  # Storage cap: this row was not kept.
+                        break
+                    if len(preview) < PREVIEW_ROWS:
+                        preview.append(tuple(excerpt(value) for value in row))
+                    if loop.time() > deadline:
+                        complete = False
+                        break
+        except psycopg.errors.QueryCanceled:
+            # Only our own statement_timeout makes a partial result. An earlier cancel comes from
+            # a stop, an outer timeout or the server: publish nothing and keep the baseline (N-5).
+            # A stopped caller discards this return value anyway.
+            if loop.time() < deadline - CANCEL_SLACK_S:
+                sink.discard()
+                return bounded
+            complete = False
+        except psycopg.Error as error:
+            # A row past the baseline LIMIT failed (division by zero, a bad cast, a lost
+            # connection): the baseline already answered, so keep it (N-7). read_database still
+            # rolls back and reports cleanup that cannot be confirmed.
+            logger.warning(
+                "database_query.full_stream_failed", extra={"error": type(error).__name__}
+            )
+            sink.discard()
+            return bounded
+        if not complete and sink.rows <= len(bounded.rows):
+            sink.discard()
+            return bounded
+        control.require_running()  # A stop near the deadline must not publish (N-4).
+        done: Finished = sink.finish(complete=complete)
+        if done.stored is not None and published is not None:
+            published.keep(sink.final)
+    except BaseException:
+        sink.discard()
+        raise
+    if done.raw_rows is not None:
+        return replace(bounded, raw_rows=done.raw_rows)
+    return replace(
+        bounded,
+        stored=done.stored,
+        store_error=done.store_error,
+        returned=Returned(done.rows, done.complete, columns),
+        preview=tuple(preview),
+    )
 
 
 SPEC = ToolSpec(

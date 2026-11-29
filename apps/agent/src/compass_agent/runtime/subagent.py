@@ -265,6 +265,7 @@ class SubAgent:
             emit=event,
             on_start=started,
             sources={},
+            results={},
         )
 
         async def dispatch():

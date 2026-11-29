@@ -160,7 +160,12 @@ async def read_database[ReadResult](
     read: Callable[[Any], Awaitable[ReadResult]],
     *,
     connect: Callable[[AuthorizedDatabaseBinding, UUID], Awaitable[Any]] = open_connection,
+    snapshot: bool = False,
 ) -> ReadResult:
+    """Run ``read`` in a read-only transaction.
+
+    ``snapshot=True`` uses REPEATABLE READ so several statements see the same data.
+    """
     connection = cursor = None
     command: asyncio.Task | None = None
     connecting = asyncio.ensure_future(connect(binding, control.id))
@@ -169,7 +174,8 @@ async def read_database[ReadResult](
         connection = await asyncio.shield(connecting)
         control.require_running()
         cursor = connection.cursor()
-        command = asyncio.create_task(_execute(cursor, "BEGIN READ ONLY"))
+        begin = "BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY" if snapshot else "BEGIN READ ONLY"
+        command = asyncio.create_task(_execute(cursor, begin))
         await asyncio.shield(command)
         control.require_running()
         command = asyncio.create_task(check_identity(cursor, binding))

@@ -71,6 +71,8 @@ class Settings(BaseSettings):
     compass_context_scope_profiles: list[ScopeRule] = Field(default_factory=list, max_length=512)
 
     compass_metric_dictionary_path: str = ""
+    # Private directory for large tool-result originals, relative to the Agent process cwd.
+    compass_tool_result_dir: str = "work/runtime/tool-results"
     compass_observability_sample_ratio: float = Field(default=1, ge=0, le=1, allow_inf_nan=False)
     compass_observability_instance_id: str = Field(
         default="", max_length=128, pattern=r"^[a-zA-Z0-9_.:-]*$"

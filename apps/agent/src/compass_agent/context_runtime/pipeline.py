@@ -27,10 +27,13 @@ from compass_agent.data_connections.entities import DataConnection
 from compass_agent.harness.context import ContextLimit
 from compass_agent.models.errors import ModelError
 from compass_agent.schemas import RUN_CONTEXT_MESSAGES, ChatMessage
+from compass_agent.tools.builtin.read_tool_result import NAME as READ_TOOL_RESULT
 
 if TYPE_CHECKING:
     from compass_agent.schemas import ModelTokenLimits
 
+
+QUERY_TOOLS = frozenset({"database_query", READ_TOOL_RESULT})
 
 # The file provider's selection rules and tool gates are preserved when registry is disabled.
 FILE_POLICY_DIGEST = "afc5fd0aeb8ad8f2217e759ec216091243ace17d08c0506fef942095469b6699"
@@ -255,7 +258,8 @@ def prepare_input(
         }
     available = tuple(t.function.name for t in draft.tools)
     if not current:
-        available = tuple(t for t in available if t != "database_query")
+        # Read-back shares database_query's enabling condition (FR-08): no source, neither tool.
+        available = tuple(t for t in available if t not in QUERY_TOOLS)
     allow = grants.get("analysis") is True and grants.get("model") is True
     if not allow:
         raise ModelError("forbidden", 403)

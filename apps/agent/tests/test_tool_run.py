@@ -131,7 +131,7 @@ async def test_actual_run_registers_full_query_source_and_accepts_png_after_back
         ]
     )
 
-    async def query(call, bound, control):
+    async def query(call, bound, control, **_options):
         return DatabaseResult(
             str(uuid4()), ("code", "value"), tuple((f"P{i}", 7) for i in range(20)), False
         )
@@ -177,7 +177,7 @@ async def test_parallel_builtin_run_preserves_start_sequence_and_model_result_or
     )
     running = maximum = 0
 
-    async def query(call, bound, control):
+    async def query(call, bound, control, **_options):
         nonlocal running, maximum
         running += 1
         maximum = max(maximum, running)

@@ -11,6 +11,7 @@ from compass_agent.tools.artifacts import ArtifactStore
 from compass_agent.tools.contracts import (
     AuthorizedInput,
     RegisteredTool,
+    ResultHandle,
     ToolBatchPolicy,
     ToolControl,
 )
@@ -28,6 +29,7 @@ class RunTools:
     dispatcher: ToolDispatcher
     policy: ToolBatchPolicy
     sources: dict[str, AuthorizedInput] = field(default_factory=dict, repr=False)
+    results: dict[str, ResultHandle] = field(default_factory=dict, repr=False)
 
 
 class ToolLoader:

@@ -5,6 +5,7 @@ import json
 from typing import Any
 
 import httpx
+from compass_agent.schemas import RUN_STREAM_LIMITS
 
 
 def schema_value(schema):
@@ -112,7 +113,11 @@ class ProviderFixture:
                 return httpx.Response(429, json={"error": {"message": "controlled transient"}})
         tools = []
         if body.get("tools") and not any(m["role"] == "tool" for m in messages):
-            for index, definition in enumerate(body["tools"]):
+            # read_tool_result needs a ref from an earlier result, so a blind call is meaningless.
+            # The Runtime rejects a step above toolsPerStep, so call at most that many tools.
+            calls = [d for d in body["tools"] if d["function"]["name"] != "read_tool_result"]
+            calls = calls[: RUN_STREAM_LIMITS["toolsPerStep"]]
+            for index, definition in enumerate(calls):
                 fn = definition["function"]
                 tools.append(
                     {

@@ -5,6 +5,7 @@ remain observable. No database, lease, projection, or command receipt is mocked.
 """
 
 import asyncio
+import hashlib
 import json
 import os
 from contextlib import asynccontextmanager
@@ -1983,3 +1984,99 @@ def test_due_triggers_keep_published_context_through_worker_takeover(engine, mon
     finally:
         editor.close()
         scan_engine.dispose()
+
+
+def test_read_back_survives_worker_boundary_replay_with_one_select(engine, tmp_path, monkeypatch):
+    """AC-06: each scheduler boundary replays the Journal; the ref stays readable, SQL runs once."""
+    from typing import Any, cast
+    from urllib.parse import urlsplit, urlunsplit
+
+    from compass_agent.runtime.context import compass_definition
+    from compass_agent.runtime.service import RunService
+    from compass_agent.tools.builtin import database_query as database_module
+    from compass_agent.tools.builtin.database_query import handler as database_handler
+    from compass_agent.tools.builtin.read_tool_result import read_tool_result_tool
+    from psycopg import sql as psycopg_sql
+
+    from .test_agent_run import FakeModels, FakeRouting, selected_route
+
+    monkeypatch.setattr(database_handler, "_result_root", lambda _configured: tmp_path)
+    live = database_module.query_database_live
+    selects = []
+
+    async def counted(*args, **kwargs):
+        selects.append(1)
+        return await live(*args, **kwargs)
+
+    monkeypatch.setattr(database_module, "query_database_live", counted)
+    sql_text = "SELECT n, h FROM readback_498.fact ORDER BY n"
+    admin = urlsplit(os.environ["AGENT_TEST_ADMIN_URL"])
+    target = urlunsplit(admin._replace(path="/" + str(engine.url.database)))
+    role = psycopg_sql.Identifier(str(engine.url.username))
+    with psycopg.connect(db.dsn(target), autocommit=True) as client:
+        client.execute("CREATE SCHEMA readback_498")
+        client.execute(
+            "CREATE TABLE readback_498.fact AS "
+            "SELECT g AS n, md5(g::text) AS h FROM generate_series(1, 10000) AS g"
+        )
+        client.execute(psycopg_sql.SQL("GRANT USAGE ON SCHEMA readback_498 TO {}").format(role))
+        client.execute(psycopg_sql.SQL("GRANT SELECT ON readback_498.fact TO {}").format(role))
+    finals = []
+
+    class Models(FakeModels):
+        async def run(self, prepared, request, **kwargs):
+            # Stateless on purpose: replayed boundaries must not depend on in-memory progress.
+            assert "read_tool_result" in {tool.function.name for tool in request.tools or ()}
+            tools = [json.loads(m.content) for m in request.messages if m.role == "tool"]
+            if not tools:
+                return response("database_query", {"op": "query", "sql": sql_text}, "q")
+            ref = tools[0]["ref"]
+            if len(tools) == 1:
+                return response("read_tool_result", {"ref": ref, "limit": 5}, "r1")
+            if len(tools) == 2:
+                args = {"ref": ref, "offset": 8000, "limit": 1}
+                return response("read_tool_result", args, "r2")
+            finals.append(tools[1:])
+            return model_result(text="第 8,001 行已找到。")
+
+    async def scenario():
+        async with runtime_service(engine, compass_runtime_lease_seconds=60) as runtime:
+            run_id = await submit(runtime)
+            worker = ConsumerSlot("worker-read-back", uuid4())
+            grant = await claim(runtime, worker, run_id)
+            url = engine.url
+            scope = owner().scope
+            assert isinstance(scope, TenantScope) and url.username
+            binding = AuthorizedDatabaseBinding(
+                scope.tenant_id,
+                scope.workspace_id,
+                url.username,
+                SecretStr(url.set(drivername="postgresql").render_as_string(hide_password=False)),
+            )
+
+            async def provider(_context, _control, emit):
+                # Mirrors data_connections.tools.provider for a non-search Run.
+                return (registration((binding,), emit=emit), read_tool_result_tool())
+
+            executor = RunService(
+                cast(Any, Models([])),
+                cast(Any, FakeRouting(selected_route())),
+                definition=compass_definition(),
+                tools_provider=provider,
+            )
+            result, continuations = await advance_to_boundary_stop(
+                runtime, worker, grant, executor, owner()
+            )
+            run = runtime.store.read_run(run_id)
+            assert result.status == "done" and run.status == "completed", run.reason_code
+            assert len(continuations) >= 3  # One replay per root tool boundary.
+            head, row = finals[-1]
+            assert [r[0] for r in head["data"]] == [1, 2, 3, 4, 5]
+            assert row["data"] == [[8001, hashlib.md5(b"8001").hexdigest()]]
+            assert selects == [1]
+
+    try:
+        asyncio.run(scenario())
+    finally:
+        with psycopg.connect(db.dsn(target), autocommit=True) as client:
+            client.execute("DROP SCHEMA readback_498 CASCADE")

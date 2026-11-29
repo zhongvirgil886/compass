@@ -234,6 +234,265 @@ def test_generic_connection_discovery_readonly_and_rls(data_source):
     asyncio.run(scenario())
 
 
+def large_fact(engine, role):
+    admin = urlsplit(os.environ["AGENT_TEST_ADMIN_URL"])
+    target = urlunsplit(admin._replace(path="/" + str(engine.url.database)))
+    with psycopg.connect(db.dsn(target), autocommit=True) as client:
+        client.execute(
+            "CREATE TABLE analytics_978.large_fact AS SELECT g AS n, "
+            "date '2026-01-01' + (g % 90) AS day, 'C' || (g % 7) AS channel, "
+            "md5(g::text) AS sku FROM generate_series(0, 9999) AS g"
+        )
+        client.execute(
+            sql.SQL("GRANT SELECT ON analytics_978.large_fact TO {}").format(sql.Identifier(role))
+        )
+        rows = client.execute(
+            "SELECT n, day::text, channel, sku FROM analytics_978.large_fact ORDER BY n"
+        ).fetchall()
+    return [list(row) for row in rows]
+
+
+def test_large_query_is_stored_in_one_snapshot_and_keeps_baseline_rows(data_source, tmp_path):
+    """AC-03 / AC-09 / D13 against real PostgreSQL: full original, exact bounded rows, cleanup."""
+    from compass_agent.tools.result_store import ResultWriter
+
+    engine, _, binding = data_source
+    expected = large_fact(engine, binding.role)
+
+    async def scenario():
+        control = RunRegistry().register(OwnerKey.from_context(CHAT), lifetime_s=60)
+
+        async def query(text, writer=None):
+            return await query_database(
+                call("database_query", "query", json.dumps({"op": "query", "sql": text})),
+                binding,
+                control,
+                writer=writer,
+            )
+
+        ordered = "SELECT n, day, channel, sku FROM analytics_978.large_fact ORDER BY n"
+        full = await query(ordered, ResultWriter(tmp_path / "full"))
+        assert isinstance(full, DatabaseResult) and full.stored is not None
+        assert full.stored.rows == 10000 and full.stored.complete is True
+        path = tmp_path / "full" / str(control.id) / f"{full.stored.ref}.jsonl"
+        assert [json.loads(line) for line in path.read_text().splitlines()] == expected
+        assert full.stored.bytes == path.stat().st_size
+
+        # Unordered SQL: bounded rows come from the unchanged baseline statement (D13).
+        unordered = "SELECT channel, count(*) AS c FROM analytics_978.large_fact GROUP BY channel"
+        for text in (ordered, unordered, "SELECT * FROM analytics_978.large_fact"):
+            baseline = await query(text)
+            governed = await query(text, ResultWriter(tmp_path / "check"))
+            assert isinstance(baseline, DatabaseResult) and isinstance(governed, DatabaseResult)
+            assert (governed.columns, governed.rows, governed.truncated) == (
+                baseline.columns,
+                baseline.rows,
+                baseline.truncated,
+            )
+            assert governed.source_ref == baseline.source_ref
+
+        small = await query(unordered, ResultWriter(tmp_path / "small"))
+        assert isinstance(small, DatabaseResult) and small.raw_rows is not None
+        assert not (tmp_path / "small").exists()
+
+        # Early stops close the stream and roll back; cleanup unconfirmed would raise here.
+        capped = await query(ordered, ResultWriter(tmp_path / "cap", max_bytes=50_000))
+        assert isinstance(capped, DatabaseResult) and capped.stored is not None
+        assert capped.stored.complete is False and 0 < capped.stored.rows < 10000
+        # No budget left for the full stream: the baseline result stands, with no file (P1-1).
+        late = await query(ordered, ResultWriter(tmp_path / "late", soft_deadline_s=0))
+        assert isinstance(late, DatabaseResult) and late.stored is None and not late.governed
+        assert len(late.rows) == 50 and late.truncated is True
+        assert not (tmp_path / "late").exists()
+        again = await query("SELECT count(*) AS c FROM analytics_978.large_fact")
+        assert isinstance(again, DatabaseResult) and again.rows == ((10000,),)
+
+    asyncio.run(scenario())
+
+
+@pytest.mark.parametrize("matches", [14, 400])
+def test_slow_full_query_never_answers_worse_than_the_baseline(data_source, tmp_path, matches):
+    """Fast with LIMIT, slow without: the handler stays in budget and keeps 50 rows (P1-1)."""
+    import time
+
+    from compass_agent.tools.builtin.database_query import handler
+
+    from tests.test_read_tool_result import call as tool_call
+    from tests.test_read_tool_result import invoke, run_context
+
+    engine, _, binding = data_source
+    large_fact(engine, binding.role)
+    tool = handler.registration((binding,), result_root=tmp_path)
+    text = (
+        "SELECT a.n, b.n AS m FROM analytics_978.large_fact a, analytics_978.large_fact b, "
+        f"(SELECT n FROM analytics_978.large_fact WHERE n < {matches}) c "
+        "WHERE (b.n = 0 AND c.n = 0 AND a.n < 51) OR a.n * b.n * c.n = -7"
+    )
+
+    async def scenario():
+        context = run_context()
+        started = time.monotonic()
+        payload = await invoke(
+            tool, {"op": "query", "sql": text}, tool_call(context, f"slow{matches}")
+        )
+        elapsed = time.monotonic() - started
+        assert elapsed < 6, elapsed  # Well inside the 8 s perform timeout.
+        assert payload["status"] == "ok"
+        assert len(payload["rows"]) == 50 and payload["truncated"] is True
+        assert "ref" not in payload and context.results == {}
+        assert not any(tmp_path.rglob("*.jsonl")) and not any(tmp_path.rglob("*.tmp-*"))
+
+    asyncio.run(scenario())
+
+
+INTERRUPTED_SQL = (
+    "SELECT n, rpad('x', 9000, 'x') AS m FROM analytics_978.large_fact WHERE n < 60 UNION ALL "
+    "SELECT a.n, rpad('y', 9000, 'y') AS m FROM analytics_978.large_fact a, "
+    "analytics_978.large_fact b, (SELECT n FROM analytics_978.large_fact WHERE n < 8) c "
+    "WHERE mod(a.n * b.n + c.n, 99991) = -1"
+)
+
+
+@pytest.mark.parametrize("interruption", ["stop_at_deadline", "run_deadline", "server_cancel"])
+def test_interrupted_full_stream_leaves_no_original(
+    data_source, tmp_path, monkeypatch, interruption
+):
+    """60 rows arrive at once, then the stream stalls; no interruption publishes (N-4, N-5)."""
+    import time
+
+    from compass_agent.tools.builtin.database_query import handler
+    from compass_agent.tools.contracts import StopRequested, ToolExecutionContext
+    from compass_agent.tools.result_store import ResultWriter
+
+    from tests.test_read_tool_result import MAIN_TOOLS, Budget, invoke
+    from tests.test_read_tool_result import call as tool_call
+
+    engine, _, binding = data_source
+    large_fact(engine, binding.role)
+    budget = 1.0 if interruption == "stop_at_deadline" else 4.0
+    monkeypatch.setattr(
+        handler,
+        "ResultWriter",
+        lambda root, **options: ResultWriter(root, soft_deadline_s=budget, **options),
+    )
+    tool = handler.registration((binding,), result_root=tmp_path)
+
+    def cancel_backend():
+        with psycopg.connect(os.environ["AGENT_TEST_ADMIN_URL"], autocommit=True) as client:
+            return client.execute(
+                "SELECT pg_catalog.pg_cancel_backend(pid) FROM pg_catalog.pg_stat_activity "
+                "WHERE state = 'active' AND pid <> pg_catalog.pg_backend_pid() "
+                "AND query LIKE '%row_to_json(result)::text FROM (%'"
+            ).fetchall()
+
+    async def scenario():
+        lifetime = {"run_deadline": 1.5}.get(interruption)
+        registry = RunRegistry()
+        owner = OwnerKey.from_context(CHAT)
+        control = (
+            registry.register(owner)
+            if lifetime is None
+            else registry.register(owner, lifetime_s=lifetime)
+        )
+        context = ToolExecutionContext(CHAT, control.id, uuid4(), control, Budget(), MAIN_TOOLS)
+        loop = asyncio.get_running_loop()
+        started = loop.time()
+        if interruption == "stop_at_deadline":
+            # Inside CANCEL_SLACK_S: the server cancel looks like our own statement_timeout.
+            loop.call_at(started + budget - 0.03, control.request_stop, "user")
+        canceller = None
+        if interruption == "server_cancel":
+
+            async def later():
+                await asyncio.sleep(1.0)
+                assert await asyncio.to_thread(cancel_backend) == [(True,)]
+
+            canceller = asyncio.create_task(later())
+        clock = time.monotonic()
+        arguments = {"op": "query", "sql": INTERRUPTED_SQL}
+        if interruption == "server_cancel":
+            payload = await invoke(tool, arguments, tool_call(context, interruption))
+            assert canceller is not None
+            await canceller
+            # Each row is longer than the baseline limit, so the baseline is the truncated empty
+            # table; the full stream must not make it worse or fail the call.
+            assert payload["status"] == "ok" and payload["truncated"] is True
+            assert payload["rows"] == [] and "ref" not in payload
+            assert time.monotonic() - clock < 3
+        else:
+            with pytest.raises(StopRequested):
+                await invoke(tool, arguments, tool_call(context, interruption))
+            assert control.cleanup_confirmed is True
+        assert context.results == {}
+        assert not any(tmp_path.rglob("*.jsonl")) and not any(tmp_path.rglob("*.tmp-*"))
+
+    asyncio.run(scenario())
+
+
+def test_error_past_the_baseline_answers_like_the_baseline(data_source, tmp_path):
+    """Division by zero at n = 5000: LIMIT 51 never reaches it, the full stream does (N-7)."""
+    from compass_agent.tools.builtin.database_query import handler
+
+    from tests.test_read_tool_result import MAIN_TOOLS, invoke, run_context
+    from tests.test_read_tool_result import call as tool_call
+
+    engine, _, binding = data_source
+    large_fact(engine, binding.role)
+    tool = handler.registration((binding,), result_root=tmp_path)
+    arguments = {
+        "op": "query",
+        "sql": "SELECT n, 100 / (n - 5000) AS d FROM analytics_978.large_fact",
+    }
+
+    async def scenario():
+        answers = []
+        for visible in (frozenset({"database_query"}), MAIN_TOOLS):
+            context = run_context(visible)
+            payload = await invoke(tool, arguments, tool_call(context, "divide"))
+            assert context.control.cleanup_confirmed is True and context.results == {}
+            answers.append(
+                {key: payload[key] for key in ("status", "columns", "rows", "truncated")}
+            )
+        assert answers[0] == answers[1]
+        assert answers[1]["status"] == "ok" and len(answers[1]["rows"]) == 50
+        assert not any(tmp_path.rglob("*.jsonl")) and not any(tmp_path.rglob("*.tmp-*"))
+
+    asyncio.run(scenario())
+
+
+def test_unconfirmed_cleanup_removes_the_published_original(data_source, tmp_path, monkeypatch):
+    """The original is complete and published, then cleanup cannot be confirmed (N-4 wiring)."""
+    from compass_agent.data_connections import transport
+    from compass_agent.tools.builtin.database_query import handler
+    from compass_agent.tools.contracts import ResourceUnconfirmed
+
+    from tests.test_read_tool_result import call as tool_call
+    from tests.test_read_tool_result import invoke, run_context
+
+    engine, _, binding = data_source
+    large_fact(engine, binding.role)
+    tool = handler.registration((binding,), result_root=tmp_path)
+    settle = transport._settle_connection
+    published = []
+
+    async def unconfirmed(*args, **kwargs):
+        published.extend(tmp_path.rglob("*.jsonl"))  # The read finished before cleanup ran.
+        await settle(*args, **kwargs)
+        return False
+
+    monkeypatch.setattr(transport, "_settle_connection", unconfirmed)
+    arguments = {"op": "query", "sql": "SELECT n, day, channel, sku FROM analytics_978.large_fact"}
+
+    async def scenario():
+        context = run_context()
+        with pytest.raises(ResourceUnconfirmed):
+            await invoke(tool, arguments, tool_call(context, "unconfirmed"))
+        assert len(published) == 1 and context.results == {}
+        assert not any(tmp_path.rglob("*.jsonl")) and not any(tmp_path.rglob("*.tmp-*"))
+
+    asyncio.run(scenario())
+
+
 @pytest.mark.parametrize("channel,expected", [("WEB", 350), ("STORE", 700)])
 def test_same_runtime_handles_different_channels_without_case_routing(
     data_source, channel, expected
@@ -290,6 +549,74 @@ def test_same_runtime_handles_different_channels_without_case_routing(
             lambda event: None,
         )
         assert result.status == "completed" and str(expected) in result.final_answer
+
+    asyncio.run(scenario())
+
+
+def test_actual_run_reads_row_8001_back_from_one_query(data_source, tmp_path, monkeypatch):
+    """AC-12 at the Agent layer: the real provider declares read-back and one SELECT serves it."""
+    from compass_agent.tools.builtin import database_query as database_module
+    from compass_agent.tools.builtin.database_query import handler as database_handler
+
+    engine, connections, binding = data_source
+    expected = large_fact(engine, binding.role)
+    monkeypatch.setattr(database_handler, "_result_root", lambda _configured: tmp_path)
+    live = database_module.query_database_live
+    selects = []
+
+    async def counted(*args, **kwargs):
+        selects.append(1)
+        return await live(*args, **kwargs)
+
+    monkeypatch.setattr(database_module, "query_database_live", counted)
+    ordered = "SELECT n, day, channel, sku FROM analytics_978.large_fact ORDER BY n"
+    declared, seen = [], []
+
+    class Models(FakeModels):
+        async def run(self, prepared, value, **kwargs):
+            declared.append({tool.function.name for tool in value.tools or ()})
+            tools = [message for message in value.messages if message.role == "tool"]
+            if not tools:
+                args = {"op": "query", "sql": ordered}
+                return model_result(
+                    tool_calls=(call("database_query", "q", json.dumps(args)),),
+                    token="next",
+                    finish="tool_calls",
+                )
+            seen.append(json.loads(tools[-1].content))
+            ref = seen[0]["ref"]
+            if len(tools) < 3:
+                position = {"offset": 0, "limit": 5} if len(tools) == 1 else {"offset": 8000}
+                args = {"ref": ref, **position, "limit": 1 if len(tools) == 2 else 5}
+                return model_result(
+                    tool_calls=(call("read_tool_result", f"r{len(tools)}", json.dumps(args)),),
+                    token="next",
+                    finish="tool_calls",
+                )
+            return model_result(text=f"第 8,001 行：{seen[-1]['data'][0]}")
+
+    async def scenario():
+        worker = RunService(
+            cast(Any, Models([])),
+            cast(Any, FakeRouting(selected_route())),
+            definition=compass_definition(),
+            tools_provider=provider(connections),
+        )
+        control = RunRegistry().register(OwnerKey.from_context(CHAT))
+        result = await worker.run(
+            run_command().model_copy(update={"question": "取一万行，再找第 8,001 行"}),
+            CHAT,
+            control,
+            lambda event: None,
+        )
+        assert result.status == "completed", result
+        assert all("read_tool_result" in names for names in declared)
+        receipt, head, row = seen
+        assert receipt["returnedRows"] == 10000 and receipt["complete"] is True
+        assert "rows" not in receipt and len(json.dumps(receipt).encode()) <= 512
+        assert head["data"] == expected[:5]
+        assert row["data"] == [expected[8000]] and str(expected[8000][3]) in result.final_answer
+        assert selects == [1]  # Both read-backs reuse the one stored original.
 
     asyncio.run(scenario())
 

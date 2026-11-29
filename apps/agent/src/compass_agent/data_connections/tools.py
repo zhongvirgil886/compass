@@ -4,6 +4,7 @@ import asyncio
 
 from compass_agent.schemas import TenantScope
 from compass_agent.tools.builtin.database_query.handler import registration
+from compass_agent.tools.builtin.read_tool_result import read_tool_result_tool
 from compass_agent.tools.contracts import PhaseCanceled
 
 
@@ -39,6 +40,9 @@ def provider(connections):
         if snapshot and not bindings:
             return ()
         control.require_running()
-        return (registration(bindings, emit=emit, current=current),)
+        query = registration(bindings, emit=emit, current=current)
+        # database_query reaches a Run only through this provider, so read-back is declared here
+        # with it (FR-08). Search Runs keep the baseline and never see read_tool_result (D9).
+        return (query,) if snapshot else (query, read_tool_result_tool())
 
     return load

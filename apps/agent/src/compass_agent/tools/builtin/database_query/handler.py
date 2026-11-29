@@ -3,6 +3,8 @@
 import asyncio
 import json
 from collections.abc import Awaitable, Callable
+from dataclasses import replace
+from pathlib import Path
 from typing import cast
 
 from compass_agent.data_connections.transport import AuthorizedDatabaseBinding
@@ -24,16 +26,30 @@ from compass_agent.tools.builtin.database_query import (
     definition,
     query_database,
 )
+from compass_agent.tools.builtin.read_tool_result import NAME as READ_TOOL_RESULT
 from compass_agent.tools.contracts import (
     AuthorizedInput,
     ExecutionReceipt,
     InProcessBinding,
     RegisteredTool,
+    ResultHandle,
     ToolPolicy,
     ToolRejected,
     json_bytes,
 )
 from compass_agent.tools.registry import bounded_payload, parse_arguments
+from compass_agent.tools.result_store import (
+    STORE_NOTE,
+    ResultWriter,
+    build_receipt,
+    result_path,
+    size,
+)
+
+# remember_open swaps resultId for an equally long uuid5 and appends these two fields.
+SEMANTIC_FIELDS_BYTES = (
+    size({"calculation_mode": "open_sql", "semantic_result_ref": "0" * 36}) - 2 + 1
+)
 
 
 def registration(
@@ -42,6 +58,7 @@ def registration(
     emit=lambda event: None,
     query=None,
     current: Callable[[], Awaitable[tuple[AuthorizedDatabaseBinding, ...]]] | None = None,
+    result_root: Path | None = None,
 ) -> RegisteredTool:
     indices: dict[object, int] = {}
 
@@ -141,9 +158,24 @@ def registration(
                 ),
             )
         )
-        result = await context.control.perform(
-            lambda: (query or query_database)(call, binding, context.control), timeout_s=8
-        )
+        writer = None
+        # Store only where the caller can read back: search Runs compare baseline rows (D9), and
+        # sub-agents / workflow children see database_query alone, so both keep the baseline.
+        if READ_TOOL_RESULT in context.visible_names and not getattr(
+            journal, "search_snapshot", None
+        ):
+            registry = bool((getattr(journal, "context_binding", None) or {}).get("registry"))
+            writer = ResultWriter(
+                _result_root(result_root), reserve=SEMANTIC_FIELDS_BYTES if registry else 0
+            )
+        injected = query
+
+        async def run_query():
+            if injected is not None:
+                return await injected(call, binding, context.control)
+            return await query_database(call, binding, context.control, writer=writer)
+
+        result = await context.control.perform(run_query, timeout_s=8)
         if not isinstance(result, DatabaseResult):
             emit(
                 ToolFinished(
@@ -179,10 +211,18 @@ def registration(
                 )
         if journal and getattr(journal, "context_binding", None):
             await asyncio.to_thread(record_source, journal, witness)
-        context.sources[payload["resultId"]] = AuthorizedInput(
-            context.run_id, context.owner, payload, revalidate
-        )
-        preview = result.observation(include_result_id=False)
+        if result.governed:
+            # Large result: a bounded receipt, no resultId for python_analysis (D11). A replayed
+            # record keeps its receipt even if this step no longer declares read_tool_result.
+            root = writer.root if writer else _result_root(result_root)
+            model_payload = _receipt(result, payload, context, root, revalidate)
+        else:
+            context.sources[payload["resultId"]] = AuthorizedInput(
+                context.run_id, context.owner, payload, revalidate
+            )
+            model_payload = payload
+        # The execution timeline keeps the baseline bounded preview (PRD §5).
+        preview = replace(result, raw_rows=None).observation(include_result_id=False)
         payload_event = (
             ToolSucceededPayload(
                 **common, status="ok", rowCount=len(result.rows), resultPreview=preview
@@ -191,7 +231,7 @@ def registration(
             else ToolEmptyPayload(**common, status="empty", rowCount=0, resultPreview=preview)
         )
         emit(ToolFinished(type="tool.finished", payload=payload_event))
-        return ExecutionReceipt(context.call_id, "ok", "confirmed", payload)
+        return ExecutionReceipt(context.call_id, "ok", "confirmed", model_payload)
 
     return RegisteredTool(
         "database_query",
@@ -202,4 +242,35 @@ def registration(
         authorize,
         bounded_payload,
         parallel_safe=True,
+    )
+
+
+def _result_root(configured: Path | None) -> Path:
+    if configured is not None:
+        return configured
+    from compass_agent.settings import get_settings
+
+    return Path(get_settings().compass_tool_result_dir).resolve()
+
+
+def _receipt(result: DatabaseResult, payload: dict, context, root: Path, revalidate) -> dict:
+    assert result.returned is not None
+    stored = result.stored
+    if stored is not None:
+        context.results[stored.ref] = ResultHandle(
+            stored.ref,
+            context.run_id,
+            context.owner,
+            result_path(root, context.control.id, stored.ref),
+            stored,
+            revalidate,
+        )
+    return build_receipt(
+        returned_rows=result.returned.rows,
+        complete=result.returned.complete,
+        columns=result.returned.columns,
+        ref=stored.ref if stored else None,
+        preview=result.preview or (),
+        extra={k: payload[k] for k in ("calculation_mode", "semantic_result_ref") if k in payload},
+        note=None if stored else STORE_NOTE,
     )

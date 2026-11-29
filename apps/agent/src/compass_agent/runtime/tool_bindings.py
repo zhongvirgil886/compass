@@ -364,6 +364,7 @@ class RunToolBindings:
             self.budget,
             visible,
             sources=runtime.sources,
+            results=runtime.results,
             emit=event,
             on_start=started,
             search_dispatch=self.search_dispatch.invoke if self.search_dispatch else None,

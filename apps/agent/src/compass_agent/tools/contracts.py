@@ -6,6 +6,7 @@ import asyncio
 import json
 from collections.abc import Awaitable, Callable, MutableMapping
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import TYPE_CHECKING, Any, Literal, Protocol
 from uuid import UUID
 
@@ -180,6 +181,18 @@ class AuthorizedInput:
 
 
 @dataclass(frozen=True, slots=True)
+class ResultHandle:
+    """A stored tool result readable in the Run that produced it. Never journaled."""
+
+    ref: str
+    run_id: UUID
+    owner: tuple[UUID, UUID, UUID]
+    path: Path = field(repr=False)
+    stored: Any = field(repr=False)  # tools.result_store.StoredResult
+    revalidate: Callable[[], Awaitable[bool]] | None = field(default=None, repr=False)
+
+
+@dataclass(frozen=True, slots=True)
 class ToolExecutionContext:
     trusted: TrustedContext
     run_id: UUID
@@ -189,6 +202,7 @@ class ToolExecutionContext:
     visible_names: frozenset[str]
     caller: Literal["model", "workflow"] = "model"
     sources: MutableMapping[str, AuthorizedInput] = field(default_factory=dict, repr=False)
+    results: MutableMapping[str, ResultHandle] = field(default_factory=dict, repr=False)
     emit: Callable[[ToolExecutionEvent], None] = field(default=lambda _: None, repr=False)
     call_id: str = ""
     on_start: Callable[[PreparedToolCall], None] = field(default=lambda _: None, repr=False)

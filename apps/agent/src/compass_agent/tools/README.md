@@ -40,6 +40,7 @@ Runtime 默认工具集为空。产品入口 compass_definition() 装配 todo、
 
 - todo_write：模型登记和维护任务计划。
 - database_query：列出授权 PostgreSQL 连接、发现获准 schema 的表和字段、执行受限只读 SQL。多连接使用 connectionId，表名须带 schema。工具读取表和字段注释；账号权限与 RLS 继续约束可见数据。当前 MySQL 仅提供连接配置与探测。
+- read_tool_result：按回执中的 ref 回读同一 Run 内保存的大结果原件，支持 offset、limit 与 cursor，每页不超过 2,048 字节。与 database_query 共用启用条件；检索模式不装配。增加这一工具后，非检索模式静态工具最多 13 个；未开定时任务且个人 MCP 恰好用满剩余槽位的配置会少 1 个空位，可能报 tool_catalog_limit。
 - python_analysis：沙箱可用时执行通用分析代码；输入必须是当前 owner、租户和 Run 授权的数据引用。当前产物通道保留 PNG。
 - create_workflow：用本次参数试跑模型生成的编排，成功后提出保存邀请。脚本入口支持异步函数体及 `async function (args) { … }` 包装，编译失败返回 `invalid_workflow_script`。
 - sub_agent：接收 prompt，启动独立的只读分析循环，只向父级返回最终结果。
@@ -47,7 +48,7 @@ Runtime 默认工具集为空。产品入口 compass_definition() 装配 todo、
 - 个人工作流：按用户及工作区装配启用的动态资产，执行时再次复验。模型工具清单保留通用和 MCP 工具，剩余槽位按创建时间装配资产。
 - 用户配置的 MCP：每个 Run 重新发现，沿用统一授权、预算、审批、取消和恢复机制。
 
-数据库注册由 data_connections.tools.provider() 按可信运行上下文加载连接，使用 database_query 自己的声明和工厂。查询结果在工具适配内登记 AuthorizedInput，供 Python 使用；Runtime 不解析业务字段。
+数据库注册由 data_connections.tools.provider() 按可信运行上下文加载连接，使用 database_query 自己的声明和工厂。小结果在工具适配内登记 AuthorizedInput，供 Python 使用；大结果的原件经 [result_store.py](result_store.py) 落盘，以 ResultHandle 登记在本 Run 的 results 映射，供 read_tool_result 回读。Runtime 不解析业务字段。
 
 ## 教学扩展
 

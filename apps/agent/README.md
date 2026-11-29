@@ -126,3 +126,14 @@ Agent 在受理时固定工作区的发布清单。正式查询通过 Registry �
 复杂报告可以在查下一项材料时先校验已有断言。模型补查后可按键修订原草稿。交付时重新核对当前读权、所有依赖和适用范围。资料服务连续两次不可用时，同一资料包的其他问法也进入退避。退避后允许一次探测，恢复后继续检索，持续故障则在本次 Run 内关闭该来源。
 
 启用工作区须同时配置受控模型预算和 Web 资料绑定。资料、指标发布及课堂对照的运行命令见[第 23 课课堂入口](../../examples/showcases/lesson-23-agentic-search/README.md)。Agent 的搜索状态和引用沿用现有 Run 私有存储。[华东 GMV 案例](../../examples/showcases/lesson-23-east-gmv-rag/README.md)使用 OpenAI 查询向量和 Web 主库中的章节向量。工作区可使用 comparison_brief 简报格式，程序复算两期比较，模型据已读原文与业务查询提出判断和建议。
+
+## 第 24 课大工具结果回读
+
+`database_query` 的只读 SQL 先照常执行基线有界查询，再在同一 REPEATABLE READ 快照内流式取回全部行。模型可见原文不超过 2,048 字节（按 `utf8_upper_bound` 计量）时直接返回原文；超过时把全部行写入 Agent 私有目录的原件，模型只收到不超过 512 字节的回执，其中包含实际行数、完整性、列、最多 5 行样本和 `ref`。模型在同一 Run 内用 `read_tool_result` 按 offset、limit 或 cursor 回读，每页不超过 2,048 字节，原查询不重跑。
+
+- 原件目录由 `COMPASS_TOOL_RESULT_DIR` 指定，默认是 Agent 进程目录下的 `work/runtime/tool-results`，已被 Git 忽略。目录权限为 0700，文件权限为 0600。目录不可写时，查询照常成功，回执注明完整结果暂不可读。
+- 单个原件最多 32 MiB，取数另设 4 秒软期限。任一触发时停止读取，回执标 `complete=false`。
+- ref 只在产生它的 Run 内可读，跨 Run 回读随第 24 课阶段 2 的历史读取接入。检索模式的 Run 保持基线输出。大结果回执不含 `resultId`，不能直接交给 `python_analysis`。
+- 新增工具与提示词改变了 `assembly.json` 和提示词清单。升级时先停止受管服务，再执行 `python -m compass_agent.promptops.sync --apply --reset-runtime-policy` 发布新资产（从根目录执行时按资产升级说明注入根 `.env`），然后启动服务。重新发布前，新建的受管 Run 会因策略摘要不兼容以 `context_policy_unavailable` 失败；升级前已开始的受管 Run 绑定旧清单，重新发布后也不能续跑；非受管的非检索 Run 恢复时停在 `tool_catalog_changed`。这两类旧 Run 都需要新建。
+
+验证入口：`tests/test_result_store.py`、`tests/test_read_tool_result.py`，以及 `tests/test_generic_database_integration.py` 中的一万行 PostgreSQL 用例。
