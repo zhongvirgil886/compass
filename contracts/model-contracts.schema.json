@@ -667,6 +667,69 @@
       "title": "AvailableModels",
       "type": "object"
     },
+    "AvailableSkillItem": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "recommendedTools": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Recommendedtools",
+          "type": "array"
+        },
+        "slashCommand": {
+          "title": "Slashcommand",
+          "type": "string"
+        },
+        "slug": {
+          "title": "Slug",
+          "type": "string"
+        },
+        "summary": {
+          "title": "Summary",
+          "type": "string"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "slug",
+        "title",
+        "slashCommand",
+        "summary"
+      ],
+      "title": "AvailableSkillItem",
+      "type": "object"
+    },
+    "AvailableSkillList": {
+      "additionalProperties": false,
+      "properties": {
+        "items": {
+          "items": {
+            "$ref": "#/$defs/AvailableSkillItem"
+          },
+          "title": "Items",
+          "type": "array"
+        },
+        "scopeProfile": {
+          "title": "Scopeprofile",
+          "type": "string"
+        }
+      },
+      "required": [
+        "scopeProfile",
+        "items"
+      ],
+      "title": "AvailableSkillList",
+      "type": "object"
+    },
     "BudgetProposal": {
       "additionalProperties": false,
       "properties": {
@@ -2211,6 +2274,16 @@
           "default": null,
           "title": "Semantic Version"
         },
+        "skillAssembly": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SkillAssemblyTraceView"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "snapshot_ref": {
           "anyOf": [
             {
@@ -3075,6 +3148,42 @@
           ],
           "title": "Token Upper Bound"
         },
+        "tool_search_call_count": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Tool Search Call Count",
+          "type": "integer"
+        },
+        "tool_search_hit_rate": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tool Search Hit Rate"
+        },
+        "tool_search_run_count": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Tool Search Run Count",
+          "type": "integer"
+        },
+        "tool_search_saving_rate": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tool Search Saving Rate"
+        },
         "trend": {
           "items": {
             "$ref": "#/$defs/ContextTrendPoint"
@@ -3677,6 +3786,98 @@
       "title": "ContextSecurityEvents",
       "type": "object"
     },
+    "ContextSkillsOverview": {
+      "additionalProperties": false,
+      "properties": {
+        "activated_runs": {
+          "minimum": 0,
+          "title": "Activated Runs",
+          "type": "integer"
+        },
+        "administrator": {
+          "title": "Administrator",
+          "type": "boolean"
+        },
+        "avg_skill_token_share": {
+          "default": 0.0,
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Avg Skill Token Share",
+          "type": "number"
+        },
+        "first_pass_rate": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "First Pass Rate"
+        },
+        "flagged_runs": {
+          "items": {
+            "$ref": "#/$defs/ContextRunView"
+          },
+          "title": "Flagged Runs",
+          "type": "array"
+        },
+        "funnel": {
+          "items": {
+            "$ref": "#/$defs/ContextCount"
+          },
+          "title": "Funnel",
+          "type": "array"
+        },
+        "skills": {
+          "items": {
+            "$ref": "#/$defs/SkillMetricRow"
+          },
+          "title": "Skills",
+          "type": "array"
+        },
+        "total_artifacts": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Total Artifacts",
+          "type": "integer"
+        },
+        "total_runs": {
+          "minimum": 0,
+          "title": "Total Runs",
+          "type": "integer"
+        },
+        "trigger_breakdown": {
+          "items": {
+            "$ref": "#/$defs/ContextCount"
+          },
+          "title": "Trigger Breakdown",
+          "type": "array"
+        },
+        "window": {
+          "enum": [
+            "24h",
+            "7d",
+            "30d"
+          ],
+          "title": "Window",
+          "type": "string"
+        }
+      },
+      "required": [
+        "administrator",
+        "window",
+        "total_runs",
+        "activated_runs",
+        "trigger_breakdown",
+        "funnel",
+        "skills"
+      ],
+      "title": "ContextSkillsOverview",
+      "type": "object"
+    },
     "ContextSnapshotView": {
       "additionalProperties": false,
       "properties": {
@@ -3929,6 +4130,212 @@
       "title": "ControlReceipt",
       "type": "object"
     },
+    "DashboardCard": {
+      "additionalProperties": true,
+      "properties": {
+        "card_id": {
+          "title": "Card Id",
+          "type": "string"
+        },
+        "dataset_id": {
+          "title": "Dataset Id",
+          "type": "string"
+        },
+        "type": {
+          "enum": [
+            "kpi_card",
+            "dual_axis_combo",
+            "trend_line",
+            "stacked_composition",
+            "ranking_table"
+          ],
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "card_id",
+        "type",
+        "dataset_id"
+      ],
+      "title": "DashboardCard",
+      "type": "object"
+    },
+    "DashboardDataset": {
+      "additionalProperties": false,
+      "properties": {
+        "daily_averages": {
+          "additionalProperties": {
+            "$ref": "#/$defs/JsonValue"
+          },
+          "title": "Daily Averages",
+          "type": "object"
+        },
+        "kind": {
+          "enum": [
+            "timeseries_cube",
+            "snapshot_table"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "restricted": {
+          "title": "Restricted",
+          "type": "boolean"
+        },
+        "rows": {
+          "items": {
+            "additionalProperties": {
+              "$ref": "#/$defs/JsonValue"
+            },
+            "type": "object"
+          },
+          "title": "Rows",
+          "type": "array"
+        },
+        "totals": {
+          "additionalProperties": {
+            "$ref": "#/$defs/JsonValue"
+          },
+          "title": "Totals",
+          "type": "object"
+        },
+        "truncated": {
+          "title": "Truncated",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "kind",
+        "rows",
+        "totals",
+        "restricted",
+        "truncated"
+      ],
+      "title": "DashboardDataset",
+      "type": "object"
+    },
+    "DashboardDetail": {
+      "additionalProperties": false,
+      "properties": {
+        "category": {
+          "enum": [
+            "overview",
+            "channels",
+            "inventory",
+            "custom"
+          ],
+          "title": "Category",
+          "type": "string"
+        },
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "published_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Published At"
+        },
+        "refresh_health": {
+          "enum": [
+            "healthy",
+            "partial_failed",
+            "refresh_failed"
+          ],
+          "title": "Refresh Health",
+          "type": "string"
+        },
+        "refreshed_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Refreshed At"
+        },
+        "report_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Report Id"
+        },
+        "source_run_id": {
+          "format": "uuid",
+          "title": "Source Run Id",
+          "type": "string"
+        },
+        "source_session_id": {
+          "format": "uuid",
+          "title": "Source Session Id",
+          "type": "string"
+        },
+        "spec_json": {
+          "$ref": "#/$defs/DashboardSpec"
+        },
+        "status": {
+          "enum": [
+            "draft",
+            "published"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "summary_json": {
+          "additionalProperties": {
+            "$ref": "#/$defs/JsonValue"
+          },
+          "title": "Summary Json",
+          "type": "object"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "validation_warnings": {
+          "items": {
+            "$ref": "#/$defs/JsonValue"
+          },
+          "title": "Validation Warnings",
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "category",
+        "status",
+        "summary_json",
+        "refresh_health",
+        "source_session_id",
+        "source_run_id",
+        "report_id",
+        "published_at",
+        "refreshed_at",
+        "spec_json",
+        "validation_warnings"
+      ],
+      "title": "DashboardDetail",
+      "type": "object"
+    },
     "DashboardDocumentV1": {
       "additionalProperties": false,
       "properties": {
@@ -3973,6 +4380,406 @@
         "widgets"
       ],
       "title": "DashboardDocumentV1",
+      "type": "object"
+    },
+    "DashboardItem": {
+      "additionalProperties": false,
+      "properties": {
+        "category": {
+          "enum": [
+            "overview",
+            "channels",
+            "inventory",
+            "custom"
+          ],
+          "title": "Category",
+          "type": "string"
+        },
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "published_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Published At"
+        },
+        "refresh_health": {
+          "enum": [
+            "healthy",
+            "partial_failed",
+            "refresh_failed"
+          ],
+          "title": "Refresh Health",
+          "type": "string"
+        },
+        "refreshed_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Refreshed At"
+        },
+        "report_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Report Id"
+        },
+        "source_run_id": {
+          "format": "uuid",
+          "title": "Source Run Id",
+          "type": "string"
+        },
+        "source_session_id": {
+          "format": "uuid",
+          "title": "Source Session Id",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "draft",
+            "published"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "summary_json": {
+          "additionalProperties": {
+            "$ref": "#/$defs/JsonValue"
+          },
+          "title": "Summary Json",
+          "type": "object"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "category",
+        "status",
+        "summary_json",
+        "refresh_health",
+        "source_session_id",
+        "source_run_id",
+        "report_id",
+        "published_at",
+        "refreshed_at"
+      ],
+      "title": "DashboardItem",
+      "type": "object"
+    },
+    "DashboardList": {
+      "additionalProperties": false,
+      "properties": {
+        "items": {
+          "items": {
+            "$ref": "#/$defs/DashboardItem"
+          },
+          "title": "Items",
+          "type": "array"
+        }
+      },
+      "required": [
+        "items"
+      ],
+      "title": "DashboardList",
+      "type": "object"
+    },
+    "DashboardPublish": {
+      "additionalProperties": false,
+      "properties": {
+        "category": {
+          "anyOf": [
+            {
+              "enum": [
+                "overview",
+                "channels",
+                "inventory",
+                "custom"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Category"
+        },
+        "daily_refresh": {
+          "default": false,
+          "title": "Daily Refresh",
+          "type": "boolean"
+        },
+        "draft_id": {
+          "format": "uuid",
+          "title": "Draft Id",
+          "type": "string"
+        },
+        "include_report": {
+          "default": true,
+          "title": "Include Report",
+          "type": "boolean"
+        },
+        "title": {
+          "anyOf": [
+            {
+              "maxLength": 160,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Title"
+        }
+      },
+      "required": [
+        "draft_id"
+      ],
+      "title": "DashboardPublish",
+      "type": "object"
+    },
+    "DashboardQuery": {
+      "additionalProperties": false,
+      "properties": {
+        "date_range": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DashboardRange"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "filters": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "title": "Filters",
+          "type": "object"
+        },
+        "grain": {
+          "default": "day",
+          "enum": [
+            "day",
+            "week",
+            "month",
+            "total"
+          ],
+          "title": "Grain",
+          "type": "string"
+        },
+        "group_by": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Group By"
+        }
+      },
+      "title": "DashboardQuery",
+      "type": "object"
+    },
+    "DashboardQueryResult": {
+      "additionalProperties": false,
+      "properties": {
+        "datasets": {
+          "additionalProperties": {
+            "$ref": "#/$defs/DashboardDataset"
+          },
+          "title": "Datasets",
+          "type": "object"
+        },
+        "filter_options": {
+          "additionalProperties": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "title": "Filter Options",
+          "type": "object"
+        }
+      },
+      "required": [
+        "datasets",
+        "filter_options"
+      ],
+      "title": "DashboardQueryResult",
+      "type": "object"
+    },
+    "DashboardRange": {
+      "additionalProperties": false,
+      "properties": {
+        "end": {
+          "format": "date",
+          "title": "End",
+          "type": "string"
+        },
+        "start": {
+          "format": "date",
+          "title": "Start",
+          "type": "string"
+        }
+      },
+      "required": [
+        "start",
+        "end"
+      ],
+      "title": "DashboardRange",
+      "type": "object"
+    },
+    "DashboardRefresh": {
+      "additionalProperties": false,
+      "properties": {
+        "date_range": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DashboardRange"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "title": "DashboardRefresh",
+      "type": "object"
+    },
+    "DashboardRefreshResult": {
+      "additionalProperties": false,
+      "properties": {
+        "dashboard_id": {
+          "format": "uuid",
+          "title": "Dashboard Id",
+          "type": "string"
+        },
+        "failed": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Failed",
+          "type": "array"
+        },
+        "failure_reasons": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "title": "Failure Reasons",
+          "type": "object"
+        },
+        "health": {
+          "enum": [
+            "healthy",
+            "partial_failed",
+            "refresh_failed"
+          ],
+          "title": "Health",
+          "type": "string"
+        },
+        "succeeded": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Succeeded",
+          "type": "array"
+        }
+      },
+      "required": [
+        "dashboard_id",
+        "health",
+        "succeeded",
+        "failed"
+      ],
+      "title": "DashboardRefreshResult",
+      "type": "object"
+    },
+    "DashboardSpec": {
+      "additionalProperties": true,
+      "properties": {
+        "cards": {
+          "items": {
+            "$ref": "#/$defs/DashboardCard"
+          },
+          "minItems": 1,
+          "title": "Cards",
+          "type": "array"
+        },
+        "default_window_days": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Default Window Days"
+        },
+        "filters": {
+          "items": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "additionalProperties": {
+                  "$ref": "#/$defs/JsonValue"
+                },
+                "type": "object"
+              }
+            ]
+          },
+          "title": "Filters",
+          "type": "array"
+        },
+        "spec_version": {
+          "const": "1.0",
+          "default": "1.0",
+          "title": "Spec Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "cards"
+      ],
+      "title": "DashboardSpec",
       "type": "object"
     },
     "DashboardWidget": {
@@ -7153,6 +7960,19 @@
     "ModelUsage": {
       "additionalProperties": false,
       "properties": {
+        "cached_tokens": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Cached Tokens"
+        },
         "input_tokens": {
           "anyOf": [
             {
@@ -7383,6 +8203,1218 @@
       ],
       "title": "PlatformScope",
       "type": "object"
+    },
+    "PluginAuthType": {
+      "enum": [
+        "none",
+        "bearer"
+      ],
+      "type": "string"
+    },
+    "PluginCatalogCreate": {
+      "additionalProperties": false,
+      "properties": {
+        "authType": {
+          "$ref": "#/$defs/PluginAuthType",
+          "default": "bearer"
+        },
+        "endpoint": {
+          "maxLength": 2048,
+          "minLength": 8,
+          "title": "Endpoint",
+          "type": "string"
+        },
+        "fromConnectionId": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Fromconnectionid"
+        },
+        "name": {
+          "maxLength": 80,
+          "minLength": 2,
+          "title": "Name",
+          "type": "string"
+        },
+        "slug": {
+          "pattern": "^[a-z][a-z0-9_]{2,39}$",
+          "title": "Slug",
+          "type": "string"
+        },
+        "summary": {
+          "maxLength": 300,
+          "minLength": 4,
+          "title": "Summary",
+          "type": "string"
+        },
+        "visibility": {
+          "$ref": "#/$defs/PluginVisibility",
+          "default": "tenant_private"
+        }
+      },
+      "required": [
+        "slug",
+        "name",
+        "summary",
+        "endpoint"
+      ],
+      "title": "PluginCatalogCreate",
+      "type": "object"
+    },
+    "PluginCatalogItemView": {
+      "additionalProperties": false,
+      "properties": {
+        "assetType": {
+          "const": "mcp_remote",
+          "default": "mcp_remote",
+          "title": "Assettype",
+          "type": "string"
+        },
+        "authType": {
+          "$ref": "#/$defs/PluginAuthType"
+        },
+        "createdAt": {
+          "format": "date-time",
+          "title": "Createdat",
+          "type": "string"
+        },
+        "createdByUserId": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Createdbyuserid"
+        },
+        "discoveredTools": {
+          "items": {
+            "$ref": "#/$defs/PluginDiscoveredToolSummary"
+          },
+          "title": "Discoveredtools",
+          "type": "array"
+        },
+        "endpoint": {
+          "title": "Endpoint",
+          "type": "string"
+        },
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "lastCheck": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PluginCheckResult"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "ownerTenantId": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Ownertenantid"
+        },
+        "reviewComment": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reviewcomment"
+        },
+        "reviewedByUserId": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reviewedbyuserid"
+        },
+        "revision": {
+          "minimum": 1,
+          "title": "Revision",
+          "type": "integer"
+        },
+        "slug": {
+          "title": "Slug",
+          "type": "string"
+        },
+        "source": {
+          "enum": [
+            "builtin_preset",
+            "submitted"
+          ],
+          "title": "Source",
+          "type": "string"
+        },
+        "status": {
+          "$ref": "#/$defs/PluginCatalogStatus"
+        },
+        "summary": {
+          "title": "Summary",
+          "type": "string"
+        },
+        "updatedAt": {
+          "format": "date-time",
+          "title": "Updatedat",
+          "type": "string"
+        },
+        "visibility": {
+          "$ref": "#/$defs/PluginVisibility"
+        }
+      },
+      "required": [
+        "id",
+        "slug",
+        "source",
+        "visibility",
+        "name",
+        "summary",
+        "endpoint",
+        "authType",
+        "status",
+        "revision",
+        "createdAt",
+        "updatedAt"
+      ],
+      "title": "PluginCatalogItemView",
+      "type": "object"
+    },
+    "PluginCatalogListResponse": {
+      "additionalProperties": false,
+      "properties": {
+        "items": {
+          "items": {
+            "$ref": "#/$defs/PluginCatalogItemView"
+          },
+          "title": "Items",
+          "type": "array"
+        }
+      },
+      "required": [
+        "items"
+      ],
+      "title": "PluginCatalogListResponse",
+      "type": "object"
+    },
+    "PluginCatalogReviewInput": {
+      "additionalProperties": false,
+      "properties": {
+        "comment": {
+          "anyOf": [
+            {
+              "maxLength": 1000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Comment"
+        },
+        "decision": {
+          "enum": [
+            "approve",
+            "reject",
+            "restore"
+          ],
+          "title": "Decision",
+          "type": "string"
+        },
+        "revision": {
+          "minimum": 1,
+          "title": "Revision",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "revision",
+        "decision"
+      ],
+      "title": "PluginCatalogReviewInput",
+      "type": "object"
+    },
+    "PluginCatalogStatus": {
+      "enum": [
+        "draft",
+        "pending_review",
+        "published",
+        "disabled"
+      ],
+      "type": "string"
+    },
+    "PluginCatalogSubmitInput": {
+      "additionalProperties": false,
+      "properties": {
+        "revision": {
+          "minimum": 1,
+          "title": "Revision",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "revision"
+      ],
+      "title": "PluginCatalogSubmitInput",
+      "type": "object"
+    },
+    "PluginCatalogUpdate": {
+      "additionalProperties": false,
+      "properties": {
+        "authType": {
+          "$ref": "#/$defs/PluginAuthType",
+          "default": "bearer"
+        },
+        "endpoint": {
+          "maxLength": 2048,
+          "minLength": 8,
+          "title": "Endpoint",
+          "type": "string"
+        },
+        "name": {
+          "maxLength": 80,
+          "minLength": 2,
+          "title": "Name",
+          "type": "string"
+        },
+        "revision": {
+          "minimum": 1,
+          "title": "Revision",
+          "type": "integer"
+        },
+        "summary": {
+          "maxLength": 300,
+          "minLength": 4,
+          "title": "Summary",
+          "type": "string"
+        },
+        "visibility": {
+          "$ref": "#/$defs/PluginVisibility",
+          "default": "tenant_private"
+        }
+      },
+      "required": [
+        "revision",
+        "name",
+        "summary",
+        "endpoint"
+      ],
+      "title": "PluginCatalogUpdate",
+      "type": "object"
+    },
+    "PluginCheckFindingView": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "maxLength": 64,
+          "minLength": 1,
+          "title": "Code",
+          "type": "string"
+        },
+        "message": {
+          "maxLength": 500,
+          "minLength": 1,
+          "title": "Message",
+          "type": "string"
+        },
+        "severity": {
+          "enum": [
+            "error",
+            "warning",
+            "info"
+          ],
+          "title": "Severity",
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "severity",
+        "message"
+      ],
+      "title": "PluginCheckFindingView",
+      "type": "object"
+    },
+    "PluginCheckInput": {
+      "additionalProperties": false,
+      "properties": {
+        "token": {
+          "anyOf": [
+            {
+              "format": "password",
+              "type": "string",
+              "writeOnly": true
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Token"
+        }
+      },
+      "title": "PluginCheckInput",
+      "type": "object"
+    },
+    "PluginCheckResult": {
+      "additionalProperties": false,
+      "properties": {
+        "elapsedMs": {
+          "minimum": 0,
+          "title": "Elapsedms",
+          "type": "integer"
+        },
+        "findings": {
+          "items": {
+            "$ref": "#/$defs/PluginCheckFindingView"
+          },
+          "title": "Findings",
+          "type": "array"
+        },
+        "passed": {
+          "title": "Passed",
+          "type": "boolean"
+        },
+        "probeStatus": {
+          "enum": [
+            "passed",
+            "failed",
+            "skipped_auth",
+            "skipped"
+          ],
+          "title": "Probestatus",
+          "type": "string"
+        },
+        "protocolVersion": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Protocolversion"
+        }
+      },
+      "required": [
+        "passed",
+        "probeStatus",
+        "elapsedMs"
+      ],
+      "title": "PluginCheckResult",
+      "type": "object"
+    },
+    "PluginCheckStatus": {
+      "enum": [
+        "unverified",
+        "passed",
+        "failed"
+      ],
+      "type": "string"
+    },
+    "PluginConnectionDeleteInput": {
+      "additionalProperties": false,
+      "properties": {
+        "revision": {
+          "minimum": 1,
+          "title": "Revision",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "revision"
+      ],
+      "title": "PluginConnectionDeleteInput",
+      "type": "object"
+    },
+    "PluginConnectionListResponse": {
+      "additionalProperties": false,
+      "properties": {
+        "items": {
+          "items": {
+            "$ref": "#/$defs/PluginConnectionView"
+          },
+          "title": "Items",
+          "type": "array"
+        },
+        "toolSearchStats": {
+          "$ref": "#/$defs/PluginToolSearchStatsView"
+        }
+      },
+      "required": [
+        "items",
+        "toolSearchStats"
+      ],
+      "title": "PluginConnectionListResponse",
+      "type": "object"
+    },
+    "PluginConnectionPatchInput": {
+      "additionalProperties": false,
+      "properties": {
+        "authType": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PluginAuthType"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "enabled": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Enabled"
+        },
+        "endpoint": {
+          "anyOf": [
+            {
+              "maxLength": 2048,
+              "minLength": 8,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Endpoint"
+        },
+        "loadingMode": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PluginLoadingMode"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "name": {
+          "anyOf": [
+            {
+              "maxLength": 80,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Name"
+        },
+        "revision": {
+          "minimum": 1,
+          "title": "Revision",
+          "type": "integer"
+        },
+        "selectedTools": {
+          "anyOf": [
+            {
+              "const": "all",
+              "type": "string"
+            },
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Selectedtools"
+        },
+        "token": {
+          "anyOf": [
+            {
+              "format": "password",
+              "type": "string",
+              "writeOnly": true
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Token"
+        },
+        "toolPolicies": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/McpToolSelection"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Toolpolicies"
+        }
+      },
+      "required": [
+        "revision"
+      ],
+      "title": "PluginConnectionPatchInput",
+      "type": "object"
+    },
+    "PluginConnectionProbeInput": {
+      "additionalProperties": false,
+      "properties": {
+        "authType": {
+          "$ref": "#/$defs/PluginAuthType",
+          "default": "none"
+        },
+        "connectionId": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Connectionid"
+        },
+        "endpoint": {
+          "anyOf": [
+            {
+              "maxLength": 2048,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Endpoint"
+        },
+        "token": {
+          "anyOf": [
+            {
+              "format": "password",
+              "type": "string",
+              "writeOnly": true
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Token"
+        }
+      },
+      "title": "PluginConnectionProbeInput",
+      "type": "object"
+    },
+    "PluginConnectionProbeResponse": {
+      "additionalProperties": false,
+      "properties": {
+        "check": {
+          "$ref": "#/$defs/PluginCheckResult"
+        },
+        "lastSyncWarning": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Lastsyncwarning"
+        },
+        "tools": {
+          "items": {
+            "$ref": "#/$defs/PluginDiscoveredToolSummary"
+          },
+          "title": "Tools",
+          "type": "array"
+        }
+      },
+      "required": [
+        "check",
+        "tools"
+      ],
+      "title": "PluginConnectionProbeResponse",
+      "type": "object"
+    },
+    "PluginConnectionSaveInput": {
+      "additionalProperties": false,
+      "properties": {
+        "authType": {
+          "$ref": "#/$defs/PluginAuthType",
+          "default": "none"
+        },
+        "catalogItemId": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Catalogitemid"
+        },
+        "enabled": {
+          "default": true,
+          "title": "Enabled",
+          "type": "boolean"
+        },
+        "endpoint": {
+          "default": "",
+          "maxLength": 2048,
+          "title": "Endpoint",
+          "type": "string"
+        },
+        "loadingMode": {
+          "$ref": "#/$defs/PluginLoadingMode",
+          "default": "deferred"
+        },
+        "name": {
+          "maxLength": 80,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "selectedTools": {
+          "anyOf": [
+            {
+              "const": "all",
+              "type": "string"
+            },
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            }
+          ],
+          "default": "all",
+          "title": "Selectedtools"
+        },
+        "token": {
+          "anyOf": [
+            {
+              "format": "password",
+              "type": "string",
+              "writeOnly": true
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Token"
+        },
+        "toolPolicies": {
+          "items": {
+            "$ref": "#/$defs/McpToolSelection"
+          },
+          "title": "Toolpolicies",
+          "type": "array"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "title": "PluginConnectionSaveInput",
+      "type": "object"
+    },
+    "PluginConnectionToolView": {
+      "additionalProperties": false,
+      "properties": {
+        "approval": {
+          "default": "none",
+          "enum": [
+            "none",
+            "required"
+          ],
+          "title": "Approval",
+          "type": "string"
+        },
+        "description": {
+          "default": "",
+          "maxLength": 2000,
+          "title": "Description",
+          "type": "string"
+        },
+        "effect": {
+          "default": "read_only",
+          "enum": [
+            "read_only",
+            "external_write",
+            "unknown"
+          ],
+          "title": "Effect",
+          "type": "string"
+        },
+        "enabled": {
+          "default": true,
+          "title": "Enabled",
+          "type": "boolean"
+        },
+        "inputSchema": {
+          "additionalProperties": true,
+          "title": "Inputschema",
+          "type": "object"
+        },
+        "name": {
+          "maxLength": 256,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "title": "PluginConnectionToolView",
+      "type": "object"
+    },
+    "PluginConnectionView": {
+      "additionalProperties": false,
+      "properties": {
+        "authType": {
+          "$ref": "#/$defs/PluginAuthType"
+        },
+        "catalogDisabled": {
+          "default": false,
+          "title": "Catalogdisabled",
+          "type": "boolean"
+        },
+        "catalogItemId": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Catalogitemid"
+        },
+        "checkStatus": {
+          "$ref": "#/$defs/PluginCheckStatus"
+        },
+        "enabled": {
+          "title": "Enabled",
+          "type": "boolean"
+        },
+        "endpoint": {
+          "title": "Endpoint",
+          "type": "string"
+        },
+        "hasToken": {
+          "title": "Hastoken",
+          "type": "boolean"
+        },
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "lastCheck": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PluginCheckResult"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "lastSyncWarning": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Lastsyncwarning"
+        },
+        "loadingMode": {
+          "$ref": "#/$defs/PluginLoadingMode"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "revision": {
+          "minimum": 1,
+          "title": "Revision",
+          "type": "integer"
+        },
+        "selectedTools": {
+          "anyOf": [
+            {
+              "const": "all",
+              "type": "string"
+            },
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            }
+          ],
+          "title": "Selectedtools"
+        },
+        "source": {
+          "enum": [
+            "catalog",
+            "custom"
+          ],
+          "title": "Source",
+          "type": "string"
+        },
+        "tools": {
+          "items": {
+            "$ref": "#/$defs/PluginConnectionToolView"
+          },
+          "title": "Tools",
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "revision",
+        "source",
+        "name",
+        "endpoint",
+        "authType",
+        "hasToken",
+        "enabled",
+        "loadingMode",
+        "checkStatus",
+        "selectedTools"
+      ],
+      "title": "PluginConnectionView",
+      "type": "object"
+    },
+    "PluginDisableInput": {
+      "additionalProperties": false,
+      "properties": {
+        "reason": {
+          "maxLength": 500,
+          "minLength": 2,
+          "title": "Reason",
+          "type": "string"
+        },
+        "revision": {
+          "minimum": 1,
+          "title": "Revision",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "revision",
+        "reason"
+      ],
+      "title": "PluginDisableInput",
+      "type": "object"
+    },
+    "PluginDiscoveredToolSummary": {
+      "additionalProperties": false,
+      "properties": {
+        "description": {
+          "default": "",
+          "maxLength": 2000,
+          "title": "Description",
+          "type": "string"
+        },
+        "inputSchema": {
+          "additionalProperties": true,
+          "title": "Inputschema",
+          "type": "object"
+        },
+        "name": {
+          "maxLength": 256,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "title": "PluginDiscoveredToolSummary",
+      "type": "object"
+    },
+    "PluginLoadingMode": {
+      "enum": [
+        "deferred",
+        "always_load",
+        "auto"
+      ],
+      "type": "string"
+    },
+    "PluginMarketplaceItemView": {
+      "additionalProperties": false,
+      "properties": {
+        "assetType": {
+          "const": "mcp_remote",
+          "default": "mcp_remote",
+          "title": "Assettype",
+          "type": "string"
+        },
+        "authType": {
+          "$ref": "#/$defs/PluginAuthType"
+        },
+        "connectedConnectionId": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Connectedconnectionid"
+        },
+        "connectedEnabled": {
+          "default": false,
+          "title": "Connectedenabled",
+          "type": "boolean"
+        },
+        "connectedLoadingMode": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PluginLoadingMode"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "discoveredTools": {
+          "items": {
+            "$ref": "#/$defs/PluginDiscoveredToolSummary"
+          },
+          "title": "Discoveredtools",
+          "type": "array"
+        },
+        "endpoint": {
+          "title": "Endpoint",
+          "type": "string"
+        },
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "ownerTenantId": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Ownertenantid"
+        },
+        "revision": {
+          "minimum": 1,
+          "title": "Revision",
+          "type": "integer"
+        },
+        "slug": {
+          "title": "Slug",
+          "type": "string"
+        },
+        "source": {
+          "enum": [
+            "builtin_preset",
+            "submitted"
+          ],
+          "title": "Source",
+          "type": "string"
+        },
+        "summary": {
+          "title": "Summary",
+          "type": "string"
+        },
+        "updatedAt": {
+          "format": "date-time",
+          "title": "Updatedat",
+          "type": "string"
+        },
+        "visibility": {
+          "$ref": "#/$defs/PluginVisibility"
+        }
+      },
+      "required": [
+        "id",
+        "slug",
+        "source",
+        "visibility",
+        "name",
+        "summary",
+        "endpoint",
+        "authType",
+        "revision",
+        "updatedAt"
+      ],
+      "title": "PluginMarketplaceItemView",
+      "type": "object"
+    },
+    "PluginMarketplaceResponse": {
+      "additionalProperties": false,
+      "properties": {
+        "items": {
+          "items": {
+            "$ref": "#/$defs/PluginMarketplaceItemView"
+          },
+          "title": "Items",
+          "type": "array"
+        }
+      },
+      "required": [
+        "items"
+      ],
+      "title": "PluginMarketplaceResponse",
+      "type": "object"
+    },
+    "PluginToolSearchStatsView": {
+      "additionalProperties": false,
+      "properties": {
+        "deferredTools": {
+          "minimum": 0,
+          "title": "Deferredtools",
+          "type": "integer"
+        },
+        "eagerTools": {
+          "minimum": 0,
+          "title": "Eagertools",
+          "type": "integer"
+        },
+        "enabledConnectionCount": {
+          "minimum": 0,
+          "title": "Enabledconnectioncount",
+          "type": "integer"
+        },
+        "estimatedFullTokens": {
+          "minimum": 0,
+          "title": "Estimatedfulltokens",
+          "type": "integer"
+        },
+        "estimatedInitialTokens": {
+          "minimum": 0,
+          "title": "Estimatedinitialtokens",
+          "type": "integer"
+        },
+        "estimatedSavedPercent": {
+          "maximum": 100,
+          "minimum": 0,
+          "title": "Estimatedsavedpercent",
+          "type": "integer"
+        },
+        "toolSearchActive": {
+          "title": "Toolsearchactive",
+          "type": "boolean"
+        },
+        "totalExternalTools": {
+          "minimum": 0,
+          "title": "Totalexternaltools",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "enabledConnectionCount",
+        "totalExternalTools",
+        "eagerTools",
+        "deferredTools",
+        "toolSearchActive",
+        "estimatedFullTokens",
+        "estimatedInitialTokens",
+        "estimatedSavedPercent"
+      ],
+      "title": "PluginToolSearchStatsView",
+      "type": "object"
+    },
+    "PluginVisibility": {
+      "enum": [
+        "tenant_private",
+        "platform_public"
+      ],
+      "type": "string"
     },
     "ProductRunParams": {
       "additionalProperties": false,
@@ -9190,6 +11222,19 @@
     "PublicArtifact": {
       "additionalProperties": false,
       "properties": {
+        "artifactRole": {
+          "anyOf": [
+            {
+              "maxLength": 48,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Artifactrole"
+        },
         "byteSize": {
           "maximum": 2097152,
           "minimum": 1,
@@ -9222,10 +11267,49 @@
           "title": "Sha256",
           "type": "string"
         },
+        "skillId": {
+          "anyOf": [
+            {
+              "maxLength": 80,
+              "minLength": 3,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Skillid"
+        },
+        "skillTitle": {
+          "anyOf": [
+            {
+              "maxLength": 80,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Skilltitle"
+        },
         "stepId": {
           "pattern": "^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$",
           "title": "Stepid",
           "type": "string"
+        },
+        "title": {
+          "anyOf": [
+            {
+              "maxLength": 160,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Title"
         },
         "toolCallId": {
           "maxLength": 200,
@@ -9378,6 +11462,236 @@
         "cleanup_failed"
       ],
       "type": "string"
+    },
+    "ReportDetail": {
+      "additionalProperties": false,
+      "properties": {
+        "card": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DashboardCard"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "category": {
+          "enum": [
+            "overview",
+            "channels",
+            "inventory",
+            "custom"
+          ],
+          "title": "Category",
+          "type": "string"
+        },
+        "daily_averages": {
+          "additionalProperties": {
+            "$ref": "#/$defs/JsonValue"
+          },
+          "title": "Daily Averages",
+          "type": "object"
+        },
+        "dashboard_id": {
+          "format": "uuid",
+          "title": "Dashboard Id",
+          "type": "string"
+        },
+        "excerpt": {
+          "title": "Excerpt",
+          "type": "string"
+        },
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "item_key": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Item Key"
+        },
+        "kind": {
+          "enum": [
+            "dashboard",
+            "report",
+            "chart",
+            "data"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "markdown_body": {
+          "default": "",
+          "title": "Markdown Body",
+          "type": "string"
+        },
+        "published_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Published At"
+        },
+        "rows": {
+          "items": {
+            "additionalProperties": {
+              "$ref": "#/$defs/JsonValue"
+            },
+            "type": "object"
+          },
+          "title": "Rows",
+          "type": "array"
+        },
+        "source_session_id": {
+          "format": "uuid",
+          "title": "Source Session Id",
+          "type": "string"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "totals": {
+          "additionalProperties": {
+            "$ref": "#/$defs/JsonValue"
+          },
+          "title": "Totals",
+          "type": "object"
+        },
+        "truncated": {
+          "default": false,
+          "title": "Truncated",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "kind",
+        "dashboard_id",
+        "excerpt",
+        "source_session_id",
+        "category",
+        "published_at"
+      ],
+      "title": "ReportDetail",
+      "type": "object"
+    },
+    "ReportItem": {
+      "additionalProperties": false,
+      "properties": {
+        "category": {
+          "enum": [
+            "overview",
+            "channels",
+            "inventory",
+            "custom"
+          ],
+          "title": "Category",
+          "type": "string"
+        },
+        "dashboard_id": {
+          "format": "uuid",
+          "title": "Dashboard Id",
+          "type": "string"
+        },
+        "excerpt": {
+          "title": "Excerpt",
+          "type": "string"
+        },
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "item_key": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Item Key"
+        },
+        "kind": {
+          "enum": [
+            "dashboard",
+            "report",
+            "chart",
+            "data"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "published_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Published At"
+        },
+        "source_session_id": {
+          "format": "uuid",
+          "title": "Source Session Id",
+          "type": "string"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "kind",
+        "dashboard_id",
+        "excerpt",
+        "source_session_id",
+        "category",
+        "published_at"
+      ],
+      "title": "ReportItem",
+      "type": "object"
+    },
+    "ReportList": {
+      "additionalProperties": false,
+      "properties": {
+        "items": {
+          "items": {
+            "$ref": "#/$defs/ReportItem"
+          },
+          "title": "Items",
+          "type": "array"
+        }
+      },
+      "required": [
+        "items"
+      ],
+      "title": "ReportList",
+      "type": "object"
     },
     "RetailConnectionFields": {
       "additionalProperties": false,
@@ -9839,8 +12153,21 @@
     "RunArtifact": {
       "additionalProperties": false,
       "properties": {
+        "artifactRole": {
+          "anyOf": [
+            {
+              "maxLength": 48,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Artifactrole"
+        },
         "byteSize": {
-          "maximum": 524288,
+          "maximum": 2097152,
           "minimum": 1,
           "title": "Bytesize",
           "type": "integer"
@@ -9851,19 +12178,76 @@
           "type": "string"
         },
         "mediaType": {
-          "const": "image/png",
+          "enum": [
+            "image/png",
+            "text/csv",
+            "application/json",
+            "text/markdown"
+          ],
           "title": "Mediatype",
           "type": "string"
         },
         "name": {
-          "const": "chart.png",
+          "maxLength": 128,
+          "minLength": 1,
           "title": "Name",
           "type": "string"
+        },
+        "sha256": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Sha256"
+        },
+        "skillId": {
+          "anyOf": [
+            {
+              "maxLength": 80,
+              "minLength": 3,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Skillid"
+        },
+        "skillTitle": {
+          "anyOf": [
+            {
+              "maxLength": 80,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Skilltitle"
         },
         "stepId": {
           "pattern": "^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$",
           "title": "Stepid",
           "type": "string"
+        },
+        "title": {
+          "anyOf": [
+            {
+              "maxLength": 160,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Title"
         },
         "toolCallId": {
           "maxLength": 200,
@@ -11760,6 +14144,15 @@
           "title": "Question",
           "type": "string"
         },
+        "refreshMode": {
+          "default": "data_only",
+          "enum": [
+            "data_only",
+            "agentic_report"
+          ],
+          "title": "Refreshmode",
+          "type": "string"
+        },
         "requestId": {
           "format": "uuid",
           "title": "Requestid",
@@ -11767,6 +14160,19 @@
         },
         "selection": {
           "$ref": "#/$defs/MainModelSelection"
+        },
+        "targetAssetId": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Targetassetid"
         },
         "timezone": {
           "maxLength": 128,
@@ -11855,8 +14261,30 @@
           "title": "Question",
           "type": "string"
         },
+        "refreshMode": {
+          "default": "data_only",
+          "enum": [
+            "data_only",
+            "agentic_report"
+          ],
+          "title": "Refreshmode",
+          "type": "string"
+        },
         "selection": {
           "$ref": "#/$defs/MainModelSelection"
+        },
+        "targetAssetId": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Targetassetid"
         },
         "timezone": {
           "maxLength": 128,
@@ -11906,8 +14334,30 @@
           "title": "Question",
           "type": "string"
         },
+        "refreshMode": {
+          "default": "data_only",
+          "enum": [
+            "data_only",
+            "agentic_report"
+          ],
+          "title": "Refreshmode",
+          "type": "string"
+        },
         "selection": {
           "$ref": "#/$defs/MainModelSelection"
+        },
+        "targetAssetId": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Targetassetid"
         },
         "workflowAssetRef": {
           "anyOf": [
@@ -12025,6 +14475,22 @@
           "default": null,
           "title": "Question"
         },
+        "refreshMode": {
+          "anyOf": [
+            {
+              "enum": [
+                "data_only",
+                "agentic_report"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Refreshmode"
+        },
         "selection": {
           "anyOf": [
             {
@@ -12035,6 +14501,19 @@
             }
           ],
           "default": null
+        },
+        "targetAssetId": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Targetassetid"
         },
         "timezone": {
           "anyOf": [
@@ -12221,6 +14700,15 @@
           "title": "Question",
           "type": "string"
         },
+        "refreshMode": {
+          "default": "data_only",
+          "enum": [
+            "data_only",
+            "agentic_report"
+          ],
+          "title": "Refreshmode",
+          "type": "string"
+        },
         "revision": {
           "title": "Revision",
           "type": "integer"
@@ -12236,6 +14724,19 @@
           ],
           "title": "Status",
           "type": "string"
+        },
+        "targetAssetId": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Targetassetid"
         },
         "timezone": {
           "title": "Timezone",
@@ -12315,6 +14816,27 @@
         "nextFireAt"
       ],
       "title": "ScheduleWriteReceipt",
+      "type": "object"
+    },
+    "ScheduledAssetDelivery": {
+      "additionalProperties": false,
+      "properties": {
+        "deliveryToken": {
+          "format": "uuid",
+          "title": "Deliverytoken",
+          "type": "string"
+        },
+        "triggerId": {
+          "format": "uuid",
+          "title": "Triggerid",
+          "type": "string"
+        }
+      },
+      "required": [
+        "deliveryToken",
+        "triggerId"
+      ],
+      "title": "ScheduledAssetDelivery",
       "type": "object"
     },
     "SchedulingPublic": {
@@ -13184,6 +15706,410 @@
       "title": "ShowcaseStart",
       "type": "object"
     },
+    "SkillAssemblyTraceView": {
+      "additionalProperties": false,
+      "properties": {
+        "activated": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Activated",
+          "type": "array"
+        },
+        "completion_retried": {
+          "default": false,
+          "title": "Completion Retried",
+          "type": "boolean"
+        },
+        "eligible": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Eligible",
+          "type": "array"
+        },
+        "excluded": {
+          "items": {
+            "$ref": "#/$defs/SkillExcludedItemView"
+          },
+          "title": "Excluded",
+          "type": "array"
+        },
+        "generation": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Generation",
+          "type": "integer"
+        },
+        "l1_tokens": {
+          "default": 0,
+          "minimum": 0,
+          "title": "L1 Tokens",
+          "type": "integer"
+        },
+        "l2_tokens": {
+          "default": 0,
+          "minimum": 0,
+          "title": "L2 Tokens",
+          "type": "integer"
+        },
+        "l3_tokens": {
+          "default": 0,
+          "minimum": 0,
+          "title": "L3 Tokens",
+          "type": "integer"
+        },
+        "read_refs": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Read Refs",
+          "type": "array"
+        },
+        "sync_source": {
+          "default": "prompt_db_reader",
+          "title": "Sync Source",
+          "type": "string"
+        },
+        "total_skill_tokens": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Total Skill Tokens",
+          "type": "integer"
+        },
+        "trigger_mode": {
+          "default": "none",
+          "enum": [
+            "none",
+            "slash_manual",
+            "scene_hinted",
+            "model_auto"
+          ],
+          "title": "Trigger Mode",
+          "type": "string"
+        },
+        "unlocked_tools": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Unlocked Tools",
+          "type": "array"
+        }
+      },
+      "title": "SkillAssemblyTraceView",
+      "type": "object"
+    },
+    "SkillExcludedItemView": {
+      "additionalProperties": false,
+      "properties": {
+        "reason": {
+          "title": "Reason",
+          "type": "string"
+        },
+        "skill_id": {
+          "title": "Skill Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "skill_id",
+        "reason"
+      ],
+      "title": "SkillExcludedItemView",
+      "type": "object"
+    },
+    "SkillLearnedEdit": {
+      "additionalProperties": false,
+      "properties": {
+        "content": {
+          "maxLength": 16384,
+          "minLength": 1,
+          "title": "Content",
+          "type": "string"
+        },
+        "expected_version": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Expected Version"
+        },
+        "file_key": {
+          "maxLength": 64,
+          "minLength": 1,
+          "title": "File Key",
+          "type": "string"
+        }
+      },
+      "required": [
+        "file_key",
+        "content"
+      ],
+      "title": "SkillLearnedEdit",
+      "type": "object"
+    },
+    "SkillLearnedPage": {
+      "additionalProperties": false,
+      "properties": {
+        "items": {
+          "items": {
+            "$ref": "#/$defs/SkillLearnedView"
+          },
+          "title": "Items",
+          "type": "array"
+        }
+      },
+      "required": [
+        "items"
+      ],
+      "title": "SkillLearnedPage",
+      "type": "object"
+    },
+    "SkillLearnedRollback": {
+      "additionalProperties": false,
+      "properties": {
+        "expected_version": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Expected Version"
+        },
+        "version_id": {
+          "format": "uuid",
+          "title": "Version Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "version_id"
+      ],
+      "title": "SkillLearnedRollback",
+      "type": "object"
+    },
+    "SkillLearnedView": {
+      "additionalProperties": false,
+      "properties": {
+        "actor_user_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Actor User Id"
+        },
+        "content": {
+          "title": "Content",
+          "type": "string"
+        },
+        "created_at": {
+          "format": "date-time",
+          "title": "Created At",
+          "type": "string"
+        },
+        "diff_unified": {
+          "title": "Diff Unified",
+          "type": "string"
+        },
+        "file_key": {
+          "title": "File Key",
+          "type": "string"
+        },
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "is_active": {
+          "title": "Is Active",
+          "type": "boolean"
+        },
+        "parent_version_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Parent Version Id"
+        },
+        "signal_source": {
+          "title": "Signal Source",
+          "type": "string"
+        },
+        "source_run_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Source Run Id"
+        },
+        "token_count": {
+          "title": "Token Count",
+          "type": "integer"
+        },
+        "version_no": {
+          "title": "Version No",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "source_run_id",
+        "actor_user_id",
+        "parent_version_id",
+        "token_count",
+        "id",
+        "file_key",
+        "version_no",
+        "is_active",
+        "content",
+        "diff_unified",
+        "signal_source",
+        "created_at"
+      ],
+      "title": "SkillLearnedView",
+      "type": "object"
+    },
+    "SkillMetricRow": {
+      "additionalProperties": false,
+      "properties": {
+        "activated_runs": {
+          "minimum": 0,
+          "title": "Activated Runs",
+          "type": "integer"
+        },
+        "artifacts_count": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Artifacts Count",
+          "type": "integer"
+        },
+        "avg_duration_ms": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Avg Duration Ms"
+        },
+        "avg_l1_tokens": {
+          "default": 0.0,
+          "minimum": 0.0,
+          "title": "Avg L1 Tokens",
+          "type": "number"
+        },
+        "avg_l2_tokens": {
+          "default": 0.0,
+          "minimum": 0.0,
+          "title": "Avg L2 Tokens",
+          "type": "number"
+        },
+        "avg_l3_tokens": {
+          "default": 0.0,
+          "minimum": 0.0,
+          "title": "Avg L3 Tokens",
+          "type": "number"
+        },
+        "avg_skill_tokens": {
+          "default": 0.0,
+          "minimum": 0.0,
+          "title": "Avg Skill Tokens",
+          "type": "number"
+        },
+        "completion_retry_rate": {
+          "default": 0.0,
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Completion Retry Rate",
+          "type": "number"
+        },
+        "l3_read_runs": {
+          "minimum": 0,
+          "title": "L3 Read Runs",
+          "type": "integer"
+        },
+        "skill_id": {
+          "title": "Skill Id",
+          "type": "string"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        }
+      },
+      "required": [
+        "skill_id",
+        "title",
+        "activated_runs",
+        "l3_read_runs"
+      ],
+      "title": "SkillMetricRow",
+      "type": "object"
+    },
+    "SkillScriptPage": {
+      "additionalProperties": false,
+      "properties": {
+        "items": {
+          "items": {
+            "$ref": "#/$defs/SkillScriptView"
+          },
+          "title": "Items",
+          "type": "array"
+        }
+      },
+      "required": [
+        "items"
+      ],
+      "title": "SkillScriptPage",
+      "type": "object"
+    },
+    "SkillScriptView": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "source": {
+          "title": "Source",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "source"
+      ],
+      "title": "SkillScriptView",
+      "type": "object"
+    },
     "StartEvent": {
       "additionalProperties": false,
       "properties": {
@@ -13833,7 +16759,9 @@
           "enum": [
             "always_on",
             "scene_routed",
-            "user_selected"
+            "user_selected",
+            "tool_search_activated",
+            "skill_activated"
           ],
           "title": "Channel",
           "type": "string"
@@ -13863,6 +16791,12 @@
     "ToolAssemblyTraceView": {
       "additionalProperties": false,
       "properties": {
+        "activated_deferred_count": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Activated Deferred Count",
+          "type": "integer"
+        },
         "authorized_count": {
           "minimum": 0,
           "title": "Authorized Count",
@@ -13891,6 +16825,12 @@
           "title": "Deferred Count",
           "type": "integer"
         },
+        "deferred_universe_count": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Deferred Universe Count",
+          "type": "integer"
+        },
         "excluded": {
           "items": {
             "$ref": "#/$defs/ToolExcludedItemView"
@@ -13915,10 +16855,49 @@
           "title": "Exposed Count",
           "type": "integer"
         },
+        "full_declaration_tokens": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Full Declaration Tokens",
+          "type": "integer"
+        },
         "permission_filtered_count": {
           "minimum": 0,
           "title": "Permission Filtered Count",
           "type": "integer"
+        },
+        "prefix_digest": {
+          "default": "",
+          "title": "Prefix Digest",
+          "type": "string"
+        },
+        "saved_declaration_tokens": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Saved Declaration Tokens",
+          "type": "integer"
+        },
+        "token_saving_ratio": {
+          "default": 0.0,
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Token Saving Ratio",
+          "type": "number"
+        },
+        "tool_search_active": {
+          "default": false,
+          "title": "Tool Search Active",
+          "type": "boolean"
+        },
+        "tool_search_mode": {
+          "default": "auto",
+          "enum": [
+            "auto",
+            "always",
+            "off"
+          ],
+          "title": "Tool Search Mode",
+          "type": "string"
         }
       },
       "required": [
@@ -14149,7 +17128,9 @@
             "scene",
             "stage",
             "role",
-            "budget"
+            "budget",
+            "no_deferred_tools",
+            "no_eligible_skills"
           ],
           "title": "Reason",
           "type": "string"
@@ -14392,6 +17373,18 @@
           "type": "array",
           "uniqueItems": true
         },
+        "skillIds": {
+          "items": {
+            "maxLength": 48,
+            "minLength": 3,
+            "pattern": "^(?:builtin:)?[a-z][a-z0-9_]{2,39}$",
+            "type": "string"
+          },
+          "maxItems": 2,
+          "title": "Skillids",
+          "type": "array",
+          "uniqueItems": true
+        },
         "workflowIds": {
           "items": {
             "format": "uuid",
@@ -14559,6 +17552,19 @@
     "TriggerAdmission": {
       "additionalProperties": false,
       "properties": {
+        "assetRefreshId": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Assetrefreshid"
+        },
         "outcome": {
           "enum": [
             "accepted",
@@ -14635,6 +17641,19 @@
     "TriggerView": {
       "additionalProperties": false,
       "properties": {
+        "assetRefreshId": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Assetrefreshid"
+        },
         "coalescedFromAt": {
           "anyOf": [
             {
@@ -14834,10 +17853,18 @@
             "runtime_usage",
             "contextops_read",
             "contextops_admin",
+            "dashboard_refresh",
+            "dashboard_read",
+            "dashboard_write",
+            "report_read",
+            "plugin_learned_admin",
             "schedule_manage",
             "schedule_owner",
             "schedule_run",
-            "promptops_manage"
+            "promptops_manage",
+            "plugin_use",
+            "plugin_review",
+            "plugin_review_platform"
           ],
           "title": "Purpose",
           "type": "string"

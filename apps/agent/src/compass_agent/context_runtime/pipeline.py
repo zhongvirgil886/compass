@@ -222,10 +222,13 @@ def prepare_input(
     run_facts=None,
     fit_budget=True,
     goal_anchor=None,
+    deferred_catalog_hint: str | None = None,
+    skill_catalog_hint: str | None = None,
     security_mode="enforce",
     reviewing=False,
     answer_mode=None,
     tool_assembly=None,
+    skill_assembly=None,
 ):
     from compass_agent.promptops.template import render
 
@@ -293,7 +296,17 @@ def prepare_input(
             raise ModelError("context_access_changed", 403)
         # The provider validates its entire visible prefix, including the previous system message.
         receipts = previous["files"]
-        declared = [t for t in draft.tools if t.function.name in previous["tools"]]
+        activated_names = {
+            item["name"]
+            for item in (tool_assembly or {}).get("exposed", ())
+            if isinstance(item, dict)
+            and item.get("channel") in {"tool_search_activated", "skill_activated"}
+        }
+        declared = [
+            t
+            for t in declared
+            if t.function.name in previous["tools"] or t.function.name in activated_names
+        ]
         if not grants.get("plugins") and (
             previous["skills"]
             or any(t.startswith(("mcp_", "workflow_")) for t in previous["tools"])
@@ -315,6 +328,10 @@ def prepare_input(
             if sop := scene.get("sop"):
                 sections.append(sop)
                 receipts.append(scene_catalog.receipt())
+            if deferred_catalog_hint:
+                sections.append(deferred_catalog_hint)
+            if skill_catalog_hint:
+                sections.append(skill_catalog_hint)
         prompt = "\n\n".join(sections)
         messages = [
             ChatMessage(role="system", content=prompt),
@@ -485,6 +502,7 @@ def prepare_input(
     receipt = {
         "schemaVersion": 1,
         **({"toolAssembly": tool_assembly} if tool_assembly is not None else {}),
+        **({"skillAssembly": skill_assembly} if skill_assembly is not None else {}),
         "contextOps": {
             "frozen": frozen,
             "reviewing": reviewing,
@@ -566,6 +584,7 @@ def require_tool_bindings(tx, run_id, trusted, tool_names):
     """Recheck frozen user asset identities before exposing or replaying their declarations."""
     from uuid import UUID
 
+    from compass_agent.plugins.entities import PluginCatalogItem
     from compass_agent.runtime.entities import AgentToolBinding
     from compass_agent.tools.mcp.entities import McpConnection
     from compass_agent.tools.mcp.service import tool_name
@@ -584,10 +603,16 @@ def require_tool_bindings(tx, run_id, trusted, tool_names):
                 if frozen and frozen.config_ref
                 else None
             )
+            catalog_disabled = False
+            if conn is not None and conn.catalog_item_id is not None:
+                cat = tx.get(PluginCatalogItem, conn.catalog_item_id)
+                catalog_disabled = cat is not None and cat.status == "disabled"
             if (
                 not frozen
                 or not conn
                 or not conn.enabled
+                or conn.check_status == "failed"
+                or catalog_disabled
                 or conn.revision != frozen.config_revision
                 or (conn.tenant_id, conn.workspace_id, conn.actor_user_id)
                 != (trusted.scope.tenant_id, trusted.scope.workspace_id, trusted.actor_user_id)

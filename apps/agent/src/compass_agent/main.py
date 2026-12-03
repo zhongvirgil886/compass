@@ -9,10 +9,12 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from compass_agent.api.contextops import router as contextops_router
+from compass_agent.api.dashboards import router as dashboards_router
 from compass_agent.api.goals import router as goal_router
 from compass_agent.api.mcp import router as mcp_router
 from compass_agent.api.models import ModelBoundaryMiddleware, create_model_service, error_response
 from compass_agent.api.models import router as model_router
+from compass_agent.api.plugins import router as plugins_router
 from compass_agent.api.prompt_starters import router as starter_router
 from compass_agent.api.promptops import router as promptops_router
 from compass_agent.api.retail import router as retail_connection_router
@@ -24,6 +26,8 @@ from compass_agent.api.schedules import router as schedules_router
 from compass_agent.api.semantic import router as semantic_router
 from compass_agent.api.sessions import internal_router
 from compass_agent.api.sessions import router as session_router
+from compass_agent.api.skill_overlays import router as overlays_router
+from compass_agent.api.skills import router as skills_router
 from compass_agent.api.workflows import router as workflow_asset_router
 from compass_agent.context_ops.mcp_server import router as contextops_mcp_router
 from compass_agent.data_connections.entities import DataConnection
@@ -33,12 +37,14 @@ from compass_agent.models.entities import ModelCall, ModelChange, Provider
 from compass_agent.models.errors import ModelError
 from compass_agent.models.lifecycle import ExecutionTasks
 from compass_agent.observability.observer import Observer
+from compass_agent.plugins.entities import PluginCatalogItem
 from compass_agent.runtime.control import RunRegistry
 from compass_agent.runtime.deployment import REVISION
 from compass_agent.runtime.durable_service import DurableRuntime
 from compass_agent.runtime.session_management import process_titles
 from compass_agent.schemas import DemoOverview, Health
 from compass_agent.settings import get_settings
+from compass_agent.skills.evolution import consume as consume_evolution
 from compass_agent.tools.contracts import ToolBatchPolicy
 from compass_agent.tools.loader import ToolLoader
 from compass_agent.tools.mcp.client import EndpointPolicy
@@ -84,6 +90,7 @@ async def lifespan(app):
             api_key=settings.compass_sandbox_api_key.get_secret_value(),
             image=settings.compass_sandbox_image,
             volume_prefix=settings.compass_sandbox_volume_prefix,
+            skills_volume=settings.compass_sandbox_skills_volume,
         )
         if settings.compass_sandbox_enabled
         else None
@@ -91,11 +98,16 @@ async def lifespan(app):
     app.state.tool_loader = ToolLoader(
         repository=lambda: McpRepository(get_engine(), settings.compass_model_encryption_key),
         endpoints=EndpointPolicy(
-            settings.compass_mcp_allowed_origins, settings.compass_mcp_local_fixture_origins
+            settings.compass_mcp_allowed_origins,
+            settings.compass_mcp_local_fixture_origins,
+            enforce_allowlist=settings.compass_mcp_enforce_allowlist,
+            allow_private_network=settings.compass_mcp_allow_private_network,
         ),
         sandbox=sandbox,
         policy=ToolBatchPolicy(
-            mode=settings.compass_tool_batch_mode, failure_mode=settings.compass_tool_failure_mode
+            mode=settings.compass_tool_batch_mode,
+            max_concurrency=10,
+            failure_mode=settings.compass_tool_failure_mode,
         ),
     )
     closing = asyncio.Event()
@@ -138,9 +150,15 @@ async def lifespan(app):
         if runtime
         else None
     )
+    evolution_worker = (
+        asyncio.create_task(consume_evolution(runtime.store.engine, closing)) if runtime else None
+    )
     try:
         yield
     finally:
+        closing.set()
+        if evolution_worker:
+            await evolution_worker
         if title_worker:
             title_worker.cancel()
             await asyncio.gather(title_worker, return_exceptions=True)
@@ -188,6 +206,7 @@ def readiness(request: Request) -> Health:
                 DataConnection,
                 WorkflowAsset,
                 McpConnection,
+                PluginCatalogItem,
                 SandboxAllocation,
             ):
                 connection.execute(select(model).limit(0))
@@ -239,9 +258,13 @@ app.include_router(contextops_router)
 app.include_router(contextops_mcp_router)
 app.include_router(starter_router)
 app.include_router(mcp_router)
+app.include_router(plugins_router)
+app.include_router(skills_router)
+app.include_router(overlays_router)
 app.include_router(run_router)
 app.include_router(session_router)
 app.include_router(goal_router)
+app.include_router(dashboards_router)
 
 app.include_router(internal_router)
 app.include_router(semantic_router)
@@ -267,8 +290,10 @@ async def request_validation_handler(request, error):
             "/v1/analysis",
             "/v1/data/",
             "/v1/mcp/",
+            "/v1/plugins/",
             "/v1/internal/analysis/",
             "/internal/runtime/",
+            "/internal/v1/",
         )
     ):
         return error_response(ModelError("validation_failed"))

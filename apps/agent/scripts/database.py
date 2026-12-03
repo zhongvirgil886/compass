@@ -16,12 +16,20 @@ from alembic.autogenerate import compare_metadata
 from alembic.config import Config
 from alembic.migration import MigrationContext
 from compass_agent.context_ops.entities import CONTEXTOPS_TABLES
+from compass_agent.dashboards.entities import (
+    DashboardAsset,
+    DashboardPoint,
+    DashboardSnapshot,
+    ReportAsset,
+)
 from compass_agent.data_connections.entities import DataConnection, RetailConnection
 from compass_agent.models import entities
+from compass_agent.plugins.entities import PluginCatalogItem
 from compass_agent.promptops.entities import PROMPT_TABLES
 from compass_agent.runtime.entities import RUNTIME_TABLES, SCHEDULER_TABLES
 from compass_agent.scheduler.entities import AgentSchedule, AgentScheduleTrigger, RuntimeControl
 from compass_agent.semantic import entities as semantic_entities
+from compass_agent.skills.evolution_entities import SkillEvolutionJob, SkillLearnedVersion
 from compass_agent.tools.mcp.entities import McpConnection
 from compass_agent.tools.sandbox.entities import SandboxAllocation, SandboxExecution
 from compass_agent.workflows.assets import UNIQUE_SCRIPT, WorkflowAsset
@@ -66,8 +74,22 @@ REVISIONS = {
     "0019": "0019_goal_ledger.py",
     "0020": "0020_context_ops.py",
     "0021": "0021_shared_sandbox.py",
+    "0022": "0022_plugin_marketplace_lite.py",
+    "0023": "0023_skill_observability_summary.py",
+    "0024": "0024_dashboard_assets_and_skill_evolution.py",
 }
-TARGET = "0021"
+TARGET = "0024"
+ASSET_TABLES = {
+    m.__tablename__
+    for m in (
+        DashboardAsset,
+        DashboardPoint,
+        DashboardSnapshot,
+        ReportAsset,
+        SkillEvolutionJob,
+        SkillLearnedVersion,
+    )
+}
 GOAL_TABLES = {"agent_goal", "agent_goal_entry"}
 SEMANTIC_TABLES = {
     semantic_entities.SemanticMetricOffer.__tablename__,
@@ -139,7 +161,8 @@ def inspect_version(connection, *, legacy: bool = False) -> str:
         UNION ALL SELECT c.relname FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
         WHERE n.nspname='public' AND c.relkind NOT IN ('r','i','p','I')
         AND NOT (c.relkind='v' AND c.relname='agent_scheduled_run_summary')
-        AND NOT (c.relkind='S' AND c.relname='prompt_generation_id_seq')
+        AND NOT (c.relkind='S' AND c.relname IN
+            ('prompt_generation_id_seq','dashboard_dataset_point_id_seq'))
         UNION ALL SELECT p.proname FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
         WHERE n.nspname='public'
     """)
@@ -162,7 +185,10 @@ def inspect_version(connection, *, legacy: bool = False) -> str:
         raise DatabaseError("Unknown Agent revision")
     revision = revisions[0]
     sequences = set(inspect(connection).get_sequence_names(schema="public"))
-    if sequences != ({"prompt_generation_id_seq"} if revision >= "0016" else set()):
+    expected_sequences = {"prompt_generation_id_seq"} if revision >= "0016" else set()
+    if revision >= "0024":
+        expected_sequences.add("dashboard_dataset_point_id_seq")
+    if sequences != expected_sequences:
         raise DatabaseError("Unexpected Agent identity sequence at current revision")
     expected = {"alembic_version", "demo_daily_sales"}
     if revision >= "0002":
@@ -193,6 +219,10 @@ def inspect_version(connection, *, legacy: bool = False) -> str:
         expected |= CONTEXTOPS_TABLES
     if revision >= "0021":
         expected.add("sandbox_execution")
+    if revision >= "0022":
+        expected.add("plugin_catalog_item")
+    if revision >= "0024":
+        expected |= ASSET_TABLES
     views = inspect(connection).get_view_names(schema="public")
     if views != ([SUMMARY_VIEW] if revision >= "0015" else []):
         raise DatabaseError("Agent view drift at current revision")
@@ -237,6 +267,10 @@ def inspect_version(connection, *, legacy: bool = False) -> str:
         if revision < TARGET:
             metadata = MetaData()
             for table in entities.Base.metadata.sorted_tables:
+                if revision < "0024" and table.name in ASSET_TABLES:
+                    continue
+                if revision < "0022" and table.name == PluginCatalogItem.__tablename__:
+                    continue
                 if revision < "0021" and table.name == SandboxExecution.__tablename__:
                     continue
                 if revision < "0020" and table.name in CONTEXTOPS_TABLES:
@@ -263,6 +297,46 @@ def inspect_version(connection, *, legacy: bool = False) -> str:
                 if revision < "0016" and table.name in PROMPT_TABLES:
                     continue
                 copied = table.to_metadata(metadata)
+                if revision < "0024" and table.name == "agent_schedule":
+                    for name in ("target_kind", "target_asset_kind", "target_asset_id"):
+                        copied._columns.remove(copied.c[name])
+                if revision < "0024" and table.name == "agent_schedule_trigger":
+                    for constraint in list(copied.constraints):
+                        if constraint.name == "uq_agent_trigger_asset_refresh":
+                            copied.constraints.remove(constraint)
+                    copied._columns.remove(copied.c.asset_refresh_id)
+                if revision < "0023" and table.name == "context_decision_summary":
+                    for constraint in list(copied.constraints):
+                        if constraint.name == "ck_ctx_summary_skill_mode":
+                            copied.constraints.remove(constraint)
+                    for index in list(copied.indexes):
+                        if index.name == "idx_ctx_summary_tenant_skill":
+                            copied.indexes.remove(index)
+                    for name in ("skill_trigger_mode", "active_skill_ids", "skill_tokens"):
+                        copied._columns.remove(copied.c[name])
+                if revision < "0022" and table.name == McpConnection.__tablename__:
+                    for constraint in list(copied.constraints):
+                        if constraint.name in {
+                            "fk_mcp_connection_catalog_item",
+                            "ck_mcp_source",
+                            "ck_mcp_loading_mode",
+                            "ck_mcp_check_status",
+                        }:
+                            copied.constraints.remove(constraint)
+                            for foreign_key in getattr(constraint, "elements", ()):
+                                copied.foreign_keys.discard(foreign_key)
+                                foreign_key.parent.foreign_keys.discard(foreign_key)
+                    for index in list(copied.indexes):
+                        if index.name == "ix_mcp_connection_catalog":
+                            copied.indexes.remove(index)
+                    for name in (
+                        "catalog_item_id",
+                        "source",
+                        "loading_mode",
+                        "check_status",
+                        "last_check_json",
+                    ):
+                        copied._columns.remove(copied.c[name])
                 if revision < "0021" and table.name == SandboxAllocation.__tablename__:
                     copied.indexes.remove(
                         next(i for i in copied.indexes if i.name == "uq_sandbox_shared_owner")
@@ -414,6 +488,8 @@ GRANT SELECT, INSERT ON model_change TO {RUNTIME};"""
         grants += f"\nGRANT SELECT, INSERT, UPDATE ON sandbox_allocation TO {RUNTIME};"
     if target >= "0021":
         grants += f"\nGRANT SELECT, INSERT, UPDATE ON sandbox_execution TO {RUNTIME};"
+    if target >= "0022":
+        grants += f"\nGRANT SELECT, INSERT, UPDATE ON plugin_catalog_item TO {RUNTIME};"
     if target >= "0009":
         grants += (
             "\nGRANT SELECT, INSERT, UPDATE ON "
@@ -466,6 +542,14 @@ GRANT USAGE ON SEQUENCE prompt_generation_id_seq TO {RUNTIME};"""
             + f"\nGRANT SELECT ON context_snapshot, context_badcase TO {SCHEDULER};"
             + f"\nGRANT DELETE ON context_snapshot TO {SCHEDULER};"
         )
+    if target >= "0024":
+        grants += f"""
+GRANT SELECT, INSERT, UPDATE ON dashboard_asset, report_asset, skill_evolution_job TO {RUNTIME};
+GRANT SELECT, INSERT, UPDATE, DELETE ON dashboard_dataset_point, dashboard_dataset_snapshot
+    TO {RUNTIME};
+GRANT USAGE ON SEQUENCE dashboard_dataset_point_id_seq TO {RUNTIME};
+GRANT SELECT, INSERT, UPDATE (is_active) ON skill_learned_version TO {RUNTIME};
+GRANT DELETE ON dashboard_asset TO {RUNTIME};"""
     return grants
 
 
@@ -500,6 +584,9 @@ def sql_delivery(start: str, target: str = TARGET) -> str:
         "0019": "983",
         "0020": "971",
         "0021": "970",
+        "0022": "969",
+        "0023": "967",
+        "0024": "966",
     }[target]
     change = "transactional Retail copy" if target == "0006" else "additive schema"
     if target == "0018":
@@ -541,6 +628,9 @@ def write_sql(*, check: bool = False) -> None:
         "0017",
         "0018",
         "0020",
+        "0021",
+        "0022",
+        "0023",
         TARGET,
     ):
         for start in REVISIONS:
@@ -549,7 +639,7 @@ def write_sql(*, check: bool = False) -> None:
     manifest = {
         "owner": "agent",
         "databaseKey": "main",
-        "feature": "983",
+        "feature": "966",
         "from": "empty",
         "to": TARGET,
         "engine": "PostgreSQL 17",

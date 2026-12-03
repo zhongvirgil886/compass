@@ -114,6 +114,7 @@ class Settings(BaseSettings):
     compass_runtime_event_token: SecretStr = SecretStr("")
     compass_runtime_consumer_slots: int = Field(default=1, ge=0, le=64)
     compass_runtime_key_version: str = Field(default="local-v1", min_length=1, max_length=64)
+    compass_skill_learned_max_tokens: int = Field(default=3000, ge=1, le=12000)
     compass_scheduler_database_url: SecretStr = SecretStr("")
     compass_scheduler_agent_url: str = "http://127.0.0.1:8102"
     compass_scheduler_token: SecretStr = SecretStr("")
@@ -134,6 +135,7 @@ class Settings(BaseSettings):
     compass_data_allowed_endpoints: str = (
         "127.0.0.1:5432,localhost:5432,127.0.0.1:3306,localhost:3306,mysql:3306"
     )
+    compass_dashboard_default_retention_days: int = Field(default=90, ge=1, le=365)
     compass_sandbox_enabled: bool = False
     compass_sandbox_domain: str = "127.0.0.1:8112"
     compass_sandbox_api_key: SecretStr = SecretStr("")
@@ -141,8 +143,17 @@ class Settings(BaseSettings):
     compass_sandbox_host_id: str = "lesson18-local"
     compass_sandbox_volume_prefix: str = "compass-sandbox-slot"
     compass_sandbox_slots: int = Field(default=16, ge=1, le=256)
+    compass_skill_script_input_max_bytes: int = Field(default=2097152, ge=1024, le=2097152)
+    compass_skill_script_result_max_bytes: int = Field(default=1048576, ge=1024, le=1048576)
+    compass_skills_bundle_root: str = "work/runtime/skills-bundles"
+    compass_sandbox_skills_volume: str = ""
     compass_mcp_allowed_origins: str = ""
     compass_mcp_local_fixture_origins: str = ""
+    compass_mcp_enforce_allowlist: bool = False
+    compass_mcp_allow_private_network: bool = True
+    compass_tool_search_mode: Literal["auto", "always", "off"] = "auto"
+    compass_tool_search_eager_limit: int = Field(default=6, ge=0, le=16)
+    compass_tool_search_eager_bytes: int = Field(default=16384, ge=2048, le=49152)
     compass_tool_batch_mode: Literal["serial", "parallel"] = "serial"
     compass_tool_failure_mode: Literal["stop", "continue"] = "stop"
     compass_retail_run_scope: str = ""

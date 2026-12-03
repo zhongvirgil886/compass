@@ -15,6 +15,8 @@ import type { RunView } from "@/contracts/agent-response";
 import { CitedAnswer } from "./cited-answer";
 import { DurableRunActions } from "./durable-run-actions";
 import { AppLink } from "./shell/app-link";
+import { SkillArtifactCard } from "./skill-artifact-group";
+import { RunBoards } from "@/features/boards/preview";
 import { WorkflowSaveCard } from "./workflow-save-card";
 import { withDatabaseQuerySummary } from "./ui/database-query-summary";
 import {
@@ -428,11 +430,26 @@ export const AnalysisRunTurn = memo(function AnalysisRunTurn({
   const draftId =
     turn.workflowDraft?.draftId ??
     turn.workflow?.find((node) => node.source === "dynamic" && node.key === "save_offer")?.detail;
+  const scriptCompletions =
+    turn.execution?.filter(
+      (node) => node.origin?.toolName === "run_skill_script" && node.status === "completed",
+    ).length ?? 0;
+  // Source reauthorization can redact the execution timeline independently of saved assets.
+  const restricted =
+    turn.terminal?.status === "failed" &&
+    sourceAccessNotice(turn.runtimeFailure?.reasonCode ?? turn.terminal.errorCode);
+  const dashboardLoaded = turn.execution?.some(
+    (node) => node.skill?.name.split(":").at(-1) === "executive_dashboard_and_report",
+  );
+  const showBoards = scriptCompletions > 0 || Boolean(restricted) || (dashboardLoaded && !running);
   const readyFile = completed?.file.status === "ready" ? completed.file : undefined;
   const timeline = {
     entries,
     latestId: turn.latestExecutionId,
-    label: processLabel(turn),
+    label:
+      durable?.run.run?.status === "paused" && durable.run.run.recoveryStatus === "blocked"
+        ? "已暂停 · 恢复受阻"
+        : processLabel(turn),
     running,
     completed: Boolean(completed),
     submittedAtMs: turn.submittedAtMs,
@@ -510,12 +527,31 @@ export const AnalysisRunTurn = memo(function AnalysisRunTurn({
                 workspaceId: scope.workspaceId,
               });
               const url = `/api/web/v1/analysis/runs/${turn.runId}/artifacts/${artifact.id}?${query}`;
+              if (artifact.mediaType !== "image/png") {
+                return (
+                  <SkillArtifactCard
+                    key={artifact.id}
+                    artifact={artifact}
+                    runId={turn.runId!}
+                    scope={scope}
+                  />
+                );
+              }
               return (
                 <figure className="analysis-chart" key={artifact.id}>
-                  <Image src={url} unoptimized width={768} height={512} alt="Python 分析图表" />
+                  <Image
+                    src={url}
+                    unoptimized
+                    width={768}
+                    height={512}
+                    alt={artifact.title || "Python 分析图表"}
+                  />
                   <figcaption>
-                    <span>分析图表 · PNG · {Math.ceil(artifact.byteSize / 1024)} KiB</span>
-                    <a href={url} download="chart.png">
+                    <span>
+                      {artifact.title || "分析图表"} · PNG · {Math.ceil(artifact.byteSize / 1024)}{" "}
+                      KiB
+                    </span>
+                    <a href={url} download={artifact.name || "chart.png"}>
                       下载图表
                     </a>
                   </figcaption>
@@ -552,6 +588,9 @@ export const AnalysisRunTurn = memo(function AnalysisRunTurn({
           <p>提案编号 {waiting.proposal.proposalId}</p>
           <StreamingAnswer source={waiting.proposal.summary} onReveal={onReveal} />
         </section>
+      )}
+      {scope && turn.runId && showBoards && (
+        <RunBoards key={turn.runId + ":" + scriptCompletions} runId={turn.runId} scope={scope} />
       )}
       <TurnNotice turn={turn} retry={retry} />
     </>

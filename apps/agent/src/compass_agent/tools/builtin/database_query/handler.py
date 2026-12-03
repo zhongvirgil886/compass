@@ -200,8 +200,10 @@ def registration(
         async def revalidate():
             return current is None or binding in await current()
 
+        t_start = asyncio.get_running_loop().time()
         if not await revalidate():
             raise ToolRejected("database_source_stale")
+        t_reval = asyncio.get_running_loop().time()
         call = ToolCall(
             id=context.call_id,
             function=ToolCallFunction(
@@ -226,6 +228,7 @@ def registration(
         result = await context.control.perform(
             lambda: (query or query_database)(call, binding, context.control), timeout_s=8
         )
+        t_sql = asyncio.get_running_loop().time()
         if not isinstance(result, DatabaseResult):
             failure = (
                 result.payload()
@@ -279,10 +282,49 @@ def registration(
                 )
         if journal and getattr(journal, "context_binding", None):
             await finish_bookkeeping(asyncio.to_thread(record_source, journal, witness))
+        t_done = asyncio.get_running_loop().time()
+        total_ms = int((t_done - t_start) * 1000)
+        if total_ms >= 2000:
+            import logging
+
+            logging.getLogger(__name__).info(
+                "database_query.slow total_ms=%d reval_ms=%d sql_ms=%d bookkeep_ms=%d",
+                total_ms,
+                int((t_reval - t_start) * 1000),
+                int((t_sql - t_reval) * 1000),
+                int((t_done - t_sql) * 1000),
+            )
         payload["sourceQueryId"] = payload["resultId"]
         context.sources[payload["resultId"]] = AuthorizedInput(
-            context.run_id, context.owner, payload, revalidate
+            context.run_id,
+            context.owner,
+            payload,
+            revalidate,
+            binding=(
+                {
+                    "query": {
+                        "kind": "sql_query",
+                        "sql": action.sql,
+                        "connection_id": str(binding.connection_id or binding.workspace_id),
+                        "revision": binding.revision,
+                        "role": binding.role,
+                    },
+                    "witness": witness,
+                    "search_snapshot": getattr(journal, "search_snapshot", None),
+                }
+                if isinstance(action, ReadSql)
+                else None
+            ),
+            original=result.context_result,
         )
+        from compass_agent.skills.script_sources import enabled, retain
+
+        if enabled(journal) and isinstance(action, ReadSql):
+            await finish_bookkeeping(
+                asyncio.to_thread(
+                    retain, journal, payload["resultId"], context.sources[payload["resultId"]]
+                )
+            )
         manifest = result.context_result
         if manifest is not None and journal and journal.context_results:
             payload = journal.context_results.files.receipt(manifest, metadata=payload)

@@ -6,29 +6,29 @@ SCHEMA = {
     "properties": {
         "summary": {
             "type": "string",
-            "description": ("面向主 Agent 的结构化调查结论与关键数值摘要（Markdown）。"),
+            "minLength": 1,
+            "maxLength": 1000,
+            "description": "用 1–1000 个字符概括调查结论和关键数值，将依据放在 evidenceIds 中。",
         },
         "evidenceIds": {
             "type": "array",
             "items": {
                 "type": "string",
             },
-            "description": ("支撑上述结论的本子任务工具回执 evidenceId 列表。"),
+            "description": "支撑结论的子任务证据 ID 列表。",
         },
         "gaps": {
             "type": "array",
             "items": {
                 "type": "string",
             },
-            "description": "受权限或数据限制未能核实的缺口说明；全部完成时省略。",
+            "description": "未能核实的信息缺口或待父任务确认事项；全部完成时省略。",
         },
         "status": {
             "type": "string",
             "enum": ["completed", "partial", "blocked"],
             "description": (
-                "子任务完成态：全部完成传 completed，存在缺"
-                "口传 partial，权限或数据受阻传 blocke"
-                "d；省略时按 gaps 自动推导。"
+                "子任务完成状态：全部完成填 completed，部分完成填 partial，受阻填 blocked。"
             ),
         },
     },

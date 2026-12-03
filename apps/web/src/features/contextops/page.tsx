@@ -25,11 +25,12 @@ import {
   McpDrawer,
   ReplayPanel,
   SecurityPanel,
+  SkillsPanel,
   SnapshotDialog,
 } from "./panels";
 import "./contextops.css";
 
-type Tab = "trajectory" | "intent" | "anomalies" | "security" | "replay";
+type Tab = "trajectory" | "intent" | "skills" | "anomalies" | "security" | "replay";
 type Overlay =
   | { kind: "snapshot"; reference: string }
   | { kind: "badcase"; node: FlowNode; runId: string }
@@ -71,7 +72,10 @@ export function ContextOpsPage({
   const [flows, setFlows] = useState<Flow[] | null>(null),
     [flowError, setFlowError] = useState("");
   const [intents, setIntents] = useState<S["ContextIntents"] | null>(null),
+    [skillsOverview, setSkillsOverview] = useState<S["ContextSkillsOverview"] | null>(null),
     [anomalies, setAnomalies] = useState<S["ContextAnomalies"] | null>(null);
+  const [skillFilter, setSkillFilter] = useState(""),
+    [onlyFlagged, setOnlyFlagged] = useState(false);
   const [events, setEvents] = useState<S["ContextSecurityEvents"] | null>(null),
     [badcases, setBadcases] = useState<S["ContextBadcases"] | null>(null);
   const [tabLoading, setTabLoading] = useState(false),
@@ -143,6 +147,18 @@ export function ContextOpsPage({
       setTabLoading(true);
       try {
         if (tab === "intent") setIntents(await client.get("intents", query, c.signal));
+        if (tab === "skills")
+          setSkillsOverview(
+            await client.get(
+              "skills",
+              {
+                ...query,
+                ...(skillFilter ? { skill_id: skillFilter } : {}),
+                ...(onlyFlagged ? { only_flagged: "true" } : {}),
+              },
+              c.signal,
+            ),
+          );
         if (tab === "anomalies") setAnomalies(await client.get("anomalies", query, c.signal));
         if (tab === "security" && admin)
           setEvents(
@@ -174,7 +190,19 @@ export function ContextOpsPage({
     return () => c.abort();
     // badcases is read only to decide the first count request.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [client, query, window, actor, tab, eventType, root, refresh, admin]);
+  }, [
+    client,
+    query,
+    window,
+    actor,
+    tab,
+    eventType,
+    root,
+    skillFilter,
+    onlyFlagged,
+    refresh,
+    admin,
+  ]);
 
   const sessions = useMemo(() => [...new Map(runs.map((r) => [r.session_id, r])).values()], [runs]);
   const chosenRun = runChoice !== "all" ? runs.find((r) => r.run_id === runChoice) : undefined;
@@ -267,6 +295,7 @@ export function ContextOpsPage({
   const tabs: [Tab, string, number | null][] = [
     ["trajectory", "轨迹", null],
     ["intent", "意图", null],
+    ["skills", "Skill 观测", skillsOverview?.activated_runs ?? null],
     ["anomalies", "异常", null],
     ...(admin
       ? ([
@@ -379,6 +408,19 @@ export function ContextOpsPage({
   else if (tabError) body = <Failure text={tabError} onRetry={() => setRefresh((v) => v + 1)} />;
   else if (tab === "intent")
     body = intents ? <IntentPanel data={intents} onOpenRun={openRun} /> : <Pending />;
+  else if (tab === "skills")
+    body = skillsOverview ? (
+      <SkillsPanel
+        data={skillsOverview}
+        skillFilter={skillFilter}
+        onlyFlagged={onlyFlagged}
+        onSkillFilter={setSkillFilter}
+        onOnlyFlagged={setOnlyFlagged}
+        onOpenRun={openRun}
+      />
+    ) : (
+      <Pending />
+    );
   else if (tab === "anomalies")
     body = anomalies ? (
       <AnomalyPanel data={anomalies} members={members} onOpenRun={openRun} />
@@ -770,7 +812,15 @@ function Kpis({
     {
       tag: "平均搜索",
       value: value(overview?.avg_search_turns, (v) => `${num(v)} 轮`),
-      meta: <>每次运行检索轮次</>,
+      meta:
+        overview && overview.tool_search_run_count > 0 ? (
+          <>
+            Tool Search <b>{num(overview.tool_search_run_count, 0)}</b> 次 · 命中{" "}
+            <b>{percent(overview.tool_search_hit_rate)}</b>
+          </>
+        ) : (
+          <>每次运行检索轮次</>
+        ),
       values: series((p) => p.avg_search_turns),
       color: "#2b7b99",
       format: (v) => `${num(v)} 轮`,
@@ -835,6 +885,16 @@ function Kpis({
                 <dd>{num(overview.token_upper_bound, 0)} tok</dd>
                 <dt>实测 Token</dt>
                 <dd>{num(overview.measured_tokens, 0)}</dd>
+                <dt>Tool Search 运行 / 调用</dt>
+                <dd>
+                  {num(overview.tool_search_run_count, 0)} /{" "}
+                  {num(overview.tool_search_call_count, 0)}
+                </dd>
+                <dt>Tool Search 命中 / 省流</dt>
+                <dd>
+                  {percent(overview.tool_search_hit_rate)} /{" "}
+                  {percent(overview.tool_search_saving_rate)}
+                </dd>
               </dl>
             </div>
           </div>

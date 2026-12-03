@@ -42,6 +42,9 @@ def test_production_registry_contains_only_shipped_tools():
         "goal",
         "schedule_read",
         "schedule_write",
+        "tool_search",
+        "load_skill",
+        "run_skill_script",
     }
     assert {tool.name for tool in TOOLS if tool.category == "business"} == BUSINESS_TOOLS
     for folder in (ROOT / "runtime", ROOT / "harness"):
@@ -132,4 +135,7 @@ def test_production_wheel_excludes_showcases(tmp_path):
         "goal",
         "schedule_read",
         "schedule_write",
+        "tool_search",
+        "load_skill",
+        "run_skill_script",
     }

@@ -16,6 +16,7 @@ from compass_agent.schemas import (
     TOOL_CATALOG_LIMIT,
     ExecutionEnvironment,
     ExecutionOrigin,
+    ExecutionSkill,
     RunArtifact,
     RunExtensionPayload,
     RunWaiting,
@@ -349,10 +350,32 @@ class RunToolBindings:
                     identifier, input_json=json_bytes(prepared.args).decode()
                 )
             if isinstance(binding, McpBinding):
+                from compass_agent.tools.tool_search_engine import extract_tool_display_meta
+
+                _, server_name, _, _ = extract_tool_display_meta(prepared.tool)
                 fields["origin"] = ExecutionOrigin(
-                    kind="mcp", toolName=binding.remote_name, serverId=str(binding.connection_id)
+                    kind="mcp",
+                    toolName=binding.remote_name,
+                    serverId=str(binding.connection_id),
+                    serverName=server_name,
                 )
                 fields["title"] = binding.remote_name[:160]
+            elif prepared.tool.name == "tool_search" and isinstance(prepared.args, dict):
+                raw_q = str(prepared.args.get("query", "")).strip()[:48]
+                mode_label = "精确选择" if raw_q.lower().startswith("select:") else "关键词检索"
+                fields["title"] = (
+                    f"检索按需工具（{mode_label}：{raw_q}）" if raw_q else "检索按需工具"
+                )
+            elif prepared.tool.name == "load_skill" and isinstance(prepared.args, dict):
+                raw_skill = str(prepared.args.get("skill_id", "")).strip()[:80] or "builtin:skill"
+                raw_path = str(prepared.args.get("path") or "").strip()[:80]
+                fields["kind"] = "skill"
+                fields["skill"] = ExecutionSkill(name=raw_skill, version="1", stage="load")
+                fields["title"] = (
+                    f"读取技能参考：{raw_path.rsplit('/', 1)[-1]}"
+                    if raw_path
+                    else f"加载技能：{raw_skill}"
+                )
             elif isinstance(binding, SandboxBinding):
                 fields["executor"] = ExecutionEnvironment(kind="sandbox", runtime="Python")
             if self.workflow_tools and (
@@ -379,10 +402,16 @@ class RunToolBindings:
                 binding = entry.binding if entry else None
                 fields = {}
                 if isinstance(binding, McpBinding):
+                    from compass_agent.tools.tool_search_engine import extract_tool_display_meta
+
+                    _, server_name, _, _ = (
+                        extract_tool_display_meta(entry) if entry else ("", "MCP", "", "")
+                    )
                     fields["origin"] = ExecutionOrigin(
                         kind="mcp",
                         toolName=binding.remote_name,
                         serverId=str(binding.connection_id),
+                        serverName=server_name,
                     )
                     fields["title"] = binding.remote_name[:160]
                 if value.environment == "sandbox":
@@ -391,6 +420,93 @@ class RunToolBindings:
                     )
                     fields["title"] = "执行 Python 分析"
                 output = value.output_json
+                summary_text = "执行环境清理未确认" if value.cleanup == "unconfirmed" else None
+                if value.tool_name == "tool_search" and output:
+                    import json
+
+                    try:
+                        parsed_out = json.loads(output)
+                        matches = parsed_out.get("matches", [])
+                        ms = parsed_out.get("elapsedMs", value.elapsed_ms)
+                        kind_lbl = (
+                            "精确选择" if parsed_out.get("matchKind") == "exact_select" else "BM25"
+                        )
+                        if matches:
+                            labels = [
+                                f"{m.get('serverName', 'MCP')}/{m.get('remoteName', '')}"
+                                for m in matches[:3]
+                                if isinstance(m, dict)
+                            ]
+                            more = f" 等 {len(matches)} 个" if len(matches) > 3 else ""
+                            summary_text = f"{kind_lbl} 命中 {'、'.join(labels)}{more}（{ms} ms）"
+                        else:
+                            summary_text = f"{kind_lbl} 未命中延迟工具（{ms} ms）"
+                        # Desensitize public detail output: omit internal mcp_<hex>_<hash>
+                        safe_out = {
+                            "status": parsed_out.get("status"),
+                            "query": parsed_out.get("query"),
+                            "matchKind": parsed_out.get("matchKind"),
+                            "elapsedMs": ms,
+                            "matches": [
+                                {
+                                    "serverName": m.get("serverName"),
+                                    "remoteName": m.get("remoteName"),
+                                    "summary": m.get("summary"),
+                                    "status": m.get("status"),
+                                }
+                                for m in matches
+                                if isinstance(m, dict)
+                            ],
+                        }
+                        output = json_bytes(safe_out).decode()
+                    except Exception:
+                        pass
+                elif value.tool_name == "load_skill" and output:
+                    import json
+
+                    try:
+                        parsed_out = json.loads(output)
+                        st = str(parsed_out.get("status") or "")
+                        sub_path = str(parsed_out.get("path") or "").strip()
+                        lvl = "L3" if sub_path else "L2"
+                        sid = str(
+                            parsed_out.get("skillId")
+                            or parsed_out.get("skill_id")
+                            or "builtin:skill"
+                        )[:120]
+                        stitle = str(parsed_out.get("title") or sid)[:120]
+                        gen = str(parsed_out.get("generation") or 1)[:40]
+                        already = st in {"already_active", "already_loaded_in_run"}
+                        unlocked = parsed_out.get("unlockedTools") or []
+                        fields["kind"] = "skill"
+                        fields["skill"] = ExecutionSkill(name=sid, version=gen, stage="load")
+                        if lvl == "L3":
+                            fields["title"] = f"读取技能参考：{sub_path.rsplit('/', 1)[-1]}"
+                            summary_text = (
+                                f"复用已加载参考 {sub_path}"
+                                if already
+                                else f"读取子参考 {sub_path}"
+                            )
+                        else:
+                            fields["title"] = f"加载技能：{stitle}"
+                            summary_text = (
+                                "复用本轮已加载技能手册"
+                                if already
+                                else f"加载 SOP 主指令并启用 {len(unlocked)} 个推荐工具"
+                            )
+                        safe_skill_out = {
+                            "status": st,
+                            "level": lvl,
+                            "skillId": sid,
+                            "title": stitle,
+                            "generation": gen,
+                            "path": sub_path or None,
+                            "alreadyLoaded": already,
+                            "unlockedTools": unlocked,
+                        }
+                        output = json_bytes(safe_skill_out).decode()
+                    except Exception:
+                        pass
                 if output is None and value.reason_code:
                     output = json_bytes(
                         {"status": value.status, "code": value.reason_code}
@@ -409,7 +525,7 @@ class RunToolBindings:
                 trace.finish(
                     identifier,
                     status=status,
-                    summary=("执行环境清理未确认" if value.cleanup == "unconfirmed" else None),
+                    summary=summary_text,
                     **fields,
                 )
 
@@ -480,11 +596,16 @@ class RunToolBindings:
             self.artifacts.extend(
                 RunArtifact(
                     id=ref.id,
-                    name="chart.png",
-                    mediaType="image/png",
+                    name=ref.name,
+                    mediaType=ref.media_type,  # type: ignore[arg-type]
                     byteSize=ref.byte_size,
                     stepId=str(ref.step_id),
                     toolCallId=ref.tool_call_id,
+                    sha256=ref.sha256,
+                    title=ref.title,
+                    artifactRole=ref.artifact_role,
+                    skillId=ref.skill_id,
+                    skillTitle=ref.skill_title,
                 )
                 for ref in result.artifacts
             )

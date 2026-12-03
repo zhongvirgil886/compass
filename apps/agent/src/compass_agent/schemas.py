@@ -13,6 +13,7 @@ from pydantic import (
     SecretStr,
     StringConstraints,
     field_serializer,
+    field_validator,
     model_validator,
 )
 
@@ -67,10 +68,18 @@ class TrustedContext(StrictModel):
         "runtime_usage",
         "contextops_read",
         "contextops_admin",
+        "dashboard_refresh",
+        "dashboard_read",
+        "dashboard_write",
+        "report_read",
+        "plugin_learned_admin",
         "schedule_manage",
         "schedule_owner",
         "schedule_run",
         "promptops_manage",
+        "plugin_use",
+        "plugin_review",
+        "plugin_review_platform",
     ]
 
 
@@ -367,7 +376,7 @@ class ChatMessage(StrictModel):
 
 RUN_CONTEXT_MESSAGES = 512
 TOOL_CATALOG_LIMIT = 32
-TOOL_REGISTRY_POOL_LIMIT = 128
+TOOL_REGISTRY_POOL_LIMIT = 256
 
 
 class GenerateInput(StrictModel):
@@ -596,12 +605,38 @@ class ToolSelection(RunContractModel):
         max_length=8,
         json_schema_extra={"uniqueItems": True},
     )
+    skill_ids: list[
+        Annotated[
+            str, Field(min_length=3, max_length=48, pattern=r"^(?:builtin:)?[a-z][a-z0-9_]{2,39}$")
+        ]
+    ] = Field(
+        default_factory=list,
+        alias="skillIds",
+        max_length=2,
+        json_schema_extra={"uniqueItems": True},
+    )
+
+    @field_validator("skill_ids", mode="after")
+    @classmethod
+    def normalize_skills(cls, values: list[str]) -> list[str]:
+        if not values:
+            return values
+        from compass_agent.skills.naming import normalize_skill_id
+        from compass_agent.tools.errors import ActionableToolRejected
+
+        normalized: list[str] = []
+        for raw in values:
+            try:
+                normalized.append(normalize_skill_id(raw))
+            except ActionableToolRejected as exc:
+                raise ValueError(exc.error.message) from exc
+        return normalized
 
     @model_validator(mode="after")
     def unique_items(self):
         if any(
             len(values) != len(set(values))
-            for values in (self.packs, self.workflow_ids, self.mcp_server_ids)
+            for values in (self.packs, self.workflow_ids, self.mcp_server_ids, self.skill_ids)
         ):
             raise ValueError("tool selections must be unique")
         return self
@@ -773,11 +808,42 @@ AnalysisFile = Annotated[
 
 class RunArtifact(RunContractModel):
     id: RunUUID
-    name: Literal["chart.png"]
-    media_type: Literal["image/png"] = Field(alias="mediaType")
-    byte_size: int = Field(alias="byteSize", ge=1, le=512 * 1024)
+    name: Annotated[str, Field(min_length=1, max_length=128)]
+    media_type: Literal["image/png", "text/csv", "application/json", "text/markdown"] = Field(
+        alias="mediaType"
+    )
+    byte_size: int = Field(alias="byteSize", ge=1, le=2 * 1024 * 1024)
     step_id: RunUUID = Field(alias="stepId")
     tool_call_id: RunToolId = Field(alias="toolCallId")
+    sha256: Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")] | None = Field(
+        default_factory=lambda: None
+    )
+    title: Annotated[str, Field(min_length=1, max_length=160)] | None = Field(
+        default_factory=lambda: None
+    )
+    artifact_role: Annotated[str, Field(min_length=1, max_length=48)] | None = Field(
+        default_factory=lambda: None, alias="artifactRole"
+    )
+    skill_id: Annotated[str, Field(min_length=3, max_length=80)] | None = Field(
+        default_factory=lambda: None, alias="skillId"
+    )
+    skill_title: Annotated[str, Field(min_length=1, max_length=80)] | None = Field(
+        default_factory=lambda: None, alias="skillTitle"
+    )
+
+
+class AvailableSkillItem(StrictModel):
+    id: str
+    slug: str
+    title: str
+    slash_command: str = Field(alias="slashCommand")
+    summary: str
+    recommended_tools: list[str] = Field(default_factory=list, alias="recommendedTools")
+
+
+class AvailableSkillList(StrictModel):
+    scope_profile: str = Field(alias="scopeProfile")
+    items: list[AvailableSkillItem]
 
 
 class RunCompleted(RunContractModel):
@@ -1267,6 +1333,7 @@ class ModelUsage(StrictModel):
     input_tokens: int | None = Field(default=None, ge=0)
     output_tokens: int | None = Field(default=None, ge=0)
     reasoning_tokens: int | None = Field(default=None, ge=0)
+    cached_tokens: int | None = Field(default=None, ge=0)
 
 
 class OutputValidation(StrictModel):
@@ -1860,6 +1927,18 @@ class PublicArtifact(RunContractModel):
     sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
     step_id: RunUUID = Field(alias="stepId")
     tool_call_id: str = Field(alias="toolCallId", max_length=200)
+    title: Annotated[str, Field(min_length=1, max_length=160)] | None = Field(
+        default_factory=lambda: None
+    )
+    artifact_role: Annotated[str, Field(min_length=1, max_length=48)] | None = Field(
+        default_factory=lambda: None, alias="artifactRole"
+    )
+    skill_id: Annotated[str, Field(min_length=3, max_length=80)] | None = Field(
+        default_factory=lambda: None, alias="skillId"
+    )
+    skill_title: Annotated[str, Field(min_length=1, max_length=80)] | None = Field(
+        default_factory=lambda: None, alias="skillTitle"
+    )
 
 
 class SemanticOption(RunContractModel):
@@ -2173,6 +2252,10 @@ DeliveryStatus = Literal[
 
 
 class ScheduleInput(RunContractModel):
+    target_asset_id: UUID | None = Field(default=None, alias="targetAssetId", strict=False)
+    refresh_mode: Literal["data_only", "agentic_report"] = Field(
+        default="data_only", alias="refreshMode"
+    )
     question: str = Field(min_length=1, max_length=8000)
     selection: MainModelSelection
     workflow_asset_ref: WorkflowAssetRef | None = Field(default=None, alias="workflowAssetRef")
@@ -2191,6 +2274,10 @@ class ScheduleCreate(ScheduleFields):
 
 
 class SchedulePatch(RunContractModel):
+    target_asset_id: UUID | None = Field(default=None, alias="targetAssetId", strict=False)
+    refresh_mode: Literal["data_only", "agentic_report"] | None = Field(
+        default=None, alias="refreshMode"
+    )
     name: str | None = Field(default=None, min_length=1, max_length=120)
     question: str | None = Field(default=None, min_length=1, max_length=8000)
     selection: MainModelSelection | None = None
@@ -2204,7 +2291,8 @@ class SchedulePatch(RunContractModel):
     def validate_patch(self):
         if not self.model_fields_set or any(
             getattr(self, field) is None
-            for field in self.model_fields_set - {"workflow_asset_ref", "constraints"}
+            for field in self.model_fields_set
+            - {"workflow_asset_ref", "constraints", "target_asset_id"}
         ):
             raise ValueError("Provide at least one valid editable field")
         return self
@@ -2246,6 +2334,7 @@ class ScheduleWriteReceipt(RunContractModel):
 
 
 class TriggerView(RunContractModel):
+    asset_refresh_id: UUID | None = Field(default=None, alias="assetRefreshId")
     id: UUID
     schedule_id: UUID = Field(alias="scheduleId")
     schedule_revision: int = Field(alias="scheduleRevision")
@@ -2286,7 +2375,12 @@ class TriggerDelivery(RunContractModel):
     delivery_token: UUID = Field(alias="deliveryToken", strict=False)
 
 
+class ScheduledAssetDelivery(TriggerDelivery):
+    trigger_id: UUID = Field(alias="triggerId", strict=False)
+
+
 class TriggerAdmission(RunContractModel):
+    asset_refresh_id: UUID | None = Field(default=None, alias="assetRefreshId")
     outcome: Literal["accepted", "closed", "ready"]
     run_id: UUID | None = Field(default=None, alias="runId")
 
@@ -2650,6 +2744,10 @@ class ContextOverview(StrictModel):
     langfuse_status: Literal["connected", "unavailable", "disabled"] = "disabled"
     langfuse_url: str | None = None
     policy_versions: list[ContextCount] = Field(default_factory=list)
+    tool_search_run_count: int = Field(default=0, ge=0)
+    tool_search_call_count: int = Field(default=0, ge=0)
+    tool_search_hit_rate: float | None = None
+    tool_search_saving_rate: float | None = None
 
 
 class ContextRunView(StrictModel):
@@ -2698,13 +2796,64 @@ class ContextDecision(StrictModel):
 class ToolAssemblyItemView(StrictModel):
     name: str
     label: str
-    channel: Literal["always_on", "scene_routed", "user_selected"]
+    channel: Literal[
+        "always_on", "scene_routed", "user_selected", "tool_search_activated", "skill_activated"
+    ]
     pack: str
 
 
 class ToolExcludedItemView(StrictModel):
     name: str
-    reason: Literal["scene", "stage", "role", "budget"]
+    reason: Literal["scene", "stage", "role", "budget", "no_deferred_tools", "no_eligible_skills"]
+
+
+class SkillExcludedItemView(StrictModel):
+    skill_id: str
+    reason: str
+
+
+class SkillAssemblyTraceView(StrictModel):
+    generation: int = Field(default=0, ge=0)
+    sync_source: str = "prompt_db_reader"
+    trigger_mode: Literal["none", "slash_manual", "scene_hinted", "model_auto"] = "none"
+    eligible: list[str] = Field(default_factory=list)
+    excluded: list[SkillExcludedItemView] = Field(default_factory=list)
+    activated: list[str] = Field(default_factory=list)
+    read_refs: list[str] = Field(default_factory=list)
+    unlocked_tools: list[str] = Field(default_factory=list)
+    completion_retried: bool = False
+    l1_tokens: int = Field(default=0, ge=0)
+    l2_tokens: int = Field(default=0, ge=0)
+    l3_tokens: int = Field(default=0, ge=0)
+    total_skill_tokens: int = Field(default=0, ge=0)
+
+
+class SkillMetricRow(StrictModel):
+    skill_id: str
+    title: str
+    activated_runs: int = Field(ge=0)
+    l3_read_runs: int = Field(ge=0)
+    avg_duration_ms: float | None = None
+    avg_skill_tokens: float = Field(default=0.0, ge=0.0)
+    avg_l1_tokens: float = Field(default=0.0, ge=0.0)
+    avg_l2_tokens: float = Field(default=0.0, ge=0.0)
+    avg_l3_tokens: float = Field(default=0.0, ge=0.0)
+    completion_retry_rate: float = Field(default=0.0, ge=0.0, le=1.0)
+    artifacts_count: int = Field(default=0, ge=0)
+
+
+class ContextSkillsOverview(StrictModel):
+    administrator: bool
+    window: ContextWindow
+    total_runs: int = Field(ge=0)
+    activated_runs: int = Field(ge=0)
+    avg_skill_token_share: float = Field(default=0.0, ge=0.0, le=1.0)
+    first_pass_rate: float | None = None
+    total_artifacts: int = Field(default=0, ge=0)
+    trigger_breakdown: list[ContextCount]
+    funnel: list[ContextCount]
+    skills: list[SkillMetricRow]
+    flagged_runs: list[ContextRunView] = Field(default_factory=list)
 
 
 class ToolAssemblyTraceView(StrictModel):
@@ -2715,6 +2864,14 @@ class ToolAssemblyTraceView(StrictModel):
     permission_filtered_count: int = Field(ge=0)
     declaration_bytes: int = Field(ge=0)
     declaration_tokens: int = Field(ge=0)
+    tool_search_active: bool = False
+    tool_search_mode: Literal["auto", "always", "off"] = "auto"
+    deferred_universe_count: int = Field(default=0, ge=0)
+    activated_deferred_count: int = Field(default=0, ge=0)
+    full_declaration_tokens: int = Field(default=0, ge=0)
+    saved_declaration_tokens: int = Field(default=0, ge=0)
+    token_saving_ratio: float = Field(default=0.0, ge=0.0, le=1.0)
+    prefix_digest: str = ""
     exposed: list[ToolAssemblyItemView]
     deferred: list[str] = Field(max_length=20)
     excluded: list[ToolExcludedItemView]
@@ -2722,6 +2879,9 @@ class ToolAssemblyTraceView(StrictModel):
 
 class ContextFlowNode(StrictModel):
     tool_assembly: ToolAssemblyTraceView | None = Field(default=None, alias="toolAssembly")
+    skill_assembly: SkillAssemblyTraceView | None = Field(
+        default_factory=lambda: None, alias="skillAssembly"
+    )
     id: str
     step_id: UUID
     label: str
@@ -2900,3 +3060,422 @@ class ContextMcpResponse(StrictModel):
     id: str | int | None
     result: dict[str, Any] | None = None
     error: dict[str, Any] | None = None
+
+
+# Feature 969 (Lesson 28): Lightweight Plugin Marketplace, Personal MCP & Tool Search contracts.
+type PluginLoadingMode = Literal["deferred", "always_load", "auto"]
+type PluginAuthType = Literal["none", "bearer"]
+type PluginVisibility = Literal["tenant_private", "platform_public"]
+type PluginCatalogStatus = Literal["draft", "pending_review", "published", "disabled"]
+type PluginCheckStatus = Literal["unverified", "passed", "failed"]
+
+
+class PluginCheckFindingView(StrictModel):
+    code: str = Field(min_length=1, max_length=64)
+    severity: Literal["error", "warning", "info"]
+    message: str = Field(min_length=1, max_length=500)
+
+
+class PluginCheckResult(StrictModel):
+    model_config = ConfigDict(extra="forbid", strict=True, populate_by_name=True)
+
+    passed: bool
+    probe_status: Literal["passed", "failed", "skipped_auth", "skipped"] = Field(
+        alias="probeStatus"
+    )
+    protocol_version: str | None = Field(default=None, alias="protocolVersion")
+    elapsed_ms: int = Field(ge=0, alias="elapsedMs")
+    findings: list[PluginCheckFindingView] = Field(default_factory=list)
+
+
+class PluginDiscoveredToolSummary(StrictModel):
+    model_config = ConfigDict(extra="forbid", strict=True, populate_by_name=True)
+
+    name: str = Field(min_length=1, max_length=256)
+    description: str = Field(default="", max_length=2000)
+    input_schema: dict[str, Any] = Field(default_factory=dict, alias="inputSchema")
+
+
+class PluginMarketplaceItemView(StrictModel):
+    model_config = ConfigDict(extra="forbid", strict=True, populate_by_name=True)
+
+    id: UUID
+    slug: str
+    asset_type: Literal["mcp_remote"] = Field(default="mcp_remote", alias="assetType")
+    source: Literal["builtin_preset", "submitted"]
+    visibility: PluginVisibility
+    owner_tenant_id: UUID | None = Field(default=None, alias="ownerTenantId")
+    name: str
+    summary: str
+    endpoint: str
+    auth_type: PluginAuthType = Field(alias="authType")
+    discovered_tools: list[PluginDiscoveredToolSummary] = Field(
+        default_factory=list, alias="discoveredTools"
+    )
+    revision: int = Field(ge=1)
+    updated_at: datetime = Field(alias="updatedAt")
+    connected_connection_id: UUID | None = Field(default=None, alias="connectedConnectionId")
+    connected_enabled: bool = Field(default=False, alias="connectedEnabled")
+    connected_loading_mode: PluginLoadingMode | None = Field(
+        default=None, alias="connectedLoadingMode"
+    )
+
+
+class PluginMarketplaceResponse(StrictModel):
+    items: list[PluginMarketplaceItemView]
+
+
+class PluginCatalogItemView(StrictModel):
+    model_config = ConfigDict(extra="forbid", strict=True, populate_by_name=True)
+
+    id: UUID
+    slug: str
+    asset_type: Literal["mcp_remote"] = Field(default="mcp_remote", alias="assetType")
+    source: Literal["builtin_preset", "submitted"]
+    visibility: PluginVisibility
+    owner_tenant_id: UUID | None = Field(default=None, alias="ownerTenantId")
+    name: str
+    summary: str
+    endpoint: str
+    auth_type: PluginAuthType = Field(alias="authType")
+    status: PluginCatalogStatus
+    discovered_tools: list[PluginDiscoveredToolSummary] = Field(
+        default_factory=list, alias="discoveredTools"
+    )
+    last_check: PluginCheckResult | None = Field(default=None, alias="lastCheck")
+    review_comment: str | None = Field(default=None, alias="reviewComment")
+    revision: int = Field(ge=1)
+    created_by_user_id: UUID | None = Field(default=None, alias="createdByUserId")
+    reviewed_by_user_id: UUID | None = Field(default=None, alias="reviewedByUserId")
+    created_at: datetime = Field(alias="createdAt")
+    updated_at: datetime = Field(alias="updatedAt")
+
+
+class PluginCatalogListResponse(StrictModel):
+    items: list[PluginCatalogItemView]
+
+
+class PluginCatalogCreate(StrictModel):
+    model_config = ConfigDict(extra="forbid", strict=True, populate_by_name=True)
+
+    slug: str = Field(pattern=r"^[a-z][a-z0-9_]{2,39}$")
+    name: str = Field(min_length=2, max_length=80)
+    summary: str = Field(min_length=4, max_length=300)
+    endpoint: str = Field(min_length=8, max_length=2048)
+    auth_type: PluginAuthType = Field(default="bearer", alias="authType")
+    visibility: PluginVisibility = "tenant_private"
+    from_connection_id: UUID | None = Field(default=None, alias="fromConnectionId")
+
+
+class PluginCatalogUpdate(StrictModel):
+    model_config = ConfigDict(extra="forbid", strict=True, populate_by_name=True)
+
+    revision: int = Field(ge=1)
+    name: str = Field(min_length=2, max_length=80)
+    summary: str = Field(min_length=4, max_length=300)
+    endpoint: str = Field(min_length=8, max_length=2048)
+    auth_type: PluginAuthType = Field(default="bearer", alias="authType")
+    visibility: PluginVisibility = "tenant_private"
+
+
+class PluginCheckInput(StrictModel):
+    token: SecretStr | None = Field(default=None, repr=False)
+
+
+class PluginCatalogSubmitInput(StrictModel):
+    revision: int = Field(ge=1)
+
+
+class PluginCatalogReviewInput(StrictModel):
+    revision: int = Field(ge=1)
+    decision: Literal["approve", "reject", "restore"]
+    comment: str | None = Field(default=None, max_length=1000)
+
+
+class PluginDisableInput(StrictModel):
+    revision: int = Field(ge=1)
+    reason: str = Field(min_length=2, max_length=500)
+
+
+class PluginConnectionToolView(StrictModel):
+    name: str = Field(min_length=1, max_length=256)
+    description: str = Field(default="", max_length=2000)
+    effect: Literal["read_only", "external_write", "unknown"] = "read_only"
+    approval: Literal["none", "required"] = "none"
+    enabled: bool = True
+    input_schema: dict[str, Any] = Field(default_factory=dict, alias="inputSchema")
+
+
+class PluginConnectionView(StrictModel):
+    model_config = ConfigDict(extra="forbid", strict=True, populate_by_name=True)
+
+    id: UUID
+    revision: int = Field(ge=1)
+    catalog_item_id: UUID | None = Field(default=None, alias="catalogItemId")
+    catalog_disabled: bool = Field(default=False, alias="catalogDisabled")
+    source: Literal["catalog", "custom"]
+    name: str
+    endpoint: str
+    auth_type: PluginAuthType = Field(alias="authType")
+    has_token: bool = Field(alias="hasToken")
+    enabled: bool
+    loading_mode: PluginLoadingMode = Field(alias="loadingMode")
+    check_status: PluginCheckStatus = Field(alias="checkStatus")
+    last_check: PluginCheckResult | None = Field(default=None, alias="lastCheck")
+    last_sync_warning: str | None = Field(default=None, alias="lastSyncWarning")
+    selected_tools: Literal["all"] | list[str] = Field(alias="selectedTools")
+    tools: list[PluginConnectionToolView] = Field(default_factory=list)
+
+
+class PluginToolSearchStatsView(StrictModel):
+    model_config = ConfigDict(extra="forbid", strict=True, populate_by_name=True)
+
+    enabled_connection_count: int = Field(ge=0, alias="enabledConnectionCount")
+    total_external_tools: int = Field(ge=0, alias="totalExternalTools")
+    eager_tools: int = Field(ge=0, alias="eagerTools")
+    deferred_tools: int = Field(ge=0, alias="deferredTools")
+    tool_search_active: bool = Field(alias="toolSearchActive")
+    estimated_full_tokens: int = Field(ge=0, alias="estimatedFullTokens")
+    estimated_initial_tokens: int = Field(ge=0, alias="estimatedInitialTokens")
+    estimated_saved_percent: int = Field(ge=0, le=100, alias="estimatedSavedPercent")
+
+
+class PluginConnectionListResponse(StrictModel):
+    model_config = ConfigDict(extra="forbid", strict=True, populate_by_name=True)
+
+    items: list[PluginConnectionView]
+    tool_search_stats: PluginToolSearchStatsView = Field(alias="toolSearchStats")
+
+
+class PluginConnectionSaveInput(StrictModel):
+    model_config = ConfigDict(extra="forbid", strict=True, populate_by_name=True)
+
+    catalog_item_id: UUID | None = Field(default=None, alias="catalogItemId")
+    name: str = Field(min_length=1, max_length=80)
+    endpoint: str = Field(default="", max_length=2048)
+    auth_type: PluginAuthType = Field(default="none", alias="authType")
+    token: SecretStr | None = Field(default=None, repr=False)
+    enabled: bool = True
+    loading_mode: PluginLoadingMode = Field(default="deferred", alias="loadingMode")
+    selected_tools: Literal["all"] | list[str] = Field(default="all", alias="selectedTools")
+    tool_policies: list[McpToolSelection] = Field(default_factory=list, alias="toolPolicies")
+
+
+class PluginConnectionPatchInput(StrictModel):
+    model_config = ConfigDict(extra="forbid", strict=True, populate_by_name=True)
+
+    revision: int = Field(ge=1)
+    name: str | None = Field(default=None, min_length=1, max_length=80)
+    endpoint: str | None = Field(default=None, min_length=8, max_length=2048)
+    auth_type: PluginAuthType | None = Field(default=None, alias="authType")
+    token: SecretStr | None = Field(default=None, repr=False)
+    enabled: bool | None = None
+    loading_mode: PluginLoadingMode | None = Field(default=None, alias="loadingMode")
+    selected_tools: Literal["all"] | list[str] | None = Field(default=None, alias="selectedTools")
+    tool_policies: list[McpToolSelection] | None = Field(default=None, alias="toolPolicies")
+
+
+class PluginConnectionDeleteInput(StrictModel):
+    revision: int = Field(ge=1)
+
+
+class PluginConnectionProbeInput(StrictModel):
+    model_config = ConfigDict(extra="forbid", strict=True, populate_by_name=True)
+
+    connection_id: UUID | None = Field(default=None, alias="connectionId")
+    endpoint: str | None = Field(default=None, max_length=2048)
+    auth_type: PluginAuthType = Field(default="none", alias="authType")
+    token: SecretStr | None = Field(default=None, repr=False)
+
+
+class PluginConnectionProbeResponse(StrictModel):
+    model_config = ConfigDict(extra="forbid", strict=True, populate_by_name=True)
+
+    check: PluginCheckResult
+    tools: list[PluginDiscoveredToolSummary]
+    last_sync_warning: str | None = Field(default=None, alias="lastSyncWarning")
+
+
+class SkillScriptView(StrictModel):
+    name: str
+    source: str
+
+
+class SkillScriptPage(StrictModel):
+    items: list[SkillScriptView]
+
+
+class SkillLearnedEdit(StrictModel):
+    file_key: str = Field(min_length=1, max_length=64)
+    content: str = Field(min_length=1, max_length=16384)
+    expected_version: int | None = Field(default=None, ge=0)
+
+
+class SkillLearnedRollback(StrictModel):
+    version_id: UUID
+    expected_version: int | None = Field(default=None, ge=0)
+
+
+class SkillLearnedView(StrictModel):
+    source_run_id: UUID | None
+    actor_user_id: UUID | None
+    parent_version_id: UUID | None
+    token_count: int
+    id: UUID
+    file_key: str
+    version_no: int
+    is_active: bool
+    content: str
+    diff_unified: str
+    signal_source: str
+    created_at: datetime
+
+
+class SkillLearnedPage(StrictModel):
+    items: list[SkillLearnedView]
+
+
+DashboardCategory = Literal["overview", "channels", "inventory", "custom"]
+DashboardHealth = Literal["healthy", "partial_failed", "refresh_failed"]
+
+
+class DashboardRange(StrictModel):
+    start: date
+    end: date
+
+    @model_validator(mode="after")
+    def ordered(self):
+        if self.end < self.start:
+            raise ValueError("date range must be ordered")
+        return self
+
+
+class DashboardQuery(StrictModel):
+    date_range: DashboardRange | None = None
+    filters: dict[str, str] = Field(default_factory=dict)
+    grain: Literal["day", "week", "month", "total"] = "day"
+    group_by: str | None = None
+
+
+class DashboardRefresh(StrictModel):
+    date_range: DashboardRange | None = None
+
+
+class DashboardPublish(StrictModel):
+    draft_id: UUID
+    title: str | None = Field(default=None, min_length=1, max_length=160)
+    category: DashboardCategory | None = None
+    include_report: bool = True
+    daily_refresh: bool = False
+
+
+def _browser_numbers(value):
+    if isinstance(value, int) and abs(value) > 2**53 - 1:
+        return str(value)
+    if isinstance(value, list):
+        return [_browser_numbers(item) for item in value]
+    if isinstance(value, dict):
+        return {key: _browser_numbers(item) for key, item in value.items()}
+    return value
+
+
+class DashboardItem(StrictModel):
+    @model_validator(mode="before")
+    @classmethod
+    def exact_counts(cls, data):
+        return _browser_numbers(data)
+
+    id: UUID
+    title: str
+    category: DashboardCategory
+    status: Literal["draft", "published"]
+    summary_json: dict[str, JsonValue]
+    refresh_health: DashboardHealth
+    source_session_id: UUID
+    source_run_id: UUID
+    report_id: UUID | None
+    published_at: datetime | None
+    refreshed_at: datetime | None
+
+
+class DashboardList(StrictModel):
+    items: list[DashboardItem]
+
+
+class DashboardCard(BaseModel):
+    model_config = ConfigDict(extra="allow")
+    card_id: str
+    type: Literal[
+        "kpi_card", "dual_axis_combo", "trend_line", "stacked_composition", "ranking_table"
+    ]
+    dataset_id: str
+
+
+class DashboardSpec(BaseModel):
+    model_config = ConfigDict(extra="allow")
+    spec_version: Literal["1.0"] = "1.0"
+    cards: list[DashboardCard] = Field(min_length=1)
+    filters: list[str | dict[str, JsonValue]] = Field(default_factory=list)
+    default_window_days: int | None = Field(default=None, ge=1)
+
+
+class DashboardDetail(DashboardItem):
+    spec_json: DashboardSpec
+    validation_warnings: list[JsonValue]
+
+
+class DashboardDataset(StrictModel):
+    @model_validator(mode="before")
+    @classmethod
+    def exact_counts(cls, data):
+        return _browser_numbers(data)
+
+    kind: Literal["timeseries_cube", "snapshot_table"]
+    rows: list[dict[str, JsonValue]]
+    totals: dict[str, JsonValue]
+    daily_averages: dict[str, JsonValue] = Field(default_factory=dict)
+    restricted: bool
+    truncated: bool
+
+
+class DashboardQueryResult(StrictModel):
+    datasets: dict[str, DashboardDataset]
+    filter_options: dict[str, list[str]]
+
+
+class DashboardRefreshResult(StrictModel):
+    dashboard_id: UUID
+    health: DashboardHealth
+    succeeded: list[str]
+    failed: list[str]
+    failure_reasons: dict[str, str] = Field(default_factory=dict)
+
+
+class ReportItem(StrictModel):
+    id: UUID
+    title: str
+    kind: Literal["dashboard", "report", "chart", "data"]
+    dashboard_id: UUID
+    item_key: str | None = None
+    excerpt: str
+    source_session_id: UUID
+    category: DashboardCategory
+    published_at: datetime | None
+
+
+class ReportList(StrictModel):
+    items: list[ReportItem]
+
+
+class ReportDetail(ReportItem):
+    @model_validator(mode="before")
+    @classmethod
+    def exact_counts(cls, data):
+        return _browser_numbers(data)
+
+    totals: dict[str, JsonValue] = Field(default_factory=dict)
+    daily_averages: dict[str, JsonValue] = Field(default_factory=dict)
+    markdown_body: str = ""
+    card: DashboardCard | None = None
+    rows: list[dict[str, JsonValue]] = Field(default_factory=list)
+    truncated: bool = False

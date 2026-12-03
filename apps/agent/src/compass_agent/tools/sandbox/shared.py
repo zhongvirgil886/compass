@@ -65,10 +65,31 @@ class SandboxBackend(LegacyBackend):
             return ExecutionReceipt(
                 context.call_id, "rejected", "not_started", reason_code="sandbox_input_limit"
             )
+        return await self._execute_command(context, inputs, code=code)
+
+    async def execute_skill_script(self, context, *, generation, slug, script, data):
+        from compass_agent.skills.bundle_sync import GEN_DIR_RE
+        from compass_agent.skills.naming import validate_builtin_slug
+        from compass_agent.skills.script_manifest import SCRIPT_NAME
+
+        if not self.skills_volume or not (
+            GEN_DIR_RE.fullmatch(generation)
+            and validate_builtin_slug(slug) is None
+            and SCRIPT_NAME.fullmatch(script)
+        ):
+            raise ToolRejected("skill_mount_unavailable")
+        inputs = json_bytes(data)
+        if len(inputs) > 2 * 1024 * 1024:
+            raise ToolRejected("skill_script_input_limit")
+        flags = f"--skill {slug} --generation {generation} --script {script}"
+        return await self._execute_command(context, inputs, skill_flags=flags)
+
+    async def _execute_command(self, context, inputs, *, code="", skill_flags=""):
         allocation = command = sandbox = None
         creator = started = finished = False
         remote_id = None
         status, reason, payload, chart = "error", "sandbox_failed", None, None
+        named_files: tuple[tuple[str, str, bytes], ...] = ()
         try:
             async with asyncio.timeout(context.control.remaining):
                 while True:
@@ -81,7 +102,9 @@ class SandboxBackend(LegacyBackend):
                             context.run_id,
                             context.step_id,
                             context.call_id,
-                            hashlib.sha256(inputs + code.encode()).hexdigest(),
+                            hashlib.sha256(
+                                inputs + code.encode() + skill_flags.encode()
+                            ).hexdigest(),
                         )
                     )
                     try:
@@ -120,14 +143,18 @@ class SandboxBackend(LegacyBackend):
                     raise ToolRejected("sandbox_prepare_failed")
                 await sandbox.files.write_files(
                     [
-                        WriteEntry(path=f"{directory}/source.py", data=code, mode=600),
+                        *(
+                            []
+                            if skill_flags
+                            else [WriteEntry(path=f"{directory}/source.py", data=code, mode=600)]
+                        ),
                         WriteEntry(path=f"{directory}/input.json", data=inputs, mode=600),
                     ]
                 )
                 started = True
                 execution = await sandbox.commands.run(
                     f"/usr/local/bin/python -I /opt/compass/runner.py {command.id.hex} "
-                    f">{directory}/process.log 2>&1",
+                    f"{skill_flags} >{directory}/process.log 2>&1",
                     opts=RunCommandOpts(
                         background=True,
                         working_directory=directory,
@@ -148,20 +175,36 @@ class SandboxBackend(LegacyBackend):
                         break
                     await asyncio.sleep(0.15)
                 collected = await sandbox.commands.run(
-                    f"/usr/local/bin/python -I /opt/compass/collector.py {command.id.hex}",
+                    f"/usr/local/bin/python -I /opt/compass/collector.py {command.id.hex} "
+                    f"{'--skill' if skill_flags else ''}",
                     opts=RunCommandOpts(timeout=timedelta(seconds=5)),
                 )
                 if collected.error or collected.exit_code not in {0, None}:
                     raise ToolRejected("sandbox_collection_failed")
                 raw = "".join(line.text for line in collected.logs.stdout)
-                if len(raw.encode()) > 800 * 1024:
+                if len(raw.encode()) > 2 * 1024 * 1024:
                     raise ToolRejected("sandbox_collection_failed")
                 envelope = json.loads(raw)
-                payload = bounded_payload(envelope["result"])
+                payload = envelope["result"] if skill_flags else bounded_payload(envelope["result"])
+                if skill_flags and len(json_bytes(payload)) > 1024 * 1024:
+                    raise ToolRejected("skill_script_result_limit")
                 if envelope.get("chart") is not None:
                     chart = base64.b64decode(envelope["chart"], validate=True)
                 elif envelope.get("chartRejected"):
                     chart = b"invalid"
+                if isinstance(envelope.get("artifacts"), list):
+                    named_files = tuple(
+                        (
+                            str(item["name"]),
+                            str(item["mediaType"]),
+                            base64.b64decode(item["dataBase64"], validate=True),
+                        )
+                        for item in envelope["artifacts"]
+                        if isinstance(item, dict)
+                        and isinstance(item.get("name"), str)
+                        and isinstance(item.get("mediaType"), str)
+                        and isinstance(item.get("dataBase64"), str)
+                    )
                 if context.sandbox_access is not None:
                     await context.sandbox_access(
                         await asyncio.to_thread(self.shared.source_runs, allocation)
@@ -215,6 +258,7 @@ class SandboxBackend(LegacyBackend):
             "confirmed" if finished else "unconfirmed",
             payload if status == "ok" and finished else None,
             file=chart if status == "ok" and finished else None,
+            named_files=named_files if status == "ok" and finished else (),
             reason_code=reason if finished else "sandbox_command_unconfirmed",
             environment_id=allocation.sandbox_id if allocation else None,
         )

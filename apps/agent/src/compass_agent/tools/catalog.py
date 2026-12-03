@@ -4,12 +4,15 @@ from compass_agent.tools.builtin.create_workflow import SPEC as CREATE_WORKFLOW
 from compass_agent.tools.builtin.database_query import SPEC as DATABASE_QUERY
 from compass_agent.tools.builtin.final_answer import SPEC as FINAL_ANSWER
 from compass_agent.tools.builtin.goal import SPEC as GOAL
+from compass_agent.tools.builtin.load_skill import SPEC as LOAD_SKILL
 from compass_agent.tools.builtin.python_analysis import SPEC as PYTHON_ANALYSIS
 from compass_agent.tools.builtin.read_tool_result import SPEC as READ_TOOL_RESULT
+from compass_agent.tools.builtin.run_skill_script import SPEC as RUN_SKILL_SCRIPT
 from compass_agent.tools.builtin.schedule_read import SPEC as SCHEDULE_READ
 from compass_agent.tools.builtin.schedule_write import SPEC as SCHEDULE_WRITE
 from compass_agent.tools.builtin.sub_agent import SPEC as SUB_AGENT
 from compass_agent.tools.builtin.todo_write import SPEC as TODO_WRITE
+from compass_agent.tools.builtin.tool_search import SPEC as TOOL_SEARCH
 from compass_agent.tools.business.discover_semantic_candidates import (
     SPEC as DISCOVER_SEMANTIC_CANDIDATES,
 )
@@ -29,6 +32,9 @@ TOOLS: tuple[ToolSpec, ...] = (
     TODO_WRITE,
     DATABASE_QUERY,
     READ_TOOL_RESULT,
+    TOOL_SEARCH,
+    LOAD_SKILL,
+    RUN_SKILL_SCRIPT,
     PYTHON_ANALYSIS,
     SUB_AGENT,
     CREATE_WORKFLOW,

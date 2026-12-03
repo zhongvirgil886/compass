@@ -55,6 +55,194 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/internal/v1/assets/dashboard/{asset_id}/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Refresh Scheduled Dashboard */
+        post: operations["refresh_scheduled_dashboard_internal_v1_assets_dashboard__asset_id__refresh_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/internal/v1/dashboards": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Dashboards */
+        get: operations["list_dashboards_internal_v1_dashboards_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/internal/v1/dashboards/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Publish Dashboard */
+        post: operations["publish_dashboard_internal_v1_dashboards_publish_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/internal/v1/dashboards/{asset_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Dashboard Detail */
+        get: operations["dashboard_detail_internal_v1_dashboards__asset_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/internal/v1/dashboards/{asset_id}/query": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Query Dashboard */
+        post: operations["query_dashboard_internal_v1_dashboards__asset_id__query_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/internal/v1/dashboards/{asset_id}/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Refresh Dashboard */
+        post: operations["refresh_dashboard_internal_v1_dashboards__asset_id__refresh_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/internal/v1/reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Reports */
+        get: operations["list_reports_internal_v1_reports_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/internal/v1/reports/{identifier}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Report */
+        get: operations["read_report_internal_v1_reports__identifier__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/internal/v1/skills/{name}/learned": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Versions */
+        get: operations["list_versions_internal_v1_skills__name__learned_get"];
+        /** Edit File */
+        put: operations["edit_file_internal_v1_skills__name__learned_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/internal/v1/skills/{name}/learned/rollback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rollback File */
+        post: operations["rollback_file_internal_v1_skills__name__learned_rollback_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/internal/v1/skills/{name}/scripts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Scripts */
+        get: operations["list_scripts_internal_v1_skills__name__scripts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/readyz": {
         parameters: {
             query?: never;
@@ -554,6 +742,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/analysis/skills": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Available Skills */
+        get: operations["list_available_skills_v1_analysis_skills_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/analysis/workflows": {
         parameters: {
             query?: never;
@@ -771,6 +976,23 @@ export interface paths {
         };
         /** Events */
         get: operations["events_v1_contextops_security_events_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/contextops/skills": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Skills */
+        get: operations["skills_v1_contextops_skills_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1202,6 +1424,179 @@ export interface paths {
         };
         /** Get Test Call */
         get: operations["get_test_call_v1_models_test_calls__call_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/plugins/catalog": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Catalog Items */
+        get: operations["list_catalog_items_v1_plugins_catalog_get"];
+        put?: never;
+        /** Create Catalog Item */
+        post: operations["create_catalog_item_v1_plugins_catalog_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/plugins/catalog/{item_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update Catalog Item */
+        patch: operations["update_catalog_item_v1_plugins_catalog__item_id__patch"];
+        trace?: never;
+    };
+    "/v1/plugins/catalog/{item_id}/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Check Catalog Item */
+        post: operations["check_catalog_item_v1_plugins_catalog__item_id__check_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/plugins/catalog/{item_id}/disable": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Disable Catalog Item */
+        post: operations["disable_catalog_item_v1_plugins_catalog__item_id__disable_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/plugins/catalog/{item_id}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Review Catalog Item */
+        post: operations["review_catalog_item_v1_plugins_catalog__item_id__review_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/plugins/catalog/{item_id}/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Submit Catalog Item */
+        post: operations["submit_catalog_item_v1_plugins_catalog__item_id__submit_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/plugins/connections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Plugin Connections */
+        get: operations["list_plugin_connections_v1_plugins_connections_get"];
+        put?: never;
+        /** Create Plugin Connection */
+        post: operations["create_plugin_connection_v1_plugins_connections_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/plugins/connections/probe": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Probe Plugin Connection */
+        post: operations["probe_plugin_connection_v1_plugins_connections_probe_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/plugins/connections/{connection_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Plugin Connection */
+        delete: operations["delete_plugin_connection_v1_plugins_connections__connection_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Plugin Connection */
+        patch: operations["update_plugin_connection_v1_plugins_connections__connection_id__patch"];
+        trace?: never;
+    };
+    "/v1/plugins/marketplace": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Marketplace */
+        get: operations["get_marketplace_v1_plugins_marketplace_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1750,6 +2145,28 @@ export interface components {
         AvailableModels: {
             /** Items */
             items: components["schemas"]["AvailableModel"][];
+        };
+        /** AvailableSkillItem */
+        AvailableSkillItem: {
+            /** Id */
+            id: string;
+            /** Recommendedtools */
+            recommendedTools?: string[];
+            /** Slashcommand */
+            slashCommand: string;
+            /** Slug */
+            slug: string;
+            /** Summary */
+            summary: string;
+            /** Title */
+            title: string;
+        };
+        /** AvailableSkillList */
+        AvailableSkillList: {
+            /** Items */
+            items: components["schemas"]["AvailableSkillItem"][];
+            /** Scopeprofile */
+            scopeProfile: string;
         };
         /** BindingTrial */
         BindingTrial: {
@@ -2406,6 +2823,7 @@ export interface components {
              * @default null
              */
             semantic_version: string | null;
+            skillAssembly?: components["schemas"]["SkillAssemblyTraceView"] | null;
             /**
              * Snapshot Ref
              * @default null
@@ -2730,6 +3148,26 @@ export interface components {
             terminal_outcome_counts: components["schemas"]["ContextCount"][];
             /** Token Upper Bound */
             token_upper_bound: number | null;
+            /**
+             * Tool Search Call Count
+             * @default 0
+             */
+            tool_search_call_count: number;
+            /**
+             * Tool Search Hit Rate
+             * @default null
+             */
+            tool_search_hit_rate: number | null;
+            /**
+             * Tool Search Run Count
+             * @default 0
+             */
+            tool_search_run_count: number;
+            /**
+             * Tool Search Saving Rate
+             * @default null
+             */
+            tool_search_saving_rate: number | null;
             /** Trend */
             trend?: components["schemas"]["ContextTrendPoint"][];
             /** Turn Completion Breakdown */
@@ -2925,6 +3363,43 @@ export interface components {
              */
             next_cursor: string | null;
         };
+        /** ContextSkillsOverview */
+        ContextSkillsOverview: {
+            /** Activated Runs */
+            activated_runs: number;
+            /** Administrator */
+            administrator: boolean;
+            /**
+             * Avg Skill Token Share
+             * @default 0
+             */
+            avg_skill_token_share: number;
+            /**
+             * First Pass Rate
+             * @default null
+             */
+            first_pass_rate: number | null;
+            /** Flagged Runs */
+            flagged_runs?: components["schemas"]["ContextRunView"][];
+            /** Funnel */
+            funnel: components["schemas"]["ContextCount"][];
+            /** Skills */
+            skills: components["schemas"]["SkillMetricRow"][];
+            /**
+             * Total Artifacts
+             * @default 0
+             */
+            total_artifacts: number;
+            /** Total Runs */
+            total_runs: number;
+            /** Trigger Breakdown */
+            trigger_breakdown: components["schemas"]["ContextCount"][];
+            /**
+             * Window
+             * @enum {string}
+             */
+            window: "24h" | "7d" | "30d";
+        };
         /** ContextSnapshotView */
         ContextSnapshotView: {
             /**
@@ -3012,6 +3487,92 @@ export interface components {
             /** Version */
             version: number;
         };
+        /** DashboardCard */
+        DashboardCard: {
+            /** Card Id */
+            card_id: string;
+            /** Dataset Id */
+            dataset_id: string;
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "kpi_card" | "dual_axis_combo" | "trend_line" | "stacked_composition" | "ranking_table";
+        } & {
+            [key: string]: unknown;
+        };
+        /** DashboardDataset */
+        DashboardDataset: {
+            /** Daily Averages */
+            daily_averages?: {
+                [key: string]: components["schemas"]["JsonValue"];
+            };
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "timeseries_cube" | "snapshot_table";
+            /** Restricted */
+            restricted: boolean;
+            /** Rows */
+            rows: {
+                [key: string]: components["schemas"]["JsonValue"];
+            }[];
+            /** Totals */
+            totals: {
+                [key: string]: components["schemas"]["JsonValue"];
+            };
+            /** Truncated */
+            truncated: boolean;
+        };
+        /** DashboardDetail */
+        DashboardDetail: {
+            /**
+             * Category
+             * @enum {string}
+             */
+            category: "overview" | "channels" | "inventory" | "custom";
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Published At */
+            published_at: string | null;
+            /**
+             * Refresh Health
+             * @enum {string}
+             */
+            refresh_health: "healthy" | "partial_failed" | "refresh_failed";
+            /** Refreshed At */
+            refreshed_at: string | null;
+            /** Report Id */
+            report_id: string | null;
+            /**
+             * Source Run Id
+             * Format: uuid
+             */
+            source_run_id: string;
+            /**
+             * Source Session Id
+             * Format: uuid
+             */
+            source_session_id: string;
+            spec_json: components["schemas"]["DashboardSpec"];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "draft" | "published";
+            /** Summary Json */
+            summary_json: {
+                [key: string]: components["schemas"]["JsonValue"];
+            };
+            /** Title */
+            title: string;
+            /** Validation Warnings */
+            validation_warnings: components["schemas"]["JsonValue"][];
+        };
         /** DashboardDocumentV1 */
         DashboardDocumentV1: {
             /** Asof */
@@ -3027,6 +3588,176 @@ export interface components {
             title: string;
             /** Widgets */
             widgets: components["schemas"]["DashboardWidget"][];
+        };
+        /** DashboardItem */
+        DashboardItem: {
+            /**
+             * Category
+             * @enum {string}
+             */
+            category: "overview" | "channels" | "inventory" | "custom";
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Published At */
+            published_at: string | null;
+            /**
+             * Refresh Health
+             * @enum {string}
+             */
+            refresh_health: "healthy" | "partial_failed" | "refresh_failed";
+            /** Refreshed At */
+            refreshed_at: string | null;
+            /** Report Id */
+            report_id: string | null;
+            /**
+             * Source Run Id
+             * Format: uuid
+             */
+            source_run_id: string;
+            /**
+             * Source Session Id
+             * Format: uuid
+             */
+            source_session_id: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "draft" | "published";
+            /** Summary Json */
+            summary_json: {
+                [key: string]: components["schemas"]["JsonValue"];
+            };
+            /** Title */
+            title: string;
+        };
+        /** DashboardList */
+        DashboardList: {
+            /** Items */
+            items: components["schemas"]["DashboardItem"][];
+        };
+        /** DashboardPublish */
+        DashboardPublish: {
+            /**
+             * Category
+             * @default null
+             */
+            category: ("overview" | "channels" | "inventory" | "custom") | null;
+            /**
+             * Daily Refresh
+             * @default false
+             */
+            daily_refresh: boolean;
+            /**
+             * Draft Id
+             * Format: uuid
+             */
+            draft_id: string;
+            /**
+             * Include Report
+             * @default true
+             */
+            include_report: boolean;
+            /**
+             * Title
+             * @default null
+             */
+            title: string | null;
+        };
+        /** DashboardQuery */
+        DashboardQuery: {
+            /** @default null */
+            date_range: components["schemas"]["DashboardRange"] | null;
+            /** Filters */
+            filters?: {
+                [key: string]: string;
+            };
+            /**
+             * Grain
+             * @default day
+             * @enum {string}
+             */
+            grain: "day" | "week" | "month" | "total";
+            /**
+             * Group By
+             * @default null
+             */
+            group_by: string | null;
+        };
+        /** DashboardQueryResult */
+        DashboardQueryResult: {
+            /** Datasets */
+            datasets: {
+                [key: string]: components["schemas"]["DashboardDataset"];
+            };
+            /** Filter Options */
+            filter_options: {
+                [key: string]: string[];
+            };
+        };
+        /** DashboardRange */
+        DashboardRange: {
+            /**
+             * End
+             * Format: date
+             */
+            end: string;
+            /**
+             * Start
+             * Format: date
+             */
+            start: string;
+        };
+        /** DashboardRefresh */
+        DashboardRefresh: {
+            /** @default null */
+            date_range: components["schemas"]["DashboardRange"] | null;
+        };
+        /** DashboardRefreshResult */
+        DashboardRefreshResult: {
+            /**
+             * Dashboard Id
+             * Format: uuid
+             */
+            dashboard_id: string;
+            /** Failed */
+            failed: string[];
+            /** Failure Reasons */
+            failure_reasons?: {
+                [key: string]: string;
+            };
+            /**
+             * Health
+             * @enum {string}
+             */
+            health: "healthy" | "partial_failed" | "refresh_failed";
+            /** Succeeded */
+            succeeded: string[];
+        };
+        /** DashboardSpec */
+        DashboardSpec: {
+            /** Cards */
+            cards: components["schemas"]["DashboardCard"][];
+            /**
+             * Default Window Days
+             * @default null
+             */
+            default_window_days: number | null;
+            /** Filters */
+            filters?: (string | {
+                [key: string]: components["schemas"]["JsonValue"];
+            })[];
+            /**
+             * Spec Version
+             * @default 1.0
+             * @constant
+             */
+            spec_version: "1.0";
+        } & {
+            [key: string]: unknown;
         };
         /** DashboardWidget */
         DashboardWidget: {
@@ -4252,6 +4983,11 @@ export interface components {
         /** ModelUsage */
         ModelUsage: {
             /**
+             * Cached Tokens
+             * @default null
+             */
+            cached_tokens: number | null;
+            /**
              * Input Tokens
              * @default null
              */
@@ -4346,6 +5082,476 @@ export interface components {
              */
             kind: "platform";
         };
+        /** @enum {string} */
+        PluginAuthType: "none" | "bearer";
+        /** PluginCatalogCreate */
+        PluginCatalogCreate: {
+            /** @default bearer */
+            authType: components["schemas"]["PluginAuthType"];
+            /** Endpoint */
+            endpoint: string;
+            /**
+             * Fromconnectionid
+             * @default null
+             */
+            fromConnectionId: string | null;
+            /** Name */
+            name: string;
+            /** Slug */
+            slug: string;
+            /** Summary */
+            summary: string;
+            /** @default tenant_private */
+            visibility: components["schemas"]["PluginVisibility"];
+        };
+        /** PluginCatalogItemView */
+        PluginCatalogItemView: {
+            /**
+             * Assettype
+             * @default mcp_remote
+             * @constant
+             */
+            assetType: "mcp_remote";
+            authType: components["schemas"]["PluginAuthType"];
+            /**
+             * Createdat
+             * Format: date-time
+             */
+            createdAt: string;
+            /**
+             * Createdbyuserid
+             * @default null
+             */
+            createdByUserId: string | null;
+            /** Discoveredtools */
+            discoveredTools?: components["schemas"]["PluginDiscoveredToolSummary"][];
+            /** Endpoint */
+            endpoint: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** @default null */
+            lastCheck: components["schemas"]["PluginCheckResult"] | null;
+            /** Name */
+            name: string;
+            /**
+             * Ownertenantid
+             * @default null
+             */
+            ownerTenantId: string | null;
+            /**
+             * Reviewcomment
+             * @default null
+             */
+            reviewComment: string | null;
+            /**
+             * Reviewedbyuserid
+             * @default null
+             */
+            reviewedByUserId: string | null;
+            /** Revision */
+            revision: number;
+            /** Slug */
+            slug: string;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "builtin_preset" | "submitted";
+            status: components["schemas"]["PluginCatalogStatus"];
+            /** Summary */
+            summary: string;
+            /**
+             * Updatedat
+             * Format: date-time
+             */
+            updatedAt: string;
+            visibility: components["schemas"]["PluginVisibility"];
+        };
+        /** PluginCatalogListResponse */
+        PluginCatalogListResponse: {
+            /** Items */
+            items: components["schemas"]["PluginCatalogItemView"][];
+        };
+        /** PluginCatalogReviewInput */
+        PluginCatalogReviewInput: {
+            /**
+             * Comment
+             * @default null
+             */
+            comment: string | null;
+            /**
+             * Decision
+             * @enum {string}
+             */
+            decision: "approve" | "reject" | "restore";
+            /** Revision */
+            revision: number;
+        };
+        /** @enum {string} */
+        PluginCatalogStatus: "draft" | "pending_review" | "published" | "disabled";
+        /** PluginCatalogSubmitInput */
+        PluginCatalogSubmitInput: {
+            /** Revision */
+            revision: number;
+        };
+        /** PluginCatalogUpdate */
+        PluginCatalogUpdate: {
+            /** @default bearer */
+            authType: components["schemas"]["PluginAuthType"];
+            /** Endpoint */
+            endpoint: string;
+            /** Name */
+            name: string;
+            /** Revision */
+            revision: number;
+            /** Summary */
+            summary: string;
+            /** @default tenant_private */
+            visibility: components["schemas"]["PluginVisibility"];
+        };
+        /** PluginCheckFindingView */
+        PluginCheckFindingView: {
+            /** Code */
+            code: string;
+            /** Message */
+            message: string;
+            /**
+             * Severity
+             * @enum {string}
+             */
+            severity: "error" | "warning" | "info";
+        };
+        /** PluginCheckInput */
+        PluginCheckInput: {
+            /**
+             * Token
+             * @default null
+             */
+            token: string | null;
+        };
+        /** PluginCheckResult */
+        PluginCheckResult: {
+            /** Elapsedms */
+            elapsedMs: number;
+            /** Findings */
+            findings?: components["schemas"]["PluginCheckFindingView"][];
+            /** Passed */
+            passed: boolean;
+            /**
+             * Probestatus
+             * @enum {string}
+             */
+            probeStatus: "passed" | "failed" | "skipped_auth" | "skipped";
+            /**
+             * Protocolversion
+             * @default null
+             */
+            protocolVersion: string | null;
+        };
+        /** @enum {string} */
+        PluginCheckStatus: "unverified" | "passed" | "failed";
+        /** PluginConnectionDeleteInput */
+        PluginConnectionDeleteInput: {
+            /** Revision */
+            revision: number;
+        };
+        /** PluginConnectionListResponse */
+        PluginConnectionListResponse: {
+            /** Items */
+            items: components["schemas"]["PluginConnectionView"][];
+            toolSearchStats: components["schemas"]["PluginToolSearchStatsView"];
+        };
+        /** PluginConnectionPatchInput */
+        PluginConnectionPatchInput: {
+            /** @default null */
+            authType: components["schemas"]["PluginAuthType"] | null;
+            /**
+             * Enabled
+             * @default null
+             */
+            enabled: boolean | null;
+            /**
+             * Endpoint
+             * @default null
+             */
+            endpoint: string | null;
+            /** @default null */
+            loadingMode: components["schemas"]["PluginLoadingMode"] | null;
+            /**
+             * Name
+             * @default null
+             */
+            name: string | null;
+            /** Revision */
+            revision: number;
+            /**
+             * Selectedtools
+             * @default null
+             */
+            selectedTools: "all" | string[] | null;
+            /**
+             * Token
+             * @default null
+             */
+            token: string | null;
+            /**
+             * Toolpolicies
+             * @default null
+             */
+            toolPolicies: components["schemas"]["McpToolSelection"][] | null;
+        };
+        /** PluginConnectionProbeInput */
+        PluginConnectionProbeInput: {
+            /** @default none */
+            authType: components["schemas"]["PluginAuthType"];
+            /**
+             * Connectionid
+             * @default null
+             */
+            connectionId: string | null;
+            /**
+             * Endpoint
+             * @default null
+             */
+            endpoint: string | null;
+            /**
+             * Token
+             * @default null
+             */
+            token: string | null;
+        };
+        /** PluginConnectionProbeResponse */
+        PluginConnectionProbeResponse: {
+            check: components["schemas"]["PluginCheckResult"];
+            /**
+             * Lastsyncwarning
+             * @default null
+             */
+            lastSyncWarning: string | null;
+            /** Tools */
+            tools: components["schemas"]["PluginDiscoveredToolSummary"][];
+        };
+        /** PluginConnectionSaveInput */
+        PluginConnectionSaveInput: {
+            /** @default none */
+            authType: components["schemas"]["PluginAuthType"];
+            /**
+             * Catalogitemid
+             * @default null
+             */
+            catalogItemId: string | null;
+            /**
+             * Enabled
+             * @default true
+             */
+            enabled: boolean;
+            /**
+             * Endpoint
+             * @default
+             */
+            endpoint: string;
+            /** @default deferred */
+            loadingMode: components["schemas"]["PluginLoadingMode"];
+            /** Name */
+            name: string;
+            /**
+             * Selectedtools
+             * @default all
+             */
+            selectedTools: "all" | string[];
+            /**
+             * Token
+             * @default null
+             */
+            token: string | null;
+            /** Toolpolicies */
+            toolPolicies?: components["schemas"]["McpToolSelection"][];
+        };
+        /** PluginConnectionToolView */
+        PluginConnectionToolView: {
+            /**
+             * Approval
+             * @default none
+             * @enum {string}
+             */
+            approval: "none" | "required";
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /**
+             * Effect
+             * @default read_only
+             * @enum {string}
+             */
+            effect: "read_only" | "external_write" | "unknown";
+            /**
+             * Enabled
+             * @default true
+             */
+            enabled: boolean;
+            /** Inputschema */
+            inputSchema?: {
+                [key: string]: unknown;
+            };
+            /** Name */
+            name: string;
+        };
+        /** PluginConnectionView */
+        PluginConnectionView: {
+            authType: components["schemas"]["PluginAuthType"];
+            /**
+             * Catalogdisabled
+             * @default false
+             */
+            catalogDisabled: boolean;
+            /**
+             * Catalogitemid
+             * @default null
+             */
+            catalogItemId: string | null;
+            checkStatus: components["schemas"]["PluginCheckStatus"];
+            /** Enabled */
+            enabled: boolean;
+            /** Endpoint */
+            endpoint: string;
+            /** Hastoken */
+            hasToken: boolean;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** @default null */
+            lastCheck: components["schemas"]["PluginCheckResult"] | null;
+            /**
+             * Lastsyncwarning
+             * @default null
+             */
+            lastSyncWarning: string | null;
+            loadingMode: components["schemas"]["PluginLoadingMode"];
+            /** Name */
+            name: string;
+            /** Revision */
+            revision: number;
+            /** Selectedtools */
+            selectedTools: "all" | string[];
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "catalog" | "custom";
+            /** Tools */
+            tools?: components["schemas"]["PluginConnectionToolView"][];
+        };
+        /** PluginDisableInput */
+        PluginDisableInput: {
+            /** Reason */
+            reason: string;
+            /** Revision */
+            revision: number;
+        };
+        /** PluginDiscoveredToolSummary */
+        PluginDiscoveredToolSummary: {
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /** Inputschema */
+            inputSchema?: {
+                [key: string]: unknown;
+            };
+            /** Name */
+            name: string;
+        };
+        /** @enum {string} */
+        PluginLoadingMode: "deferred" | "always_load" | "auto";
+        /** PluginMarketplaceItemView */
+        PluginMarketplaceItemView: {
+            /**
+             * Assettype
+             * @default mcp_remote
+             * @constant
+             */
+            assetType: "mcp_remote";
+            authType: components["schemas"]["PluginAuthType"];
+            /**
+             * Connectedconnectionid
+             * @default null
+             */
+            connectedConnectionId: string | null;
+            /**
+             * Connectedenabled
+             * @default false
+             */
+            connectedEnabled: boolean;
+            /** @default null */
+            connectedLoadingMode: components["schemas"]["PluginLoadingMode"] | null;
+            /** Discoveredtools */
+            discoveredTools?: components["schemas"]["PluginDiscoveredToolSummary"][];
+            /** Endpoint */
+            endpoint: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Ownertenantid
+             * @default null
+             */
+            ownerTenantId: string | null;
+            /** Revision */
+            revision: number;
+            /** Slug */
+            slug: string;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "builtin_preset" | "submitted";
+            /** Summary */
+            summary: string;
+            /**
+             * Updatedat
+             * Format: date-time
+             */
+            updatedAt: string;
+            visibility: components["schemas"]["PluginVisibility"];
+        };
+        /** PluginMarketplaceResponse */
+        PluginMarketplaceResponse: {
+            /** Items */
+            items: components["schemas"]["PluginMarketplaceItemView"][];
+        };
+        /** PluginToolSearchStatsView */
+        PluginToolSearchStatsView: {
+            /** Deferredtools */
+            deferredTools: number;
+            /** Eagertools */
+            eagerTools: number;
+            /** Enabledconnectioncount */
+            enabledConnectionCount: number;
+            /** Estimatedfulltokens */
+            estimatedFullTokens: number;
+            /** Estimatedinitialtokens */
+            estimatedInitialTokens: number;
+            /** Estimatedsavedpercent */
+            estimatedSavedPercent: number;
+            /** Toolsearchactive */
+            toolSearchActive: boolean;
+            /** Totalexternaltools */
+            totalExternalTools: number;
+        };
+        /** @enum {string} */
+        PluginVisibility: "tenant_private" | "platform_public";
         /** ProductRunParams */
         ProductRunParams: {
             /** Channelcode */
@@ -5028,6 +6234,8 @@ export interface components {
         };
         /** PublicArtifact */
         PublicArtifact: {
+            /** Artifactrole */
+            artifactRole?: string | null;
             /** Bytesize */
             byteSize: number;
             /** Id */
@@ -5041,8 +6249,14 @@ export interface components {
             name: string;
             /** Sha256 */
             sha256: string;
+            /** Skillid */
+            skillId?: string | null;
+            /** Skilltitle */
+            skillTitle?: string | null;
             /** Stepid */
             stepId: string;
+            /** Title */
+            title?: string | null;
             /** Toolcallid */
             toolCallId: string;
         };
@@ -5103,6 +6317,113 @@ export interface components {
         };
         /** @enum {string} */
         ReliabilityScenario: "success" | "rate_limit" | "unavailable" | "exhausted" | "authentication" | "timeout" | "interrupted" | "schema_invalid" | "cancel" | "concurrency" | "cleanup_failed";
+        /** ReportDetail */
+        ReportDetail: {
+            /** @default null */
+            card: components["schemas"]["DashboardCard"] | null;
+            /**
+             * Category
+             * @enum {string}
+             */
+            category: "overview" | "channels" | "inventory" | "custom";
+            /** Daily Averages */
+            daily_averages?: {
+                [key: string]: components["schemas"]["JsonValue"];
+            };
+            /**
+             * Dashboard Id
+             * Format: uuid
+             */
+            dashboard_id: string;
+            /** Excerpt */
+            excerpt: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Item Key
+             * @default null
+             */
+            item_key: string | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "dashboard" | "report" | "chart" | "data";
+            /**
+             * Markdown Body
+             * @default
+             */
+            markdown_body: string;
+            /** Published At */
+            published_at: string | null;
+            /** Rows */
+            rows?: {
+                [key: string]: components["schemas"]["JsonValue"];
+            }[];
+            /**
+             * Source Session Id
+             * Format: uuid
+             */
+            source_session_id: string;
+            /** Title */
+            title: string;
+            /** Totals */
+            totals?: {
+                [key: string]: components["schemas"]["JsonValue"];
+            };
+            /**
+             * Truncated
+             * @default false
+             */
+            truncated: boolean;
+        };
+        /** ReportItem */
+        ReportItem: {
+            /**
+             * Category
+             * @enum {string}
+             */
+            category: "overview" | "channels" | "inventory" | "custom";
+            /**
+             * Dashboard Id
+             * Format: uuid
+             */
+            dashboard_id: string;
+            /** Excerpt */
+            excerpt: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Item Key
+             * @default null
+             */
+            item_key: string | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "dashboard" | "report" | "chart" | "data";
+            /** Published At */
+            published_at: string | null;
+            /**
+             * Source Session Id
+             * Format: uuid
+             */
+            source_session_id: string;
+            /** Title */
+            title: string;
+        };
+        /** ReportList */
+        ReportList: {
+            /** Items */
+            items: components["schemas"]["ReportItem"][];
+        };
         /** RetailConnectionFields */
         RetailConnectionFields: {
             /** Database Name */
@@ -5274,22 +6595,29 @@ export interface components {
         };
         /** RunArtifact */
         RunArtifact: {
+            /** Artifactrole */
+            artifactRole?: string | null;
             /** Bytesize */
             byteSize: number;
             /** Id */
             id: string;
             /**
              * Mediatype
-             * @constant
+             * @enum {string}
              */
-            mediaType: "image/png";
-            /**
-             * Name
-             * @constant
-             */
-            name: "chart.png";
+            mediaType: "image/png" | "text/csv" | "application/json" | "text/markdown";
+            /** Name */
+            name: string;
+            /** Sha256 */
+            sha256?: string | null;
+            /** Skillid */
+            skillId?: string | null;
+            /** Skilltitle */
+            skillTitle?: string | null;
             /** Stepid */
             stepId: string;
+            /** Title */
+            title?: string | null;
             /** Toolcallid */
             toolCallId: string;
         };
@@ -5917,11 +7245,22 @@ export interface components {
             /** Question */
             question: string;
             /**
+             * Refreshmode
+             * @default data_only
+             * @enum {string}
+             */
+            refreshMode: "data_only" | "agentic_report";
+            /**
              * Requestid
              * Format: uuid
              */
             requestId: string;
             selection: components["schemas"]["MainModelSelection"];
+            /**
+             * Targetassetid
+             * @default null
+             */
+            targetAssetId: string | null;
             /** Timezone */
             timezone: string;
             /** @default null */
@@ -5952,7 +7291,18 @@ export interface components {
             name: string;
             /** Question */
             question: string;
+            /**
+             * Refreshmode
+             * @default data_only
+             * @enum {string}
+             */
+            refreshMode: "data_only" | "agentic_report";
             selection: components["schemas"]["MainModelSelection"];
+            /**
+             * Targetassetid
+             * @default null
+             */
+            targetAssetId: string | null;
             /** Timezone */
             timezone: string;
             /** @default null */
@@ -5964,7 +7314,18 @@ export interface components {
             constraints: components["schemas"]["RunConstraints"] | null;
             /** Question */
             question: string;
+            /**
+             * Refreshmode
+             * @default data_only
+             * @enum {string}
+             */
+            refreshMode: "data_only" | "agentic_report";
             selection: components["schemas"]["MainModelSelection"];
+            /**
+             * Targetassetid
+             * @default null
+             */
+            targetAssetId: string | null;
             /** @default null */
             workflowAssetRef: components["schemas"]["WorkflowAssetRef"] | null;
         };
@@ -5999,8 +7360,18 @@ export interface components {
              * @default null
              */
             question: string | null;
+            /**
+             * Refreshmode
+             * @default null
+             */
+            refreshMode: ("data_only" | "agentic_report") | null;
             /** @default null */
             selection: components["schemas"]["MainModelSelection"] | null;
+            /**
+             * Targetassetid
+             * @default null
+             */
+            targetAssetId: string | null;
             /**
              * Timezone
              * @default null
@@ -6059,6 +7430,12 @@ export interface components {
             nextFireAt: string | null;
             /** Question */
             question: string;
+            /**
+             * Refreshmode
+             * @default data_only
+             * @enum {string}
+             */
+            refreshMode: "data_only" | "agentic_report";
             /** Revision */
             revision: number;
             selection: components["schemas"]["MainModelSelection"];
@@ -6067,6 +7444,11 @@ export interface components {
              * @enum {string}
              */
             status: "enabled" | "disabled" | "deleted";
+            /**
+             * Targetassetid
+             * @default null
+             */
+            targetAssetId: string | null;
             /** Timezone */
             timezone: string;
             /**
@@ -6093,6 +7475,19 @@ export interface components {
              * @enum {string}
              */
             status: "enabled" | "disabled" | "deleted";
+        };
+        /** ScheduledAssetDelivery */
+        ScheduledAssetDelivery: {
+            /**
+             * Deliverytoken
+             * Format: uuid
+             */
+            deliveryToken: string;
+            /**
+             * Triggerid
+             * Format: uuid
+             */
+            triggerId: string;
         };
         /** SchedulingPublic */
         SchedulingPublic: {
@@ -6453,6 +7848,188 @@ export interface components {
              */
             type: "start";
         };
+        /** SkillAssemblyTraceView */
+        SkillAssemblyTraceView: {
+            /** Activated */
+            activated?: string[];
+            /**
+             * Completion Retried
+             * @default false
+             */
+            completion_retried: boolean;
+            /** Eligible */
+            eligible?: string[];
+            /** Excluded */
+            excluded?: components["schemas"]["SkillExcludedItemView"][];
+            /**
+             * Generation
+             * @default 0
+             */
+            generation: number;
+            /**
+             * L1 Tokens
+             * @default 0
+             */
+            l1_tokens: number;
+            /**
+             * L2 Tokens
+             * @default 0
+             */
+            l2_tokens: number;
+            /**
+             * L3 Tokens
+             * @default 0
+             */
+            l3_tokens: number;
+            /** Read Refs */
+            read_refs?: string[];
+            /**
+             * Sync Source
+             * @default prompt_db_reader
+             */
+            sync_source: string;
+            /**
+             * Total Skill Tokens
+             * @default 0
+             */
+            total_skill_tokens: number;
+            /**
+             * Trigger Mode
+             * @default none
+             * @enum {string}
+             */
+            trigger_mode: "none" | "slash_manual" | "scene_hinted" | "model_auto";
+            /** Unlocked Tools */
+            unlocked_tools?: string[];
+        };
+        /** SkillExcludedItemView */
+        SkillExcludedItemView: {
+            /** Reason */
+            reason: string;
+            /** Skill Id */
+            skill_id: string;
+        };
+        /** SkillLearnedEdit */
+        SkillLearnedEdit: {
+            /** Content */
+            content: string;
+            /**
+             * Expected Version
+             * @default null
+             */
+            expected_version: number | null;
+            /** File Key */
+            file_key: string;
+        };
+        /** SkillLearnedPage */
+        SkillLearnedPage: {
+            /** Items */
+            items: components["schemas"]["SkillLearnedView"][];
+        };
+        /** SkillLearnedRollback */
+        SkillLearnedRollback: {
+            /**
+             * Expected Version
+             * @default null
+             */
+            expected_version: number | null;
+            /**
+             * Version Id
+             * Format: uuid
+             */
+            version_id: string;
+        };
+        /** SkillLearnedView */
+        SkillLearnedView: {
+            /** Actor User Id */
+            actor_user_id: string | null;
+            /** Content */
+            content: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Diff Unified */
+            diff_unified: string;
+            /** File Key */
+            file_key: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Is Active */
+            is_active: boolean;
+            /** Parent Version Id */
+            parent_version_id: string | null;
+            /** Signal Source */
+            signal_source: string;
+            /** Source Run Id */
+            source_run_id: string | null;
+            /** Token Count */
+            token_count: number;
+            /** Version No */
+            version_no: number;
+        };
+        /** SkillMetricRow */
+        SkillMetricRow: {
+            /** Activated Runs */
+            activated_runs: number;
+            /**
+             * Artifacts Count
+             * @default 0
+             */
+            artifacts_count: number;
+            /**
+             * Avg Duration Ms
+             * @default null
+             */
+            avg_duration_ms: number | null;
+            /**
+             * Avg L1 Tokens
+             * @default 0
+             */
+            avg_l1_tokens: number;
+            /**
+             * Avg L2 Tokens
+             * @default 0
+             */
+            avg_l2_tokens: number;
+            /**
+             * Avg L3 Tokens
+             * @default 0
+             */
+            avg_l3_tokens: number;
+            /**
+             * Avg Skill Tokens
+             * @default 0
+             */
+            avg_skill_tokens: number;
+            /**
+             * Completion Retry Rate
+             * @default 0
+             */
+            completion_retry_rate: number;
+            /** L3 Read Runs */
+            l3_read_runs: number;
+            /** Skill Id */
+            skill_id: string;
+            /** Title */
+            title: string;
+        };
+        /** SkillScriptPage */
+        SkillScriptPage: {
+            /** Items */
+            items: components["schemas"]["SkillScriptView"][];
+        };
+        /** SkillScriptView */
+        SkillScriptView: {
+            /** Name */
+            name: string;
+            /** Source */
+            source: string;
+        };
         /** StartEvent */
         StartEvent: {
             /**
@@ -6699,7 +8276,7 @@ export interface components {
              * Channel
              * @enum {string}
              */
-            channel: "always_on" | "scene_routed" | "user_selected";
+            channel: "always_on" | "scene_routed" | "user_selected" | "tool_search_activated" | "skill_activated";
             /** Label */
             label: string;
             /** Name */
@@ -6709,6 +8286,11 @@ export interface components {
         };
         /** ToolAssemblyTraceView */
         ToolAssemblyTraceView: {
+            /**
+             * Activated Deferred Count
+             * @default 0
+             */
+            activated_deferred_count: number;
             /** Authorized Count */
             authorized_count: number;
             /** Declaration Bytes */
@@ -6719,6 +8301,11 @@ export interface components {
             deferred: string[];
             /** Deferred Count */
             deferred_count: number;
+            /**
+             * Deferred Universe Count
+             * @default 0
+             */
+            deferred_universe_count: number;
             /** Excluded */
             excluded: components["schemas"]["ToolExcludedItemView"][];
             /** Excluded Count */
@@ -6727,8 +8314,39 @@ export interface components {
             exposed: components["schemas"]["ToolAssemblyItemView"][];
             /** Exposed Count */
             exposed_count: number;
+            /**
+             * Full Declaration Tokens
+             * @default 0
+             */
+            full_declaration_tokens: number;
             /** Permission Filtered Count */
             permission_filtered_count: number;
+            /**
+             * Prefix Digest
+             * @default
+             */
+            prefix_digest: string;
+            /**
+             * Saved Declaration Tokens
+             * @default 0
+             */
+            saved_declaration_tokens: number;
+            /**
+             * Token Saving Ratio
+             * @default 0
+             */
+            token_saving_ratio: number;
+            /**
+             * Tool Search Active
+             * @default false
+             */
+            tool_search_active: boolean;
+            /**
+             * Tool Search Mode
+             * @default auto
+             * @enum {string}
+             */
+            tool_search_mode: "auto" | "always" | "off";
         };
         /** ToolCall */
         ToolCall: {
@@ -6827,7 +8445,7 @@ export interface components {
              * Reason
              * @enum {string}
              */
-            reason: "scene" | "stage" | "role" | "budget";
+            reason: "scene" | "stage" | "role" | "budget" | "no_deferred_tools" | "no_eligible_skills";
         };
         /** ToolFailedPayload */
         ToolFailedPayload: {
@@ -6905,6 +8523,8 @@ export interface components {
             mcpServerIds?: string[];
             /** Packs */
             packs?: ("long_task" | "workflow_pack" | "semantic_govern" | "python_sandbox")[];
+            /** Skillids */
+            skillIds?: string[];
             /** Workflowids */
             workflowIds?: string[];
         };
@@ -6965,6 +8585,11 @@ export interface components {
         /** TriggerAdmission */
         TriggerAdmission: {
             /**
+             * Assetrefreshid
+             * @default null
+             */
+            assetRefreshId: string | null;
+            /**
              * Outcome
              * @enum {string}
              */
@@ -6992,6 +8617,11 @@ export interface components {
         };
         /** TriggerView */
         TriggerView: {
+            /**
+             * Assetrefreshid
+             * @default null
+             */
+            assetRefreshId: string | null;
             /** Coalescedfromat */
             coalescedFromAt: string | null;
             /** Deliveryattempts */
@@ -7051,7 +8681,7 @@ export interface components {
              * Purpose
              * @enum {string}
              */
-            purpose: "manage" | "test" | "chat" | "module_read" | "knowledge_manage" | "data_manage" | "mcp_manage" | "runtime_diagnostics" | "runtime_usage" | "contextops_read" | "contextops_admin" | "schedule_manage" | "schedule_owner" | "schedule_run" | "promptops_manage";
+            purpose: "manage" | "test" | "chat" | "module_read" | "knowledge_manage" | "data_manage" | "mcp_manage" | "runtime_diagnostics" | "runtime_usage" | "contextops_read" | "contextops_admin" | "dashboard_refresh" | "dashboard_read" | "dashboard_write" | "report_read" | "plugin_learned_admin" | "schedule_manage" | "schedule_owner" | "schedule_run" | "promptops_manage" | "plugin_use" | "plugin_review" | "plugin_review_platform";
             /** Scope */
             scope: components["schemas"]["PlatformScope"] | components["schemas"]["TenantScope"];
         };
@@ -7384,6 +9014,444 @@ export interface operations {
             };
         };
     };
+    refresh_scheduled_dashboard_internal_v1_assets_dashboard__asset_id__refresh_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                asset_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScheduledAssetDelivery"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TriggerAdmission"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_dashboards_internal_v1_dashboards_get: {
+        parameters: {
+            query?: {
+                category?: ("overview" | "channels" | "inventory" | "custom") | null;
+                status?: "published" | "draft";
+                source_run_id?: string | null;
+            };
+            header?: {
+                authorization?: string | null;
+                "x-compass-context"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DashboardList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    publish_dashboard_internal_v1_dashboards_publish_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+                "x-compass-context"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DashboardPublish"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DashboardDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    dashboard_detail_internal_v1_dashboards__asset_id__get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+                "x-compass-context"?: string | null;
+            };
+            path: {
+                asset_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DashboardDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    query_dashboard_internal_v1_dashboards__asset_id__query_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+                "x-compass-context"?: string | null;
+            };
+            path: {
+                asset_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DashboardQuery"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DashboardQueryResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    refresh_dashboard_internal_v1_dashboards__asset_id__refresh_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+                "x-compass-context"?: string | null;
+            };
+            path: {
+                asset_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DashboardRefresh"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DashboardRefreshResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_reports_internal_v1_reports_get: {
+        parameters: {
+            query?: {
+                view?: "all" | "reports" | "charts" | "data";
+                q?: string;
+                category?: ("overview" | "channels" | "inventory" | "custom") | null;
+                offset?: number;
+                limit?: number;
+            };
+            header?: {
+                authorization?: string | null;
+                "x-compass-context"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_report_internal_v1_reports__identifier__get: {
+        parameters: {
+            query?: {
+                kind?: "report" | "dashboard" | "chart" | "data";
+                item_key?: string | null;
+            };
+            header?: {
+                authorization?: string | null;
+                "x-compass-context"?: string | null;
+            };
+            path: {
+                identifier: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_versions_internal_v1_skills__name__learned_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+                "x-compass-context"?: string | null;
+            };
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SkillLearnedPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    edit_file_internal_v1_skills__name__learned_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+                "x-compass-context"?: string | null;
+            };
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SkillLearnedEdit"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SkillLearnedView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rollback_file_internal_v1_skills__name__learned_rollback_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+                "x-compass-context"?: string | null;
+            };
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SkillLearnedRollback"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SkillLearnedView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_scripts_internal_v1_skills__name__scripts_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+                "x-compass-context"?: string | null;
+            };
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SkillScriptPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     readiness: {
         parameters: {
             query?: never;
@@ -7488,7 +9556,9 @@ export interface operations {
     };
     read_artifact_v1_analysis_runs__run_id__artifacts__artifact_id__get: {
         parameters: {
-            query?: never;
+            query?: {
+                disposition?: "attachment" | "inline";
+            };
             header?: {
                 authorization?: string | null;
                 "x-compass-context"?: string | null;
@@ -8857,6 +10927,65 @@ export interface operations {
             };
         };
     };
+    list_available_skills_v1_analysis_skills_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+                "x-compass-context"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AvailableSkillList"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelErrorResponse"];
+                };
+            };
+        };
+    };
     list_assets_v1_analysis_workflows_get: {
         parameters: {
             query?: {
@@ -9841,6 +11970,87 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ContextSecurityEvents"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelErrorResponse"];
+                };
+            };
+        };
+    };
+    skills_v1_contextops_skills_get: {
+        parameters: {
+            query: {
+                filters: components["schemas"]["ContextOpsFilter"];
+                skill_id?: string | null;
+                only_flagged?: boolean;
+            };
+            header?: {
+                authorization?: string | null;
+                "x-compass-context"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContextSkillsOverview"];
                 };
             };
             /** @description Unauthorized */
@@ -12216,6 +14426,1059 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CallRecordView"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelErrorResponse"];
+                };
+            };
+        };
+    };
+    list_catalog_items_v1_plugins_catalog_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+                "x-compass-context"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PluginCatalogListResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelErrorResponse"];
+                };
+            };
+        };
+    };
+    create_catalog_item_v1_plugins_catalog_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+                "x-compass-context"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PluginCatalogCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PluginCatalogItemView"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelErrorResponse"];
+                };
+            };
+        };
+    };
+    update_catalog_item_v1_plugins_catalog__item_id__patch: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+                "x-compass-context"?: string | null;
+            };
+            path: {
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PluginCatalogUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PluginCatalogItemView"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelErrorResponse"];
+                };
+            };
+        };
+    };
+    check_catalog_item_v1_plugins_catalog__item_id__check_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+                "x-compass-context"?: string | null;
+            };
+            path: {
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PluginCheckInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PluginCatalogItemView"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelErrorResponse"];
+                };
+            };
+        };
+    };
+    disable_catalog_item_v1_plugins_catalog__item_id__disable_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+                "x-compass-context"?: string | null;
+            };
+            path: {
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PluginDisableInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PluginCatalogItemView"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelErrorResponse"];
+                };
+            };
+        };
+    };
+    review_catalog_item_v1_plugins_catalog__item_id__review_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+                "x-compass-context"?: string | null;
+            };
+            path: {
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PluginCatalogReviewInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PluginCatalogItemView"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelErrorResponse"];
+                };
+            };
+        };
+    };
+    submit_catalog_item_v1_plugins_catalog__item_id__submit_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+                "x-compass-context"?: string | null;
+            };
+            path: {
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PluginCatalogSubmitInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PluginCatalogItemView"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelErrorResponse"];
+                };
+            };
+        };
+    };
+    list_plugin_connections_v1_plugins_connections_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+                "x-compass-context"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PluginConnectionListResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelErrorResponse"];
+                };
+            };
+        };
+    };
+    create_plugin_connection_v1_plugins_connections_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+                "x-compass-context"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PluginConnectionSaveInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PluginConnectionView"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelErrorResponse"];
+                };
+            };
+        };
+    };
+    probe_plugin_connection_v1_plugins_connections_probe_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+                "x-compass-context"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PluginConnectionProbeInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PluginConnectionProbeResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelErrorResponse"];
+                };
+            };
+        };
+    };
+    delete_plugin_connection_v1_plugins_connections__connection_id__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+                "x-compass-context"?: string | null;
+            };
+            path: {
+                connection_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PluginConnectionDeleteInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelErrorResponse"];
+                };
+            };
+        };
+    };
+    update_plugin_connection_v1_plugins_connections__connection_id__patch: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+                "x-compass-context"?: string | null;
+            };
+            path: {
+                connection_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PluginConnectionPatchInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PluginConnectionView"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelErrorResponse"];
+                };
+            };
+        };
+    };
+    get_marketplace_v1_plugins_marketplace_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+                "x-compass-context"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PluginMarketplaceResponse"];
                 };
             };
             /** @description Unauthorized */

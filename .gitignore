@@ -1,4 +1,5 @@
 node_modules/
+/.pnpm-store/
 .venv/
 .next/
 .next-e2e/
@@ -28,6 +29,7 @@ coverage/
 # Local work and generated output.
 /work/
 /apps/agent/work/runtime/tool-results/
+/apps/agent/work/runtime/skills-bundles/
 .next-export/
 out/
 
@@ -337,6 +339,12 @@ out/
 /.claude/skills/project-load/agents/openai.yaml
 /.claude/skills/project-save/SKILL.md
 /.claude/skills/project-save/agents/openai.yaml
+/.agents/skills/my-render-design-html/assets/review-base.css
+/.agents/skills/my-render-design-html/assets/review-runtime.js
+/.agents/skills/my-render-design-html/references/host-theme-init.md
+/.cursor/skills/my-render-design-html/assets/review-base.css
+/.cursor/skills/my-render-design-html/assets/review-runtime.js
+/.cursor/skills/my-render-design-html/references/host-theme-init.md
 # <!-- my-ai-infra:end -->
 
 # Allow tracking the shared AGENTS.md source under .agents/rules/ while ignoring other local rules.
