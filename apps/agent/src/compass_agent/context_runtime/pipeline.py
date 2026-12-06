@@ -16,6 +16,7 @@ from compass_agent.context_runtime.contracts import (
     PreparedContext,
     SourceRef,
 )
+from compass_agent.context_runtime.memory_provider import memory_position as find_memory_position
 from compass_agent.context_runtime.profiles import (
     POLICY_DIGEST,
     POLICY_VERSION,
@@ -124,7 +125,13 @@ def input_budget(limits: "ModelTokenLimits", output: int):
     return min(candidates) - 32
 
 
-def collect(messages, required_positions=(), metric_access=(), organization_position=None):
+def collect(
+    messages,
+    required_positions=(),
+    metric_access=(),
+    organization_position=None,
+    memory_position=None,
+):
     """Keep complete conversational turns and assistant/tool result batches together."""
     items = []
     group = 0
@@ -141,7 +148,9 @@ def collect(messages, required_positions=(), metric_access=(), organization_posi
             else "conversation"
         )
         trust = "managed" if m.role == "system" else "actor" if m.role == "user" else "observation"
-        if i == organization_position:
+        if i == memory_position:
+            required, kind, trust = False, "memory", "observation"
+        elif i == organization_position:
             required, kind, trust = True, "organization", "observation"
         elif i in required_positions:
             kind, trust = "metric", "dictionary"
@@ -229,6 +238,8 @@ def prepare_input(
     answer_mode=None,
     tool_assembly=None,
     skill_assembly=None,
+    memory_context=None,
+    memory_enabled=False,
 ):
     from compass_agent.promptops.template import render
 
@@ -281,6 +292,8 @@ def prepare_input(
         paths.append("shared/fragments/context-results.md")
     if answer_mode:
         paths = ["answer/evidence.md" if answer_mode == "evidence" else "answer/plain.md"]
+    if memory_enabled:
+        paths.append("shared/fragments/memory-policy.md")
     files = exact(tx, binding, paths)
     receipts = [f.receipt() for f in files]
     definitions = [f"tools/{tool.name}.json" for tool in TOOLS if tool.name in names]
@@ -289,6 +302,8 @@ def prepare_input(
     semantic = {"status": "unconfigured", "candidates": [], "excluded": []}
     required_positions = ()
     organization_position = None
+    memory_position = None
+    previous_memory = (previous or {}).get("memoryMessageDigest")
     if draft.continuation_token:
         if not previous or not set(previous.get("tools", ())).issubset(available):
             raise ModelError("context_access_changed", 403)
@@ -317,6 +332,7 @@ def prepare_input(
         metric_sources = previous.get("metricSources", {})
         profile_skills = previous["skills"]
         messages = list(draft.messages)
+        memory_position = find_memory_position(messages, previous_memory)
         used_sources = previous.get("sources", {})
         if "database_query" in [t.function.name for t in declared]:
             used_sources = {**used_sources, **current}
@@ -337,6 +353,9 @@ def prepare_input(
             ChatMessage(role="system", content=prompt),
             *(m for m in draft.messages if m.role != "system"),
         ]
+        inherited_memory = find_memory_position(messages, previous_memory)
+        if inherited_memory is not None:
+            messages.pop(inherited_memory)
         dictionary = (
             None
             if search or binding.get("registry") or binding.get("registryIssue")
@@ -406,6 +425,16 @@ def prepare_input(
             if run_facts.organization:
                 organization_position = 1
                 required_positions = tuple(i + 1 for i in required_positions)
+        if memory_context:
+            memory_position = next(
+                (
+                    i
+                    for i in reversed(range(1, len(messages)))
+                    if messages[i].role == "user" and messages[i].content == question
+                ),
+                max((i for i, m in enumerate(messages) if m.role == "user"), default=len(messages)),
+            )
+            messages.insert(memory_position, ChatMessage(role="user", content=memory_context))
         used_sources = {m.source: current[m.source] for m in selected_metrics}
         metric_ids = [m.metric_id for m in selected_metrics]
         metric_sources = used_sources
@@ -447,6 +476,7 @@ def prepare_input(
             for key, rev in used_sources.items()
         ),
         organization_position,
+        memory_position,
     )
     if reviewing:
         from dataclasses import replace
@@ -547,6 +577,10 @@ def prepare_input(
             canonical(value.model_dump(mode="json", exclude={"continuation_token"}))
         ).hexdigest(),
     }
+    if memory_position is not None and str(memory_position) in kept:
+        receipt["memoryMessageDigest"] = hashlib.sha256(
+            (candidates[memory_position].message.content or "").encode()
+        ).hexdigest()
     if search:
         receipt["searchSnapshot"] = {
             k: search.get(k)
@@ -587,6 +621,7 @@ def require_tool_bindings(tx, run_id, trusted, tool_names):
     from compass_agent.plugins.entities import PluginCatalogItem
     from compass_agent.runtime.entities import AgentToolBinding
     from compass_agent.tools.mcp.entities import McpConnection
+    from compass_agent.tools.mcp.gateway_bridge import GATEWAY_CONNECTION_ID
     from compass_agent.tools.mcp.service import tool_name
     from compass_agent.workflows.assets import WorkflowAsset
     from compass_agent.workflows.catalog import PREFIX
@@ -598,11 +633,15 @@ def require_tool_bindings(tx, run_id, trusted, tool_names):
                     AgentToolBinding.run_id == run_id, AgentToolBinding.alias == name
                 )
             )
-            conn = (
-                tx.get(McpConnection, UUID(frozen.config_ref))
-                if frozen and frozen.config_ref
-                else None
-            )
+            if not frozen or not frozen.config_ref:
+                raise ModelError("context_access_changed", 403)
+            # Enterprise MCP Gateway tools use a virtual connection ID and are
+            # re-authorized live on every /mcp call by apps/mcp-gateway.
+            if UUID(frozen.config_ref) == GATEWAY_CONNECTION_ID:
+                if name != frozen.original_name:
+                    raise ModelError("context_access_changed", 403)
+                continue
+            conn = tx.get(McpConnection, UUID(frozen.config_ref))
             catalog_disabled = False
             if conn is not None and conn.catalog_item_id is not None:
                 cat = tx.get(PluginCatalogItem, conn.catalog_item_id)

@@ -62,6 +62,9 @@ group("data", "数据与语义", "workspace", "module.admin.data", [
 group("models", "模型路由", "workspace", "module.admin.capabilities", [
   ["capabilities-models", "模型路由", "admin/capabilities/models", "implemented"],
 ]);
+group("mcp-gateway", "MCP 工具网关", "workspace", "module.admin.capabilities", [
+  ["capabilities-mcp", "MCP 工具网关", "admin/capabilities/mcp", "implemented"],
+]);
 group("sandbox", "代码环境", "workspace", "module.admin.capabilities", [
   ["capabilities-sandbox", "代码环境", "admin/capabilities/sandbox"],
 ]);
@@ -82,14 +85,10 @@ group("security", "安全与审计", "tenant", "module.admin.security", [
   ["security-traces", "执行追踪", "admin/security/traces"],
   ["security-audit", "审计日志", "admin/security/audit", "implemented"],
   ["security-policies", "安全策略", "admin/security/policies", "implemented"],
-  ["security-alerts", "健康与预警", "admin/security/alerts"],
+  ["security-alerts", "健康与预警", "admin/security/alerts", "implemented"],
 ]);
 group("memory", "记忆与资产", "workspace", "module.admin.memory", [
   ["memory-memories", "记忆治理", "admin/memory/memories"],
-  ["memory-artifacts", "产物与传播", "admin/memory/artifacts"],
-  ["memory-templates", "模板复用", "admin/memory/templates"],
-  ["memory-files", "文件", "admin/memory/files"],
-  ["memory-processing", "处理记录", "admin/memory/processing"],
   ["memory-candidates", "记忆候选", "admin/memory/candidates"],
 ]);
 group("organization", "组织设置", "tenant", "module.admin.organization", [
@@ -123,6 +122,7 @@ for (const page of pages) {
   if (page.id === "organization-members") page.readPermission = "members.read";
   if (page.id === "organization-roles") page.readPermission = "roles.read";
   if (page.id === "security-audit") page.readPermission = "audit.read";
+  if (page.id === "security-alerts") page.readPermission = "audit.read";
   if (page.id === "admin-overview") page.readPermission = "overview.read";
 }
 export const PAGE_CATALOG: readonly PageSpec[] = pages;
@@ -138,6 +138,7 @@ export const ADMIN_SECTIONS = [
   "admin-overview",
   "data",
   "models",
+  "mcp-gateway",
   "promptops",
   "sandbox",
   "runs",

@@ -16,8 +16,16 @@ import { PromptOpsPage } from "@/features/promptops/page";
 import { ContextOpsPage } from "@/features/contextops/page";
 import { ModelsPages } from "@/features/models/pages";
 import { PluginsPage } from "@/features/plugins/page";
+import { McpGatewayPage } from "@/features/mcp-gateway/page";
+import { SecurityAlertsPage } from "@/features/security/alerts-page";
 import type { WorkflowAssetRef } from "@/client/analysis-run";
 import { isModelContract } from "@/contracts/model-contract";
+
+const memoryPageDescriptions: Record<string, string> = {
+  "my-memory": "你可以在分析对话中让 Compass 记住或忘记偏好。第 33 课开放个人记忆列表。",
+  "memory-candidates": "第 33 课开放候选列表，供你审阅从分析对话中提取的记忆。",
+  "memory-memories": "第 35 课开放记忆治理，供管理员查看记忆的使用与清理记录。",
+};
 
 function workflowSelection(viewKey: string) {
   const query = new URL(viewKey, "https://compass.local").searchParams;
@@ -73,6 +81,10 @@ export function ProductContent({ payload }: { payload: PagePayload }) {
       </section>
     ) : ["platform-models", "capabilities-models"].includes(page.id) ? (
       <ModelsPages payload={payload} />
+    ) : page.id === "capabilities-mcp" && tenantId && workspaceId ? (
+      <McpGatewayPage payload={payload} scope={{ tenantId, workspaceId }} />
+    ) : page.id === "security-alerts" ? (
+      <SecurityAlertsPage payload={payload} />
     ) : page.id === "platform-promptops" ? (
       <PromptOpsPage />
     ) : page.id === "data-documents" ? (
@@ -88,12 +100,10 @@ export function ProductContent({ payload }: { payload: PagePayload }) {
         </div>
         <span className="status status-muted">待接入</span>
         <h2>{page.title}</h2>
-        <p>
-          {page.section === "memory" || page.id === "my-memory"
-            ? "记忆、文件上传与处理能力将在后续版本接入。"
-            : `${page.title}功能将在后续版本开放。`}
-        </p>
-        <p className="muted">页面框架已就绪，当前暂无业务内容。</p>
+        <p>{memoryPageDescriptions[page.id] ?? `${page.title}功能将在后续版本开放。`}</p>
+        {!memoryPageDescriptions[page.id] && (
+          <p className="muted">页面框架已就绪，当前暂无业务内容。</p>
+        )}
       </section>
     ) : page.section === "organization" ||
       ["platform-tenants", "workspaces", "access"].includes(page.id) ? (

@@ -13,7 +13,7 @@ from pydantic import TypeAdapter
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from compass_agent.execution_context import execution_path, execution_scope
+from compass_agent.execution_context import BoundaryYield, execution_path, execution_scope
 from compass_agent.llm.continuation import canonical
 from compass_agent.models.errors import ModelError
 from compass_agent.runtime.entities import (
@@ -33,10 +33,6 @@ from compass_agent.schemas import RUN_STREAM_LIMITS
 from compass_agent.tools.contracts import PhaseCanceled, json_bytes
 
 logger = logging.getLogger(__name__)
-
-
-class BoundaryYield(BaseException):
-    """A root call and its worker receipt committed; return at this recovery boundary."""
 
 
 class RecoveryStop(BaseException):
@@ -113,13 +109,61 @@ class ExecutionJournal:
         self.entry_plan_active = False
         self.context_binding = run.config_snapshot.get("contextRuntime")
         self.search_snapshot = run.config_snapshot.get("searchSnapshot")
+        self.rebuilding = bool(run.checkpoint_no)
         self.rebuilding_search = bool(self.search_snapshot and run.checkpoint_no)
         self.rebuilt_source_digest: str | None = None
+        self.rebuilt_run_source_digest: str | None = None
+        self.rebuilt_allowed_digests: set[str] = set()
+        self.rebuilt_capabilities_cache: dict | None = None
+        self._preloaded_accepted: dict[str, tuple] = {}
+        self._preloaded_attempts_by_id: dict[UUID, tuple] = {}
+        self._preloaded_continuations: dict = {}
+        self._preloaded_messages: dict[UUID, bytes] = {}
+        if self.rebuilding:
+            with Session(store.engine) as tx:
+                for s_row, a_row in tx.execute(
+                    select(AgentStep, AgentAttempt)
+                    .join(AgentAttempt, AgentStep.accepted_attempt_id == AgentAttempt.id)
+                    .where(AgentStep.run_id == run_id)
+                ):
+                    self._preloaded_accepted[s_row.node_key] = (
+                        s_row.id,
+                        s_row.kind,
+                        s_row.input_sha256,
+                        s_row.definition_snapshot,
+                        s_row.prepared_context,
+                        a_row.id,
+                        a_row.output_content,
+                        a_row.output_sha256,
+                    )
+                    self._preloaded_attempts_by_id[a_row.id] = (
+                        s_row.kind,
+                        s_row.accepted_attempt_id,
+                        a_row.run_id,
+                        a_row.output_content,
+                        a_row.output_sha256,
+                    )
+                if run.checkpoint_no:
+                    cp = tx.get(AgentCheckpoint, (run_id, run.checkpoint_no))
+                    if cp and cp.continuation_state:
+                        self._preloaded_continuations = store.private.open(
+                            run_id, "continuations", cp.continuation_state
+                        )
+                for m_id, m_priv in tx.execute(
+                    select(AgentMessage.id, AgentMessage.private_content).where(
+                        AgentMessage.run_id == run_id,
+                        AgentMessage.channel == "context",
+                        AgentMessage.private_content.is_not(None),
+                    )
+                ):
+                    if m_priv is not None:
+                        self._preloaded_messages[m_id] = m_priv
         self.context_phase = "identify"
         self.context_receipts = {}
         self.context_questions = {}
         self.prompt_cache = {}
         self.capabilities: Callable[[], Awaitable[dict]] | None = None
+        self.actor_context: Callable[[], Awaitable[dict[str, object]]] | None = None
         from compass_agent.context_runtime.run_facts import facts_for
         from compass_agent.schemas import TrustedContext
 
@@ -635,18 +679,60 @@ class ExecutionJournal:
                 raise RecoveryStop(error.code) from None
         self.publisher.require_owner()
 
-    def has_step(self, key):
+    def has_step(self, key, *, accepted_only=False):
+        if self.rebuilding and key in self._preloaded_accepted:
+            return True
+        query = select(AgentStep.id).where(
+            AgentStep.run_id == self.run_id, AgentStep.node_key == key
+        )
+        if accepted_only:
+            query = query.where(AgentStep.accepted_attempt_id.is_not(None))
         with Session(self.store.engine) as tx:
-            return (
-                tx.scalar(
-                    select(AgentStep.id).where(
-                        AgentStep.run_id == self.run_id, AgentStep.node_key == key
-                    )
-                )
-                is not None
-            )
+            return tx.scalar(query) is not None
 
-    def prepare(self, kind, key, inputs, definition, *, frame_factory=None, receive_frame=None):
+    def prepare(
+        self,
+        kind,
+        key,
+        inputs,
+        definition,
+        *,
+        frame_factory=None,
+        receive_frame=None,
+        frame_is_current=None,
+    ):
+        if self.rebuilding and key in self._preloaded_accepted:
+            (
+                step_id,
+                _step_kind,
+                in_sha,
+                def_snap,
+                prep_ctx,
+                att_id,
+                out_ctx,
+                out_sha,
+            ) = self._preloaded_accepted[key]
+            if frame_factory is not None:
+                assert receive_frame is not None
+                if not prep_ctx:
+                    raise ModelError("checkpoint_corrupt", 409)
+                frame = self.store.private.open(self.run_id, "model-frame", prep_ctx)
+                cached_inputs = frame["input"]
+                receive_frame(frame, True)
+                req_digest = frame.get("inputDigest") or digest(cached_inputs)
+            else:
+                req_digest = digest(inputs)
+            if in_sha == req_digest and def_snap == (definition or {}):
+                value = self.store.private.open(self.run_id, "attempt-output", out_ctx)
+                if digest(value) != out_sha:
+                    raise ModelError("checkpoint_corrupt", 409)
+                if kind == "model" and self._preloaded_continuations:
+                    value = {
+                        **value,
+                        "continuation": self._preloaded_continuations.get(str(att_id)),
+                    }
+                return step_id, att_id, value
+
         with self.store.transaction() as tx:
             session, run = self.store.lock(tx, self.run_id)
             self.store.require_epoch(run, self.epoch)
@@ -664,7 +750,9 @@ class ExecutionJournal:
                     frame = frame_factory(tx)
                 inputs = frame["input"]
                 receive_frame(frame, step is not None)
-            request_digest = digest(inputs)
+            request_digest = (
+                frame.get("inputDigest") if frame is not None and step else None
+            ) or digest(inputs)
             if step:
                 if step.input_sha256 != request_digest or step.definition_snapshot != (
                     definition or {}
@@ -710,7 +798,12 @@ class ExecutionJournal:
                             )
                             value = {**value, "continuation": continuations.get(str(attempt.id))}
                     return step.id, attempt.id, value
+                self.rebuilding = False
                 self.rebuilding_search = False
+                self.rebuilt_capabilities_cache = None
+                self._preloaded_accepted.clear()
+                self._preloaded_attempts_by_id.clear()
+                self._preloaded_messages.clear()
                 attempts = tx.scalars(
                     select(AgentAttempt)
                     .where(AgentAttempt.step_id == step.id)
@@ -718,12 +811,38 @@ class ExecutionJournal:
                 ).all()
                 if attempts and attempts[-1].status in {"dispatched", "unknown", "incomplete"}:
                     raise RecoveryStop("execution_unknown")
-                if attempts and attempts[-1].status == "prepared":
+                if (
+                    frame_is_current is not None
+                    and frame is not None
+                    and not frame_is_current(frame)
+                ):
+                    # The persisted attempt was prepared against older optional context.
+                    # Preserve its private receipt and journal the replacement before dispatch.
+                    if any(a.dispatched_at for a in attempts):
+                        raise ModelError("context_access_changed", 403)
+                    assert frame_factory is not None and receive_frame is not None
+                    frame = frame_factory(tx)
+                    inputs = frame["input"]
+                    request_digest = digest(inputs)
+                    step.prepared_context = self.store.private.seal(
+                        run.id, "model-frame", {**frame, "inputDigest": request_digest}
+                    )
+                    step.input_sha256 = request_digest
+                    if attempts and attempts[-1].status == "prepared":
+                        attempts[-1].status, attempts[-1].finished_at = "canceled", now()
+                    tx.flush()
+                    receive_frame(frame, False)
+                elif attempts and attempts[-1].status == "prepared":
                     attempts[-1].execution_epoch = self.epoch
                     return step.id, attempts[-1].id, None
                 number = len(attempts) + 1
             else:
+                self.rebuilding = False
                 self.rebuilding_search = False
+                self.rebuilt_capabilities_cache = None
+                self._preloaded_accepted.clear()
+                self._preloaded_attempts_by_id.clear()
+                self._preloaded_messages.clear()
                 step = AgentStep(
                     id=uuid5(run.id, "step:" + key),
                     run_id=run.id,
@@ -740,7 +859,9 @@ class ExecutionJournal:
                     status="running",
                     revision=1,
                     definition_snapshot=definition or {},
-                    prepared_context=self.store.private.seal(run.id, "model-frame", frame)
+                    prepared_context=self.store.private.seal(
+                        run.id, "model-frame", {**frame, "inputDigest": request_digest}
+                    )
                     if frame is not None
                     else None,
                     input_sha256=request_digest,
@@ -1076,6 +1197,7 @@ class ExecutionJournal:
         budget=None,
         frame_factory=None,
         receive_frame=None,
+        frame_is_current=None,
         revalidate=None,
         yield_boundary=True,
         settled_on_return=False,
@@ -1088,6 +1210,8 @@ class ExecutionJournal:
                 if frame_factory is not None
                 else {}
             )
+            if frame_is_current is not None:
+                options["frame_is_current"] = frame_is_current
             step_id, attempt_id, saved = await asyncio.to_thread(
                 self.prepare, kind, key, inputs, definition, **options
             )

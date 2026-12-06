@@ -8,7 +8,8 @@ const appIndex = process.argv.indexOf("--apps");
 const selected = appIndex < 0 ? null : process.argv[appIndex + 1]?.split(",");
 if (
   appIndex >= 0 &&
-  (!selected?.length || selected.some((app) => !["home", "web", "agent", "memory"].includes(app)))
+  (!selected?.length ||
+    selected.some((app) => !["home", "web", "agent", "memory", "mcp-gateway"].includes(app)))
 )
   throw new Error("--apps requires a comma-separated list of known apps.");
 const full = selected
@@ -63,9 +64,22 @@ if (selected?.includes("memory") || process.argv.includes("--memory")) {
   assert.deepEqual(await response.json(), {
     status: "ok",
     service: "compass-memory",
-    stage: "scaffold",
+    stage: "foundation",
   });
-  console.log("Smoke passed: Memory scaffold readiness.");
+  console.log("Smoke passed: Memory database, pgvector and foundation migration ready.");
+}
+if (selected?.includes("mcp-gateway") || process.argv.includes("--mcp-gateway")) {
+  const gateway = (!local && process.env.MCP_GATEWAY_URL) || "http://127.0.0.1:8105";
+  const base = gateway.replace(/\/mcp\/?$/, "");
+  for (const endpoint of ["healthz", "readyz", ".well-known/oauth-protected-resource"]) {
+    const response = await fetch(`${base}/${endpoint}`, { signal: AbortSignal.timeout(10000) });
+    assert.equal(response.status, 200, endpoint);
+    if (endpoint.includes("oauth-protected-resource")) {
+      const meta = await response.json();
+      assert.ok(typeof meta.resource === "string" && meta.resource.endsWith("/mcp"));
+    }
+  }
+  console.log("Smoke passed: MCP Gateway readiness and OAuth 2.1 Protected Resource Metadata.");
 }
 if (selected?.includes("home")) {
   const home = (!local && process.env.COMPASS_HOME_URL) || "http://127.0.0.1:8101";

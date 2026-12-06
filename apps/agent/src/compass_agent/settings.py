@@ -82,6 +82,8 @@ class Settings(BaseSettings):
     compass_context_optimization_enabled: bool = True
     compass_context_snapshot_ttl_days: int = Field(default=14, ge=1, le=365)
     compass_context_security_mode: Literal["enforce", "audit_only"] = "enforce"
+    compass_source_access_recheck_enabled: bool = True
+    compass_skills_enabled: bool = True
     compass_contextops_mcp_enabled: bool = True
     compass_context_results_root: str = "work/runtime/tool-results"
     compass_context_scope_profiles: list[ScopeRule] = Field(default_factory=list, max_length=512)
@@ -93,6 +95,19 @@ class Settings(BaseSettings):
             and self.compass_observability_environment not in {"local", "test"}
         ):
             raise ValueError("context audit_only requires a local or test environment")
+        if (
+            not self.compass_source_access_recheck_enabled
+            and self.compass_observability_environment not in {"local", "test", "showcase"}
+        ):
+            raise ValueError(
+                "disabling source access recheck requires a local, test, or showcase environment"
+            )
+        if not self.compass_skills_enabled and self.compass_observability_environment not in {
+            "local",
+            "test",
+            "showcase",
+        }:
+            raise ValueError("disabling skills requires a local, test, or showcase environment")
         return self
 
     compass_metric_dictionary_path: str = ""
@@ -108,6 +123,8 @@ class Settings(BaseSettings):
     compass_langfuse_base_url: str = ""
     compass_langfuse_public_key: str = ""
     compass_langfuse_secret_key: SecretStr = SecretStr("")
+    memory_api_url: str = "http://127.0.0.1:8103"
+    compass_memory_internal_token: SecretStr = SecretStr("")
     compass_redis_url: str = "redis://127.0.0.1:56379/0"
     compass_redis_password: SecretStr = SecretStr("")
     compass_runtime_state_key: SecretStr = SecretStr("")
@@ -151,6 +168,10 @@ class Settings(BaseSettings):
     compass_mcp_local_fixture_origins: str = ""
     compass_mcp_enforce_allowlist: bool = False
     compass_mcp_allow_private_network: bool = True
+    mcp_gateway_url: str = Field(default="", validation_alias="MCP_GATEWAY_URL")
+    mcp_gateway_service_secret: SecretStr = Field(
+        default=SecretStr(""), validation_alias="MCP_GATEWAY_SERVICE_SECRET"
+    )
     compass_tool_search_mode: Literal["auto", "always", "off"] = "auto"
     compass_tool_search_eager_limit: int = Field(default=6, ge=0, le=16)
     compass_tool_search_eager_bytes: int = Field(default=16384, ge=2048, le=49152)

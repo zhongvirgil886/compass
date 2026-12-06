@@ -3,7 +3,6 @@
 import asyncio
 import logging
 from collections.abc import Awaitable, Callable
-from copy import deepcopy
 from threading import Lock
 from traceback import extract_tb
 from uuid import UUID, uuid4, uuid5
@@ -59,6 +58,33 @@ class CurrentAccess:
         if not isinstance(grants, dict):
             raise ModelError("authorization_unavailable", 503)
         return grants
+
+    async def actor_context(self, context) -> dict[str, object]:
+        try:
+            async with httpx.AsyncClient(timeout=3, trust_env=False) as client:
+                response = await client.post(
+                    self.url,
+                    headers={"Authorization": "Bearer " + self.token},
+                    json={
+                        "context": context.model_dump(mode="json"),
+                        "approval": False,
+                        "actorContext": True,
+                    },
+                )
+                if response.status_code != 200 or response.json().get("allowed") is not True:
+                    return {"roles": ["viewer"], "displayName": "Compass User"}
+                raw = response.json().get("actorContext")
+                if not isinstance(raw, dict):
+                    return {"roles": ["viewer"], "displayName": "Compass User"}
+                roles = [
+                    str(r)[:32]
+                    for r in (raw.get("roles") or [])
+                    if isinstance(r, str) and r.strip()
+                ]
+                display = str(raw.get("displayName") or "Compass User")[:120]
+                return {"roles": roles or ["viewer"], "displayName": display}
+        except (httpx.HTTPError, ValueError):
+            return {"roles": ["viewer"], "displayName": "Compass User"}
 
     async def authorize(
         self,
@@ -132,7 +158,7 @@ class ProgressSink:
         self.service, self.run_id, self.epoch = service, run_id, epoch
         self.pending = []
         run = service.store.read_run(run_id)
-        self.known = deepcopy(run.public_view["objects"])
+        self.known = dict(run.public_view["objects"])
         self.async_publication = (
             run.config_snapshot.get("contextRuntime", {}).get("answerProtocol") == 3
         )
@@ -302,6 +328,7 @@ class DurableRuntime:
     async def wait_access(self, context, run_id, wait_id, *, approval):
         kind = await asyncio.to_thread(self.hitl.authorization_kind, run_id, wait_id, context)
         if kind in {
+            "memory_share",
             "semantic_choice",
             "semantic_result_choice",
             "semantic_draft",
@@ -394,7 +421,7 @@ class DurableRuntime:
             except Exception:
                 # Keep pending events for retry; maintain() owns readiness and owner recovery.
                 pass
-            await asyncio.sleep(0.05)
+            await asyncio.sleep(0.15)
 
     async def maintain(self):
         while not self.closing:
@@ -595,7 +622,18 @@ class DurableRuntime:
             journal = ExecutionJournal(
                 self.store, self.publisher, run_id, epoch, access=lambda: self.access.check(context)
             )
-            journal.capabilities = lambda: self.access.capabilities(context)
+
+            async def cached_capabilities():
+                if journal.rebuilding and journal.rebuilt_capabilities_cache is not None:
+                    return dict(journal.rebuilt_capabilities_cache)
+                grants = await self.access.capabilities(context)
+                if journal.rebuilding:
+                    journal.rebuilt_capabilities_cache = dict(grants)
+                return grants
+
+            journal.capabilities = cached_capabilities
+            if hasattr(self.access, "actor_context"):
+                journal.actor_context = lambda: self.access.actor_context(context)
             journal.fault = self.fault
             if hasattr(executor.models, "repository"):
                 journal.model_secrets = executor.models.repository.secrets

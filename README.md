@@ -27,7 +27,7 @@
   <code>uv 0.13</code> &nbsp;·&nbsp;
   <code>PostgreSQL 17 + pgvector</code> &nbsp;·&nbsp;
   <code>Redis 8</code> &nbsp;·&nbsp;
-  <code>最新检查点 L30</code>
+  <code>最新检查点 L31</code>
 </p>
 
 ---
@@ -38,10 +38,10 @@
 
 | 入口         | 文档                                                                               | 解决的问题与适用时机                                                                                                                     |
 | ------------ | ---------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| **总指南**   | [学员逐课跟随开发总指南](docs/guides/README.md)                                    | 厘清官网 / `mai-specs/` / 老师源码分工、两种跟随方案（完整 SDD / 复用 SDD 直接实现）、跨 Tag 分库铁律与**第 15～30 课独立手册总索引**    |
+| **总指南**   | [学员逐课跟随开发总指南](docs/guides/README.md)                                    | 厘清官网 / `mai-specs/` / 老师源码分工、两种跟随方案（完整 SDD / 复用 SDD 直接实现）、跨 Tag 分库铁律与**第 15～31 课独立手册总索引**    |
 | **前置 1**   | [第 14 课前完整环境搭建与系统跑通指南](docs/guides/pre-lesson-14-setup.md)         | 首次从空白环境配齐工具链、`.env` 安全密钥、PostgreSQL 应用库与 111,055 单零售库、模型接入及本地 Langfuse，跑通 `compass/L14-complete`    |
 | **前置 2**   | [模型供应商接入、路由与成本控制实战指南](docs/guides/model-providers.md)           | DeepSeek / OpenAI / 阿里云百炼 / OpenRouter / 兼容网关接入配方、自动路由、`text-embedding-3-small` 向量配置与全程 Token 成本控制         |
-| **分课手册** | [第 15～30 课逐课独立跟随手册](docs/guides/README.md#五第-1530-课独立跟随手册索引) | **每课 1 篇独立文档**（`docs/guides/lessons/lesson-15.md` ～ `lesson-30.md`），按序包含该课分支、`.env`、数据库迁移/SQL、SDD、实现与验收 |
+| **分课手册** | [第 15～31 课逐课独立跟随手册](docs/guides/README.md#五第-1531-课独立跟随手册索引) | **每课 1 篇独立文档**（`docs/guides/lessons/lesson-15.md` ～ `lesson-31.md`），按序包含该课分支、`.env`、数据库迁移/SQL、SDD、实现与验收 |
 
 ### 2. 数据初始化与单课运行说明
 
@@ -83,17 +83,17 @@
 ## 课程实战演进进度
 
 <p align="center">
-  <img src="docs/assets/readme/course-progress.svg" alt="Compass 实战课程演进进度：已交付 20 / 33 课（61%）" width="100%" />
+  <img src="docs/assets/readme/course-progress.svg" alt="Compass 实战课程演进进度：已交付 21 / 33 课（64%）" width="100%" />
 </p>
 
-| 篇目与课次                 | 交付进度            | 核心能力                                                                                 | 远端检查点 / 跟练入口                                                                                                |
-| -------------------------- | ------------------- | ---------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| **前置基座（M0）**         | `██████████` `100%` | 双语言 Monorepo、Web 管理基座与 M0 验证链路                                              | [`v0.0.1`](https://github.com/shanggqm/compass/releases/tag/v0.0.1)                                                  |
-| **第四篇（L11～L14）**     | `██████████` `4/4`  | LLM Runtime、多模型路由、可靠执行、Langfuse 可观测                                       | `compass/L14-complete` · [L14 前搭建指南](docs/guides/pre-lesson-14-setup.md)                                        |
-| **第五篇（L15～L20）**     | `██████████` `6/6`  | ReAct 执行内核、Todo、Workflow、Sandbox、HITL、多副本调度                                | [L15～L20 独立手册](docs/guides/README.md#第五篇agent-核心与运行系统第-1520-课)                                      |
-| **第六篇（L21～L26）**     | `██████████` `6/6`  | Context Runtime / PromptOps、经营语义、RAG、压缩、长任务、ContextOps                     | `lesson-23` ～ `lesson-26` · [L21～L26 独立手册](docs/guides/README.md#第六篇context语义与证据第-2126-课)            |
-| **第七篇（L27～L31）**     | `████████░░` `4/5`  | 20 工具 ACI 重构、插件市场与 Tool Search、渐进 Skill、自进化看板、MCP 网关（L31 进行中） | `lesson-27` ～ `lesson-30` · [L27～L30 独立手册](docs/guides/README.md#第七篇工具治理插件生态与场景-skill第-2730-课) |
-| **第八～十篇（L32～L43）** | `░░░░░░░░░░` `0/12` | Memory 长期记忆（L32～L35）、EvalOps 受控发布（L36～L40）、系统集成演示（L41～L43）      | 规划中 · [课程任务地图](https://shanggqm.github.io/compass/course)                                                   |
+| 篇目与课次                 | 交付进度            | 核心能力                                                                              | 远端检查点 / 跟练入口                                                                                                                                 |
+| -------------------------- | ------------------- | ------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **前置基座（M0）**         | `██████████` `100%` | 双语言 Monorepo、Web 管理基座与 M0 验证链路                                           | [`v0.0.1`](https://github.com/shanggqm/compass/releases/tag/v0.0.1)                                                                                   |
+| **第四篇（L11～L14）**     | `██████████` `4/4`  | LLM Runtime、多模型路由、可靠执行、Langfuse 可观测                                    | `compass/L14-complete` · [L14 前搭建指南](docs/guides/pre-lesson-14-setup.md)                                                                         |
+| **第五篇（L15～L20）**     | `██████████` `6/6`  | ReAct 执行内核、Todo、Workflow、Sandbox、HITL、多副本调度                             | [L15～L20 独立手册](docs/guides/README.md#第五篇agent-核心与运行系统第-1520-课)                                                                       |
+| **第六篇（L21～L26）**     | `██████████` `6/6`  | Context Runtime / PromptOps、经营语义、RAG、压缩、长任务、ContextOps                  | `lesson-23` ～ `lesson-26` · [L21～L26 独立手册](docs/guides/README.md#第六篇context语义与证据第-2126-课)                                             |
+| **第七篇（L27～L31）**     | `██████████` `5/5`  | 20 工具 ACI 重构、插件市场与 Tool Search、渐进 Skill、自进化看板、MCP 网关与 MCP Apps | `lesson-27` ～ `lesson-31-checkpoint-20261206` · [L27～L31 独立手册](docs/guides/README.md#第七篇工具治理插件生态与场景-skill第-2731-课)              |
+| **第八～十篇（L32～L43）** | `█░░░░░░░░░` `1/12` | Memory 长期记忆（L32～L35）、EvalOps 受控发布（L36～L40）、系统集成演示（L41～L43）   | [L32 分层记忆验收](mai-specs/964-lesson-32-memory-layered-architecture/test/TEST_PLAN.md) · [课程任务地图](https://shanggqm.github.io/compass/course) |
 
 ---
 
@@ -118,14 +118,14 @@
 完成首次初始化后，日常只需以下命令：
 
 ```bash
-pnpm start                 # 启动 Web、两副本 Agent、Scheduler、Home、Memory 及 PG/Redis/Sandbox
+pnpm start                 # 启动 Web、两副本 Agent、Scheduler、Home、Memory、MCP Gateway 及 PG/Redis/Sandbox
 pnpm start --langfuse      # 同时启动本地 Langfuse 并开启应用观测
 pnpm stop                  # 停止受管应用与依赖容器，保留全部数据卷
 pnpm restart               # 清理应用端口占用并重启全部服务（默认不启 Langfuse）
 pnpm restart -- --langfuse # 重启并启用 Langfuse
 ```
 
-Docker API 不可用时，`pnpm start` 会尝试自动拉起 Docker Desktop 并轮询等待就绪（每次最多 120 秒），自动加载根 `.env` 与 `work/sandbox/local.env` 并执行 Web / Agent 迁移；`Ctrl+C` 停止应用进程并保留容器与数据卷。
+Docker API 不可用时，`pnpm start` 会尝试自动拉起 Docker Desktop 并轮询等待就绪（每次最多 120 秒），自动加载根 `.env` 与 `work/sandbox/local.env` 并执行 Web、Agent、Memory 和 MCP 网关迁移；`Ctrl+C` 停止应用进程并保留容器与数据卷。
 
 ### 首次安装初始化
 
@@ -141,6 +141,7 @@ pnpm db:up
 pnpm db:provision -F web
 pnpm db:provision -F agent
 pnpm db:provision -F mcp-gateway
+pnpm db:provision -F memory
 pnpm db:migrate
 pnpm db:seed
 pnpm db:manage -F web -- create-user --login-name local.admin --display-name 本地管理员 --platform-admin true
@@ -157,7 +158,7 @@ pnpm start
 pnpm dev -F home        # 独立官网（8101），仅需 Node.js 与 pnpm
 pnpm dev -F web         # 产品 Web / BFF（8100）
 pnpm dev -F agent       # Agent 推理后台（8102）
-pnpm dev -F memory      # 记忆服务脚手架（8103）
+pnpm dev -F memory      # 独立记忆服务（8103）
 pnpm dev -F mcp-gateway # 企业级 MCP 工具网关（8105）
 ```
 
@@ -166,7 +167,7 @@ pnpm dev -F mcp-gateway # 企业级 MCP 工具网关（8105）
 | `8100`  | Web / BFF     | 登录 <http://127.0.0.1:8100/login> · M0 演示 <http://127.0.0.1:8100/demo> |
 | `8101`  | Home 独立官网 | 课程文档、原型与随课技术方案 <http://127.0.0.1:8101>                      |
 | `8102`  | Agent API     | FastAPI 文档 <http://127.0.0.1:8102/docs>                                 |
-| `8103`  | Memory 脚手架 | 独立记忆服务健康检查                                                      |
+| `8103`  | Memory 服务   | 记忆读写、作用域检索和数据库就绪检查                                      |
 | `8104`  | 本地 Langfuse | 模型调用观测后台（按需开启）                                              |
 | `8105`  | MCP Gateway   | 企业级 MCP 工具网关                                                       |
 | `8110`  | Web E2E       | Playwright 浏览器测试保留端口                                             |
@@ -231,7 +232,7 @@ pnpm data:prepare
 | [apps/home](apps/home/README.md)                   | 独立产品官网与课程指南（Next.js / React / TypeScript / shadcn/ui，端口 `8101`）      |
 | [apps/web](apps/web/README.md)                     | 产品工作台与 BFF、自有主库与迁移、生成类型与运行时校验（端口 `8100`）                |
 | [apps/agent](apps/agent/README.md)                 | Agent Runtime、LLM 路由、工具执行、ContextOps、Skill 加载与 Scheduler（端口 `8102`） |
-| [apps/memory](apps/memory/README.md)               | 独立记忆服务脚手架（FastAPI，端口 `8103`）                                           |
+| [apps/memory](apps/memory/README.md)               | 跨会话记忆服务（FastAPI、独立 PostgreSQL，端口 `8103`）                              |
 | `apps/mcp-gateway`                                 | 企业级 MCP 工具网关（端口 `8105`，第 31 课在途）                                     |
 | [packages](packages/README.md)                     | 共享包准入规则（至少两个独立 app 真实消费时提取）                                    |
 | [contracts](contracts/README.md)                   | 从 Agent API DTO 生成的版本化 OpenAPI / JSON Schema                                  |

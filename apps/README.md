@@ -1,14 +1,14 @@
 # 应用
 
-每个目录对应可独立启动、检查和构建的应用。当前有 [产品官网](home/README.md)、[Web / BFF](web/README.md)、[Agent](agent/README.md) 和 [Memory](memory/README.md)。从根目录使用 `pnpm dev -F <应用短名>` 启动。应用之间通过 HTTP 契约通信。
+每个目录对应可独立启动、检查和构建的应用。当前有 [产品官网](home/README.md)、[Web / BFF](web/README.md)、[Agent](agent/README.md)、[Memory](memory/README.md) 和 [MCP 工具网关](mcp-gateway/README.md)。从根目录使用 `pnpm dev -F <应用短名>` 启动。应用之间通过 HTTP 与 MCP 契约通信。
 
-Web 和官网使用 Next.js，Agent 和 Memory 使用 Python 3.13。Agent 副本在各自进程内消费共享队列。同镜像的 Scheduler 角色负责到期计划交付。离线业务数据工具见 [tools/data-seed](../tools/data-seed/README.md)，队列和定时执行见 [第 20 课运行说明](../docs/lesson-20-production-runtime.md)。
+Web 和官网使用 Next.js，MCP 工具网关使用 Node.js 24 + TypeScript，Agent 和 Memory 使用 Python 3.13。Agent 副本在各自进程内消费共享队列。同镜像的 Scheduler 角色负责到期计划交付。离线业务数据工具见 [tools/data-seed](../tools/data-seed/README.md)，队列和定时执行见 [第 20 课运行说明](../docs/lesson-20-production-runtime.md)。
 
 ## 数据与业务职责
 
 Web / BFF 直接实现账户、租户、权限及通用配置等工程 CRUD，并拥有相应数据库；Agent 负责 Agent Runtime 推理、工具执行、分析状态与运行相关配置；Memory 独立管理记忆。管理界面的所在 app 与数据 owner 分别判断。Scheduler 使用 Agent 主库内限权角色及内部受理 API。
 
-每个 app 可拥有独立实例或逻辑数据库，按 `<app>/<database-key>` 管理迁移历史与凭据；跨 app 通过契约访问，禁止直接访问对方业务表和跨库外键。目录、SQL 交付、现有入口与 SDD 验收统一见 [数据库规范](../docs/database-migrations.md)。Web 与 Agent 已接入各自数据库；Memory 提供健康检查。
+每个 app 可拥有独立实例或逻辑数据库，按 `<app>/<database-key>` 管理迁移历史与凭据；跨 app 通过契约访问，禁止直接访问对方业务表和跨库外键。目录、SQL 交付、现有入口与 SDD 验收统一见 [数据库规范](../docs/database-migrations.md)。Web、Agent 和 Memory 各自管理逻辑库。Agent 通过受信内部 HTTP 访问 [Memory 服务](memory/README.md)，本地会话消息承载近期提问。
 
 ## 新增应用准入规范
 

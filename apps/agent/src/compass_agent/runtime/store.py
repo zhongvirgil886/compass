@@ -3,6 +3,7 @@
 from contextlib import contextmanager
 from copy import deepcopy
 from datetime import UTC, datetime, timedelta
+from functools import cached_property
 from typing import TYPE_CHECKING, Any
 from uuid import UUID, uuid4, uuid5
 
@@ -192,6 +193,12 @@ class RuntimeStore:
 
         self.contextops: ContextOpsRecorder | None = None
 
+    @cached_property
+    def recent_prompts(self):
+        from compass_agent.memory.recent_prompts import RecentPrompts
+
+        return RecentPrompts.from_settings(self.engine, self.source_settings)
+
     @contextmanager
     def transaction(self, *, admission=False):
         with Session(self.engine, expire_on_commit=False) as tx, tx.begin():
@@ -367,13 +374,16 @@ class RuntimeStore:
         if context.scope.kind != "tenant":
             raise ModelError("forbidden", 403)
         with self.transaction(admission=True) as tx:
-            return self.submit_in_transaction(
+            receipt = self.submit_in_transaction(
                 tx,
                 command,
                 context,
                 imported_history=imported_history,
                 run_environment=run_environment,
             )
+
+        self.recent_prompts.invalidate(context)
+        return receipt
 
     @staticmethod
     def submission_payload(command):
@@ -502,11 +512,17 @@ class RuntimeStore:
             config["contextRuntime"]["answerProtocol"] = 3
             config["contextRuntime"]["completionReview"] = 1
             config["contextRuntime"]["toolRequirements"] = 1
+            from compass_agent.memory.client import MEMORY_TOOL_NAMES
             from compass_agent.promptops.reader import PromptReader
 
-            if "tools/run_skill_script.json" in PromptReader.published_paths(
-                tx, config["contextRuntime"]["generation"]
-            ):
+            paths = PromptReader.published_paths(tx, config["contextRuntime"]["generation"])
+            memory_paths = {
+                "shared/fragments/memory-policy.md",
+                *(f"tools/{name}.json" for name in MEMORY_TOOL_NAMES),
+            }
+            if memory_paths <= paths:
+                config["contextRuntime"]["memoryVersion"] = 1
+            if "tools/run_skill_script.json" in paths:
                 config["contextRuntime"]["skillScripts"] = 1
             exact(
                 tx,
@@ -811,7 +827,11 @@ class RuntimeStore:
                 )
             ).all()
             messages = {str(m.id): message_snapshot(m) for m in rows}
-            view = deepcopy(run.public_view)
+            view = {
+                **run.public_view,
+                "run": dict(run.public_view["run"]) if run.public_view.get("run") else {},
+                "objects": dict(run.public_view.get("objects") or {}),
+            }
             for seq, row in entries:
                 packet = dict(row["packet"], seq=seq)
                 reduce_packet(view, messages, packet)
@@ -935,9 +955,11 @@ class RuntimeStore:
             assert assistant is not None
             if status == "completed" and delivery is not None:
                 from compass_agent.context_runtime.delivery import persist_delivery
+                from compass_agent.context_runtime.source_access import recheck_enabled
 
                 refs = assistant.source_refs or []
-                if any(ref.get("kind") == "transient" for ref in refs):
+                enforce_sources = recheck_enabled(self)
+                if enforce_sources and any(ref.get("kind") == "transient" for ref in refs):
                     if answer_acceptance is not None:
                         raise ModelError("delivery_conflict", 409)
                     answer = (
@@ -945,7 +967,12 @@ class RuntimeStore:
                         "可使用支持历史读取的连接重新生成。"
                     )
                 else:
-                    events = [*events, persist_delivery(tx, session, run, delivery, refs)]
+                    events = [
+                        *events,
+                        persist_delivery(
+                            tx, session, run, delivery, refs, allow_transient=not enforce_sources
+                        ),
+                    ]
             from compass_agent.runtime.answer_publication import committed_message
 
             value, _ = committed_message(tx, run, assistant)
@@ -1029,7 +1056,10 @@ class RuntimeStore:
 
             require_run_sources(self, run_id, context)
         elif self.context_enabled:
-            raise ModelError("source_access_denied", 403)
+            from compass_agent.context_runtime.source_access import recheck_enabled
+
+            if recheck_enabled(self):
+                raise ModelError("source_access_denied", 403)
         with Session(self.engine, expire_on_commit=False) as tx:
             item = tx.scalar(
                 select(AgentArtifact).where(
