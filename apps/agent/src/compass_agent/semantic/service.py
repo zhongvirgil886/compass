@@ -700,7 +700,7 @@ async def verify_open(store, trusted, ref):
         raise ModelError("source_authorization_unavailable", 503) from exc
     finally:
         current_execution.reset(token)
-    if result in {"database_query_timeout", "database_unavailable"}:
+    if isinstance(result, str) and result in {"database_query_timeout", "database_unavailable"}:
         raise ModelError("source_authorization_unavailable", 503)
     return isinstance(result, DatabaseResult) and open_digest(result) == data.get("fingerprint")
 
