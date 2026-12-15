@@ -26,18 +26,23 @@ pnpm --filter @compass/home start
 
 Docker 入口先从规范源准备 public 素材，再在镜像内以 `HOME_STANDALONE=1` 构建，复制 standalone、static 和 public。默认开发/构建与静态导出入口保持原行为；部署流程见 [部署说明](../../deploy/README.md)。
 
-| 地址                    | 内容与交互                                                                                                                                                                                          |
-| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/resources`            | 课程资料；按课号分组，支持每课多个 HTML 产物，提供在线阅读与 HTML / Markdown 下载                                                                                                                   |
-| `/`                     | 产品营销首页；绿色 GhostFibers 首屏、五步经营调查、口径与证据、决策方法、成果复用与持续跟进、企业管控及体验入口                                                                                     |
-| `/product`              | 七屏纵向介绍：企业经营、商品渠道、经营挑战、岗位需求、课程情节、iframe 原型首页、Agent 挑战；右侧浮动导航、四类挑战切换、六个情节与 12 类分析案例                                                   |
-| `/architecture`         | 六屏纵向介绍：架构挑战、业务数据结构、Runtime / Harness 与核心目标、架构选型、指定架构原图、Compass DataAgent 系统数据结构；业务九域与系统十二域均支持完整 Mermaid ER、表字段、缩放、拖动与按表定位 |
-| `/scaffold`             | 七屏纵向介绍：技术栈、Monorepo、工程规范、研发流程、my-ai-infra、数据文件与初始化、软件环境；可展开选型 / 完整启动步骤、复制命令与排障 FAQ                                                          |
-| `/course`               | V5 七篇独立 Landing 模块（11–43 课）：工程 / 算法产出地图、逐课任务、演示验收、工程补齐；搜索与 CSV 导出                                                                                            |
-| `/learning`             | 五屏学习指南：授课模式、课前准备、随课资料、四次作业检查点、待定提交方案；准备清单本地保存                                                                                                          |
-| `/prototype/index.html` | Feature 999 HTML 原型的生成分发副本                                                                                                                                                                 |
+| 地址                       | 内容与交互                                                                                                                                                                                          |
+| -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/follow-along/index.html` | 从学习指南打开独立的跟随开发手册，解压即用的练习目录含 4 个 Skill 和 17 份 Prompt                                                                                                                   |
+| `/resources`               | 课程资料；按课号分组，支持每课多个 HTML 产物，提供在线阅读与 HTML / Markdown 下载                                                                                                                   |
+| `/`                        | 产品营销首页；绿色 GhostFibers 首屏、五步经营调查、口径与证据、决策方法、成果复用与持续跟进、企业管控及体验入口                                                                                     |
+| `/product`                 | 七屏纵向介绍：企业经营、商品渠道、经营挑战、岗位需求、课程情节、iframe 原型首页、Agent 挑战；右侧浮动导航、四类挑战切换、六个情节与 12 类分析案例                                                   |
+| `/architecture`            | 六屏纵向介绍：架构挑战、业务数据结构、Runtime / Harness 与核心目标、架构选型、指定架构原图、Compass DataAgent 系统数据结构；业务九域与系统十二域均支持完整 Mermaid ER、表字段、缩放、拖动与按表定位 |
+| `/scaffold`                | 七屏纵向介绍：技术栈、Monorepo、工程规范、研发流程、my-ai-infra、数据文件与初始化、软件环境；可展开选型 / 完整启动步骤、复制命令与排障 FAQ                                                          |
+| `/course`                  | V5 七篇独立 Landing 模块（11–43 课）：工程 / 算法产出地图、逐课任务、演示验收、工程补齐；搜索与 CSV 导出                                                                                            |
+| `/learning`                | 五屏学习指南：授课模式、课前准备、随课资料、四次作业检查点、待定提交方案；准备清单本地保存                                                                                                          |
+| `/prototype/index.html`    | Feature 999 HTML 原型的生成分发副本                                                                                                                                                                 |
 
 课程任务依据 V5 正式大纲第 11–43 课与课程负责人确认的工程 / 算法产出地图整理；工程补齐和可选算法单独标注，任务清单不表示后台功能已实现。产品原型使用本地合成状态，真实 Agent 能力按课程后续建设。
+
+## 跟随开发
+
+直接编辑 [HTML 手册](public/follow-along/index.html)。开发和构建时自动从[跟课工具包](../../docs/guides/follow-along/README.md)生成配套 Markdown 和 `compass-follow-along.zip`。单独刷新可在 Compass 根目录执行 `node apps/home/scripts/follow-along.mjs`。生成文件由 Git 忽略。
 
 ## 源码与素材边界
 
@@ -117,7 +122,7 @@ Agent 决策权标签页使用 `public/resources/agent-authority-architecture.pn
 
 ## 课程资料维护
 
-“课程资料”栏目位于 `/resources`，左侧按课号（当前包含第二篇 AI Coding 第 07–09 课及第 11–32 课）呈现可折叠的课程树，点击子项后右侧 iframe 加载对应 HTML。阅读地址使用课号和文档 ID，例如 `/resources?lesson=15&doc=technical-design`，支持直接打开、刷新和浏览器前进后退。无课号时默认打开首个已登记课次，已知课号下省略或填错文档 ID 时打开该课首份文档。索引真源为 [lesson-resources.json](src/lib/lesson-resources.json)，每课的 `artifacts` 数组可登记多个 HTML 产物；每项记录稳定 ID、展示标题、Compass 根目录下的源路径和访问地址，需要附带静态图片等依赖时可通过 `assets` 数组同步分发。
+“课程资料”栏目位于 `/resources`，左侧按课号（当前包含第二篇 AI Coding 第 07–09 课及第 11–35 课）呈现可折叠的课程树，点击子项后右侧 iframe 加载对应 HTML。阅读地址使用课号和文档 ID，例如 `/resources?lesson=15&doc=technical-design`，支持直接打开、刷新和浏览器前进后退。无课号时默认打开首个已登记课次，已知课号下省略或填错文档 ID 时打开该课首份文档。索引真源为 [lesson-resources.json](src/lib/lesson-resources.json)，每课的 `artifacts` 数组可登记多个 HTML 产物；每项记录稳定 ID、展示标题、Compass 根目录下的源路径和访问地址，需要附带静态图片等依赖时可通过 `assets` 数组同步分发。
 
 第二篇 AI Coding 篇的 HTML 资产统一保存在 `docs/assets/ai-coding/`，包括第 07 课「企业级 AI Coding 之法」（方法论导航、SDD、CE、Verify、Skill）、第 08 课「企业级 AI Coding 之术」（实战经验导航与 6 个专题及主题配图）和第 09 课「企业级 AI Coding 之器」（五种 SDD 脚手架日常开发流程对比）；分发脚本按源路径解析嵌套相对链接（如 `../index.html`、`../ce/method.html`），并移除未发布的相对 Markdown 链接。
 
@@ -147,3 +152,18 @@ node apps/home/scripts/lesson-resources.mjs --lesson 24
 第 28 课「轻量插件市场、云端 MCP 接入与 Tool Search」提供[技术方案](/resources?lesson=28&doc=technical-design)，阅读页附 Markdown 下载；可通过 `node apps/home/scripts/lesson-resources.mjs --lesson 28` 单课刷新。
 
 第 32 课「Memory 分层架构与独立服务边界」提供[技术方案（Walking Skeleton）](/resources?lesson=32&doc=technical-design)，阅读页附 Markdown 下载；分发脚本自动同步 `mai-specs/_design/` 至 `public/resources/_design/`，可通过 `node apps/home/scripts/lesson-resources.mjs --lesson 32` 单课刷新。
+
+第 33 课「分层记忆抽取与存储架构」收录[技术方案](/resources?lesson=33&doc=technical-design)、[分层记忆体系与抽取规范](/resources?lesson=33&doc=memory-taxonomy)、[个人记忆产品设计](/resources?lesson=33&doc=product-design)和[交互原型](/resources?lesson=33&doc=ui-prototype)。前三项附 Markdown 原稿。技术方案和抽取规范页头可分别展开[架构总览图](/resources/lessons/33/compass-memory-four-stages.png)和[实现详图](/resources/lessons/33/compass-memory-four-stages-detailed.png)。下载的 HTML 内含图表与样式，原型使用本地演示数据。
+
+第 33 课的编辑源保存在 [Feature 963](../../mai-specs/963-lesson-33-memory-write-pipeline/BRIEF.md)。更新原稿后，在 Compass 根目录运行：
+
+```sh
+node mai-specs/963-lesson-33-memory-write-pipeline/design/document/render.mjs
+node apps/home/scripts/lesson-resources.mjs --lesson 33
+```
+
+第 34 课「多源记忆的自适应检索与应用」提供[技术方案](/resources?lesson=34&doc=technical-design)和[端到端评测结论](/resources?lesson=34&doc=evaluation-report)，阅读页附 Markdown 下载与完整架构图（[PNG](/resources/lessons/34/architecture-complete.png)、[SVG](/resources/lessons/34/architecture-complete.svg)）；分发脚本自动同步 `mai-specs/_design/` 至 `public/resources/_design/`，可通过 `node apps/home/scripts/lesson-resources.mjs --lesson 34` 单课刷新。
+
+第 35 课「MemoryOps：记忆可观测管理、评测调优、演化与遗忘」默认打开[技术方案](/resources?lesson=35&doc=technical-design)，附 Markdown 原稿。可在[记忆运维台交互原型](/resources?lesson=35&doc=ui-prototype)中用模拟数据查看记忆资产、追踪调用和处理异常，也可阅读 [SDD 复盘](/resources?lesson=35&doc=sdd-retrospective)。方案和原型均可下载为单文件 HTML 离线使用。运行 `node apps/home/scripts/lesson-resources.mjs --lesson 35` 可单独刷新本课资料。
+
+技术方案按[总体分层架构图](/resources/lessons/35/memoryops-architecture.svg)讲解六个环节的观测上报、JEV 的两处判别和三层指标。Markdown 使用同目录的 `memoryops-architecture.svg`，离线版内嵌同一张图。修订时保持 `design/document/guide.md` 的首个 `diagram-svg` 图块与 SVG 一致，先在仓库根运行 `node scripts/course-design/reader.mjs mai-specs/961-lesson-35-memoryops-self-evolution/design/document/edition.json` 生成阅读版，再刷新本课资料。

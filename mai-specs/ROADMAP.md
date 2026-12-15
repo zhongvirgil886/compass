@@ -26,6 +26,7 @@
 
 | 需求 | 标题                                                                                                       | 规格     | 优先级 | 说明                                                                                                           |
 | ---- | ---------------------------------------------------------------------------------------------------------- | -------- | ------ | -------------------------------------------------------------------------------------------------------------- |
+| 962 | [第 34 课｜多源记忆的自适应检索与应用](962-lesson-34-memory-recall-reasoning/BRIEF.md) | standard | P1 | 实现及工程验证通过。普通 Chat 已跑完 12 对，开启记忆后 5/12 通过逐题硬门禁，自动盲评正向组 3.73/5。保留 review。 |
 | 970 | [第 27 课｜内建工具体系诊断与场景化动态组装](970-lesson-27-tool-diagnosis-dynamic-assembly/BRIEF.md) | standard | P1 | 六批实现及分批验收已执行，进入 review；AC-12 参数合法率与错误恢复率提升目标保留待验，详见实施记录。 |
 | 974 | [第 22 课｜企业经营语义治理](974-lesson-22-enterprise-semantic-governance/BRIEF.md) | standard | P1 | 交付 Compass 经营语义资产库、AI 治理、人工审批与发布、语义解析与受控查询，以及效果验收。 |
 | 975 | [第 21 课｜系统提示词与 Context Runtime](975-lesson-21-context-runtime-promptops/BRIEF.md) | standard | P1 | 四类经营任务和 PromptOps 已完成开发与端到端验收，进入交付评审。 |
@@ -39,6 +40,8 @@
 
 | 需求 | 标题                                                                                        | 规格     | 优先级 | 说明                                                                                                                    |
 | ---- | ------------------------------------------------------------------------------------------- | -------- | ------ | ----------------------------------------------------------------------------------------------------------------------- |
+| 961 | [第 35 课｜MemoryOps](961-lesson-35-memoryops-self-evolution/BRIEF.md) | standard | P1 | 记忆运维台、六环节观测与 JEV 判别，整合、回滚、到期与主动遗忘。[跟练](../docs/guides/lessons/lesson-35.md) · [随课资料](961-lesson-35-memoryops-self-evolution/learning-materials/README.md) |
+| 963 | [第 33 课｜可信记忆写入与演化](963-lesson-33-memory-write-pipeline/BRIEF.md) | standard | P1 | AC-01～04、个人设置页及四张普通 Chat 题卡通过。已核对后台归档、撤销恢复与全国七区财务结果。 |
 | 964 | [第 32 课｜Memory 分层架构与独立服务边界](964-lesson-32-memory-layered-architecture/BRIEF.md) | standard | P1 | AC-01～07 通过。普通 Chat 四轮 177.981 秒，已验证个人隔离和逐条共享确认。 |
 | 966 | [第 30 课｜DataAgent 场景 Skill（下）：脚本协同、文件自进化与高管看板报告构建](966-lesson-30-self-evolving-dashboard-skill/BRIEF.md) | standard | P1 | 点亮 Web「看板」与「报告空间」，搭建声明式 DashboardSpec 看板报告资产引擎，升级 Skill 运行时支持沙箱只读挂载 scripts/ 硬校验与工作区 learned/ 受控文件自进化，交付「高管经营看板与深度复盘报告构建 Skill」。 |
 | 983  | [第 25 课｜长任务上下文治理：让数小时运行和多 Agent 协作不丢目标、不重做、不漂移](983-lesson-25-long-task-context/BRIEF.md)    | standard | P1     | 目标与账本、自动续轮、并发交接、授权下钻已实现；数据库、真实模型及端到端验收通过。 |

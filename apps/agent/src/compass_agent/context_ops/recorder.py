@@ -12,6 +12,7 @@ from queue import Empty, Full, Queue
 from threading import Event, Thread
 from uuid import uuid4, uuid5
 
+from pydantic import ValidationError
 from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
@@ -22,8 +23,10 @@ from compass_agent.context_ops.entities import (
     ContextSecurityEvent,
     ContextSnapshot,
 )
+from compass_agent.context_ops.memory_trace import SearchSnapshot, SearchTrace
 from compass_agent.context_security.policy import derive_lineage
 from compass_agent.context_security.redactor import storage_value
+from compass_agent.memory.client import SearchDiagnostics
 from compass_agent.runtime.entities import AgentMessage
 
 active_capture: ContextVar[tuple | None] = ContextVar("contextops_capture", default=None)
@@ -140,6 +143,14 @@ class ContextOpsRecorder:
         self.queue = Queue(maxsize=capacity)
         self.closed = Event()
         self.errors = self.dropped = 0
+        self.memory_queue = Queue(maxsize=capacity)
+        self.memory_worker = None
+        self.memory_closed = Event()
+        if getattr(settings, "memory_api_url", None):
+            self.memory_worker = Thread(
+                target=self._project_memory, name="memory-audit", daemon=True
+            )
+            self.memory_worker.start()
         self.worker = Thread(target=self._consume, name="contextops-projection", daemon=True)
         self.worker.start()
 
@@ -156,6 +167,38 @@ class ContextOpsRecorder:
             self.dropped += 1
             security_fallback(payload.get("security_events", []), reason="queue_full")
 
+    def submit_memory_search(
+        self,
+        execution,
+        trace,
+        *,
+        degraded_reason,
+        embedding_ms,
+        search_ms,
+        tool_ms,
+        diagnostics=None,
+    ):
+        try:
+            if self.closed.is_set():
+                raise Full
+            snapshot = SearchSnapshot(
+                execution.trusted,
+                execution.run_id,
+                execution.step_id,
+                execution.call_id,
+                SearchTrace.model_validate(trace),
+                degraded_reason,
+                embedding_ms,
+                search_ms,
+                tool_ms,
+                SearchDiagnostics.model_validate(diagnostics) if diagnostics is not None else None,
+            )
+            self.queue.put_nowait(snapshot)
+        except Full:
+            self.dropped += 1
+        except ValidationError:
+            self.errors += 1
+
     def _consume(self):
         while not self.closed.is_set() or not self.queue.empty():
             try:
@@ -163,15 +206,81 @@ class ContextOpsRecorder:
             except Empty:
                 continue
             try:
-                self.record(*args)
+                if isinstance(args, SearchSnapshot):
+                    args.persist(self.engine, self.settings)
+                    self._queue_memory(
+                        args.trusted,
+                        args.run_id,
+                        "search",
+                        "hybrid_search",
+                        "degraded" if args.degraded_reason else "ok",
+                        reason_code=args.degraded_reason or None,
+                        channel_hits=args.trace.channel_hits,
+                        latency_ms=args.tool_ms,
+                        event_key=f"{args.step_id}/{args.call_id}",
+                        hit_ids=[str(c.id) for c in args.trace.candidates if c.selected],
+                    )
+                else:
+                    self.record(*args)
+                    if trace := args[3].get("memoryPreload"):
+                        personal_only = trace.get("sources", {}).get("recent") == "skipped"
+                        skipped = trace["status"] not in ("loaded", "empty") or (
+                            personal_only and not any(s["ids"] for s in trace["sections"].values())
+                        )
+                        unavailable = trace.get("sources", {}).get("memory") == "unavailable"
+                        self._queue_memory(
+                            args[0],
+                            args[1],
+                            "preload",
+                            "context_decision",
+                            "degraded" if unavailable else "skipped" if skipped else "ok",
+                            tokens=trace["tokens"],
+                            event_key=str(args[4] or args[2]),
+                            reason_code="memory_unavailable"
+                            if unavailable
+                            else "simple_qa"
+                            if personal_only
+                            else "route_skipped"
+                            if skipped
+                            else None,
+                            hit_ids=[
+                                i
+                                for section in trace["sections"].values()
+                                for i in section.get("ids", [])
+                            ][:30],
+                        )
             except Exception:
                 self.errors += 1
-                security_fallback(
-                    args[3]["contextOps"].get("security_events", []),
-                    reason="projection_unavailable",
-                )
+                if not isinstance(args, SearchSnapshot):
+                    security_fallback(
+                        args[3]["contextOps"].get("security_events", []),
+                        reason="projection_unavailable",
+                    )
             finally:
                 self.queue.task_done()
+
+    def _queue_memory(self, *args, **fields):
+        if self.memory_worker is None:
+            return
+        try:
+            self.memory_queue.put_nowait((args, fields))
+        except Full:
+            logging.getLogger(__name__).warning("memory_audit_queue_full")
+
+    def _project_memory(self):
+        from compass_agent.memory.ops import project
+
+        while not self.memory_closed.is_set():
+            try:
+                args, fields = self.memory_queue.get(timeout=0.1)
+            except Empty:
+                continue
+            try:
+                project(self.settings, *args, **fields)
+            except Exception:
+                logging.getLogger(__name__).warning("memory_projection_unavailable")
+            finally:
+                self.memory_queue.task_done()
 
     def flush(self):
         self.queue.join()
@@ -179,6 +288,9 @@ class ContextOpsRecorder:
     def close(self):
         self.closed.set()
         self.worker.join(timeout=5)
+        self.memory_closed.set()
+        if self.memory_worker:
+            self.memory_worker.join(timeout=2)
 
     def record(self, context, run_id, step_id, receipt, call_id=None, trace_id=None):
         payload = storage_value(receipt["contextOps"])
@@ -205,9 +317,24 @@ class ContextOpsRecorder:
             for source in receipt.get("sourceDeps", []):
                 if source not in refs:
                     refs.append(source)
-            scope = {"access_refs": [asdict(r) for r in lineage.access_scope], "source_refs": refs}
+            scope: dict = {
+                "access_refs": [asdict(r) for r in lineage.access_scope],
+                "source_refs": refs,
+            }
+            # Frozen candidates include budget-omitted items and projected tool history.
+            private_memory = "memoryPreload" in receipt or any(
+                item["kind"] == "memory" or "memory_xml" in (item["message"].get("content") or "")
+                for item in frozen["candidates"]
+            )
+            if private_memory:
+                scope["actor_id"] = str(context.actor_user_id)
             snapshot = {
                 **frozen,
+                **(
+                    {"memoryPreload": receipt["memoryPreload"]}
+                    if "memoryPreload" in receipt
+                    else {}
+                ),
                 "toolAssembly": receipt.get("toolAssembly"),
                 "skillAssembly": receipt.get("skillAssembly"),
                 "policy_digest": receipt.get("policyDigest", ""),
@@ -230,7 +357,7 @@ class ContextOpsRecorder:
                     min_trust_level=lineage.min_trust_level,
                     access_scope_json=scope,
                     data_classification="restricted"
-                    if refs or lineage.access_scope
+                    if private_memory or refs or lineage.access_scope
                     else lineage.data_classification,
                     ciphertext=ciphertext,
                     created_at=now,

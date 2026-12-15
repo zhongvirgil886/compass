@@ -114,6 +114,12 @@
         "title": "技术方案 · 精简阅读版",
         "source": "mai-specs/993-lesson-11-llm-runtime/design/TECH_DESIGN.compact.html",
         "href": "/resources/lessons/11/technical-design.html"
+      },
+      {
+        "id": "sdd-retrospective",
+        "title": "第 11 课 · SDD 全链路踩坑与调优复盘",
+        "source": "mai-specs/993-lesson-11-llm-runtime/review/sdd_retrospective.html",
+        "href": "/resources/lessons/11/sdd-retrospective.html"
       }
     ]
   },
@@ -133,6 +139,12 @@
         "title": "意图分类体系定义",
         "source": "mai-specs/992-lesson-12-multi-model-routing/design/INTENT_TAXONOMY.html",
         "href": "/resources/lessons/12/intent-taxonomy.html"
+      },
+      {
+        "id": "sdd-retrospective",
+        "title": "第 12 课 · SDD 全链路踩坑与调优复盘",
+        "source": "mai-specs/992-lesson-12-multi-model-routing/review/sdd_retrospective.html",
+        "href": "/resources/lessons/12/sdd-retrospective.html"
       }
     ]
   },
@@ -146,6 +158,12 @@
         "title": "技术方案 · 精简阅读版",
         "source": "mai-specs/991-lesson-13-reliable-model-execution/design/TECH_DESIGN.html",
         "href": "/resources/lessons/13/technical-design.html"
+      },
+      {
+        "id": "sdd-retrospective",
+        "title": "第 13 课 · SDD 全链路踩坑与调优复盘",
+        "source": "mai-specs/991-lesson-13-reliable-model-execution/review/sdd_retrospective.html",
+        "href": "/resources/lessons/13/sdd-retrospective.html"
       }
     ]
   },
@@ -159,6 +177,12 @@
         "title": "技术方案 · 精简阅读版",
         "source": "mai-specs/990-lesson-14-model-observability/design/TECH_DESIGN.html",
         "href": "/resources/lessons/14/technical-design.html"
+      },
+      {
+        "id": "sdd-retrospective",
+        "title": "第 14 课 · SDD 全链路踩坑与调优复盘",
+        "source": "mai-specs/990-lesson-14-model-observability/review/sdd_retrospective.html",
+        "href": "/resources/lessons/14/sdd-retrospective.html"
       }
     ]
   },
@@ -172,6 +196,12 @@
         "title": "技术方案 · 学员阅读版",
         "source": "mai-specs/989-lesson-15-agent-execution-kernel/design/TECH_DESIGN.html",
         "href": "/resources/lessons/15/technical-design.html"
+      },
+      {
+        "id": "sdd-retrospective",
+        "title": "第 15 课 · SDD 全链路踩坑与调优复盘",
+        "source": "mai-specs/989-lesson-15-agent-execution-kernel/review/sdd_retrospective.html",
+        "href": "/resources/lessons/15/sdd-retrospective.html"
       }
     ]
   },
@@ -189,6 +219,12 @@
           "source": "mai-specs/988-lesson-16-controlled-autonomy/design/TECH_DESIGN.md",
           "href": "/resources/lessons/16/technical-design.md"
         }
+      },
+      {
+        "id": "sdd-retrospective",
+        "title": "第 16 课 · SDD 全链路踩坑与调优复盘",
+        "source": "mai-specs/988-lesson-16-controlled-autonomy/review/sdd_retrospective.html",
+        "href": "/resources/lessons/16/sdd-retrospective.html"
       }
     ]
   },
@@ -202,6 +238,12 @@
         "title": "技术方案 · 学员阅读版",
         "source": "mai-specs/987-lesson-17-hybrid-workflow/design/TECH_DESIGN.html",
         "href": "/resources/lessons/17/technical-design.html"
+      },
+      {
+        "id": "sdd-retrospective",
+        "title": "第 17 课 · SDD 全链路踩坑与调优复盘",
+        "source": "mai-specs/987-lesson-17-hybrid-workflow/review/sdd_retrospective.html",
+        "href": "/resources/lessons/17/sdd-retrospective.html"
       }
     ]
   },
@@ -215,6 +257,12 @@
         "title": "技术方案 · 学员阅读版",
         "source": "mai-specs/986-lesson-18-tool-execution-sandbox/design/TECH_DESIGN.html",
         "href": "/resources/lessons/18/technical-design.html"
+      },
+      {
+        "id": "sdd-retrospective",
+        "title": "第 18 课 · SDD 全链路踩坑与调优复盘",
+        "source": "mai-specs/986-lesson-18-tool-execution-sandbox/review/sdd_retrospective.html",
+        "href": "/resources/lessons/18/sdd-retrospective.html"
       }
     ]
   },
@@ -234,6 +282,12 @@
         "title": "Human in the Loop · 增量方案",
         "source": "mai-specs/985-lesson-19-durable-runtime-hitl/design/HITL_DESIGN.html",
         "href": "/resources/lessons/19/hitl-design.html"
+      },
+      {
+        "id": "sdd-retrospective",
+        "title": "第 19 课 · SDD 全链路踩坑与调优复盘",
+        "source": "mai-specs/985-lesson-19-durable-runtime-hitl/review/sdd_retrospective.html",
+        "href": "/resources/lessons/19/sdd-retrospective.html"
       }
     ]
   },
@@ -247,6 +301,12 @@
         "title": "技术方案 · 学员阅读版",
         "source": "mai-specs/984-lesson-20-production-agent-runtime/design/TECH_DESIGN.html",
         "href": "/resources/lessons/20/technical-design.html"
+      },
+      {
+        "id": "sdd-retrospective",
+        "title": "第 20 课 · SDD 全链路踩坑与调优复盘",
+        "source": "mai-specs/984-lesson-20-production-agent-runtime/review/sdd_retrospective.html",
+        "href": "/resources/lessons/20/sdd-retrospective.html"
       }
     ]
   },
@@ -266,6 +326,12 @@
         "title": "PromptOps · 技术方案",
         "source": "mai-specs/975-lesson-21-context-runtime-promptops/design/PROMPTOPS_TECH_DESIGN.html",
         "href": "/resources/lessons/21/promptops-design.html"
+      },
+      {
+        "id": "sdd-retrospective",
+        "title": "第 21 课 · SDD 全链路踩坑与调优复盘",
+        "source": "mai-specs/975-lesson-21-context-runtime-promptops/review/sdd_retrospective.html",
+        "href": "/resources/lessons/21/sdd-retrospective.html"
       }
     ]
   },
@@ -293,6 +359,12 @@
           "source": "mai-specs/974-lesson-22-enterprise-semantic-governance/design/RETAIL_SEMANTIC_ASSETS.md",
           "href": "/resources/lessons/22/retail-semantic-assets.md"
         }
+      },
+      {
+        "id": "sdd-retrospective",
+        "title": "第 22 课 · SDD 全链路踩坑与调优复盘",
+        "source": "mai-specs/974-lesson-22-enterprise-semantic-governance/review/sdd_retrospective.html",
+        "href": "/resources/lessons/22/sdd-retrospective.html"
       }
     ]
   },
@@ -320,6 +392,12 @@
           "source": "mai-specs/973-lesson-23-agentic-search/design/VECTOR_SEARCH.md",
           "href": "/resources/lessons/23/vector-search.md"
         }
+      },
+      {
+        "id": "sdd-retrospective",
+        "title": "第 23 课 · SDD 全链路踩坑与调优复盘",
+        "source": "mai-specs/973-lesson-23-agentic-search/review/sdd_retrospective.html",
+        "href": "/resources/lessons/23/sdd-retrospective.html"
       }
     ]
   },
@@ -337,6 +415,12 @@
           "source": "mai-specs/972-lesson-24-context-selection-compression/design/TECH_DESIGN.md",
           "href": "/resources/lessons/24/technical-design.md"
         }
+      },
+      {
+        "id": "sdd-retrospective",
+        "title": "第 24 课 · SDD 全链路踩坑与调优复盘",
+        "source": "mai-specs/972-lesson-24-context-selection-compression/review/sdd_retrospective.html",
+        "href": "/resources/lessons/24/sdd-retrospective.html"
       }
     ]
   },
@@ -364,6 +448,12 @@
           "source": "mai-specs/983-lesson-25-long-task-context/design/PROMPT_DESIGN.md",
           "href": "/resources/lessons/25/prompt-design.md"
         }
+      },
+      {
+        "id": "sdd-retrospective",
+        "title": "第 25 课 · SDD 全链路踩坑与调优复盘",
+        "source": "mai-specs/983-lesson-25-long-task-context/review/sdd_retrospective.html",
+        "href": "/resources/lessons/25/sdd-retrospective.html"
       }
     ]
   },
@@ -381,6 +471,12 @@
           "source": "mai-specs/971-lesson-26-context-ops/design/TECH_DESIGN.md",
           "href": "/resources/lessons/26/technical-design.md"
         }
+      },
+      {
+        "id": "sdd-retrospective",
+        "title": "第 26 课 · SDD 全链路踩坑与调优复盘",
+        "source": "mai-specs/971-lesson-26-context-ops/review/sdd_retrospective.html",
+        "href": "/resources/lessons/26/sdd-retrospective.html"
       }
     ]
   },
@@ -418,6 +514,12 @@
           "source": "mai-specs/970-lesson-27-tool-diagnosis-dynamic-assembly/test/TOOL_BENCHMARK_REPORT.md",
           "href": "/resources/lessons/27/tool-benchmark-report.md"
         }
+      },
+      {
+        "id": "sdd-retrospective",
+        "title": "第 27 课 · SDD 全链路踩坑与调优复盘",
+        "source": "mai-specs/970-lesson-27-tool-diagnosis-dynamic-assembly/review/sdd_retrospective.html",
+        "href": "/resources/lessons/27/sdd-retrospective.html"
       }
     ]
   },
@@ -435,6 +537,12 @@
           "source": "mai-specs/969-lesson-28-custom-plugins-marketplace/design/TECH_DESIGN.md",
           "href": "/resources/lessons/28/technical-design.md"
         }
+      },
+      {
+        "id": "sdd-retrospective",
+        "title": "第 28 课 · SDD 全链路踩坑与调优复盘",
+        "source": "mai-specs/969-lesson-28-custom-plugins-marketplace/review/sdd_retrospective.html",
+        "href": "/resources/lessons/28/sdd-retrospective.html"
       }
     ]
   },
@@ -472,6 +580,12 @@
           "source": "mai-specs/967-lesson-29-skill-loader-attribution-skill/design/SKILL_BENCHMARK_REPORT.md",
           "href": "/resources/lessons/29/skill-benchmark-report.md"
         }
+      },
+      {
+        "id": "sdd-retrospective",
+        "title": "第 29 课 · SDD 全链路踩坑与调优复盘",
+        "source": "mai-specs/967-lesson-29-skill-loader-attribution-skill/review/sdd_retrospective.html",
+        "href": "/resources/lessons/29/sdd-retrospective.html"
       }
     ]
   },
@@ -495,6 +609,12 @@
         "title": "第 30 课 · 对话发布弹窗、看板与报告空间交互原型",
         "source": "mai-specs/966-lesson-30-self-evolving-dashboard-skill/spec/dashboard-skill-prototype.html",
         "href": "/resources/lessons/30/ui-prototype.html"
+      },
+      {
+        "id": "sdd-retrospective",
+        "title": "第 30 课 · SDD 全链路踩坑与调优复盘",
+        "source": "mai-specs/966-lesson-30-self-evolving-dashboard-skill/review/sdd_retrospective.html",
+        "href": "/resources/lessons/30/sdd-retrospective.html"
       }
     ]
   },
@@ -534,6 +654,12 @@
         "title": "第 31 课 · 企业级 MCP 工具网关后台交互原型",
         "source": "mai-specs/965-lesson-31-enterprise-mcp-gateway/spec/prototypes/mcp-gateway-console-prototype.html",
         "href": "/resources/lessons/31/mcp-gateway-console-prototype.html"
+      },
+      {
+        "id": "sdd-retrospective",
+        "title": "第 31 课 · SDD 全链路踩坑与调优复盘",
+        "source": "mai-specs/965-lesson-31-enterprise-mcp-gateway/review/sdd_retrospective.html",
+        "href": "/resources/lessons/31/sdd-retrospective.html"
       }
     ]
   },
@@ -551,6 +677,181 @@
           "source": "mai-specs/964-lesson-32-memory-layered-architecture/design/TECH_DESIGN.md",
           "href": "/resources/lessons/32/technical-design.md"
         }
+      },
+      {
+        "id": "sdd-retrospective",
+        "title": "第 32 课 · SDD 全链路踩坑与调优复盘",
+        "source": "mai-specs/964-lesson-32-memory-layered-architecture/review/sdd_retrospective.html",
+        "href": "/resources/lessons/32/sdd-retrospective.html"
+      }
+    ]
+  },
+  {
+    "number": 33,
+    "title": "分层记忆抽取与存储架构",
+    "description": "个人记忆的分类、双轨抽取、冲突更新与分层存储，附课堂实操结果和交互原型。",
+    "artifacts": [
+      {
+        "id": "technical-design",
+        "title": "分层记忆抽取与存储架构 · 技术方案",
+        "source": "mai-specs/963-lesson-33-memory-write-pipeline/design/document/technical-design.html",
+        "href": "/resources/lessons/33/technical-design.html",
+        "markdown": {
+          "source": "mai-specs/963-lesson-33-memory-write-pipeline/design/TECH_DESIGN.md",
+          "href": "/resources/lessons/33/technical-design.md"
+        }
+      },
+      {
+        "id": "memory-taxonomy",
+        "title": "分层记忆体系与抽取规范",
+        "source": "mai-specs/963-lesson-33-memory-write-pipeline/design/document/memory-taxonomy.html",
+        "href": "/resources/lessons/33/memory-taxonomy.html",
+        "markdown": {
+          "source": "mai-specs/963-lesson-33-memory-write-pipeline/spec/MEMORY_TAXONOMY.md",
+          "href": "/resources/lessons/33/memory-taxonomy.md"
+        }
+      },
+      {
+        "id": "product-design",
+        "title": "个人记忆写入与管理 · 产品设计",
+        "source": "mai-specs/963-lesson-33-memory-write-pipeline/design/document/product-design.html",
+        "href": "/resources/lessons/33/product-design.html",
+        "markdown": {
+          "source": "mai-specs/963-lesson-33-memory-write-pipeline/spec/PRD.md",
+          "href": "/resources/lessons/33/product-design.md"
+        }
+      },
+      {
+        "id": "ui-prototype",
+        "title": "我的记忆与 Chat 写入回执 · 交互原型",
+        "source": "mai-specs/963-lesson-33-memory-write-pipeline/design/document/ui-prototype.html",
+        "href": "/resources/lessons/33/ui-prototype.html"
+      },
+      {
+        "id": "sdd-retrospective",
+        "title": "第 33 课 · SDD 全链路踩坑与调优复盘",
+        "source": "mai-specs/963-lesson-33-memory-write-pipeline/review/sdd_retrospective.html",
+        "href": "/resources/lessons/33/sdd-retrospective.html"
+      }
+    ],
+    "assets": [
+      {
+        "source": "mai-specs/963-lesson-33-memory-write-pipeline/design/compass-memory-four-stages.png",
+        "href": "/resources/lessons/33/compass-memory-four-stages.png"
+      },
+      {
+        "source": "mai-specs/963-lesson-33-memory-write-pipeline/design/compass-memory-four-stages-detailed.png",
+        "href": "/resources/lessons/33/compass-memory-four-stages-detailed.png"
+      }
+    ]
+  },
+  {
+    "number": 34,
+    "title": "多源记忆的自适应检索与应用",
+    "description": "Agentic Search 主导检索决策、Workflow Search 下沉为复合工具、Runtime 负责确定性基础供给与治理：收敛路径 A 预加载，开放极简双只读工具（memory_search / memory_get）与词法/标签/1024 维 HNSW 正交三路 RRF 混合重排，建立记忆应用层三处约束与四层权威边界，配套 10 Case A/B 对比评测。",
+    "artifacts": [
+      {
+        "id": "technical-design",
+        "title": "多源记忆的自适应检索与应用 · 技术方案",
+        "source": "mai-specs/962-lesson-34-memory-recall-reasoning/design/TECH_DESIGN.html",
+        "href": "/resources/lessons/34/technical-design.html",
+        "markdown": {
+          "source": "mai-specs/962-lesson-34-memory-recall-reasoning/design/TECH_DESIGN.md",
+          "href": "/resources/lessons/34/technical-design.md"
+        }
+      },
+      {
+        "id": "evaluation-report",
+        "title": "记忆检索 · 端到端评测结论",
+        "source": "mai-specs/962-lesson-34-memory-recall-reasoning/test/EVAL_REPORT.html",
+        "href": "/resources/lessons/34/evaluation-report.html",
+        "markdown": {
+          "source": "mai-specs/962-lesson-34-memory-recall-reasoning/test/EVAL_REPORT.md",
+          "href": "/resources/lessons/34/evaluation-report.md"
+        }
+      },
+      {
+        "id": "sdd-retrospective",
+        "title": "第 34 课 · SDD 全链路踩坑与调优复盘",
+        "source": "mai-specs/962-lesson-34-memory-recall-reasoning/review/sdd_retrospective.html",
+        "href": "/resources/lessons/34/sdd-retrospective.html"
+      }
+    ],
+    "assets": [
+      {
+        "source": "mai-specs/962-lesson-34-memory-recall-reasoning/design/architecture-complete.png",
+        "href": "/resources/lessons/34/architecture-complete.png"
+      },
+      {
+        "source": "mai-specs/962-lesson-34-memory-recall-reasoning/design/architecture-complete.svg",
+        "href": "/resources/lessons/34/architecture-complete.svg"
+      },
+      {
+        "source": "mai-specs/962-lesson-34-memory-recall-reasoning/test/retail-gpt-6.1-sol-results.json",
+        "href": "/resources/lessons/34/retail-gpt-6.1-sol-results.json"
+      },
+      {
+        "source": "mai-specs/962-lesson-34-memory-recall-reasoning/test/retail-gold-v2.json",
+        "href": "/resources/lessons/34/retail-gold-v2.json"
+      },
+      {
+        "source": "mai-specs/962-lesson-34-memory-recall-reasoning/test/blind-pairs.json",
+        "href": "/resources/lessons/34/blind-pairs.json"
+      },
+      {
+        "source": "mai-specs/962-lesson-34-memory-recall-reasoning/test/blind-reference.json",
+        "href": "/resources/lessons/34/blind-reference.json"
+      },
+      {
+        "source": "mai-specs/962-lesson-34-memory-recall-reasoning/test/human-score-template.json",
+        "href": "/resources/lessons/34/human-score-template.json"
+      },
+      {
+        "source": "mai-specs/962-lesson-34-memory-recall-reasoning/test/optimization-blind-pairs.json",
+        "href": "/resources/lessons/34/optimization-blind-pairs.json"
+      },
+      {
+        "source": "mai-specs/962-lesson-34-memory-recall-reasoning/test/optimization-human-score-template.json",
+        "href": "/resources/lessons/34/optimization-human-score-template.json"
+      },
+      {
+        "source": "mai-specs/962-lesson-34-memory-recall-reasoning/test/echarts-6.1.0.min.js",
+        "href": "/resources/lessons/34/echarts-6.1.0.min.js"
+      }
+    ]
+  },
+  {
+    "number": 35,
+    "title": "MemoryOps：记忆可观测管理、评测调优、演化与遗忘",
+    "description": "沿六个环节追踪记忆上报，拆解 JEV 在回答后和写入前的决策，学习记忆如何演化与遗忘，并用三组对照评测业务价值。",
+    "artifacts": [
+      {
+        "id": "technical-design",
+        "title": "MemoryOps · 技术方案",
+        "source": "mai-specs/961-lesson-35-memoryops-self-evolution/design/TECH_DESIGN.html",
+        "href": "/resources/lessons/35/technical-design.html",
+        "markdown": {
+          "source": "mai-specs/961-lesson-35-memoryops-self-evolution/design/TECH_DESIGN.md",
+          "href": "/resources/lessons/35/technical-design.md"
+        }
+      },
+      {
+        "id": "ui-prototype",
+        "title": "记忆运维台 · 交互原型",
+        "source": "mai-specs/961-lesson-35-memoryops-self-evolution/design/document/ui-prototype.html",
+        "href": "/resources/lessons/35/ui-prototype.html"
+      },
+      {
+        "id": "sdd-retrospective",
+        "title": "第 35 课 · SDD 全链路踩坑与调优复盘",
+        "source": "mai-specs/961-lesson-35-memoryops-self-evolution/review/sdd_retrospective.html",
+        "href": "/resources/lessons/35/sdd-retrospective.html"
+      }
+    ],
+    "assets": [
+      {
+        "source": "mai-specs/961-lesson-35-memoryops-self-evolution/design/memoryops-architecture.svg",
+        "href": "/resources/lessons/35/memoryops-architecture.svg"
       }
     ]
   }

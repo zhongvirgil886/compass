@@ -115,6 +115,41 @@ def route_supports_tools(selected, journal):
     return selected.provider.capabilities.tools.state == "supported"
 
 
+def build_run_route(selected, journal, command, declarations, search, supported):
+    if journal:
+        journal.memory_route = (
+            getattr(selected.features, "response_mode", None),
+            getattr(selected, "deliverable", None),
+        )
+    from compass_agent.context_runtime.memory_provider import choose_preload
+
+    capabilities = selected.provider.capabilities
+    return RunRoute(
+        preload_memory=choose_preload(selected),
+        provider_id=selected.provider.id,
+        binding_version=selected.provider.binding_version,
+        model_label=selected.provider.alias,
+        scene_id=selected.intent.scene_id,
+        task_type=selected.features.task_type,
+        required_tools=getattr(selected, "required_tools", ()),
+        schema_output=capabilities.schema_output.state == "supported",
+        route_prompt=selected.prompt,
+        stream=capabilities.stream.state == "supported",
+        thinking=capabilities.thinking.state == "supported",
+        deepseek=selected.provider.vendor == "deepseek"
+        and (journal is None or getattr(journal, "deepseek_thinking", False)),
+        tools_enabled=supported and bool(declarations),
+        deliverable=getattr(selected, "deliverable", None),
+        limits=selected.provider.generation_profile.effective_limits
+        if getattr(selected.provider, "generation_profile", None)
+        else None,
+        requires_plan=bool(command.constraints and command.constraints.plan == "required")
+        or (bool(search) and selected.features.task_type == "复合任务"),
+        vendor=selected.provider.vendor,
+        model=selected.provider.api_model,
+    )
+
+
 class RunService(RuntimeTurn):
     def __init__(
         self,
@@ -215,31 +250,8 @@ class RunService(RuntimeTurn):
                 )
             )
             stage = "tool_setup"
-            capabilities = selected.provider.capabilities
             supported = route_supports_tools(selected, journal)
-            route = RunRoute(
-                provider_id=selected.provider.id,
-                binding_version=selected.provider.binding_version,
-                model_label=selected.provider.alias,
-                scene_id=selected.intent.scene_id,
-                task_type=selected.features.task_type,
-                required_tools=getattr(selected, "required_tools", ()),
-                schema_output=capabilities.schema_output.state == "supported",
-                route_prompt=selected.prompt,
-                stream=capabilities.stream.state == "supported",
-                thinking=capabilities.thinking.state == "supported",
-                deepseek=selected.provider.vendor == "deepseek"
-                and (journal is None or getattr(journal, "deepseek_thinking", False)),
-                tools_enabled=supported and bool(declarations),
-                deliverable=getattr(selected, "deliverable", None),
-                limits=selected.provider.generation_profile.effective_limits
-                if getattr(selected.provider, "generation_profile", None)
-                else None,
-                requires_plan=bool(command.constraints and command.constraints.plan == "required")
-                or (bool(search) and selected.features.task_type == "复合任务"),
-                vendor=selected.provider.vendor,
-                model=selected.provider.api_model,
-            )
+            route = build_run_route(selected, journal, command, declarations, search, supported)
             state = TaskState(
                 initial_messages(self.definition, command, route, workflow=workflow and supported)
             )
@@ -566,10 +578,16 @@ class RunService(RuntimeTurn):
             skill_loader = _load_skill
             capabilities = capabilities | {"tool_search", "skill_loader"}
         memory = None
-        if modern and journal.context_binding.get("memoryVersion") == 1:
+        memory_version = (getattr(journal, "context_binding", None) or {}).get("memoryVersion", 0)
+        if modern and memory_version in {1, 2}:
             from compass_agent.memory.client import MemoryServiceClient
 
-            memory = MemoryServiceClient.from_settings(journal.store.source_settings, context)
+            memory = MemoryServiceClient.from_settings(
+                journal.store.source_settings,
+                context,
+                journal.store.engine if memory_version == 2 else None,
+                getattr(journal.store, "contextops", None),
+            )
             capabilities |= {"memory"}
         goals = None
         if (
@@ -585,6 +603,7 @@ class RunService(RuntimeTurn):
             frozenset(capabilities),
             goals=goals,
             memory=memory,
+            memory_version=memory_version,
             result_reader=result_reader.read if result_reader else None,
             tool_searcher=tool_searcher,
             skill_loader=skill_loader,

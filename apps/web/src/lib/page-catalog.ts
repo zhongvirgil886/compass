@@ -87,9 +87,10 @@ group("security", "安全与审计", "tenant", "module.admin.security", [
   ["security-policies", "安全策略", "admin/security/policies", "implemented"],
   ["security-alerts", "健康与预警", "admin/security/alerts", "implemented"],
 ]);
-group("memory", "记忆与资产", "workspace", "module.admin.memory", [
-  ["memory-memories", "记忆治理", "admin/memory/memories"],
-  ["memory-candidates", "记忆候选", "admin/memory/candidates"],
+group("memoryops", "MemoryOps", "workspace", "module.admin.memory", [
+  ["memoryops-overview", "总览与资产", "admin/memory/overview", "implemented"],
+  ["memoryops-trace", "全链路观测", "admin/memory/trace", "implemented"],
+  ["memoryops-improvements", "异常与改进", "admin/memory/improvements", "implemented"],
 ]);
 group("organization", "组织设置", "tenant", "module.admin.organization", [
   ["organization-members", "成员与组", "admin/organization/members", "implemented"],
@@ -101,7 +102,7 @@ group("personal", "个人设置", "self", undefined, [
   ["profile", "个人信息", "settings/profile", "implemented"],
   ["sessions", "本人会话", "settings/sessions", "implemented"],
   ["notifications", "通知与偏好", "settings/notifications", "implemented"],
-  ["my-memory", "我的记忆", "settings/memory"],
+  ["my-memory", "我的记忆", "settings/memory", "implemented"],
 ]);
 group("guide", "体验指南", "self", undefined, [
   ["guide", "设计体系与体验指南", "guide", "implemented"],
@@ -144,7 +145,7 @@ export const ADMIN_SECTIONS = [
   "runs",
   "quality",
   "security",
-  "memory",
+  "memoryops",
   "organization",
 ];
 export type PageScope = { tenantId?: string; workspaceId?: string };
@@ -152,6 +153,8 @@ export function pageUrl(
   page: PageSpec,
   scope: PageScope & { tenantSlug?: string; workspaceSlug?: string },
 ): string | null {
+  if (page.id === "my-memory" && scope.tenantId && scope.workspaceId)
+    return `/t/${scope.tenantSlug ?? scope.tenantId}/w/${scope.workspaceSlug ?? scope.workspaceId}/${page.path}`;
   if (page.scopeKind === "self" || page.scopeKind === "platform") return `/${page.path}`;
   if (!scope.tenantId) return null;
   if (page.scopeKind === "workspace")
@@ -175,11 +178,17 @@ export function matchPage(path: string): { page: PageSpec; scope: PageScope } | 
   const kind = workspace ? "workspace" : tenant ? "tenant" : undefined;
   const route = workspace?.[3] ?? tenant?.[2] ?? path.slice(1);
   // Published links from the previous category navigation still resolve to the board library.
-  const canonicalRoute = /^boards\/(overview|channels|inventory)$/.test(route) ? "boards" : route;
+  const canonicalRoute = /^admin\/memory\/(memories|candidates)$/.test(route)
+    ? "admin/memory/overview"
+    : /^boards\/(overview|channels|inventory)$/.test(route)
+      ? "boards"
+      : route;
   const page = pages.find(
     (p) =>
       p.path === canonicalRoute &&
-      (kind ? p.scopeKind === kind : p.scopeKind === "self" || p.scopeKind === "platform"),
+      (kind
+        ? p.scopeKind === kind || (kind === "workspace" && p.id === "my-memory")
+        : p.scopeKind === "self" || p.scopeKind === "platform"),
   );
   return page ? { page, scope } : null;
 }

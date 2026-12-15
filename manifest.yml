@@ -2,17 +2,24 @@ id: compass
 title: Compass 电商经营分析 Agent
 status: active
 version: 0.0.1
-updated: 2026-12-06
+updated: 2026-12-13
 scope: cross-course-learner-project
-implementation_stage: lesson-32-memory-foundation
+implementation_stage: lesson-35-memoryops-self-evolution
 repository_url: https://github.com/shanggqm/compass
 scaffold_release: v0.0.1
 course_submodule_path: learner-kit/code/compass
 canonical:
   control_page: README.md
+  follow_along: docs/guides/follow-along/README.md
+  follow_along_manual: apps/home/public/follow-along/index.html
   source: .
   verification: docs/verification.md
   database_migrations: docs/database-migrations.md
+  memory_ops_guide: docs/guides/lessons/lesson-35.md
+  memory_ops_materials: mai-specs/961-lesson-35-memoryops-self-evolution/learning-materials/README.md
+  memory_ops: mai-specs/961-lesson-35-memoryops-self-evolution/BRIEF.md
+  memory_recall: mai-specs/962-lesson-34-memory-recall-reasoning/BRIEF.md
+  memory_write_pipeline: mai-specs/963-lesson-33-memory-write-pipeline/BRIEF.md
   memory_foundation: apps/memory/db/main/README.md
   coding_style: docs/coding-style.md
   local_start: scripts/start.mjs
@@ -82,6 +89,6 @@ related_apps:
     status: review
   memory:
     path: apps/memory
-    responsibility: scoped-memory-preload-search-save-and-forget
+    responsibility: scoped-memory-versioning-hybrid-recall-observability-evolution-and-erasure
     port: 8103
     status: review

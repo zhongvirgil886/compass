@@ -12,6 +12,7 @@ from compass_agent.api.contextops import router as contextops_router
 from compass_agent.api.dashboards import router as dashboards_router
 from compass_agent.api.goals import router as goal_router
 from compass_agent.api.mcp import router as mcp_router
+from compass_agent.api.memory_ops import router as memory_ops_router
 from compass_agent.api.models import ModelBoundaryMiddleware, create_model_service, error_response
 from compass_agent.api.models import router as model_router
 from compass_agent.api.plugins import router as plugins_router
@@ -33,6 +34,7 @@ from compass_agent.context_ops.mcp_server import router as contextops_mcp_router
 from compass_agent.data_connections.entities import DataConnection
 from compass_agent.database import Base, DemoSale, get_engine, get_session
 from compass_agent.llm.admission import ExecutionGate
+from compass_agent.memory.jobs import consume as consume_memory
 from compass_agent.models.entities import ModelCall, ModelChange, Provider
 from compass_agent.models.errors import ModelError
 from compass_agent.models.lifecycle import ExecutionTasks
@@ -158,6 +160,15 @@ async def lifespan(app):
         if runtime
         else None
     )
+    memory_worker = (
+        asyncio.create_task(
+            consume_memory(runtime, lambda: create_model_service(app.state.execution_gate))
+        )
+        if runtime
+        and settings.compass_memory_async_extract_enabled
+        and settings.compass_memory_extract_max_items
+        else None
+    )
     evolution_worker = (
         asyncio.create_task(consume_evolution(runtime.store.engine, closing)) if runtime else None
     )
@@ -167,6 +178,9 @@ async def lifespan(app):
         closing.set()
         if evolution_worker:
             await evolution_worker
+        if memory_worker:
+            memory_worker.cancel()
+            await asyncio.gather(memory_worker, return_exceptions=True)
         if title_worker:
             title_worker.cancel()
             await asyncio.gather(title_worker, return_exceptions=True)
@@ -271,6 +285,7 @@ app.include_router(skills_router)
 app.include_router(overlays_router)
 app.include_router(run_router)
 app.include_router(session_router)
+app.include_router(memory_ops_router)
 app.include_router(goal_router)
 app.include_router(dashboards_router)
 
