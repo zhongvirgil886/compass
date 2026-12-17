@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 22 课 · 相对时间词怎么变成 SQL 日期</title>
+<style>
+:root {
+  color-scheme: light;
+  --paper: #f9faf7;
+  --surface: #fff;
+  --ink: #172c25;
+  --muted: #5d6b64;
+  --green: #245847;
+  --soft: #edf2eb;
+  --line: #dce4db;
+  --gold-bg: #faf7ee;
+  --gold-line: #d4c49c;
+  --mono: "SFMono-Regular", Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+* { box-sizing: border-box; }
+html { scroll-padding-top: 84px; scroll-behavior: smooth; }
+body { margin: 0; color: var(--ink); background: var(--paper); font: 14px/1.9 var(--sans); -webkit-font-smoothing: antialiased; }
+a { color: var(--green); text-underline-offset: 4px; }
+code, pre { font-family: var(--mono); }
+code { font-size: 12.5px; padding: 1px 6px; border-radius: 4px; background: var(--soft); color: #1d4a3b; overflow-wrap: anywhere; }
+:focus-visible { outline: 3px solid #598547; outline-offset: 3px; }
+.topbar { position: sticky; top: 0; z-index: 20; height: 64px; background: rgba(249,250,247,.97); border-bottom: 1px solid var(--line); }
+.topbar-inner { max-width: 1240px; height: 100%; margin: auto; padding: 0 32px; display: flex; align-items: center; gap: 20px; }
+.brand { font-size: 18px; font-weight: 650; color: var(--ink); text-decoration: none; }
+.brand span { margin-left: 14px; padding-left: 14px; border-left: 1px solid var(--line); color: var(--muted); font: 10px/1.3 var(--mono); }
+.toc { margin-left: auto; display: flex; gap: 18px; font-size: 13px; flex-wrap: wrap; }
+.toc a { color: var(--muted); text-decoration: none; }
+.toc a:hover { color: var(--green); }
+main { max-width: 1240px; margin: auto; padding: 0 32px 120px; }
+.hero { padding: 56px 0 8px; }
+.eyebrow { display: flex; align-items: center; gap: 12px; margin-bottom: 22px; color: var(--green); font: 11px/1.5 var(--mono); letter-spacing: .06em; }
+.eyebrow::before { content: ""; width: 25px; height: 2px; background: var(--green); }
+h1 { margin: 0 0 20px; font-size: clamp(28px, 3.2vw, 44px); line-height: 1.25; letter-spacing: -.03em; }
+h1 span { display: block; margin-top: 12px; font-size: clamp(18px, 2vw, 24px); font-weight: 450; color: var(--green); letter-spacing: -.01em; }
+.lead { max-width: 920px; font-size: 16px; line-height: 1.95; }
+h2 { margin: 72px 0 14px; padding-top: 28px; border-top: 1px solid var(--line); font-size: 28px; line-height: 1.35; letter-spacing: -.02em; }
+h3 { margin: 32px 0 10px; font-size: 18px; }
+p { margin: 0 0 14px; max-width: 980px; }
+.callout { margin: 20px 0; padding: 18px 22px; border: 1px solid var(--line); border-left: 4px solid var(--green); border-radius: 8px; background: var(--surface); }
+.callout.gold { border-left-color: #b39a5c; background: var(--gold-bg); }
+.callout p:last-child { margin-bottom: 0; }
+.ev { display: inline-block; padding: 0 8px; border-radius: 10px; font-size: 11.5px; line-height: 20px; font-weight: 600; white-space: nowrap; vertical-align: 1px; }
+.ev-real { background: #dcefd0; color: #2c5a1e; }
+.ev-code { background: #dfe9f0; color: #22465c; }
+.ev-demo { background: #f3e8cf; color: #6d531a; }
+.table-wrap { margin: 18px 0; overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+table { width: 100%; border-collapse: collapse; font-size: 13.5px; line-height: 1.8; }
+th { text-align: left; padding: 12px 16px; background: #eef3ec; font-weight: 650; white-space: nowrap; }
+td { padding: 12px 16px; border-top: 1px solid var(--line); vertical-align: top; }
+td:first-child { white-space: nowrap; font-weight: 600; }
+td code { white-space: nowrap; }
+figure { margin: 24px 0; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); overflow: hidden; }
+.figure-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 18px; border-bottom: 1px solid var(--line); font-weight: 650; }
+.figure-bar small { margin-right: 10px; color: var(--green); font: 11px var(--mono); letter-spacing: .06em; }
+.figure-bar .hint { font-weight: 400; color: var(--muted); font-size: 12px; }
+.stage { overflow-x: auto; padding: 8px; }
+.stage svg { display: block; margin: auto; min-width: 960px; }
+figcaption { padding: 10px 18px 14px; color: var(--muted); font-size: 13px; border-top: 1px solid var(--line); }
+/* SVG */
+.flow text { font-family: var(--sans); fill: #203b31; font-size: 14px; }
+.flow .heading { font-size: 17px; font-weight: 650; }
+.flow .lane { font-size: 14px; font-weight: 650; fill: #2c4a3e; }
+.flow .small { font-size: 12.5px; fill: #536b60; }
+.flow .code { font-family: var(--mono); font-size: 12px; fill: #1d4a3b; }
+.flow .node-title { font-size: 15px; font-weight: 650; }
+.flow .badge { font: 600 11.5px var(--mono); fill: #fff; }
+.flow .gold { font-size: 13px; fill: #6d5a2a; }
+.flow .line { fill: none; stroke: #426e60; stroke-width: 1.6; marker-end: url(#ar); }
+.flow .thin { fill: none; stroke: #7d8f99; stroke-width: 1.2; stroke-dasharray: 4 3; marker-end: url(#ar2); }
+.flow .node-link rect:first-child { transition: stroke .15s, stroke-width .15s; }
+.flow .node-link:hover rect:first-child, .flow .node-link:focus rect:first-child { stroke: #245847; stroke-width: 2.2; }
+/* node cards */
+.nodes { display: grid; gap: 18px; margin-top: 18px; }
+.node { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); overflow: hidden; }
+.node:target { border-color: var(--green); box-shadow: 0 0 0 3px #d7edb4; }
+.node-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; padding: 14px 20px; border-bottom: 1px solid var(--line); background: #fbfcfa; }
+.node-num { display: inline-flex; align-items: center; justify-content: center; min-width: 34px; height: 22px; border-radius: 11px; color: #fff; font: 600 12px var(--mono); }
+.node-title { font-size: 16px; font-weight: 650; }
+.node-title code { font-size: 14px; }
+.fam { font-size: 12px; color: var(--muted); }
+.node-head .ev { margin-left: auto; }
+.node-head .ev + .ev { margin-left: 0; }
+.node-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr) minmax(0, 1fr); }
+.cell { padding: 14px 20px 16px; min-width: 0; }
+.cell + .cell { border-left: 1px solid var(--line); }
+.cell h4 { margin: 0 0 6px; font-size: 12px; letter-spacing: .08em; color: var(--green); }
+.cell ul, .cell ol { margin: 0; padding-left: 18px; }
+.cell li { margin: 2px 0; }
+pre { margin: 6px 0 0; padding: 10px 12px; border-radius: 8px; background: #f3f6f1; border: 1px solid #e3ebe1; font-size: 12px; line-height: 1.65; white-space: pre-wrap; word-break: break-word; color: #1f3a30; }
+.node-foot { display: flex; flex-wrap: wrap; gap: 6px 22px; padding: 10px 20px; border-top: 1px dashed var(--line); font-size: 12.5px; color: var(--muted); }
+.node-foot b { color: var(--ink); font-weight: 600; }
+.why { margin-top: 10px; padding: 8px 12px; border-radius: 8px; background: #f1f6ee; font-size: 13px; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin: 18px 0; }
+.panel { padding: 16px 20px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+.panel h3 { margin-top: 0; }
+.panel ul { margin: 0; padding-left: 18px; }
+details.q { margin: 10px 0; padding: 12px 18px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+details.q summary { font-weight: 600; }
+details.q div { margin-top: 8px; color: #2a4238; }
+/* sub-flow */
+.subflow-wrap { border-top: 1px solid var(--line); background: #fcfdfb; }
+.subflow-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 10px 20px 0; font-size: 12.5px; color: var(--muted); }
+.subflow-bar b { color: var(--green); font-size: 12px; letter-spacing: .08em; }
+.sf-all { margin-left: auto; padding: 2px 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--green); font: 12.5px var(--sans); cursor: pointer; }
+.sf-all:hover { border-color: var(--green); }
+.subflow { display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px 4px; padding: 12px 20px 14px; }
+.sf-step { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; min-width: 128px; max-width: 190px; padding: 7px 12px 8px; border: 1px solid #bdcfc2; border-radius: 9px; background: var(--surface); color: var(--ink); font: 13px/1.45 var(--sans); text-align: left; cursor: pointer; transition: border-color .15s, box-shadow .15s, background .15s; }
+.sf-step:hover { border-color: var(--green); }
+.sf-step[aria-expanded="true"] { border-color: var(--green); background: #eef5ea; box-shadow: 0 0 0 2px #d7edb4; }
+.sf-step.skipped { border-style: dashed; border-color: #b9a26a; background: var(--gold-bg); }
+.sf-step.skipped .sf-o { color: #6d531a; }
+.sf-num { font: 600 11px var(--mono); color: var(--green); }
+.sf-t { font-weight: 650; }
+.sf-o { font-size: 12px; color: var(--muted); }
+.sf-arrow { align-self: center; color: #7d998c; font-size: 15px; padding: 0 2px; }
+.subs { display: grid; gap: 10px; padding: 0 20px; }
+.subs:has(details[open]) { padding-bottom: 16px; }
+details.sub { border: 1px solid var(--line); border-radius: 10px; background: var(--surface); overflow: hidden; }
+details.sub:not([open]) { display: none; }
+.no-js details.sub:not([open]) { display: block; }
+details.sub[open] { border-color: #a9c29d; }
+details.sub summary { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 9px 16px; background: #f4f8f1; font-weight: 650; cursor: pointer; }
+details.sub summary .ev { margin-left: auto; }
+details.sub summary .ev + .ev { margin-left: 0; }
+details.sub .cell .table-wrap { margin: 8px 0 0; }
+details.sub .cell table, .node > .node-body .cell table { font-size: 12.5px; }
+details.sub .cell th, details.sub .cell td, .node > .node-body .cell th, .node > .node-body .cell td { padding: 6px 10px; }
+.node > .node-body .cell .table-wrap { margin: 8px 0 0; }
+details.sub .cell td:first-child, .node > .node-body .cell td:first-child { white-space: normal; }
+table.msgs td:first-child { font-weight: 400; }
+table.msgs td:last-child, table.msgs th:last-child { text-align: right; white-space: nowrap; }
+@media (max-width: 900px) {
+  .sf-step { min-width: 0; max-width: none; flex: 1 1 100%; }
+  .sf-arrow { display: none; }
+  .subflow-bar span { display: none; }
+  .node-body { grid-template-columns: 1fr; }
+  .cell + .cell { border-left: 0; border-top: 1px solid var(--line); }
+  .two { grid-template-columns: 1fr; }
+  .toc { display: none; }
+  main, .topbar-inner { padding-left: 18px; padding-right: 18px; }
+  td:first-child { white-space: normal; }
+}
+</style>
+</head>
+<body>
+<header class="topbar"><div class="topbar-inner">
+  <a class="brand" href="#top">Compass 第 22 课<span>RELATIVE TIME · SQL DATES</span></a>
+  <nav class="toc" aria-label="目录">
+    <a href="#rules">时间约定</a><a href="#flow">链路图</a><a href="#chain">逐段证据</a><a href="#run">真实 Run</a><a href="#who">谁来算</a><a href="#weak">薄弱点</a><a href="#fix">改进建议</a><a href="#gaps">未验证</a>
+  </nav>
+</div></header>
+<main id="top">
+<!-- mig:start --><aside class="mig-banner" style="margin:20px 0 0;padding:14px 18px;border:1px solid #c6d5ea;border-left:4px solid #3b6ea5;border-radius:8px;background:#f1f5fb;color:#1f2d3d;font-size:14px;line-height:1.8"><p style="margin:0"><b>本页的现状部分已迁入全流程案例 <a href="../../全流程/cases/01-常规案例-支付失败峰值日对比/4.2.6-时间参数.html">4.2 › 4.2.6 时间参数</a>。</b>“改进建议”一节留在本页，没有迁移；全流程的 4.2.6、4.2 和阶段 4 在“专题与改进方案”里链接回本页。新入口：<a href="../../全流程/index.html">全流程目录</a>。各节去向：</p><ul style="margin:6px 0 0;padding-left:20px"><li>时间约定 → <a href="../../全流程/cases/01-常规案例-支付失败峰值日对比/4.2.6-时间参数.html#conv">4.2.6 › 四个约定</a></li><li>链路图 → <a href="../../全流程/cases/01-常规案例-支付失败峰值日对比/4.2.6-时间参数.html#paths">4.2.6 › 两条路径</a>；逐段证据 → <a href="../../全流程/cases/01-常规案例-支付失败峰值日对比/4.2.6-时间参数.html#evidence">4.2.6 › 逐段证据</a></li><li>真实 Run → <a href="../../全流程/cases/01-常规案例-支付失败峰值日对比/4.2.6-时间参数.html#realrun">4.2.6 › 真实 Run</a>；谁来算 → <a href="../../全流程/cases/01-常规案例-支付失败峰值日对比/4.2.6-时间参数.html#now">4.2.6 › 现状</a>；薄弱点 → <a href="../../全流程/cases/01-常规案例-支付失败峰值日对比/4.2.6-时间参数.html#weak">4.2.6 › 薄弱点</a></li><li>改进建议 → 未迁移，以本页为准；未验证 → <a href="../../全流程/cases/01-常规案例-支付失败峰值日对比/4.2.6-时间参数.html#unverified">4.2.6 › 未验证</a></li></ul></aside><!-- mig:end -->
+
+<section class="hero">
+  <div class="eyebrow">LESSON 22 · 企业经营语义治理 · 学习笔记 · 专题</div>
+  <h1>“上周、本月、下周”怎么变成 SQL 日期<span>时间参照由代码固定，日期推算目前交给模型</span></h1>
+  <p class="lead">Compass 用代码固定了<b>“现在是什么时候”</b>，也固定了正式指标的<b>区间格式、业务时区和数据截止</b>；“上周、本月、下周”具体是哪几天，目前由模型自己推算，项目里没有统一的相对时间解析器。要稳定生成正确的日期，关键在于把推算从模型手里拿走：<b>确定性代码负责算，模型负责选</b>。</p>
+  <p><span class="ev ev-real">实测</span> 真实 Run、本地库复算、纯函数直接调用 <span class="ev ev-code">代码</span> 源码阅读 <span class="ev ev-demo">建议</span> 尚未实现的改进　·　证据日期 2026-12-06　·　Run <code>5036e40e-f694-4d43-a63e-60695e9edab2</code></p>
+</section>
+
+<h2 id="rules">先对齐四个时间约定</h2>
+<!-- mig:start --><p class="mig-note" style="margin:0 0 14px;padding:6px 12px;border-left:3px solid #3b6ea5;border-radius:0 6px 6px 0;background:#f1f5fb;color:#1f2d3d;font-size:13px;line-height:1.7"><b>已迁到</b> <a href="../../全流程/cases/01-常规案例-支付失败峰值日对比/4.2.6-时间参数.html#conv">4.2.6 › 先对齐四个时间约定</a></p><!-- mig:end -->
+<div class="table-wrap"><table>
+<tr><th>约定</th><th>Compass 的取值</th><th>出处</th></tr>
+<tr><td>时区</td><td>租户时区，本地三个租户都是 <code>Asia/Shanghai</code>；指标定义里另有 <code>timezone</code></td><td><code>web.tenant.timezone</code>；指标定义 <code>"timezone": "Asia/Shanghai"</code></td></tr>
+<tr><td>周的起点</td><td>ISO 周，周一开始</td><td>指标定义 <code>"calendar": "公历自然日，ISO 周"</code></td></tr>
+<tr><td>区间</td><td>半开区间 <code>[start, end)</code>：含 start 当天 0 点，不含 end 当天 0 点</td><td>指标定义 <code>"window": "[start,end)"</code>；绑定 SQL 用 <code>&gt;= d0 AND &lt; d1</code></td></tr>
+<tr><td>截止</td><td>只读 <code>available_at &lt;= as_of</code> 的行，<code>as_of</code> 默认取 Run 受理时刻</td><td>指标定义 <code>"known_at": "available_at &lt;= as_of"</code></td></tr>
+</table></div>
+
+<p>以受理时刻 <code>2026-12-05T11:08:09+08:00</code>（周六）为例，按上面的约定，常见说法的规范区间是：</p>
+<div class="table-wrap"><table>
+<tr><th>说法</th><th>规范区间 <code>[start, end)</code></th><th>备注</th></tr>
+<tr><td>上周</td><td><code>[2026-11-23, 2026-11-30)</code></td><td>完整的周一到周日</td></tr>
+<tr><td>上上周</td><td><code>[2026-11-16, 2026-11-23)</code></td><td></td></tr>
+<tr><td>本周</td><td><code>[2026-11-30, 2026-12-07)</code> + <code>as_of = 11:08:09</code></td><td>未完结，实际只覆盖到受理时刻</td></tr>
+<tr><td>下周</td><td><code>[2026-12-07, 2026-12-14)</code></td><td>属于未来，没有实际发生的数据，只能做预测、计划或目标类问题</td></tr>
+<tr><td>上月</td><td><code>[2026-11-01, 2026-12-01)</code></td><td></td></tr>
+<tr><td>本月</td><td><code>[2026-12-01, 2027-01-01)</code> + <code>as_of</code></td><td>未完结</td></tr>
+<tr><td>本月至今对比上月同期</td><td>本期 <code>[12-01, 12-06)</code>，上期 <code>[11-01, 11-06)</code></td><td>两期各取 5 个自然日，今天当天截到受理时刻</td></tr>
+</table></div>
+
+<h2 id="flow">链路图：同一个时间参照，两条取数路径</h2>
+<!-- mig:start --><p class="mig-note" style="margin:0 0 14px;padding:6px 12px;border-left:3px solid #3b6ea5;border-radius:0 6px 6px 0;background:#f1f5fb;color:#1f2d3d;font-size:13px;line-height:1.7"><b>已迁到</b> <a href="../../全流程/cases/01-常规案例-支付失败峰值日对比/4.2.6-时间参数.html#paths">4.2.6 › 同一个时间参照，两条取数路径</a></p><!-- mig:end -->
+<figure>
+  <div class="figure-bar"><span><small>FIG. 01</small>相对时间词 → SQL 日期 · 谁在算</span><span class="hint">绿框为代码确定，金框为模型推断，虚线为校验缺口</span></div>
+  <div class="stage" tabindex="0" role="region" aria-label="链路图，可横向滚动">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 740" class="flow" role="img" aria-labelledby="f1t f1d">
+<title id="f1t">相对时间解析链路</title>
+<desc id="f1d">受理时刻与租户时区经 facts_for 注入模型，模型推算日期后分两条路径：正式指标路径由代码转换区间并固定截止，开放 SQL 路径由模型直接写日期字面量。</desc>
+<defs>
+<marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#426e60"/></marker>
+</defs>
+<text x="44" y="26" class="heading">① 时间参照 · 所有路径共用</text>
+<rect x="44" y="40" width="320" height="80" rx="8" fill="#fff" stroke="#7fa88f" stroke-width="1.6"/>
+<text x="62" y="66" class="node-title">Run 受理</text>
+<text x="62" y="88" class="code">created_at = 2026-12-05 03:08:09Z</text>
+<text x="62" y="108" class="small">恢复、重试、接管时沿用同一个值</text>
+<rect x="400" y="40" width="320" height="80" rx="8" fill="#fff" stroke="#7fa88f" stroke-width="1.6"/>
+<text x="418" y="66" class="node-title">租户时区</text>
+<text x="418" y="88" class="code">web.tenant.timezone</text>
+<text x="418" y="108" class="small">Asia/Shanghai；无效时退回 UTC</text>
+<rect x="756" y="40" width="320" height="80" rx="8" fill="#fff" stroke="#7fa88f" stroke-width="1.6"/>
+<text x="774" y="66" class="node-title">facts_for · 本轮运行环境</text>
+<text x="774" y="88" class="code">11:08:09+08:00（星期六）</text>
+<text x="774" y="108" class="small">注入分类器与主模型的 system 消息</text>
+<path d="M364 80 H398" class="line"/>
+<path d="M720 80 H754" class="line"/>
+<path d="M916 120 V146 H560 V170" class="line"/>
+<rect x="300" y="172" width="520" height="80" rx="8" fill="#faf7ee" stroke="#b39a5c" stroke-width="1.6"/>
+<text x="318" y="198" class="node-title">模型推算日期</text>
+<text x="318" y="220">“那周”→ 11-17 至 11-23；“上周同一天”→ 11-12</text>
+<text x="318" y="240" class="small">星期几、月末、跨年都靠模型心算，没有代码校验</text>
+<path d="M460 252 V274 H294 V302" class="line"/>
+<path d="M660 252 V274 H826 V302" class="line"/>
+<text x="44" y="294" class="heading">② 正式指标路径</text>
+<text x="576" y="294" class="heading">③ 开放 SQL 路径</text>
+
+<rect x="44" y="304" width="500" height="72" rx="8" fill="#faf7ee" stroke="#b39a5c" stroke-width="1.6"/>
+<text x="62" y="330" class="node-title">resolve_semantics · 模型填 start / end</text>
+<text x="62" y="354" class="code">{start: "2026-11-23", end: "2026-11-29"}  含当日</text>
+<path d="M294 376 V398" class="line"/>
+<rect x="44" y="400" width="500" height="72" rx="8" fill="#fff" stroke="#7fa88f" stroke-width="1.6"/>
+<text x="62" y="426" class="node-title">normalize_input · end + 1 天</text>
+<text x="62" y="450" class="code">→ [2026-11-23, 2026-11-30)  半开区间</text>
+<path d="M294 472 V494" class="line"/>
+<rect x="44" y="496" width="500" height="72" rx="8" fill="#fff" stroke="#7fa88f" stroke-width="1.6"/>
+<text x="62" y="522" class="node-title">effective_cutoff · as_of 由服务端填</text>
+<text x="62" y="546" class="small">as_of = 受理时刻；执行前复核 as_of、参数一致与 end &gt; start</text>
+<path d="M294 568 V590" class="line"/>
+<rect x="44" y="592" width="500" height="92" rx="8" fill="#fff" stroke="#7fa88f" stroke-width="1.6"/>
+<text x="62" y="618" class="node-title">绑定 SQL 模板 · Web 审核，模型改不了</text>
+<text x="62" y="642" class="code">event_time &gt;= d0 AT TIME ZONE 'Asia/Shanghai'</text>
+<text x="62" y="662" class="code">AND event_time &lt; d1 … AND available_at &lt;= as_of</text>
+
+<rect x="576" y="304" width="500" height="72" rx="8" fill="#faf7ee" stroke="#b39a5c" stroke-width="1.6"/>
+<text x="594" y="330" class="node-title">database_query · 模型写整条 SQL</text>
+<text x="594" y="354" class="code">&gt;= '2025-11-17 00:00+08' AND &lt; '2025-11-24 00:00+08'</text>
+<path d="M826 376 V398" class="line"/>
+<rect x="576" y="400" width="500" height="72" rx="8" fill="#faf7ee" stroke="#b39a5c" stroke-width="1.4" stroke-dasharray="6 4"/>
+<text x="594" y="426" class="node-title">ReadOnlySql · 只查只读与函数白名单</text>
+<text x="594" y="450" class="small">now()、current_date 实测全部放行；不检查日期字面量</text>
+<path d="M826 472 V494" class="line"/>
+<rect x="576" y="496" width="500" height="72" rx="8" fill="#faf7ee" stroke="#b39a5c" stroke-width="1.4" stroke-dasharray="6 4"/>
+<text x="594" y="522" class="node-title">数据库会话 TimeZone = Etc/UTC</text>
+<text x="594" y="546" class="small">上海 00:00–08:00 提问时，current_date 比上海日期早一天</text>
+<path d="M826 568 V590" class="line"/>
+<rect x="576" y="592" width="500" height="92" rx="8" fill="#faf7ee" stroke="#b39a5c" stroke-width="1.6"/>
+<text x="594" y="618" class="node-title">结果对不对，取决于模型这一次写得对不对</text>
+<text x="594" y="642" class="small">本次 Run 写对了：显式 +08、半开区间</text>
+<text x="594" y="662" class="small">复算 3,140,235 分 / 4,233,945 分，与 Run 一致</text>
+
+<rect x="44" y="708" width="18" height="12" rx="3" fill="#fff" stroke="#7fa88f" stroke-width="1.6"/>
+<text x="70" y="719" class="small">代码确定</text>
+<rect x="150" y="708" width="18" height="12" rx="3" fill="#faf7ee" stroke="#b39a5c" stroke-width="1.6"/>
+<text x="176" y="719" class="small">模型推断</text>
+<rect x="256" y="708" width="18" height="12" rx="3" fill="#faf7ee" stroke="#b39a5c" stroke-width="1.4" stroke-dasharray="4 3"/>
+<text x="282" y="719" class="small">有校验，但管不到日期</text>
+</svg>
+  </div>
+  <figcaption>两条路径共用同一个时间参照。正式指标路径里，模型只填两个日期，区间格式、时区换算和截止都由代码处理；开放 SQL 路径里，这些全部由模型写进 SQL。</figcaption>
+</figure>
+
+<h2 id="chain">逐段证据</h2>
+<!-- mig:start --><p class="mig-note" style="margin:0 0 14px;padding:6px 12px;border-left:3px solid #3b6ea5;border-radius:0 6px 6px 0;background:#f1f5fb;color:#1f2d3d;font-size:13px;line-height:1.7"><b>已迁到</b> <a href="../../全流程/cases/01-常规案例-支付失败峰值日对比/4.2.6-时间参数.html#evidence">4.2.6 › 逐段证据</a></p><!-- mig:end -->
+
+<h3>1. 时间参照：代码固定，恢复后不变 <span class="ev ev-code">代码</span></h3>
+<ul>
+<li>受理时刻就是 <code>run.created_at</code>：<a href="../../../apps/agent/src/compass_agent/runtime/journal.py">journal.py:95</a>。</li>
+<li>每次构造 journal（包括恢复、重试、换实例接管）都用同一个 <code>created_at</code> 重新调用 <code>facts_for</code>：journal.py:172。Run 跑过了午夜，或者隔天才恢复，“今天”仍是受理那天。</li>
+<li>时区来自 Web 端下发的 <code>runEnvironment.timezone</code>，即租户时区：<a href="../../../apps/web/src/server/composition.ts">composition.ts:194</a>。<code>zone_for</code> 依次尝试运行环境和检索快照的时区，都无效时退回 UTC：<a href="../../../apps/agent/src/compass_agent/context_runtime/run_facts.py">run_facts.py:45</a>。</li>
+<li><code>facts_for</code> 生成“本轮运行环境”文本：run_facts.py:55。真实 Run 第 13 条 system 消息：</li>
+</ul>
+<pre>本轮运行环境
+本轮当前时间（提问时）：2026-12-05T11:08:09+08:00（Asia/Shanghai，星期六）。
+“今天、昨天、上周”等相对日期默认按该当地日期解释。用户指定日期、时区或历史参照时，按其要求。</pre>
+
+<h3>2. 注入提示词：只给一个时间点 <span class="ev ev-code">代码</span></h3>
+<p>分类器（identify 阶段）和主模型拿到同一份 <code>RunFacts</code>：分类器在 <a href="../../../apps/agent/src/compass_agent/routing/intent.py">intent.py:60</a> 与 <code>:98</code> 接收 <code>facts</code>，主模型在 <code>RunFacts.messages()</code> 里拼到 system 消息末尾。注入内容只有“现在”和星期几，周一是哪天、上月有几天、本月截到哪里，都没有预先算好。</p>
+
+<h3>3. 正式指标路径：区间格式与截止由代码掌握 <span class="ev ev-code">代码</span> <span class="ev ev-real">实测</span></h3>
+<div class="table-wrap"><table>
+<tr><th>环节</th><th>做了什么</th><th>位置</th></tr>
+<tr><td>闭区间转半开</td><td>模型看到“<code>start</code>/<code>end</code> 含当日”；适配层把 <code>end + 1 天</code>。实测 <code>end=2026-11-29</code> → 内部 <code>2026-11-30</code></td><td><a href="../../../apps/agent/src/compass_agent/tools/business/resolve_semantics/__init__.py">resolve_semantics/__init__.py:35</a></td></tr>
+<tr><td><code>as_of</code> 服务端填</td><td>模型可见 Schema 里没有 <code>as_of</code>；<code>effective_cutoff</code> 取受理时刻，有检索快照时再与快照可见时点取较早者</td><td><a href="../../../apps/agent/src/compass_agent/semantic/service.py">service.py:27</a>、:236</td></tr>
+<tr><td>执行前复核</td><td><code>as_of</code> 与计划一致，参数与签发时一致，<code>end &gt; start</code></td><td>service.py:371–388</td></tr>
+<tr><td>固定 SQL 模板</td><td><code>&gt;= d0 AT TIME ZONE 业务时区 AND &lt; d1 AND available_at &lt;= as_of</code></td><td><a href="../../../apps/web/src/server/modules/semantic/bindings.ts">bindings.ts:67</a></td></tr>
+<tr><td>对比期</td><td><code>compare_to='previous'</code> 由代码算紧邻等长上期；也可传 <code>'YYYY-MM-DD..YYYY-MM-DD'</code> 闭区间</td><td><a href="../../../apps/agent/src/compass_agent/tools/business/query_metric/__init__.py">query_metric/__init__.py:46</a>、<a href="../../../apps/agent/src/compass_agent/semantic/execution.py">execution.py:46</a></td></tr>
+</table></div>
+<div class="callout"><p><b>未完结期间</b>（本周、本月）由 <code>available_at &lt;= as_of</code> 截到受理时刻，受理之后才入库的数据读不到。“本月至今和上月同期比”要怎么截取，只有 SC-02 场景提示里一句“部分期间可截取上期相同时长”，没有代码保证。</p></div>
+
+<h3>4. 开放 SQL 路径：日期全靠模型 <span class="ev ev-code">代码</span> <span class="ev ev-real">实测</span></h3>
+<ul>
+<li><code>prompts/tools/database_query.json</code> 的说明里没有任何日期、时区或区间约束。</li>
+<li>校验器只管只读和函数、类型白名单，<code>now()</code> 在白名单里：<a href="../../../apps/agent/src/compass_agent/tools/builtin/database_query/__init__.py">database_query/__init__.py:45</a>。</li>
+<li>数据库会话时区实测 <code>SHOW timezone</code> = <code>Etc/UTC</code>，连接层没有设置 <code>TimeZone</code>。</li>
+</ul>
+<pre>ACCEPT select now()
+ACCEPT select current_date
+ACCEPT select date_trunc('week', now() at time zone 'Asia/Shanghai')
+ACCEPT select x from t where d &gt;= current_date - interval '7 days'</pre>
+
+<h3>5. 确定性解析器：只有一个很弱的 <code>business_period</code> <span class="ev ev-code">代码</span> <span class="ev ev-real">实测</span></h3>
+<p><a href="../../../apps/agent/src/compass_agent/context_runtime/semantics.py">semantics.py:18</a> 只认 ISO 日期和“上周、本周、上月（上个月）、本月”四个词，用途只有两处：填周报模板的 <code>{{period}}</code>（model_step.py:456），以及旧版文件指标字典按有效期过滤候选。正式指标和开放 SQL 都不经过它。以 <code>2026-12-05</code> 为参照直接调用：</p>
+<div class="table-wrap"><table>
+<tr><th>问题</th><th>返回（闭区间）</th><th>判断</th></tr>
+<tr><td>上周支付GMV是多少</td><td><code>2026-11-23 ~ 2026-11-29</code></td><td>正确</td></tr>
+<tr><td>本周支付GMV</td><td><code>2026-11-30 ~ 2026-12-05</code></td><td>正确，含今天</td></tr>
+<tr><td>上个月 / 本月到目前为止</td><td><code>11-01 ~ 11-30</code> / <code>12-01 ~ 12-05</code></td><td>正确</td></tr>
+<tr><td>上上周支付GMV</td><td><code>2026-11-23 ~ 2026-11-29</code></td><td><b>错</b>，和“上周”相同</td></tr>
+<tr><td>下周 / 昨天 / 最近7天</td><td><code>None</code></td><td>不支持</td></tr>
+<tr><td>2025-11-17 那周和上周比</td><td><code>2025-11-17 ~ 2025-11-17</code></td><td><b>错</b>，“那周”只取了一天</td></tr>
+<tr><td>本周和上周对比</td><td><code>2026-11-23 ~ 2026-11-29</code></td><td><b>只取了上周</b></td></tr>
+<tr><td>课堂第一题原文</td><td><code>2026-11-23 ~ 2026-11-29</code></td><td><b>错</b>：中文日期没被识别，落到“相对今天的上周”</td></tr>
+</table></div>
+
+<h2 id="run">真实 Run：模型怎么换算“那周”和“上周同一天” <span class="ev ev-real">实测</span></h2>
+<!-- mig:start --><p class="mig-note" style="margin:0 0 14px;padding:6px 12px;border-left:3px solid #3b6ea5;border-radius:0 6px 6px 0;background:#f1f5fb;color:#1f2d3d;font-size:13px;line-height:1.7"><b>已迁到</b> <a href="../../全流程/cases/01-常规案例-支付失败峰值日对比/4.2.6-时间参数.html#realrun">4.2.6 › 真实 Run：模型怎么换算“那周”和“上周同一天”</a></p><!-- mig:end -->
+<p>题目：“帮我翻一下 2025 年 11 月 17 号那周的支付记录，找出失败最多的那天，再看看当天成功支付的销售额比上周同一天多了还是少了，差多少钱？”识别为 SC-02（趋势与达成对比），模型全程只用了 <code>database_query</code>，日期都是它自己推算的。</p>
+<div class="two">
+<div class="panel">
+<h3>① 在思考里推星期几</h3>
+<pre>2025-11-15 was Saturday. 2025-11-17 is Monday. Yes.
+So the week is 2025-11-17 (Monday) through 2025-11-23 (Sunday).</pre>
+<h3>② 写成半开区间，显式带 +08</h3>
+<pre>WHERE status='FAILED'
+  AND attempted_at &gt;= '2025-11-17 00:00:00+08'
+  AND attempted_at &lt;  '2025-11-24 00:00:00+08'</pre>
+<p>失败最多的是 11-19（周三，10 笔）。</p>
+</div>
+<div class="panel">
+<h3>③ 推出“上周同一天”= 11-12，分别查当天</h3>
+<pre>&gt;= '2025-11-12 00:00:00+08' AND &lt; '2025-11-13 00:00:00+08'
+&gt;= '2025-11-19 00:00:00+08' AND &lt; '2025-11-20 00:00:00+08'</pre>
+<p>11-19 为 4,233,945 分，11-12 为 3,140,235 分，结论“多了 10,937.10 元，+34.8%”。</p>
+<h3>④ 复算</h3>
+<p>超级用户直接查 <code>retail_course.payment</code>，按租户 101、上海时区分日汇总：11-12 是 <code>3140235</code>，11-19 是 <code>4233945</code>，与 Run 一致。超级用户不受行级策略限制，不按租户过滤会混进 102、103 的数据。</p>
+</div>
+</div>
+<div class="callout gold"><p>这次日期全对，但完全依赖模型自己推对星期几、自己选对区间写法。没有任何代码校验“11-17 是周一”或“上周同一天 = 减 7 天”。</p></div>
+
+<h2 id="who">现状：哪些是代码算的，哪些是模型推的</h2>
+<!-- mig:start --><p class="mig-note" style="margin:0 0 14px;padding:6px 12px;border-left:3px solid #3b6ea5;border-radius:0 6px 6px 0;background:#f1f5fb;color:#1f2d3d;font-size:13px;line-height:1.7"><b>已迁到</b> <a href="../../全流程/cases/01-常规案例-支付失败峰值日对比/4.2.6-时间参数.html#now">4.2.6 › 现状：哪些是代码算的，哪些是模型推的</a></p><!-- mig:end -->
+<div class="table-wrap"><table>
+<tr><th>环节</th><th>谁负责</th><th>证据</th></tr>
+<tr><td>受理时刻、租户时区、星期几；恢复后不变</td><td>代码</td><td><code>facts_for</code>、journal 重建</td></tr>
+<tr><td>正式指标的半开区间、时区换算、<code>as_of</code> 截止、参数一致性</td><td>代码</td><td><code>normalize_input</code>、<code>effective_cutoff</code>、绑定模板</td></tr>
+<tr><td>“上期等长”对比窗口</td><td>代码</td><td><code>previous_equal_window</code></td></tr>
+<tr><td>把“上周、本月、下周、上周同一天”换算成具体日期</td><td><b>模型</b></td><td>真实 Run 的思考原文</td></tr>
+<tr><td>开放 SQL 里的日期字面量、时区、区间边界</td><td><b>模型</b></td><td><code>database_query</code> 说明无约束</td></tr>
+<tr><td>部分期间对比的截取方式</td><td><b>模型</b>（只有提示词）</td><td>SC-02 场景提示</td></tr>
+</table></div>
+
+<h2 id="weak">已知薄弱点</h2>
+<!-- mig:start --><p class="mig-note" style="margin:0 0 14px;padding:6px 12px;border-left:3px solid #3b6ea5;border-radius:0 6px 6px 0;background:#f1f5fb;color:#1f2d3d;font-size:13px;line-height:1.7"><b>已迁到</b> <a href="../../全流程/cases/01-常规案例-支付失败峰值日对比/4.2.6-时间参数.html#weak">4.2.6 › 已知薄弱点</a></p><!-- mig:end -->
+<details class="q" open><summary>1. 相对日期靠模型心算</summary><div>星期几、月末是哪天、跨年那一周属于哪年，都没有校验。</div></details>
+<details class="q" open><summary>2. 开放 SQL 能用 now()、current_date，数据库会话又是 UTC</summary><div>上海时间 00:00 到 08:00 之间提问时，<code>current_date</code> 比上海日期早一天，“今天、昨天、本周”整体错开一天。<code>now()</code> 是执行那一刻的数据库时间，和受理时刻无关，Run 恢复或重放时同一条 SQL 会得到不同区间。</div></details>
+<details class="q" open><summary>3. business_period 规则太少，还会误判</summary><div>上上周等于上周、中文日期识别不了、“那周”只取一天、对比问题只取一期，返回值也是闭区间，和语义层约定不同。</div></details>
+<details class="q" open><summary>4. “等长上期”和“自然上期”混在一起</summary><div><code>previous_equal_window</code> 按天数取等长：<code>[11-01, 12-01)</code> 的上期是 <code>[10-02, 11-01)</code>，没对齐自然月 10 月；<code>[12-01, 12-06)</code> 的上期是 <code>[11-26, 12-01)</code>，没对齐“上月同期” <code>[11-01, 11-06)</code>。用户说“环比上月”通常指自然月。</div></details>
+<details class="q" open><summary>5. 未完结期间的说明靠提示词</summary><div>“本周”“本月”实际只覆盖到受理时刻，回答有没有说清覆盖几天、截到几点，取决于模型是否遵守场景提示。</div></details>
+
+<h2 id="fix">改进建议：代码负责算，模型负责选 <span class="ev ev-demo">建议</span></h2>
+<!-- mig:start --><p class="mig-note" style="margin:0 0 14px;padding:6px 12px;border-left:3px solid #3b6ea5;border-radius:0 6px 6px 0;background:#f1f5fb;color:#1f2d3d;font-size:13px;line-height:1.7"><b>未迁移</b> 改进建议以本页为准；全流程从 <a href="../../全流程/cases/01-常规案例-支付失败峰值日对比/4.2.6-时间参数.html#topics">4.2.6 › 专题与改进方案</a> 链接到这里</p><!-- mig:end -->
+<h3>1. 新增确定性的时间解析模块</h3>
+<p>输入受理时刻、租户时区、周起点，输出一张规范区间表，统一用 <code>[start, end)</code> 加 <code>as_of</code>。这张表写进“本轮运行环境”，或做成一个只读工具；模型引用其中的键，不自己算日期。“2025 年 11 月 17 号那周”这类带锚点的说法，由同一模块提供“某日所在周”“某日减 7 天”等函数。</p>
+<pre>{
+  "anchor": "2026-12-05T11:08:09+08:00",
+  "week_start": "monday",
+  "periods": {
+    "today":         ["2026-12-05", "2026-12-06"],
+    "yesterday":     ["2026-12-04", "2026-12-05"],
+    "this_week":     ["2026-11-30", "2026-12-07"],
+    "last_week":     ["2026-11-23", "2026-11-30"],
+    "next_week":     ["2026-12-07", "2026-12-14"],
+    "this_month":    ["2026-12-01", "2027-01-01"],
+    "last_month":    ["2026-11-01", "2026-12-01"],
+    "month_to_date": ["2026-12-01", "2026-12-06"],
+    "last_month_same_period": ["2026-11-01", "2026-11-06"]
+  },
+  "as_of": "2026-12-05T11:08:09+08:00"
+}</pre>
+<h3>2. 正式指标工具接受期间键</h3>
+<p><code>resolve_semantics</code> 在 <code>start/end</code> 之外增加 <code>period</code>（如 <code>last_week</code>），由服务端展开。模型传了具体日期时，服务端核对它是否等于某个规范区间，不一致时在回执里提示。</p>
+<h3>3. 对比期分成两种类型</h3>
+<p><code>previous_equal</code>（等长上期，沿用现有代码）和 <code>previous_calendar</code>（自然上期，含上月同期、上周同一天），都由代码计算，模型只选类型。</p>
+<h3>4. 收紧开放 SQL</h3>
+<ul>
+<li>白名单去掉 <code>now()</code>，校验器拒绝 <code>current_date</code>、<code>current_timestamp</code> 这类 SQL 值函数；</li>
+<li>连接层 <code>SET LOCAL TimeZone</code> 为租户时区，作为兜底；</li>
+<li>工具说明要求日期字面量带时区偏移，区间写成 <code>&gt;= start AND &lt; end</code>，日期取自规范区间表。</li>
+</ul>
+<h3>5. 收敛 business_period</h3>
+<p>改成调用新模块，或者删掉，避免两套规则并存。</p>
+<h3 id="eval">6. 评测用例</h3>
+<div class="table-wrap"><table>
+<tr><th>受理时刻（上海）</th><th>要覆盖的说法</th></tr>
+<tr><td>周六 11:08（本次 Run）</td><td>上周、上上周、本周、下周、上月、本月至今、最近 7 天</td></tr>
+<tr><td>周一 00:30</td><td>今天、昨天、本周（验证 UTC 偏差：此时 UTC 还是周日）</td></tr>
+<tr><td>1 号 09:00</td><td>本月至今只有 9 个小时；上月同期；环比上月</td></tr>
+<tr><td>2027-01-01（周五）10:00</td><td>本周跨年，ISO 周属于 2026 年第 53 周；上周</td></tr>
+<tr><td>带锚点</td><td>“2025 年 11 月 17 号那周”“上周同一天”“那天前三天”</td></tr>
+</table></div>
+<p>断言分三层：解析器输出的区间；模型调用参数里的 <code>period</code> 或日期；开放 SQL 里不出现 <code>now()</code> 和 <code>current_date</code>，日期字面量都带偏移。</p>
+
+<h2 id="gaps">本次没有验证的部分</h2>
+<!-- mig:start --><p class="mig-note" style="margin:0 0 14px;padding:6px 12px;border-left:3px solid #3b6ea5;border-radius:0 6px 6px 0;background:#f1f5fb;color:#1f2d3d;font-size:13px;line-height:1.7"><b>已迁到</b> <a href="../../全流程/cases/01-常规案例-支付失败峰值日对比/4.2.6-时间参数.html#unverified">4.2.6 › 本次没有验证的部分</a></p><!-- mig:end -->
+<ul>
+<li><b>没有发起以今天为参照的新 Run。</b>零售样本数据最晚到 <code>2026-01-01 00:03</code>（租户 101），问“上周、本月”只会返回无数据，看不出模型怎么换算。要实测，需要换成带历史锚点的问法，或者补一批 2026 年 11–12 月的数据。</li>
+<li>改进建议都没有实现，也没有跑评测。</li>
+</ul>
+<p>Markdown 版：<a href="06-相对时间解析.md">06-相对时间解析.md</a>　·　同一个 Run 的完整工具链：<a href="03-语义工具串联案例.html">03-语义工具串联案例</a></p>
+
+</main>
+</body>
+</html>

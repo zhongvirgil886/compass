@@ -1,0 +1,92 @@
+{
+ "source": "只读查询 Agent 库 semantic_metric_offer 与 Web 库 web.semantic_versions（2026-12-07 UTC）",
+ "offers": [
+  {
+   "offer_id": "d841e403-eb3a-5da5-bfcc-01edbcffbdb5",
+   "kind": "open",
+   "status": "active",
+   "run_id": "e5070881-8bf8-4fcf-85be-13f54c8cad9f",
+   "expires_at": "2026-12-08 01:10:01.999869+00:00"
+  },
+  {
+   "offer_id": "4a091399-0036-50ad-8e8d-c4852aa6095c",
+   "kind": "search",
+   "status": "active",
+   "run_id": "e5070881-8bf8-4fcf-85be-13f54c8cad9f",
+   "expires_at": "2026-12-08 01:10:02.046934+00:00"
+  },
+  {
+   "offer_id": "58b2d22c-8324-5e8d-bd87-cee2ab1e076c",
+   "kind": "search_call",
+   "status": "active",
+   "run_id": "e5070881-8bf8-4fcf-85be-13f54c8cad9f",
+   "expires_at": "2026-12-08 01:10:02.048307+00:00"
+  },
+  {
+   "offer_id": "47bbe7ed-2221-5bb9-856c-cc5ea529d5b1",
+   "kind": "open",
+   "status": "active",
+   "run_id": "e5070881-8bf8-4fcf-85be-13f54c8cad9f",
+   "expires_at": "2026-12-08 01:10:38.445774+00:00"
+  },
+  {
+   "offer_id": "1ee77f55-f1f0-5204-a79a-65f4d25fc350",
+   "kind": "open",
+   "status": "active",
+   "run_id": "e5070881-8bf8-4fcf-85be-13f54c8cad9f",
+   "expires_at": "2026-12-08 01:11:11.722498+00:00"
+  },
+  {
+   "offer_id": "e4cacfb2-fde9-5d42-912e-69d1c0e056ca",
+   "kind": "plan",
+   "status": "active",
+   "run_id": "e5070881-8bf8-4fcf-85be-13f54c8cad9f",
+   "expires_at": "2026-12-08 01:12:08.625634+00:00"
+  },
+  {
+   "offer_id": "ca24992f-12aa-5d38-a446-4480078de5e9",
+   "kind": "result",
+   "status": "active",
+   "run_id": "e5070881-8bf8-4fcf-85be-13f54c8cad9f",
+   "expires_at": "2026-12-08 01:12:20.985130+00:00"
+  },
+  {
+   "offer_id": "87d71ce1-2c24-5573-92a8-23738481a74c",
+   "kind": "open",
+   "status": "saved",
+   "run_id": "1a8851ca-cc80-48ee-a9a0-76c0dc2bc77b",
+   "expires_at": "2026-12-08 01:15:21.933355+00:00"
+  }
+ ],
+ "draft_version": {
+  "version_id": "19725c30-d29f-4f07-9bac-c6b16b0cde18",
+  "asset_id": "ec3511c1-cf21-4d89-b0e3-a50a8724bee3",
+  "version_no": 1,
+  "parent_version_id": null,
+  "draft_id": "aac03bfa-67af-41bc-a590-ced7ff8fb7b6",
+  "usage_scope_id": "1b3ba08d-0aaa-469a-954f-6fd9777966f5",
+  "editor_user_id": "99500000-0000-4000-8000-000000000003",
+  "name": "失败支付笔数",
+  "summary": "经营期内支付失败（status=FAILED）的支付尝试笔数，按支付事件 attempted_at 归属到业务时区 Asia/Shanghai 的自然日。用于周会监控支付失败规模，失败尝试只计次、不计金额。",
+  "grain": "一笔失败支付",
+  "unit": "笔",
+  "schema_version": 1,
+  "definition": {
+   "filters": [
+    "status"
+   ],
+   "formula": "COUNT(status='FAILED' 的支付尝试事件)",
+   "timezone": "",
+   "dimensions": [
+    "biz_day"
+   ],
+   "event_time": "attempted_at",
+   "aggregation": "count",
+   "responsible": ""
+  },
+  "source_id": "a20d6bc1-e023-487d-85ba-26d1ba067884",
+  "source_position": "run-result/87d71ce1-2c24-5573-92a8-23738481a74c",
+  "digest": "acf838a1399de304d1e7a317b6c0bbeaee4a05225cded779504ce51be3362191",
+  "created_at": "2026-12-07 02:10:57.238902+00:00"
+ }
+}

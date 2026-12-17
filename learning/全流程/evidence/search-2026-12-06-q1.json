@@ -1,0 +1,874 @@
+{
+ "captured_at": "2026-12-06",
+ "code": "main @ baa5fbf（合入老师上游到第 32 课）",
+ "how": "以销售部分析师 teaching.analyst 身份，用 Agent 服务令牌直接调用 Web /api/internal/semantic/*（与 Agent 工具发出的请求体相同）；令牌已脱敏。",
+ "question": "帮我翻一下 2025 年 11 月 17 号那周的支付记录，找出失败最多的那天，再看看当天成功支付的销售额比上周同一天多了还是少了，差多少钱？",
+ "manifest": {
+  "request": {
+   "POST": "/api/internal/semantic/manifest",
+   "headers": {
+    "Authorization": "Bearer <COMPASS_AGENT_SERVICE_TOKEN>"
+   },
+   "body": {
+    "actor_user_id": "99500000-0000-4000-8000-000000000003",
+    "tenant_id": "99500000-0000-4000-8000-000000000010",
+    "workspace_id": "99500000-0000-4000-8000-000000000020",
+    "run_id": "5036e40e-f694-4d43-a63e-60695e9edab2",
+    "args": {}
+   }
+  },
+  "response": {
+   "manifest_hash": "4ad8fb303aaef1b0d07701889dae19c9ce577e03b1a787b283d8ea4992d4535f",
+   "releases": [
+    "2a9551f6-33fb-4859-8b30-27eb48d6455a",
+    "8e1af7c2-61e6-40bf-931b-3187cff945c6"
+   ],
+   "capabilities": {
+    "read": true,
+    "query": true,
+    "draft": true,
+    "govern": false
+   },
+   "items": [],
+   "requested_metrics": [],
+   "max_search_rounds": 8
+  }
+ },
+ "context_first_pack": {
+  "request": {
+   "POST": "/api/internal/semantic/context",
+   "headers": {
+    "Authorization": "Bearer <COMPASS_AGENT_SERVICE_TOKEN>"
+   },
+   "body": {
+    "actor_user_id": "99500000-0000-4000-8000-000000000003",
+    "tenant_id": "99500000-0000-4000-8000-000000000010",
+    "workspace_id": "99500000-0000-4000-8000-000000000020",
+    "run_id": "5036e40e-f694-4d43-a63e-60695e9edab2",
+    "args": {
+     "question": "帮我翻一下 2025 年 11 月 17 号那周的支付记录，找出失败最多的那天，再看看当天成功支付的销售额比上周同一天多了还是少了，差多少钱？"
+    },
+    "pins": [
+     "2a9551f6-33fb-4859-8b30-27eb48d6455a",
+     "8e1af7c2-61e6-40bf-931b-3187cff945c6"
+    ]
+   }
+  },
+  "response": {
+   "manifest_hash": "4ad8fb303aaef1b0d07701889dae19c9ce577e03b1a787b283d8ea4992d4535f",
+   "releases": [
+    "2a9551f6-33fb-4859-8b30-27eb48d6455a",
+    "8e1af7c2-61e6-40bf-931b-3187cff945c6"
+   ],
+   "resolution": {
+    "status": "resolved",
+    "mention": "销售额",
+    "metric": {
+     "asset_id": "27ffe62c-252e-4679-9950-c38074bc77b0",
+     "version_id": "81dd1e47-80ab-4743-8a22-b4582842b1ce",
+     "code": "sales.paid_gmv",
+     "name": "支付 GMV",
+     "domain": "sales",
+     "kind": "metric",
+     "unit": "CNY_fen",
+     "timezone": "Asia/Shanghai",
+     "grain": "一笔成功支付",
+     "summary": "在支付成功归属期内合计实收款项。",
+     "event_time": "成功行 attempted_at",
+     "known_at": "available_at <= as_of",
+     "additivity": "additive_at_declared_grain",
+     "formula": "SUM(成功支付金额分)",
+     "exceptions": "失败尝试除外；教学时间代理需在切换生产清算源时复审；商品拆分需获批分摊规则。",
+     "aggregation": "按支付事件加总。",
+     "dimensions": [
+      "day",
+      "channel",
+      "region",
+      "site"
+     ],
+     "filters": [
+      "channel",
+      "region",
+      "site"
+     ],
+     "version": 2,
+     "owner_scope_id": "2c04c718-79f9-4ba8-a485-dd06810e8352",
+     "executable": true
+    },
+    "family": [
+     "27ffe62c-252e-4679-9950-c38074bc77b0"
+    ]
+   },
+   "items": [
+    {
+     "asset_id": "27ffe62c-252e-4679-9950-c38074bc77b0",
+     "version_id": "81dd1e47-80ab-4743-8a22-b4582842b1ce",
+     "code": "sales.paid_gmv",
+     "name": "支付 GMV",
+     "domain": "sales",
+     "kind": "metric",
+     "unit": "CNY_fen",
+     "timezone": "Asia/Shanghai",
+     "grain": "一笔成功支付",
+     "summary": "在支付成功归属期内合计实收款项。",
+     "event_time": "成功行 attempted_at",
+     "known_at": "available_at <= as_of",
+     "additivity": "additive_at_declared_grain",
+     "formula": "SUM(成功支付金额分)",
+     "exceptions": "失败尝试除外；教学时间代理需在切换生产清算源时复审；商品拆分需获批分摊规则。",
+     "aggregation": "按支付事件加总。",
+     "dimensions": [
+      "day",
+      "channel",
+      "region",
+      "site"
+     ],
+     "filters": [
+      "channel",
+      "region",
+      "site"
+     ],
+     "version": 2,
+     "owner_scope_id": "2c04c718-79f9-4ba8-a485-dd06810e8352",
+     "executable": true,
+     "context_reason": "问题命中",
+     "matched_terms": []
+    },
+    {
+     "asset_id": "676068ad-4f13-4c5d-99cc-5da0b7bd9fa0",
+     "version_id": "e4888a81-048e-4086-8cdd-cb067f10e8b2",
+     "kind": "term",
+     "name": "广告回报",
+     "code": "term.ad_return",
+     "aliases": [
+      "广告回报",
+      "广告 ROI",
+      "广告投放回报"
+     ],
+     "summary": "净 ROAS 衡量平台归因回款倍数，利润 ROI 需要成本口径。",
+     "context_reason": "默认术语"
+    },
+    {
+     "asset_id": "4569abb2-29e5-452b-a534-d23f5557d3d4",
+     "version_id": "711a70ac-9284-4639-a1f6-bf7f5e1328ab",
+     "kind": "term",
+     "name": "销售渠道",
+     "code": "term.channel",
+     "aliases": [
+      "销售渠道",
+      "渠道"
+     ],
+     "summary": "销售渠道指原订单成交的渠道。按渠道汇总销售或计算占比时，分子和总额使用同一指标、期间和可见范围。",
+     "context_reason": "默认术语"
+    },
+    {
+     "asset_id": "647afc69-0a9c-4fdf-8ec9-3e9e13481c8b",
+     "version_id": "3c312b86-478a-4fb0-a242-18f0355a3dcb",
+     "kind": "term",
+     "name": "渠道首报",
+     "code": "term.first_report",
+     "aliases": [
+      "渠道首报",
+      "首报",
+      "首次报送"
+     ],
+     "summary": "首次报送的金额与明细数，冻结第一版。",
+     "context_reason": "默认术语"
+    },
+    {
+     "asset_id": "78ee58f9-af01-4228-9786-f82193e483a7",
+     "version_id": "9f12495e-f435-4ffa-92d1-c11341bede25",
+     "kind": "term",
+     "name": "期末可用库存",
+     "code": "term.inventory",
+     "aliases": [
+      "期末可用库存",
+      "可用库存",
+      "可售未预留件数"
+     ],
+     "summary": "截止指定期末时可售且未预留的基准件数。",
+     "context_reason": "默认术语"
+    },
+    {
+     "asset_id": "44f5015d-d370-4e9b-9fe4-0f98cfc47210",
+     "version_id": "f45fde7d-cb8e-4e0b-b969-85a3c80af56d",
+     "kind": "term",
+     "name": "净 GMV",
+     "code": "term.net_cash",
+     "aliases": [
+      "净 GMV",
+      "退款后成交额"
+     ],
+     "summary": "按各自事件日期计算支付与退款的收付差额。",
+     "context_reason": "默认术语"
+    },
+    {
+     "asset_id": "8cb68a53-21ad-4bdf-9d6c-a64d85221f6e",
+     "version_id": "c6ca0df6-9acb-4f2d-ad74-467c29099316",
+     "kind": "term",
+     "name": "下单数",
+     "code": "term.orders",
+     "aliases": [
+      "下单数",
+      "下单笔数"
+     ],
+     "summary": "经营期内创建的订单数。",
+     "context_reason": "默认术语"
+    },
+    {
+     "asset_id": "ae38bb6f-d2e5-44fe-8f0d-ec03509aac11",
+     "version_id": "183ecf65-c94a-4155-ad6f-39fdd731341f",
+     "kind": "term",
+     "name": "支付 GMV",
+     "code": "term.paid",
+     "aliases": [
+      "支付 GMV",
+      "支付成交额"
+     ],
+     "summary": "成功支付的总款项。",
+     "context_reason": "默认术语"
+    },
+    {
+     "asset_id": "7d2c7993-eefd-4bf0-85f0-6100f2757bd5",
+     "version_id": "77c0a88d-668c-4ac5-a30b-b53dd0400435",
+     "kind": "term",
+     "name": "平台新客",
+     "code": "term.platform_buyer",
+     "aliases": [
+      "平台新客",
+      "平台首购"
+     ],
+     "summary": "平台新客指平台归因日报按其新客识别规则统计的首次支付买家。人数随归因批次和报表版本读取，需同时说明平台、归因窗与识别规则。",
+     "context_reason": "默认术语"
+    },
+    {
+     "asset_id": "9be96793-10b9-46d4-95cb-bdafe20b4013",
+     "version_id": "30275125-9f5d-48ad-817b-013b17d38ba0",
+     "kind": "term",
+     "name": "销售地区",
+     "code": "term.region",
+     "aliases": [
+      "销售地区",
+      "地区",
+      "经营大区"
+     ],
+     "summary": "销售地区取自原订单的经营归属大区。退款和收入回溯原单后，沿用该销售地区汇总。",
+     "context_reason": "默认术语"
+    },
+    {
+     "asset_id": "865fd0dc-047a-4809-95ed-b173387e7123",
+     "version_id": "762bfdcc-6688-4788-92fc-c3a64dd56d81",
+     "kind": "term",
+     "name": "渠道商品实付",
+     "code": "term.reported_paid",
+     "aliases": [
+      "渠道商品实付",
+      "商品日报实付"
+     ],
+     "summary": "可按报表内的渠道与商品拆分实付金额。",
+     "context_reason": "默认术语"
+    },
+    {
+     "asset_id": "6005088a-097b-48ff-8401-9429681b8f34",
+     "version_id": "99467983-fa3c-46a9-adaa-09be2c825a18",
+     "kind": "term",
+     "name": "确认收入",
+     "code": "term.revenue",
+     "aliases": [
+      "确认收入",
+      "妥投净收入",
+      "营收"
+     ],
+     "summary": "按妥投和受理退货的财务入账事件归期。",
+     "context_reason": "默认术语"
+    },
+    {
+     "asset_id": "913db115-23b3-4a22-a435-bcb288924f05",
+     "version_id": "35708792-b0ad-476e-ba00-21e25fb25baf",
+     "kind": "term",
+     "name": "销售额",
+     "code": "term.sales_amount",
+     "aliases": [
+      "销售额",
+      "成交额"
+     ],
+     "summary": "销售额是交易金额的统称。成功支付按支付 GMV 计算，扣除退款按现金流净 GMV 计算，财务确认按确认收入计算。结合问题中的业务事件及可见指标确定口径，仍有歧义时由提问人选择。",
+     "context_reason": "默认术语"
+    },
+    {
+     "asset_id": "6f2ba01c-d2e8-4fdb-ae68-8bc562faff1a",
+     "version_id": "560bd51a-4275-40ab-8e6b-9b1c1a273b87",
+     "kind": "term",
+     "name": "销售门店",
+     "code": "term.site",
+     "aliases": [
+      "销售门店",
+      "门店",
+      "网点"
+     ],
+     "summary": "销售网点指原订单记录的销售门店，用于归集该门店获得的订单和收入。订单未指定门店时，保留为未归属。",
+     "context_reason": "默认术语"
+    },
+    {
+     "asset_id": "84692a65-3286-4a76-8eb0-57346d0cb8d4",
+     "version_id": "cec04478-02bf-4b5d-8098-888329332660",
+     "kind": "term",
+     "name": "商品规格",
+     "code": "term.sku",
+     "aliases": [
+      "商品规格",
+      "SKU"
+     ],
+     "summary": "SKU 是可独立销售和管理库存的商品规格。颜色、尺码等属性区分同一商品款下的具体规格。",
+     "context_reason": "默认术语"
+    },
+    {
+     "asset_id": "2e5b7609-6243-47e9-a4e2-09580b678b03",
+     "version_id": "973c3045-5112-48bb-87ab-8e8956a74462",
+     "kind": "term",
+     "name": "商品款",
+     "code": "term.spu",
+     "aliases": [
+      "商品款",
+      "SPU",
+      "款式"
+     ],
+     "summary": "SPU 表示商品款，用于合并同款下不同颜色、尺码的 SKU。按款比较实付金额时，使用能归属到商品款的报表或分摊口径。",
+     "context_reason": "默认术语"
+    },
+    {
+     "asset_id": "dc42113e-4ce7-4617-9570-c641fb6a1336",
+     "version_id": "5d69cdaf-419d-4bb3-a551-6caa8d55a155",
+     "kind": "term",
+     "name": "持货地点",
+     "code": "term.stock_site",
+     "aliases": [
+      "持货地点",
+      "库存地点"
+     ],
+     "summary": "持货地点指库存快照记载的仓库或门店。期末库存按地点和 SKU 归集，门店销售归属由原订单单独确定。",
+     "context_reason": "默认术语"
+    }
+   ],
+   "max_search_rounds": 8
+  }
+ },
+ "search": [
+  {
+   "request": {
+    "POST": "/api/internal/semantic/search",
+    "headers": {
+     "Authorization": "Bearer <COMPASS_AGENT_SERVICE_TOKEN>"
+    },
+    "body": {
+     "actor_user_id": "99500000-0000-4000-8000-000000000003",
+     "tenant_id": "99500000-0000-4000-8000-000000000010",
+     "workspace_id": "99500000-0000-4000-8000-000000000020",
+     "run_id": "5036e40e-f694-4d43-a63e-60695e9edab2",
+     "args": {
+      "query": "帮我翻一下 2025 年 11 月 17 号那周的支付记录，找出失败最多的那天，再看看当天成功支付的销售额比上周同一天多了还是少了，差多少钱？"
+     },
+     "pins": [
+      "2a9551f6-33fb-4859-8b30-27eb48d6455a",
+      "8e1af7c2-61e6-40bf-931b-3187cff945c6"
+     ]
+    }
+   },
+   "response": {
+    "items": [
+     {
+      "asset_id": "913db115-23b3-4a22-a435-bcb288924f05",
+      "version_id": "35708792-b0ad-476e-ba00-21e25fb25baf",
+      "code": "term.sales_amount",
+      "name": "销售额",
+      "domain": "sales",
+      "kind": "term",
+      "unit": "无",
+      "timezone": null,
+      "grain": "一项组织用语",
+      "summary": "销售额是交易金额的统称。成功支付按支付 GMV 计算，扣除退款按现金流净 GMV 计算，财务确认按确认收入计算。结合问题中的业务事件及可见指标确定口径，仍有歧义时由提问人选择。",
+      "event_time": null,
+      "known_at": null,
+      "additivity": null,
+      "formula": "",
+      "exceptions": "",
+      "aggregation": null,
+      "dimensions": [],
+      "filters": [],
+      "version": 3,
+      "owner_scope_id": "bd4b8f08-c0cc-45e5-a08b-9620dd40f4f5",
+      "executable": false,
+      "scope_label": "本租户",
+      "match_reason": "提问包含名称或别名"
+     },
+     {
+      "asset_id": "27ffe62c-252e-4679-9950-c38074bc77b0",
+      "version_id": "81dd1e47-80ab-4743-8a22-b4582842b1ce",
+      "code": "sales.paid_gmv",
+      "name": "支付 GMV",
+      "domain": "sales",
+      "kind": "metric",
+      "unit": "CNY_fen",
+      "timezone": "Asia/Shanghai",
+      "grain": "一笔成功支付",
+      "summary": "在支付成功归属期内合计实收款项。",
+      "event_time": "成功行 attempted_at",
+      "known_at": "available_at <= as_of",
+      "additivity": "additive_at_declared_grain",
+      "formula": "SUM(成功支付金额分)",
+      "exceptions": "失败尝试除外；教学时间代理需在切换生产清算源时复审；商品拆分需获批分摊规则。",
+      "aggregation": "按支付事件加总。",
+      "dimensions": [
+       "day",
+       "channel",
+       "region",
+       "site"
+      ],
+      "filters": [
+       "channel",
+       "region",
+       "site"
+      ],
+      "version": 2,
+      "owner_scope_id": "2c04c718-79f9-4ba8-a485-dd06810e8352",
+      "executable": true,
+      "scope_label": "sales",
+      "match_reason": "相关名称和定义"
+     }
+    ],
+    "cursor": null,
+    "manifest_hash": "4ad8fb303aaef1b0d07701889dae19c9ce577e03b1a787b283d8ea4992d4535f"
+   }
+  },
+  {
+   "request": {
+    "POST": "/api/internal/semantic/search",
+    "headers": {
+     "Authorization": "Bearer <COMPASS_AGENT_SERVICE_TOKEN>"
+    },
+    "body": {
+     "actor_user_id": "99500000-0000-4000-8000-000000000003",
+     "tenant_id": "99500000-0000-4000-8000-000000000010",
+     "workspace_id": "99500000-0000-4000-8000-000000000020",
+     "run_id": "5036e40e-f694-4d43-a63e-60695e9edab2",
+     "args": {
+      "query": "支付记录"
+     },
+     "pins": [
+      "2a9551f6-33fb-4859-8b30-27eb48d6455a",
+      "8e1af7c2-61e6-40bf-931b-3187cff945c6"
+     ]
+    }
+   },
+   "response": {
+    "items": [],
+    "cursor": null,
+    "manifest_hash": "4ad8fb303aaef1b0d07701889dae19c9ce577e03b1a787b283d8ea4992d4535f"
+   }
+  },
+  {
+   "request": {
+    "POST": "/api/internal/semantic/search",
+    "headers": {
+     "Authorization": "Bearer <COMPASS_AGENT_SERVICE_TOKEN>"
+    },
+    "body": {
+     "actor_user_id": "99500000-0000-4000-8000-000000000003",
+     "tenant_id": "99500000-0000-4000-8000-000000000010",
+     "workspace_id": "99500000-0000-4000-8000-000000000020",
+     "run_id": "5036e40e-f694-4d43-a63e-60695e9edab2",
+     "args": {
+      "query": "支付失败"
+     },
+     "pins": [
+      "2a9551f6-33fb-4859-8b30-27eb48d6455a",
+      "8e1af7c2-61e6-40bf-931b-3187cff945c6"
+     ]
+    }
+   },
+   "response": {
+    "items": [
+     {
+      "asset_id": "27ffe62c-252e-4679-9950-c38074bc77b0",
+      "version_id": "81dd1e47-80ab-4743-8a22-b4582842b1ce",
+      "code": "sales.paid_gmv",
+      "name": "支付 GMV",
+      "domain": "sales",
+      "kind": "metric",
+      "unit": "CNY_fen",
+      "timezone": "Asia/Shanghai",
+      "grain": "一笔成功支付",
+      "summary": "在支付成功归属期内合计实收款项。",
+      "event_time": "成功行 attempted_at",
+      "known_at": "available_at <= as_of",
+      "additivity": "additive_at_declared_grain",
+      "formula": "SUM(成功支付金额分)",
+      "exceptions": "失败尝试除外；教学时间代理需在切换生产清算源时复审；商品拆分需获批分摊规则。",
+      "aggregation": "按支付事件加总。",
+      "dimensions": [
+       "day",
+       "channel",
+       "region",
+       "site"
+      ],
+      "filters": [
+       "channel",
+       "region",
+       "site"
+      ],
+      "version": 2,
+      "owner_scope_id": "2c04c718-79f9-4ba8-a485-dd06810e8352",
+      "executable": true,
+      "scope_label": "sales",
+      "match_reason": "相关名称和定义"
+     }
+    ],
+    "cursor": null,
+    "manifest_hash": "4ad8fb303aaef1b0d07701889dae19c9ce577e03b1a787b283d8ea4992d4535f"
+   }
+  },
+  {
+   "request": {
+    "POST": "/api/internal/semantic/search",
+    "headers": {
+     "Authorization": "Bearer <COMPASS_AGENT_SERVICE_TOKEN>"
+    },
+    "body": {
+     "actor_user_id": "99500000-0000-4000-8000-000000000003",
+     "tenant_id": "99500000-0000-4000-8000-000000000010",
+     "workspace_id": "99500000-0000-4000-8000-000000000020",
+     "run_id": "5036e40e-f694-4d43-a63e-60695e9edab2",
+     "args": {
+      "query": "失败最多"
+     },
+     "pins": [
+      "2a9551f6-33fb-4859-8b30-27eb48d6455a",
+      "8e1af7c2-61e6-40bf-931b-3187cff945c6"
+     ]
+    }
+   },
+   "response": {
+    "items": [],
+    "cursor": null,
+    "manifest_hash": "4ad8fb303aaef1b0d07701889dae19c9ce577e03b1a787b283d8ea4992d4535f"
+   }
+  },
+  {
+   "request": {
+    "POST": "/api/internal/semantic/search",
+    "headers": {
+     "Authorization": "Bearer <COMPASS_AGENT_SERVICE_TOKEN>"
+    },
+    "body": {
+     "actor_user_id": "99500000-0000-4000-8000-000000000003",
+     "tenant_id": "99500000-0000-4000-8000-000000000010",
+     "workspace_id": "99500000-0000-4000-8000-000000000020",
+     "run_id": "5036e40e-f694-4d43-a63e-60695e9edab2",
+     "args": {
+      "query": "失败"
+     },
+     "pins": [
+      "2a9551f6-33fb-4859-8b30-27eb48d6455a",
+      "8e1af7c2-61e6-40bf-931b-3187cff945c6"
+     ]
+    }
+   },
+   "response": {
+    "items": [],
+    "cursor": null,
+    "manifest_hash": "4ad8fb303aaef1b0d07701889dae19c9ce577e03b1a787b283d8ea4992d4535f"
+   }
+  },
+  {
+   "request": {
+    "POST": "/api/internal/semantic/search",
+    "headers": {
+     "Authorization": "Bearer <COMPASS_AGENT_SERVICE_TOKEN>"
+    },
+    "body": {
+     "actor_user_id": "99500000-0000-4000-8000-000000000003",
+     "tenant_id": "99500000-0000-4000-8000-000000000010",
+     "workspace_id": "99500000-0000-4000-8000-000000000020",
+     "run_id": "5036e40e-f694-4d43-a63e-60695e9edab2",
+     "args": {
+      "query": "成功支付的销售额"
+     },
+     "pins": [
+      "2a9551f6-33fb-4859-8b30-27eb48d6455a",
+      "8e1af7c2-61e6-40bf-931b-3187cff945c6"
+     ]
+    }
+   },
+   "response": {
+    "items": [
+     {
+      "asset_id": "913db115-23b3-4a22-a435-bcb288924f05",
+      "version_id": "35708792-b0ad-476e-ba00-21e25fb25baf",
+      "code": "term.sales_amount",
+      "name": "销售额",
+      "domain": "sales",
+      "kind": "term",
+      "unit": "无",
+      "timezone": null,
+      "grain": "一项组织用语",
+      "summary": "销售额是交易金额的统称。成功支付按支付 GMV 计算，扣除退款按现金流净 GMV 计算，财务确认按确认收入计算。结合问题中的业务事件及可见指标确定口径，仍有歧义时由提问人选择。",
+      "event_time": null,
+      "known_at": null,
+      "additivity": null,
+      "formula": "",
+      "exceptions": "",
+      "aggregation": null,
+      "dimensions": [],
+      "filters": [],
+      "version": 3,
+      "owner_scope_id": "bd4b8f08-c0cc-45e5-a08b-9620dd40f4f5",
+      "executable": false,
+      "scope_label": "本租户",
+      "match_reason": "提问包含名称或别名"
+     },
+     {
+      "asset_id": "27ffe62c-252e-4679-9950-c38074bc77b0",
+      "version_id": "81dd1e47-80ab-4743-8a22-b4582842b1ce",
+      "code": "sales.paid_gmv",
+      "name": "支付 GMV",
+      "domain": "sales",
+      "kind": "metric",
+      "unit": "CNY_fen",
+      "timezone": "Asia/Shanghai",
+      "grain": "一笔成功支付",
+      "summary": "在支付成功归属期内合计实收款项。",
+      "event_time": "成功行 attempted_at",
+      "known_at": "available_at <= as_of",
+      "additivity": "additive_at_declared_grain",
+      "formula": "SUM(成功支付金额分)",
+      "exceptions": "失败尝试除外；教学时间代理需在切换生产清算源时复审；商品拆分需获批分摊规则。",
+      "aggregation": "按支付事件加总。",
+      "dimensions": [
+       "day",
+       "channel",
+       "region",
+       "site"
+      ],
+      "filters": [
+       "channel",
+       "region",
+       "site"
+      ],
+      "version": 2,
+      "owner_scope_id": "2c04c718-79f9-4ba8-a485-dd06810e8352",
+      "executable": true,
+      "scope_label": "sales",
+      "match_reason": "相关名称和定义"
+     }
+    ],
+    "cursor": null,
+    "manifest_hash": "4ad8fb303aaef1b0d07701889dae19c9ce577e03b1a787b283d8ea4992d4535f"
+   }
+  },
+  {
+   "request": {
+    "POST": "/api/internal/semantic/search",
+    "headers": {
+     "Authorization": "Bearer <COMPASS_AGENT_SERVICE_TOKEN>"
+    },
+    "body": {
+     "actor_user_id": "99500000-0000-4000-8000-000000000003",
+     "tenant_id": "99500000-0000-4000-8000-000000000010",
+     "workspace_id": "99500000-0000-4000-8000-000000000020",
+     "run_id": "5036e40e-f694-4d43-a63e-60695e9edab2",
+     "args": {
+      "query": "销售额"
+     },
+     "pins": [
+      "2a9551f6-33fb-4859-8b30-27eb48d6455a",
+      "8e1af7c2-61e6-40bf-931b-3187cff945c6"
+     ]
+    }
+   },
+   "response": {
+    "items": [
+     {
+      "asset_id": "913db115-23b3-4a22-a435-bcb288924f05",
+      "version_id": "35708792-b0ad-476e-ba00-21e25fb25baf",
+      "code": "term.sales_amount",
+      "name": "销售额",
+      "domain": "sales",
+      "kind": "term",
+      "unit": "无",
+      "timezone": null,
+      "grain": "一项组织用语",
+      "summary": "销售额是交易金额的统称。成功支付按支付 GMV 计算，扣除退款按现金流净 GMV 计算，财务确认按确认收入计算。结合问题中的业务事件及可见指标确定口径，仍有歧义时由提问人选择。",
+      "event_time": null,
+      "known_at": null,
+      "additivity": null,
+      "formula": "",
+      "exceptions": "",
+      "aggregation": null,
+      "dimensions": [],
+      "filters": [],
+      "version": 3,
+      "owner_scope_id": "bd4b8f08-c0cc-45e5-a08b-9620dd40f4f5",
+      "executable": false,
+      "scope_label": "本租户",
+      "match_reason": "名称、代码或别名完全匹配"
+     }
+    ],
+    "cursor": null,
+    "manifest_hash": "4ad8fb303aaef1b0d07701889dae19c9ce577e03b1a787b283d8ea4992d4535f"
+   }
+  },
+  {
+   "request": {
+    "POST": "/api/internal/semantic/search",
+    "headers": {
+     "Authorization": "Bearer <COMPASS_AGENT_SERVICE_TOKEN>"
+    },
+    "body": {
+     "actor_user_id": "99500000-0000-4000-8000-000000000003",
+     "tenant_id": "99500000-0000-4000-8000-000000000010",
+     "workspace_id": "99500000-0000-4000-8000-000000000020",
+     "run_id": "5036e40e-f694-4d43-a63e-60695e9edab2",
+     "args": {
+      "query": "支付",
+      "kinds": [
+       "metric"
+      ]
+     },
+     "pins": [
+      "2a9551f6-33fb-4859-8b30-27eb48d6455a",
+      "8e1af7c2-61e6-40bf-931b-3187cff945c6"
+     ]
+    }
+   },
+   "response": {
+    "items": [
+     {
+      "asset_id": "27ffe62c-252e-4679-9950-c38074bc77b0",
+      "version_id": "81dd1e47-80ab-4743-8a22-b4582842b1ce",
+      "code": "sales.paid_gmv",
+      "name": "支付 GMV",
+      "domain": "sales",
+      "kind": "metric",
+      "unit": "CNY_fen",
+      "timezone": "Asia/Shanghai",
+      "grain": "一笔成功支付",
+      "summary": "在支付成功归属期内合计实收款项。",
+      "event_time": "成功行 attempted_at",
+      "known_at": "available_at <= as_of",
+      "additivity": "additive_at_declared_grain",
+      "formula": "SUM(成功支付金额分)",
+      "exceptions": "失败尝试除外；教学时间代理需在切换生产清算源时复审；商品拆分需获批分摊规则。",
+      "aggregation": "按支付事件加总。",
+      "dimensions": [
+       "day",
+       "channel",
+       "region",
+       "site"
+      ],
+      "filters": [
+       "channel",
+       "region",
+       "site"
+      ],
+      "version": 2,
+      "owner_scope_id": "2c04c718-79f9-4ba8-a485-dd06810e8352",
+      "executable": true,
+      "scope_label": "sales",
+      "match_reason": "名称或别名包含检索词"
+     },
+     {
+      "asset_id": "7d6a7134-8569-4a98-8b17-fe762e80ecc6",
+      "version_id": "8930eb32-f800-4d3d-92ad-bdbf0bca6b3e",
+      "code": "personal.channel_net_cash",
+      "name": "我跟进的渠道净回款",
+      "domain": "sales",
+      "kind": "metric",
+      "unit": "CNY_fen",
+      "timezone": "Asia/Shanghai",
+      "grain": "期间×授权渠道",
+      "summary": "本人获准查看且选定的渠道内，统计期间成功支付金额扣除同期成功退款金额。",
+      "event_time": "支付按成功行的支付时点，退款按成功退款时点",
+      "known_at": "仅纳入截至查询截止时点已经可见的记录",
+      "additivity": null,
+      "formula": "Σ选定渠道成功支付金额分 − Σ原单属于该渠道的成功退款金额分",
+      "exceptions": "未指定渠道、超出当前权限或未配置对应执行绑定时不返回数值。",
+      "aggregation": "先按原订单归属筛选授权渠道，再分别累加支付和退款。",
+      "dimensions": [],
+      "filters": [],
+      "version": 2,
+      "owner_scope_id": "1b3ba08d-0aaa-469a-954f-6fd9777966f5",
+      "executable": false,
+      "scope_label": "仅我",
+      "match_reason": "定义摘要"
+     }
+    ],
+    "cursor": null,
+    "manifest_hash": "4ad8fb303aaef1b0d07701889dae19c9ce577e03b1a787b283d8ea4992d4535f"
+   }
+  },
+  {
+   "request": {
+    "POST": "/api/internal/semantic/search",
+    "headers": {
+     "Authorization": "Bearer <COMPASS_AGENT_SERVICE_TOKEN>"
+    },
+    "body": {
+     "actor_user_id": "99500000-0000-4000-8000-000000000003",
+     "tenant_id": "99500000-0000-4000-8000-000000000010",
+     "workspace_id": "99500000-0000-4000-8000-000000000020",
+     "run_id": "5036e40e-f694-4d43-a63e-60695e9edab2",
+     "args": {
+      "query": "支付失败次数",
+      "kinds": [
+       "metric"
+      ]
+     },
+     "pins": [
+      "2a9551f6-33fb-4859-8b30-27eb48d6455a",
+      "8e1af7c2-61e6-40bf-931b-3187cff945c6"
+     ]
+    }
+   },
+   "response": {
+    "items": [
+     {
+      "asset_id": "27ffe62c-252e-4679-9950-c38074bc77b0",
+      "version_id": "81dd1e47-80ab-4743-8a22-b4582842b1ce",
+      "code": "sales.paid_gmv",
+      "name": "支付 GMV",
+      "domain": "sales",
+      "kind": "metric",
+      "unit": "CNY_fen",
+      "timezone": "Asia/Shanghai",
+      "grain": "一笔成功支付",
+      "summary": "在支付成功归属期内合计实收款项。",
+      "event_time": "成功行 attempted_at",
+      "known_at": "available_at <= as_of",
+      "additivity": "additive_at_declared_grain",
+      "formula": "SUM(成功支付金额分)",
+      "exceptions": "失败尝试除外；教学时间代理需在切换生产清算源时复审；商品拆分需获批分摊规则。",
+      "aggregation": "按支付事件加总。",
+      "dimensions": [
+       "day",
+       "channel",
+       "region",
+       "site"
+      ],
+      "filters": [
+       "channel",
+       "region",
+       "site"
+      ],
+      "version": 2,
+      "owner_scope_id": "2c04c718-79f9-4ba8-a485-dd06810e8352",
+      "executable": true,
+      "scope_label": "sales",
+      "match_reason": "相关名称和定义"
+     }
+    ],
+    "cursor": null,
+    "manifest_hash": "4ad8fb303aaef1b0d07701889dae19c9ce577e03b1a787b283d8ea4992d4535f"
+   }
+  }
+ ]
+}

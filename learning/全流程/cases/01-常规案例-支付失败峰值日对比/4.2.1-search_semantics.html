@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="no-js">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>4.2.1 search_semantics · 常规案例 · 支付失败峰值日对比</title>
+<style>
+/* 全流程笔记共享样式。基础部分沿用第 22 课 03 页（技术方案 HTML 阅读版），新增部分在文末。由 _build/build.py 引用，手改无需重新生成。 */
+
+:root {
+  color-scheme: light;
+  --paper: #f9faf7;
+  --surface: #fff;
+  --ink: #172c25;
+  --muted: #5d6b64;
+  --green: #245847;
+  --soft: #edf2eb;
+  --line: #dce4db;
+  --gold-bg: #faf7ee;
+  --gold-line: #d4c49c;
+  --mono: "SFMono-Regular", Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+* { box-sizing: border-box; }
+html { scroll-padding-top: 84px; scroll-behavior: smooth; }
+body { margin: 0; color: var(--ink); background: var(--paper); font: 14px/1.9 var(--sans); -webkit-font-smoothing: antialiased; }
+a { color: var(--green); text-underline-offset: 4px; }
+code, pre { font-family: var(--mono); }
+code { font-size: 12.5px; padding: 1px 6px; border-radius: 4px; background: var(--soft); color: #1d4a3b; overflow-wrap: anywhere; }
+:focus-visible { outline: 3px solid #598547; outline-offset: 3px; }
+.topbar { position: sticky; top: 0; z-index: 20; height: 64px; background: rgba(249,250,247,.97); border-bottom: 1px solid var(--line); }
+.topbar-inner { max-width: 1240px; height: 100%; margin: auto; padding: 0 32px; display: flex; align-items: center; gap: 20px; }
+.brand { font-size: 18px; font-weight: 650; color: var(--ink); text-decoration: none; }
+.brand span { margin-left: 14px; padding-left: 14px; border-left: 1px solid var(--line); color: var(--muted); font: 10px/1.3 var(--mono); }
+.toc { margin-left: auto; display: flex; gap: 18px; font-size: 13px; flex-wrap: wrap; }
+.toc a { color: var(--muted); text-decoration: none; }
+.toc a:hover { color: var(--green); }
+main { max-width: 1240px; margin: auto; padding: 0 32px 120px; }
+.hero { padding: 56px 0 8px; }
+.eyebrow { display: flex; align-items: center; gap: 12px; margin-bottom: 22px; color: var(--green); font: 11px/1.5 var(--mono); letter-spacing: .06em; }
+.eyebrow::before { content: ""; width: 25px; height: 2px; background: var(--green); }
+h1 { margin: 0 0 20px; font-size: clamp(28px, 3.2vw, 44px); line-height: 1.25; letter-spacing: -.03em; }
+h1 span { display: block; margin-top: 12px; font-size: clamp(18px, 2vw, 24px); font-weight: 450; color: var(--green); letter-spacing: -.01em; }
+.lead { max-width: 920px; font-size: 16px; line-height: 1.95; }
+h2 { margin: 72px 0 14px; padding-top: 28px; border-top: 1px solid var(--line); font-size: 28px; line-height: 1.35; letter-spacing: -.02em; }
+h3 { margin: 32px 0 10px; font-size: 18px; }
+p { margin: 0 0 14px; max-width: 980px; }
+.callout { margin: 20px 0; padding: 18px 22px; border: 1px solid var(--line); border-left: 4px solid var(--green); border-radius: 8px; background: var(--surface); }
+.callout.gold { border-left-color: #b39a5c; background: var(--gold-bg); }
+.callout p:last-child { margin-bottom: 0; }
+.ev { display: inline-block; padding: 0 8px; border-radius: 10px; font-size: 11.5px; line-height: 20px; font-weight: 600; white-space: nowrap; vertical-align: 1px; }
+.ev-real { background: #dcefd0; color: #2c5a1e; }
+.ev-code { background: #dfe9f0; color: #22465c; }
+.ev-demo { background: #f3e8cf; color: #6d531a; }
+.table-wrap { margin: 18px 0; overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+table { width: 100%; border-collapse: collapse; font-size: 13.5px; line-height: 1.8; }
+th { text-align: left; padding: 12px 16px; background: #eef3ec; font-weight: 650; }
+td { padding: 12px 16px; border-top: 1px solid var(--line); vertical-align: top; }
+td:first-child { white-space: nowrap; font-weight: 600; }
+td code { white-space: normal; overflow-wrap: anywhere; }
+figure { margin: 24px 0; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); overflow: hidden; }
+.figure-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 18px; border-bottom: 1px solid var(--line); font-weight: 650; }
+.figure-bar small { margin-right: 10px; color: var(--green); font: 11px var(--mono); letter-spacing: .06em; }
+.figure-bar .hint { font-weight: 400; color: var(--muted); font-size: 12px; }
+.stage { overflow-x: auto; padding: 8px; }
+.stage svg { display: block; margin: auto; min-width: 960px; }
+figcaption { padding: 10px 18px 14px; color: var(--muted); font-size: 13px; border-top: 1px solid var(--line); }
+/* SVG */
+.flow text { font-family: var(--sans); fill: #203b31; font-size: 14px; }
+.flow .heading { font-size: 17px; font-weight: 650; }
+.flow .lane { font-size: 14px; font-weight: 650; fill: #2c4a3e; }
+.flow .small { font-size: 12.5px; fill: #536b60; }
+.flow .code { font-family: var(--mono); font-size: 12px; fill: #1d4a3b; }
+.flow .node-title { font-size: 15px; font-weight: 650; }
+.flow .badge { font: 600 11.5px var(--mono); fill: #fff; }
+.flow .gold { font-size: 13px; fill: #6d5a2a; }
+.flow .line { fill: none; stroke: #426e60; stroke-width: 1.6; marker-end: url(#ar); }
+.flow .thin { fill: none; stroke: #7d8f99; stroke-width: 1.2; stroke-dasharray: 4 3; marker-end: url(#ar2); }
+.flow .node-link rect:first-child { transition: stroke .15s, stroke-width .15s; }
+.flow .node-link:hover rect:first-child, .flow .node-link:focus rect:first-child { stroke: #245847; stroke-width: 2.2; }
+/* node cards */
+.nodes { display: grid; gap: 18px; margin-top: 18px; }
+.node { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); overflow: hidden; }
+.node:target { border-color: var(--green); box-shadow: 0 0 0 3px #d7edb4; }
+.node-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; padding: 14px 20px; border-bottom: 1px solid var(--line); background: #fbfcfa; }
+.node-num { display: inline-flex; align-items: center; justify-content: center; min-width: 34px; height: 22px; border-radius: 11px; color: #fff; font: 600 12px var(--mono); }
+.node-title { font-size: 16px; font-weight: 650; }
+.node-title code { font-size: 14px; }
+.fam { font-size: 12px; color: var(--muted); }
+.node-head .ev { margin-left: auto; }
+.node-head .ev + .ev { margin-left: 0; }
+.node-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr) minmax(0, 1fr); }
+.cell { padding: 14px 20px 16px; min-width: 0; }
+.cell + .cell { border-left: 1px solid var(--line); }
+.cell h4 { margin: 0 0 6px; font-size: 12px; letter-spacing: .08em; color: var(--green); }
+.cell ul, .cell ol { margin: 0; padding-left: 18px; }
+.cell li { margin: 2px 0; }
+pre { margin: 6px 0 0; padding: 10px 12px; border-radius: 8px; background: #f3f6f1; border: 1px solid #e3ebe1; font-size: 12px; line-height: 1.65; white-space: pre-wrap; word-break: break-word; color: #1f3a30; }
+.node-foot { display: flex; flex-wrap: wrap; gap: 6px 22px; padding: 10px 20px; border-top: 1px dashed var(--line); font-size: 12.5px; color: var(--muted); }
+.node-foot b { color: var(--ink); font-weight: 600; }
+.why { margin-top: 10px; padding: 8px 12px; border-radius: 8px; background: #f1f6ee; font-size: 13px; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin: 18px 0; }
+.panel { padding: 16px 20px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+.panel h3 { margin-top: 0; }
+.panel ul { margin: 0; padding-left: 18px; }
+details.q { margin: 10px 0; padding: 12px 18px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+details.q summary { font-weight: 600; }
+details.q div { margin-top: 8px; color: #2a4238; }
+/* sub-flow */
+.subflow-wrap { border-top: 1px solid var(--line); background: #fcfdfb; }
+.subflow-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 10px 20px 0; font-size: 12.5px; color: var(--muted); }
+.subflow-bar b { color: var(--green); font-size: 12px; letter-spacing: .08em; }
+.sf-all { margin-left: auto; padding: 2px 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--green); font: 12.5px var(--sans); cursor: pointer; }
+.sf-all:hover { border-color: var(--green); }
+.subflow { display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px 4px; padding: 12px 20px 14px; }
+.sf-step { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; min-width: 128px; max-width: 190px; padding: 7px 12px 8px; border: 1px solid #bdcfc2; border-radius: 9px; background: var(--surface); color: var(--ink); font: 13px/1.45 var(--sans); text-align: left; cursor: pointer; transition: border-color .15s, box-shadow .15s, background .15s; }
+.sf-step:hover { border-color: var(--green); }
+.sf-step[aria-expanded="true"] { border-color: var(--green); background: #eef5ea; box-shadow: 0 0 0 2px #d7edb4; }
+.sf-step.skipped { border-style: dashed; border-color: #b9a26a; background: var(--gold-bg); }
+.sf-step.skipped .sf-o { color: #6d531a; }
+.sf-num { font: 600 11px var(--mono); color: var(--green); }
+.sf-t { font-weight: 650; }
+.sf-o { font-size: 12px; color: var(--muted); }
+.sf-arrow { align-self: center; color: #7d998c; font-size: 15px; padding: 0 2px; }
+.subs { display: grid; gap: 10px; padding: 0 20px; }
+.subs:has(details[open]) { padding-bottom: 16px; }
+details.sub { border: 1px solid var(--line); border-radius: 10px; background: var(--surface); overflow: hidden; }
+details.sub:not([open]) { display: none; }
+.no-js details.sub:not([open]) { display: block; }
+details.sub[open] { border-color: #a9c29d; }
+details.sub summary { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 9px 16px; background: #f4f8f1; font-weight: 650; cursor: pointer; }
+details.sub summary .ev { margin-left: auto; }
+details.sub summary .ev + .ev { margin-left: 0; }
+details.sub .cell .table-wrap { margin: 8px 0 0; }
+details.sub .cell table, .node > .node-body .cell table { font-size: 12.5px; }
+details.sub .cell th, details.sub .cell td, .node > .node-body .cell th, .node > .node-body .cell td { padding: 6px 10px; }
+.node > .node-body .cell .table-wrap { margin: 8px 0 0; }
+details.sub .cell td:first-child, .node > .node-body .cell td:first-child { white-space: normal; }
+table.msgs td:first-child { font-weight: 400; }
+table.msgs td:last-child, table.msgs th:last-child { text-align: right; white-space: nowrap; }
+@media (max-width: 1200px) {
+  .node-body { grid-template-columns: 1fr; }
+  .cell + .cell { border-left: 0; border-top: 1px solid var(--line); }
+}
+@media (max-width: 900px) {
+  .sf-step { min-width: 0; max-width: none; flex: 1 1 100%; }
+  .sf-arrow { display: none; }
+  .subflow-bar span { display: none; }
+  .node-body { grid-template-columns: 1fr; }
+  .cell + .cell { border-left: 0; border-top: 1px solid var(--line); }
+  .two { grid-template-columns: 1fr; }
+  .toc { display: none; }
+  main, .topbar-inner { padding-left: 18px; padding-right: 18px; }
+  td:first-child { white-space: normal; }
+}
+
+/* ---------- 全流程新增 ---------- */
+.ev-infer { background: #ece6f3; color: #4c3a66; }
+.ev-pend { background: #eef0ee; color: #5d6b64; font-weight: 500; }
+.ev-skip { background: #fff; color: #6d531a; border: 1px dashed #b9a26a; line-height: 18px; }
+.crumbs { max-width: 1240px; margin: auto; padding: 14px 32px 0; font-size: 13px; color: var(--muted); display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.crumbs a { color: var(--green); text-decoration: none; }
+.crumbs a:hover { text-decoration: underline; }
+.crumbs .sep { color: #a3b1a9; }
+.crumbs [aria-current] { color: var(--ink); font-weight: 600; }
+.level { display: inline-block; white-space: nowrap; margin-left: 6px; padding: 0 8px; border: 1px solid var(--line); border-radius: 10px; font: 11px/18px var(--mono); color: var(--muted); background: var(--surface); }
+.generic { margin: 22px 0; padding: 16px 22px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+.generic h3 { margin: 0 0 8px; font-size: 15px; color: var(--green); letter-spacing: .02em; }
+.generic p:last-child { margin-bottom: 0; }
+.generic .meta { display: flex; flex-wrap: wrap; gap: 6px 20px; margin-top: 8px; font-size: 12.5px; color: var(--muted); }
+.generic .meta b { color: var(--ink); font-weight: 600; }
+.case-banner { display: flex; flex-wrap: wrap; gap: 8px 24px; margin: 18px 0 0; padding: 12px 18px; border: 1px solid #c9d8c6; border-radius: 10px; background: #f3f8f0; font-size: 13px; }
+.case-banner b { color: var(--green); }
+.node-enter { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; padding: 3px 14px; border: 1px solid var(--green); border-radius: 14px; background: var(--green); color: #fff; font-size: 12.5px; font-weight: 600; text-decoration: none; }
+.node-enter:hover { background: #1b4537; }
+.node-enter.later { background: var(--surface); color: var(--muted); border: 1px dashed #b7c4bc; font-weight: 500; }
+.node-foot .node-enter { margin-top: -2px; }
+.node.compact .node-sum { padding: 12px 20px 14px; }
+.node.compact .node-sum p { margin: 0 0 6px; }
+.node.compact .node-sum p:last-child { margin-bottom: 0; }
+.pager { display: grid; grid-template-columns: 1fr auto 1fr; gap: 14px; margin: 64px 0 0; padding-top: 22px; border-top: 1px solid var(--line); font-size: 14px; }
+.pager a, .pager span.off { display: block; padding: 12px 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); text-decoration: none; color: var(--ink); }
+.pager a:hover { border-color: var(--green); }
+.pager small { display: block; color: var(--muted); font-size: 12px; }
+.pager .up { text-align: center; }
+.pager .next { text-align: right; }
+.pager span.off { color: #9aa8a0; border-style: dashed; background: transparent; }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr)); gap: 18px; margin: 18px 0; }
+.card { display: flex; flex-direction: column; gap: 8px; padding: 18px 22px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--ink); text-decoration: none; }
+a.card:hover { border-color: var(--green); box-shadow: 0 0 0 3px #e3efda; }
+.card .kicker { font: 11px var(--mono); letter-spacing: .06em; color: var(--green); }
+.card h3 { margin: 0; font-size: 19px; }
+.card ul { margin: 0; padding-left: 18px; font-size: 13.5px; }
+.card .go { margin-top: auto; color: var(--green); font-weight: 600; font-size: 13.5px; }
+.card.todo { border-style: dashed; background: transparent; color: var(--muted); }
+.legend { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; font-size: 13px; }
+.topics { display: grid; gap: 12px; margin: 14px 0; }
+.topic { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; padding: 12px 18px; border: 1px solid var(--gold-line); border-left: 4px solid #b39a5c; border-radius: 8px; background: var(--gold-bg); }
+.topic b { font-size: 14.5px; }
+.topic span { color: #5b5136; font-size: 13px; }
+.flow .status { font: 600 11px var(--sans); }
+.flow .glabel { font-size: 12.5px; font-weight: 650; fill: #48614f; letter-spacing: .02em; }
+.flow .elabel { font-size: 12px; fill: #4a5f55; }
+.flow .dash { fill: none; stroke: #8a7a52; stroke-width: 1.5; stroke-dasharray: 6 4; marker-end: url(#ar3); }
+.flow .back { fill: none; stroke: #8b5e3c; stroke-width: 1.4; stroke-dasharray: 3 4; marker-end: url(#ar4); }
+.flow a.node-link:focus { outline: none; }
+.flow a.node-link:focus-visible rect.box { stroke: #245847; stroke-width: 3; }
+@media (max-width: 900px) {
+  .crumbs { padding-left: 18px; padding-right: 18px; }
+  .pager { grid-template-columns: 1fr; }
+  .pager .next, .pager .up { text-align: left; }
+}
+.from { margin-top: 36px; font-size: 13px; color: var(--muted); }
+@media (max-width: 900px) {
+  .brand span { display: none; }
+  .brand { font-size: 16px; white-space: nowrap; }
+  .topbar { height: 52px; }
+  html { scroll-padding-top: 64px; }
+  .case-banner { gap: 4px 16px; }
+  .node-head .ev { margin-left: 0; }
+  h2 { font-size: 23px; margin-top: 56px; }
+}
+.ev-raw { background: #e8eef7; color: #2d4a73; }
+.node-foot .refs { flex-basis: 100%; }
+table.matrix td { white-space: normal; font-size: 12.5px; min-width: 96px; }
+table.matrix td:first-child { white-space: nowrap; }
+.node-extra { padding: 6px 20px 16px; border-top: 1px solid var(--line); }
+.node-extra > h4, .node-extra h4 { margin: 14px 0 6px; font-size: 13px; color: var(--green); letter-spacing: .04em; }
+.node-extra figure { margin: 14px 0; }
+.banner-note { margin: 18px 0; padding: 14px 20px; border: 1px solid #d9b46a; border-left: 4px solid #b0812a; border-radius: 8px; background: #fdf6e7; font-size: 14px; }
+
+/* 全链路实录表 */
+table.realchain { font-size: 13px; }
+table.realchain td { vertical-align: top; }
+table.realchain td:nth-child(1), table.realchain td:nth-child(2) { white-space: nowrap; }
+table.realchain td { overflow-wrap: anywhere; }
+table.realchain details pre { white-space: pre-wrap; word-break: break-all; max-width: 420px; font-size: 12px; }
+table.realchain small { color: var(--muted, #6b6b6b); }
+.final-text pre { white-space: pre-wrap; }
+
+/* 内容较多的节点：输入、核心逻辑、输出上下堆叠 */
+.node.wide > .node-body { grid-template-columns: 1fr; }
+.node.wide > .node-body > .cell + .cell { border-left: 0; border-top: 1px solid var(--line); }
+table.excerpt td { vertical-align: top; }
+table.excerpt td:nth-child(4) { min-width: 380px; }
+table.excerpt td ul { margin: 0; padding-left: 16px; }
+table.excerpt td:nth-child(5), table.excerpt td:nth-child(1) { white-space: nowrap; }
+
+/* 阶段 3 · 3.2 步骤表与首包条目表 */
+table.steps td, table.pack-items td { vertical-align: top; }
+table.steps td:nth-child(1), table.pack-items td:nth-child(1), table.pack-items td:nth-child(2), table.pack-items td:nth-child(5) { white-space: nowrap; }
+table.steps td:nth-child(2) { min-width: 8em; font-weight: 600; }
+table.steps td:nth-child(3) { min-width: 300px; }
+table.steps td ul { margin: 0; padding-left: 1.1em; }
+table.pack-items td:nth-child(7) { min-width: 320px; }
+.node-body h4[id], .node-body h4 { margin-top: 1.1em; }
+
+/* 从上下文到 SQL · 每一轮 database_query */
+table.rounds { font-size: 13px; table-layout: fixed; width: 100%; }
+table.rounds td { vertical-align: top; overflow-wrap: anywhere; }
+table.rounds th:nth-child(1), table.rounds td:nth-child(1) { width: 7em; white-space: nowrap; }
+table.rounds th:nth-child(2) { width: 32%; }
+table.rounds th:nth-child(3) { width: 36%; }
+table.rounds td pre { white-space: pre-wrap; word-break: break-word; margin: 0 0 6px; font-size: 12px; }
+
+/* key-value 表：不横向滚动。宽屏固定列宽、全部可换行；窄屏每行竖排 */
+table.kv { font-size: 13px; table-layout: fixed; width: 100%; }
+table.kv th, table.kv td, table.kv td:first-child, table.kv td code { white-space: normal; overflow-wrap: anywhere; }
+table.kv td { vertical-align: top; }
+table.kv-io th:nth-child(1) { width: 22%; }
+table.kv-io th:nth-child(2) { width: 46%; }
+table.kv-cand th:nth-child(1) { width: 8%; }
+table.kv-cand th:nth-child(7) { width: 24%; }
+table.kv-calls th:nth-child(1) { width: 14%; }
+table.kv-calls th:nth-child(2) { width: 40%; }
+table.kv-calls th:nth-child(3) { width: 18%; }
+table.kv-calls td small { color: var(--muted, #6b6b6b); font-weight: 400; }
+}
+.node.wide .cell pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12px; }
+
+/* 所有表格：容器宽度不够时每行竖排，单元格上方显示列名（data-label 由 flow.js 补上），不再左右滑动 */
+.table-wrap { container-type: inline-size; }
+@container (max-width: 720px) {
+  table, tbody, tr, td { display: block; width: auto !important; min-width: 0 !important; }
+  table { table-layout: auto; }
+  thead { display: none; }
+  tr { padding: 10px 14px; border-top: 1px solid var(--line); }
+  tr:first-child { border-top: 0; }
+  td { padding: 2px 0; border-top: 0; white-space: normal !important; overflow-wrap: anywhere; }
+  td[data-label]::before { content: attr(data-label); display: block; font-size: 11px; font-weight: 600; color: var(--green); }
+  td:first-child { font-weight: 600; }
+  td:first-child::before { display: none !important; }
+  table.realchain details pre { max-width: none; }
+}
+
+/* 长路径、长标识没有空格时也能断行 */
+main { overflow-wrap: break-word; }
+.cell { overflow-wrap: anywhere; }
+
+</style>
+</head>
+<body>
+<header class="topbar"><div class="topbar-inner">
+  <a class="brand" href="../../index.html">Compass 全流程<span>CASE 01 · 常规案例</span></a>
+  <nav class="toc" aria-label="本页目录"><a href="#nodes">节点说明</a></nav>
+</div></header>
+<nav class="crumbs" aria-label="路径"><a href="../../index.html">全流程</a><span class="sep">›</span><a href="index.html">常规案例 · 支付失败峰值日对比</a><span class="sep">›</span><a href="4-模型工具循环.html">阶段 4 · 模型–工具循环</a><span class="sep">›</span><a href="4.2-语义层工具链.html">4.2 语义层工具链</a><span class="sep">›</span><span aria-current="page">4.2.1 search_semantics</span></nav>
+<main id="top">
+<section class="hero"><div class="eyebrow">CASE 01 · 常规案例 · 4.2 › 4.2.1<span class="level">L3 工具页</span></div><h1>search_semantics<span>两次追问 Run 里模型真实发起的检索；人工直调接口的结果单独放在后面</span></h1></section>
+<div class="case-banner"><span><b>账号</b> 销售部教学账号（租户 101 远山零售）</span><span><b>Run</b> c6fb3db9 · 2026-12-07 06:52 UTC · main</span><span><b>模型</b> deepseek-v4-pro</span><span><b>追问</b> 旧会话：存成指标并送审，Run 1734fae1 实测（两张确认卡，停在草稿）</span><span><b>代码</b> d6b45ee（总图与阶段 3）；其余阶段页仍按旧 Run 的 5e6c490</span></div>
+<div class="banner-note review-pending"><b>待审核</b> 本页还没有按全局定稿逐条审核，讲解可能与真实记录不一致；涉及“实际发生了什么”时以总图顶部的全链路实录为准。全局层确认后再按阶段逐页审核。</div>
+<div class="banner-note"><b>本页内容仍来自旧 Run 5036e40e（2026-12-05，代码 5e6c490），还没有切换到案例 Run c6fb3db9。</b>两次运行走法相近，但次数、时间、消息编号和源码行号都可能不同；以总图和全链路实录（新 Run）为准，本页按审核顺序再逐项切换。</div>
+<div class="banner-note"><b>案例 Run 5036e40e 没有调用 search_semantics。</b>第一题四次 Run 共 30 个工具步骤，全部是 database_query。下面第一张卡是两次追问 Run 里模型真实发起的检索；页面下半部分的“人工直调接口”是 2026-12-06 用服务令牌直接调用 Web 接口的结果，请求体借用了案例 Run 的 run_id 来固定 pins，不是任何 Run 的步骤。</div>
+<h2 id="nodes">输入、核心逻辑、输出</h2>
+<div class="nodes"><article class="node" id="t1-real"><div class="node-head"><span class="node-num" style="background:#426e60">4.2.1</span><span class="node-title">模型真实发起的检索（两次追问 Run）</span><span class="fam">语义检索</span><span class="ev ev-real">实测</span></div><div class="node-body"><div class="cell"><h4>输入（模型提交）</h4><p>e5070881 消息 73：</p><pre>{
+  "query": "失败支付笔数 支付失败",
+  "kind": "metric"
+}</pre><p>1734fae1 消息 67：</p><pre>{
+  "query": "失败支付 笔数 FAILED 支付失败",
+  "kind": "metric"
+}</pre></div><div class="cell"><h4>核心逻辑</h4><p>工具层把 kind 改写成 kinds 并补默认 limit=12（search_semantics/__init__.py:33-37），Agent 发给 Web 的 args 还带 cursor=0（service.py:214-222）。</p></div><div class="cell"><h4>输出（两次相同，节选自 1734fae1 消息 68）</h4><pre>{
+  "items": [
+    {
+      "asset_id": "27ffe62c-252e-4679-9950-c38074bc77b0",
+      "version_id": "81dd1e47-80ab-4743-8a22-b4582842b1ce",
+      "code": "sales.paid_gmv",
+      "name": "支付 GMV",
+      "domain": "sales",
+      "kind": "metric",
+      "unit": "CNY_fen",
+      "timezone": "Asia/Shanghai",
+      "grain": "一笔成功支付",
+      "summary": "在支付成功归属期内合计实收款项。",
+      "event_time": "成功行 attempted_at",
+      "known_at": "available_at &lt;= as_of",
+      "additivity": "additive_at_declared_grain",
+      "formula": "SUM(成功支付金额分)",
+      "exceptions": "失败尝试除外；教学时间代理需在切换生产清算源时复审；商品拆分需获批分摊规则。",
+      "aggregation": "按支付事件加总。",
+      "dimensions": [
+        "day",
+        "channel",
+        "region",
+        "site"
+      ],
+      "filters": [
+        "channel",
+        "region",
+        "site"
+      ],
+      "version": 2,
+      "owner_scope_id": "2c04c718-79f9-4ba8-a485-dd06810e8352",
+      "exec
+…（截断，全文见证据文件）</pre></div></div><div class="node-foot"><span><span class="ev ev-real">实测</span> <a href="../../evidence/run-e5070881-dump.json">run-e5070881-dump.json</a> 消息 73–75；<a href="../../evidence/run-1734fae1-private-all.json">run-1734fae1-private-all.json</a> 消息 67–68</span></div></article><article class="node" id="t1-detail"><div class="node-head"><span class="node-num" style="background:#426e60">4.2.1</span><span class="node-title">人工直调接口：检索机制演示（不是 Run 步骤）</span><span class="fam">语义检索</span><span class="ev ev-real">接口实测</span><span class="ev ev-code">源码</span></div><div class="node-body"><div class="cell"><h4>输入</h4><p style="margin:0 0 6px">模型能看到的参数只有 3 个（<code>model_schema.py:3-22</code>）：<code>query</code> 必填，<code>kind</code> 可选，<code>cursor</code> 只在翻页时填。</p><pre>{
+  "query": "支付失败",
+  "kind": "metric",
+  "cursor": "…"
+}</pre><p style="margin:8px 0 6px">工具层把 <code>kind</code> 改写成 <code>kinds</code>，并补默认值 <code>limit=12</code>。服务端另有 <code>domain</code>、<code>scope_filter</code> 两个内部参数，模型不可见。下面是 2026-12-06 人工用服务令牌直接调用 Web 接口的请求体（格式与 Agent 工具相同，但 Agent 实际还会带 limit=12、cursor=0；run_id 借用 5036e40e 只为固定 pins）：</p><pre>POST /api/internal/semantic/search
+Authorization: Bearer &lt;服务令牌&gt;
+{
+  "actor_user_id": "…0003",
+  "tenant_id": "…0010",
+  "workspace_id": "…0020",
+  "run_id": "5036e40e-…",
+  "args": { "query": "支付失败" },
+  "pins": ["2a9551f6-…", "8e1af7c2-…"]
+}</pre></div><div class="cell"><h4>核心逻辑（9 步，见下方调用链图）</h4><ol><li><b>Agent 收参</b>：只接受模型发起的调用，用 Pydantic 校验参数</li><li><b>组检索键</b>：用 pins 和检索条件算一个摘要作检索键。翻页时先解密游标，检索条件变了就拒绝</li><li><b>内部 HTTP</b>：带服务令牌调 Web，4 秒超时，Agent 本地没有备用目录</li><li><b>Web 鉴权</b>：核对令牌和账号状态，算出本人权限，再核对 pins 是不是本工作区的发布清单</li><li><b>可见目录</b>：按 pins 取版本，再按使用范围和资产授权过滤。分析师一共能看到 21 项</li><li><b>两路召回</b>：<code>relatedMetrics</code> 只在<b>指标</b>里按二字切词找相关项；<code>fullTextMatches</code> 用 PostgreSQL 的 <code>simple</code> 分词器做全文匹配，它把一串连续的中文当成一个词</li><li><b>打分分页</b>：名称/代码/别名完全相同 4 分 → 检索词包含名称 3 分 → 名称包含检索词 2 分 → 摘要包含检索词 1 分 → 全文命中 0.6–0.9 分 → 相关 0.5 分。没得分的项丢弃，其余按分数排序，切出一页</li><li><b>预算与游标</b>：同一 Run 最多 8 轮不同检索。检索结果重复时返回 <code>budget_exhausted</code>。每次检索都写入加密 offer</li><li><b>登记来源</b>：命中的每个版本都记入本轮回答的 <code>source_refs</code></li></ol></div><div class="cell"><h4>输出（真实返回，全文）</h4><pre>{
+  "items": [{
+    "asset_id": "27ffe62c-…",
+    "version_id": "81dd1e47-…",
+    "code": "sales.paid_gmv",
+    "name": "支付 GMV",
+    "domain": "sales",
+    "kind": "metric",
+    "unit": "CNY_fen",
+    "timezone": "Asia/Shanghai",
+    "grain": "一笔成功支付",
+    "summary": "在支付成功归属期内合计实收款项。",
+    "event_time": "成功行 attempted_at",
+    "known_at": "available_at &lt;= as_of",
+    "additivity": "additive_at_declared_grain",
+    "formula": "SUM(成功支付金额分)",
+    "exceptions": "失败尝试除外；教学时间代理需在切换生产清算源时复审；商品拆分需获批分摊规则。",
+    "aggregation": "按支付事件加总。",
+    "dimensions": ["day","channel","region","site"],
+    "filters": ["channel","region","site"],
+    "version": 2,
+    "owner_scope_id": "2c04c718-…",
+    "executable": true,
+    "scope_label": "sales",
+    "match_reason": "相关名称和定义"
+  }],
+  "cursor": null,
+  "manifest_hash": "4ad8fb30…"
+}</pre></div></div><div class="node-extra"><div class="cell" style="border-top:1px solid var(--line)"><h4>这条结果是真的，说明的是“目录里没有失败指标”</h4>
+  <p style="margin:0 0 8px">上面的请求和响应原样来自接口，证据见同目录的 <code>search-2026-12-06-q1.json</code>。检索“支付失败”返回支付 GMV，原因有两个：</p>
+  <ol>
+    <li><b>目录里根本没有失败类指标。</b>Web 库全部 121 个语义资产里有 18 个指标（未导出证据，未核实），名称、摘要和定义里出现“失败”二字的只有支付 GMV，出现在它的例外条款“失败尝试除外”里。分析师可见的 21 项里同样没有（未导出证据，未核实）。</li>
+    <li><b>“相关”这一路只看词面。</b>下表是用支付 GMV 的真实字段复算的结果，和接口返回一致：</li>
+  </ol>
+  <div class="table-wrap" style="margin:6px 0 0"><table>
+  <thead><tr><th>检索词</th><th>二字切词</th><th>支付 GMV 名称里命中</th><th>定义里命中</th><th>判定</th></tr></thead>
+  <tbody>
+  <tr><td>支付失败</td><td>支付 / 付失 / 失败</td><td>支付</td><td>失败（出自“失败尝试除外”）</td><td>2 个词，1 个在名称 → <b>相关</b></td></tr>
+  <tr><td>支付失败次数</td><td>支付 / 付失 / 失败 / 败次 / 次数</td><td>支付</td><td>失败</td><td><b>相关</b></td></tr>
+  <tr><td>支付记录</td><td>支付 / 付记 / 记录</td><td>支付</td><td>—</td><td>只有 1 个词 → 不相关</td></tr>
+  <tr><td>失败最多</td><td>失败 / 败最 / 最多</td><td>—</td><td>失败</td><td>名称没命中 → 不相关</td></tr>
+  </tbody></table></div>
+  <p style="margin:8px 0 0">名称词取自名称、代码和别名“支付 GMV / 支付总额 / 支付成交额”，定义词取自摘要、公式和例外条款。另一个指标“我跟进的渠道净回款”只在定义里出现“支付”，名称一个词也没中，所以不出现在结果里。</p>
+  </div>
+
+  <div class="cell" style="border-top:1px solid var(--line)"><h4>用 Q1 原题里的说法逐个检索（2026-12-06，分析师视角，main @ baa5fbf）</h4>
+  <p style="margin:0 0 6px">Q1 原题：“帮我翻一下 2025 年 11 月 17 号那周的支付记录，找出失败最多的那天，再看看当天成功支付的销售额比上周同一天多了还是少了，差多少钱？”</p>
+  <div class="table-wrap" style="margin:6px 0 0"><table>
+  <thead><tr><th>query</th><th>kind</th><th>返回（按排名）</th><th>命中理由</th><th>说明</th></tr></thead>
+  <tbody>
+  <tr><td>整句原题</td><td>不限</td><td>术语“销售额”；支付 GMV</td><td>提问包含名称或别名；相关名称和定义</td><td>整句包含术语名“销售额”，得 3 分（按源码复算，接口响应不含分数）。支付 GMV 靠二字切词进来，得 0.5 分</td></tr>
+  <tr><td>支付记录</td><td>不限</td><td>（空）</td><td>—</td><td>“支付记录”在目录里没有对应资产，明细要靠 <code>database_query</code></td></tr>
+  <tr><td>支付失败</td><td>不限</td><td>支付 GMV</td><td>相关名称和定义</td><td>见上表；返回项的 <code>exceptions</code> 写明不统计失败</td></tr>
+  <tr><td>失败最多 / 失败</td><td>不限</td><td>（空）</td><td>—</td><td>名称不命中，或切出的词不够 2 个</td></tr>
+  <tr><td>成功支付的销售额</td><td>不限</td><td>术语“销售额”；支付 GMV</td><td>提问包含名称或别名；相关名称和定义</td><td>术语“销售额”指向支付 GMV。要确定用哪个口径，需要交给 <code>resolve_semantics</code></td></tr>
+  <tr><td>销售额</td><td>不限</td><td>术语“销售额”</td><td>名称、代码或别名完全匹配</td><td>检索只返回术语本身，不沿着术语找到它指向的指标</td></tr>
+  <tr><td>支付</td><td>metric</td><td>支付 GMV；我跟进的渠道净回款</td><td>名称或别名包含检索词；定义摘要</td><td>不限类型时共返回 7 项（未导出证据，未核实），多了“支付尝试”实体和 4 个术语</td></tr>
+  </tbody></table></div>
+  <div class="why">结论：Q1 需要的两样东西在目录里情况不同。“成功支付的销售额”有正式口径，是支付 GMV。“支付失败的笔数”没有任何指标，检索只能返回一个明确排除失败的指标。模型读到 <code>exceptions</code> 后，正确做法是转去 <code>database_query</code> 查支付明细。Q1 的四次真实运行都是这么走的，只是首包已经带着支付 GMV 的定义，模型没有再调用检索。第一题四次 Run 共 30 个工具步骤，全部是 <code>database_query</code>，检索调用为 0。</div>
+  </div>
+
+  <div class="cell" style="border-top:1px solid var(--line)"><h4>search_semantics 的完整调用链</h4>
+  <figure style="margin:8px 0 0">
+  <div class="figure-bar"><span><small>FIG. 03A</small>search_semantics 从模型调用到 tool 消息</span><span class="hint">绿色为 Agent，蓝灰为 Web；虚线框是不在这条链上的 resolveMetric</span></div>
+  <div class="stage" tabindex="0" role="region" aria-label="search_semantics 调用链，可横向滚动">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 560" class="flow" role="img" aria-labelledby="fig3a-title" style="width:100%;min-width:760px;max-width:1120px;height:auto">
+<title id="fig3a-title">search_semantics 调用链：Agent 收参、组检索键、内部 HTTP，Web 鉴权、可见目录、两路召回、打分分页，回到 Agent 记预算与游标、登记来源。resolveMetric 不在链上。</title>
+<defs><marker id="ar03" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#426e60"/></marker></defs>
+<rect width="1120" height="560" fill="#fff"/>
+<text x="24" y="30" class="lane">Agent · apps/agent</text>
+<text x="24" y="262" class="lane">Web · apps/web（内部接口）</text>
+<line x1="24" y1="236" x2="1096" y2="236" stroke="#dfe7e0" stroke-dasharray="4 4"/>
+<g>
+<rect x="24" y="48" width="200" height="132" rx="9" fill="#edf4e8" stroke="#aac39f"/>
+<text x="38" y="72" class="node-title">① 工具入口</text>
+<text x="38" y="94" class="code">tool.py:54-67</text>
+<text x="38" y="116" class="small">只接受模型发起的调用</text>
+<text x="38" y="136" class="small">Pydantic 校验参数</text>
+<text x="38" y="156" class="small">kind 改写为 kinds</text>
+</g>
+<g>
+<rect x="242" y="48" width="200" height="132" rx="9" fill="#edf4e8" stroke="#aac39f"/>
+<text x="256" y="72" class="node-title">② 组检索键</text>
+<text x="256" y="94" class="code">service.py:211-221</text>
+<text x="256" y="116" class="small">digest(pins + 条件)</text>
+<text x="256" y="136" class="small">带游标时解密 offer</text>
+<text x="256" y="156" class="small">检索键不一致就拒绝</text>
+</g>
+<g>
+<rect x="460" y="48" width="200" height="132" rx="9" fill="#edf4e8" stroke="#aac39f"/>
+<text x="474" y="72" class="node-title">③ 内部 HTTP</text>
+<text x="474" y="94" class="code">client.py:48-84</text>
+<text x="474" y="116" class="small">POST …/semantic/search</text>
+<text x="474" y="136" class="small">服务令牌 + 身份 + pins</text>
+<text x="474" y="156" class="small">4 秒超时，无本地兜底</text>
+</g>
+<g>
+<rect x="678" y="48" width="200" height="132" rx="9" fill="#edf4e8" stroke="#aac39f"/>
+<text x="692" y="72" class="node-title">⑧ 预算与游标</text>
+<text x="692" y="94" class="code">search.py:15-60</text>
+<text x="692" y="116" class="small">每个 Run 最多 8 轮</text>
+<text x="692" y="136" class="small">重复 → budget_exhausted</text>
+<text x="692" y="156" class="small">存 search / cursor offer</text>
+</g>
+<g>
+<rect x="896" y="48" width="200" height="132" rx="9" fill="#edf4e8" stroke="#aac39f"/>
+<text x="910" y="72" class="node-title">⑨ 登记来源</text>
+<text x="910" y="94" class="code">service.py:200-209</text>
+<text x="910" y="116" class="small">record_sources 写入</text>
+<text x="910" y="136" class="small">本轮回答的 source_refs</text>
+<text x="910" y="156" class="small">→ tool 消息交给模型</text>
+</g>
+<g>
+<rect x="242" y="280" width="200" height="132" rx="9" fill="#eef2f4" stroke="#b6c3cb"/>
+<text x="256" y="304" class="node-title">④ 鉴权与固定清单</text>
+<text x="256" y="326" class="code" style="font-size:10.5px">semantic-handler.ts:54-102</text>
+<text x="256" y="348" class="small">令牌、账号 active</text>
+<text x="256" y="368" class="small">semanticAccess 算权限</text>
+<text x="256" y="388" class="small">releases(pins) 核对</text>
+</g>
+<g>
+<rect x="460" y="280" width="200" height="132" rx="9" fill="#eef2f4" stroke="#b6c3cb"/>
+<text x="474" y="304" class="node-title">⑤ 可见目录</text>
+<text x="474" y="326" class="code">runtime.ts:196-213</text>
+<text x="474" y="348" class="small">pins → manifest_hash</text>
+<text x="474" y="368" class="small">published()：范围 + 授权</text>
+<text x="474" y="388" class="small">分析师 all = 21 项</text>
+</g>
+<g>
+<rect x="678" y="280" width="200" height="132" rx="9" fill="#eef2f4" stroke="#b6c3cb"/>
+<text x="692" y="304" class="node-title">⑥ 两路召回</text>
+<text x="692" y="326" class="code">runtime.ts:319-328</text>
+<text x="692" y="348" class="small">relatedMetrics：只看指标</text>
+<text x="692" y="368" class="small">按 kind 等条件过滤</text>
+<text x="692" y="388" class="small">fullTextMatches（simple）</text>
+</g>
+<g>
+<rect x="896" y="280" width="200" height="132" rx="9" fill="#eef2f4" stroke="#b6c3cb"/>
+<text x="910" y="304" class="node-title">⑦ 打分分页</text>
+<text x="910" y="326" class="code" style="font-size:10.5px">runtime.ts:63-90, 329-342</text>
+<text x="910" y="348" class="small">4/3/2/1 → 全文 → 0.5</text>
+<text x="910" y="368" class="small">排序，切 limit 一页</text>
+<text x="910" y="388" class="small">safe 字段 + 命中理由</text>
+</g>
+<path d="M224 114 H240" class="line" style="marker-end:url(#ar03)"/>
+<path d="M442 114 H458" class="line" style="marker-end:url(#ar03)"/>
+<path d="M560 180 C560 230, 342 230, 342 278" class="line" style="marker-end:url(#ar03)"/>
+<path d="M442 346 H458" class="line" style="marker-end:url(#ar03)"/>
+<path d="M660 346 H676" class="line" style="marker-end:url(#ar03)"/>
+<path d="M878 346 H894" class="line" style="marker-end:url(#ar03)"/>
+<path d="M996 280 C996 230, 778 230, 778 182" class="line" style="marker-end:url(#ar03)"/>
+<path d="M878 114 H894" class="line" style="marker-end:url(#ar03)"/>
+<text x="352" y="222" class="small">HTTP 请求</text>
+<text x="884" y="222" class="small">items + cursor 偏移</text>
+<rect x="24" y="436" width="1072" height="104" rx="9" fill="#faf7ee" stroke="#c9b98f" stroke-dasharray="6 4"/>
+<text x="40" y="462" class="node-title">resolveMetric 不在这条链上</text>
+<text x="40" y="486" class="small">检索与 resolveMetric 共用 rank()；relatedMetrics() 是检索与首包 context 分支共用，resolveMetric 不调用它。原表述：rank()（4/3/2/1 打分，resolve 只把 ≥3 分当作直接命中）和 relatedMetrics()（二字切词）。</text>
+<text x="40" y="508" class="small">resolveMetric 只在三处被调用：首包 context（runtime.ts:246、260），以及 resolve / choice 操作（runtime.ts:345）。</text>
+<text x="40" y="530" class="small">首包里的 authorized_resolution 来自 resolveMetric。检索只列出候选，不判定口径，不签发 query_ref，也不需要查询权限。</text>
+</svg>
+  </div>
+  <figcaption>④–⑦ 在 Web 的一个只读事务里完成；① ② ⑧ ⑨ 在 Agent 内完成。⑧ 在 Run 锁内执行，同一 Run 并发检索也不会超出 8 轮预算。</figcaption>
+  </figure>
+  </div>
+
+  <div class="cell" style="border-top:1px solid var(--line)"><h4>和 resolve_semantics 的边界</h4>
+  <div class="table-wrap" style="margin:6px 0 0"><table>
+  <thead><tr><th></th><th><code>search_semantics</code></th><th><code>resolve_semantics</code></th></tr></thead>
+  <tbody>
+  <tr><td>回答的问题</td><td>目录里哪些资产和这些词沾边</td><td>这句话到底指哪个指标，能不能查</td></tr>
+  <tr><td>Web 函数</td><td><code>registry</code> 的 search 分支（runtime.ts:319）</td><td><code>resolveMetric</code>（runtime.ts:91）</td></tr>
+  <tr><td>范围</td><td>术语、指标、实体都可能返回</td><td>只在指标里定案；术语经 <code>denotes</code> 关系指向指标</td></tr>
+  <tr><td>结果形态</td><td>按分数排的列表，可以为空</td><td>单一状态：resolved / needs_clarification / no_match 等</td></tr>
+  <tr><td>副作用</td><td>记预算、存游标、登记来源</td><td>resolved 时存私有计划，签发 <code>query_ref</code>；歧义时出选择卡</td></tr>
+  <tr><td>权限要求</td><td>有读权限即可</td><td>取数还需要查询权限和已发布的执行绑定</td></tr>
+  </tbody></table></div>
+  </div></div><div class="node-foot"><span><b>代码</b> agent tools/business/search_semantics/__init__.py · model_schema.py · semantic/tool.py · semantic/service.py <code>case "search"</code> · semantic/client.py · semantic/search.py <code>accept_page</code> · context_runtime/source_access.py <code>record_sources</code> ｜ web http/semantic-handler.ts <code>internalSemantic</code> · modules/semantic/runtime.ts <code>registry</code>、<code>searchHit</code>、<code>rank</code> · catalog.ts <code>published</code> · retrieval.ts <code>relatedAssets</code>、<code>fullTextMatches</code> ｜ <b>证据</b> search-2026-12-06-q1.json</span><span><b>证据</b> <a href="../../evidence/search-2026-12-06-q1.json">search-2026-12-06-q1.json</a></span><span><b>迁自</b> <a href="../../../笔记/L22-企业经营语义治理/03-语义工具串联案例.html">03 语义工具串联案例</a> 节点 03</span></div></article></div>
+<nav class="pager" aria-label="翻页"><span class="off prev"><small>上一个</small>没有了</span><a class="up" href="4.2-语义层工具链.html"><small>上一层</small>↑ 返回上一层：4.2 语义层工具链</a><a class="next" href="4.2.6-时间参数.html" rel="next"><small>下一个</small>4.2.6 时间参数 →</a></nav>
+</main>
+<script>
+/* 全流程笔记共享脚本：子环节展开（沿用 03 页）。页面不依赖脚本也能逐层浏览。 */
+
+(function () {
+  document.documentElement.classList.remove('no-js');
+  function sync(d) {
+    document.querySelectorAll('.sf-step[aria-controls="' + d.id + '"]').forEach(function (b) {
+      b.setAttribute('aria-expanded', d.open ? 'true' : 'false');
+    });
+    var node = d.closest('.node'), all = node && node.querySelector('.sf-all');
+    if (all) {
+      var closed = Array.prototype.some.call(node.querySelectorAll('details.sub'), function (x) { return !x.open; });
+      all.textContent = closed ? '全部展开' : '全部收起';
+    }
+  }
+  document.querySelectorAll('details.sub').forEach(function (d) {
+    d.addEventListener('toggle', function () { sync(d); });
+  });
+  document.querySelectorAll('.sf-step').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var d = document.getElementById(b.getAttribute('aria-controls'));
+      d.open = !d.open;
+      sync(d);
+      if (d.open) { d.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
+    });
+  });
+  document.querySelectorAll('.sf-all').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var ds = document.querySelectorAll('#' + b.dataset.scope + ' details.sub');
+      var open = Array.prototype.some.call(ds, function (d) { return !d.open; });
+      ds.forEach(function (d) { d.open = open; sync(d); });
+    });
+  });
+  function openHash() {
+    var d = location.hash && document.getElementById(location.hash.slice(1));
+    if (d && d.matches('details.sub')) { d.open = true; sync(d); d.scrollIntoView({ block: 'start' }); }
+  }
+  window.addEventListener('hashchange', openHash);
+  openHash();
+
+  // 给每个表格单元格补列名，窄容器里竖排时显示
+  document.querySelectorAll('.table-wrap table').forEach(function (tb) {
+    var heads = Array.prototype.map.call(tb.querySelectorAll('thead th'), function (th) { return th.textContent.trim(); });
+    tb.querySelectorAll('tbody tr').forEach(function (tr) {
+      Array.prototype.forEach.call(tr.children, function (td, i) {
+        if (!td.hasAttribute('data-label') && heads[i]) td.setAttribute('data-label', heads[i]);
+      });
+    });
+  });
+})();
+
+</script>
+</body>
+</html>

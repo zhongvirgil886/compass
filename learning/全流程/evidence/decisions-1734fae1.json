@@ -1,0 +1,49 @@
+{
+ "source": "修复会话（verify-open）提交确认卡决定时使用的请求体，经 Web BFF POST /api/web/v1/analysis/runs/{runId}/decisions 以 teaching.analyst 身份提交",
+ "matching": "按 agent_command 中 kind=decision 的两条记录时间（02:03:51.742、02:10:55.204 UTC）与文件修改时间对应；decide-2.json（02:05 UTC）在库里没有对应的 decision 记录，未被接受",
+ "decisions": [
+  {
+   "file": "decide-1.json",
+   "file_mtime": "2026-12-07 02:03:50 UTC",
+   "accepted": true,
+   "body": {
+    "waitId": "557f3e17-2e46-5b90-aafb-db6eda5d0ba4",
+    "proposalId": "f2d985ee-fd72-5c0a-940d-74395bcbf80c",
+    "proposalRevision": 1,
+    "proposalDigest": "06e7ae7d2d550018ed0c786394e4c862ea89388891e6ce13a6033ef7bc595df5",
+    "expectedVersion": 15,
+    "decision": "approve",
+    "choiceId": "87d71ce1-2c24-5573-92a8-23738481a74c"
+   }
+  },
+  {
+   "file": "decide-2.json",
+   "file_mtime": "2026-12-07 02:05:02 UTC",
+   "accepted": false,
+   "body": {
+    "waitId": "711ea258-de0c-502d-b5fc-8c4931eea6ef",
+    "proposalId": "e06fec67-d54b-5e68-b474-e7e76fab0afe",
+    "proposalRevision": 1,
+    "proposalDigest": "5ec9cf30e0383b3af6c4fb420cc1afb426b4d20078bf96b0ccc57ca38c865917",
+    "expectedVersion": 24,
+    "decision": "approve"
+   }
+  },
+  {
+   "file": "decide-2b.json",
+   "file_mtime": "2026-12-07 02:10:54 UTC",
+   "accepted": true,
+   "body": {
+    "waitId": "711ea258-de0c-502d-b5fc-8c4931eea6ef",
+    "proposalId": "e06fec67-d54b-5e68-b474-e7e76fab0afe",
+    "proposalRevision": 1,
+    "proposalDigest": "5ec9cf30e0383b3af6c4fb420cc1afb426b4d20078bf96b0ccc57ca38c865917",
+    "expectedVersion": 24,
+    "decision": "approve",
+    "draftEdits": {
+     "domain": "sales"
+    }
+   }
+  }
+ ]
+}

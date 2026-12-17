@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 22 课主脉络</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Source+Serif+4:wght@600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 工程师给新同事讲一课：结论先行，每一步都落到一个真实的数
+   IDEA: 三车道工程流程图：上面治理、中间运行、下面权限，在“解析口径”汇合
+   PICTURE: 三车道汇合图 + 六格主线卡片，点开看子环节和案例值
+   COLOUR and TYPE: 白底黑字；红色只标汇合点与分支；石板蓝标代码位置；Source Serif 4 标题 + Inter 正文
+   LAYOUT: 塔尖 → 汇合图 → 主线 → 案例 → 消歧分支 → 治理线 → 权限线 → 设计取舍 → 自查 */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#10191e);--ink:light-dark(#121212,#e8eef1);--mute:light-dark(#56606b,#9fb0bb);--panel:light-dark(#e3ecf0,#1b2a33);--line:light-dark(#c9d5db,#2c3d47);--red:light-dark(#c8100a,#ff6a5f);--slate:light-dark(#2e6f8e,#7fb9d6)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 Inter,"PingFang SC","Microsoft YaHei",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(26px,4vw,52px) max(5vw,16px)}
+.wrap{max-width:1160px;margin:0 auto}
+h1,h2,h3{font-family:"Source Serif 4","Songti SC",serif;font-weight:600;line-height:1.2;text-wrap:balance;margin:0}
+h1{font-size:clamp(28px,4vw,42px);max-width:24em}
+h2{font-size:clamp(22px,2.6vw,28px);margin-bottom:12px}
+h3{font-size:18px;margin:18px 0 8px}
+p{margin:0 0 10px;max-width:48em}
+.tab{display:inline-block;background:var(--red);color:#fff;font-size:13px;font-weight:600;padding:3px 10px;margin-bottom:14px}
+.apex{font-size:18px;margin-top:14px;max-width:46em}
+.meta{margin-top:14px;display:grid;grid-template-columns:5.5em minmax(0,1fr);gap:4px 12px;font-size:15px;max-width:52em}
+.meta dt{color:var(--mute)}.meta dd{margin:0}
+.case{border-left:3px solid var(--red);padding:8px 14px;background:var(--panel)}
+code{font:13px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace;overflow-wrap:anywhere;color:var(--slate)}
+.grey{background:var(--panel)}
+.scroll{overflow-x:auto}
+figure{margin:18px 0 0}
+figcaption{font-size:14px;color:var(--mute);margin-top:8px;max-width:52em}
+svg.lanes{width:100%;min-width:760px;height:auto;color:var(--ink);display:block}
+.flow{list-style:none;margin:20px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:26px 42px}
+.flow li{position:relative}
+.node{border:1.5px solid var(--ink);background:var(--bg);padding:13px 15px 11px;cursor:pointer;display:flex;flex-direction:column;gap:5px;text-align:left;font:inherit;color:inherit;width:100%;height:100%}
+.node.hub{border:2.5px solid var(--red)}
+.node:hover,.node:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.node .no{font-family:"Source Serif 4",serif;font-size:28px;line-height:1;color:var(--red)}
+.node b{font-size:17px}
+.node .one{font-size:14px;color:var(--mute)}
+.node .out{font-size:13px;border-top:1px dashed var(--line);padding-top:6px}
+.node .br{font-size:12.5px;border:1px dashed var(--red);color:var(--red);padding:2px 6px;align-self:flex-start}
+.flow li:not(:nth-child(3n)):not(:last-child)::after{content:"→";position:absolute;right:-32px;top:40%;font-size:22px;color:var(--mute)}
+.flow li:nth-child(3)::after{content:"接第 4 格 ↓";position:absolute;right:0;bottom:-23px;font-size:13px;color:var(--mute)}
+details{border-top:1px solid var(--line);padding:12px 0}
+details.last{border-bottom:1px solid var(--line)}
+summary{cursor:pointer;font-weight:600;font-size:17px;list-style:none;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"▸";color:var(--red);transition:transform .15s}
+details[open] summary::before{transform:rotate(90deg)}
+summary span{font-weight:400;color:var(--mute);font-size:14px}
+.kv{display:grid;grid-template-columns:6.5em minmax(0,1fr);gap:6px 14px;margin:12px 0 4px 22px;font-size:15px}
+.kv>dt{color:var(--mute)}.kv>dd{margin:0}
+.sub{margin:6px 0 0 22px;padding:0;list-style:none}
+.sub li{border-left:2px solid var(--line);padding:6px 0 6px 14px;margin:6px 0}
+.sub li.alt{border-left:2px dashed var(--red)}
+.sub b{display:block}
+.src{font-size:13.5px;color:var(--mute)}
+.t{display:inline-block;font-size:12px;padding:0 6px;border-radius:3px;margin-left:4px;white-space:nowrap}
+.ok{background:light-dark(#d9efe0,#1f3a2a);color:light-dark(#1d5c33,#9fdcb4)}
+.inf{background:light-dark(#fff0cc,#3a3115);color:light-dark(#7a5600,#f0cf7a)}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{border-bottom:1px solid var(--line);padding:9px 10px;text-align:left;vertical-align:top}
+th{font-size:13px;color:var(--mute);font-weight:600}
+td.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.steps{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0 4px}
+.steps span{border:1.5px solid var(--ink);padding:5px 10px;font-size:14px;background:var(--bg)}
+.steps i{font-style:normal;color:var(--mute)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px}
+ul.plain{margin:0;padding-left:1.2em}ul.plain li{margin:5px 0}
+.ask{font-size:17px;border:1.5px solid var(--ink);padding:16px 18px;max-width:50em;background:var(--bg)}
+.ask ol{margin:8px 0 0;padding-left:1.3em}
+.flash{animation:fl 1.2s ease-out}@keyframes fl{from{background:light-dark(#ffe9e6,#3b2020)}to{background:transparent}}
+@media(prefers-reduced-motion:reduce){.flash{animation:none}summary::before{transition:none}}
+@media(max-width:860px){.flow{grid-template-columns:minmax(0,1fr)}.flow li::after{display:none}.flow li:not(:last-child)::after{display:block!important;content:"↓"!important;position:static!important;text-align:center;font-size:20px;color:var(--mute);margin-top:6px}.two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.kv,.meta{grid-template-columns:minmax(0,1fr);margin-left:0}.kv>dt{margin-top:6px}.sub{margin-left:0}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:6.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6em;margin-inline-start:-6.5em;color:var(--mute)}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<!-- mig:start --><div style="padding:16px 16px 0"><aside class="mig-banner" style="max-width:1160px;margin:0 auto;box-sizing:border-box;padding:14px 18px;border:1px solid #c6d5ea;border-left:4px solid #3b6ea5;border-radius:8px;background:#f1f5fb;color:#1f2d3d;font-size:14px;line-height:1.8"><p style="margin:0"><b>本页的治理线和权限线已迁入全流程案例。</b>新入口：<a href="../../全流程/index.html">全流程目录</a> · <a href="../../全流程/cases/01-常规案例-支付失败峰值日对比/index.html">案例 01 总图</a>。</p><ul style="margin:6px 0 0;padding-left:20px"><li>“治理线：口径怎么生效” → <a href="../../全流程/cases/01-常规案例-支付失败峰值日对比/7-治理与沉淀.html#governance">阶段 7 › 治理线</a></li><li>“权限线：谁看得见” → <a href="../../全流程/cases/01-常规案例-支付失败峰值日对比/4.2-语义层工具链.html#visibility">4.2 › 可见范围</a></li><li>其余各节没有迁移，仍以本页为准。</li></ul></aside></div><!-- mig:end -->
+
+<header class="band"><div class="wrap">
+  <span class="tab">第 22 课 · 企业经营语义治理 · 主脉络</span>
+  <h1>一句“销售额”，怎样变成一个唯一、可信的数</h1>
+  <p class="apex"><b>塔尖：</b>语义层把“口径”变成带版本、带权限的定义，每个指标配一段审核过的 SQL 模板。Agent 只做两件事：<b>挑对口径</b>（挑不出就请用户选）和<b>填好参数</b>；数由模板在只读连接上算，并留下回执。</p>
+  <dl class="meta">
+    <dt>范围</dt><dd>运行线：从 Agent 受理问题，到带回执的回答。治理线和权限线只画到它们汇入运行线的那一点。</dd>
+    <dt>粒度</dt><dd>处理阶段：每格是问题经历的一次变换；代码位置写在“出处”里。</dd>
+    <dt>案例</dt><dd class="case">课堂第一题（销售部账号）：「帮我翻一下 2025 年 11 月 17 号那周的支付记录，找出失败最多的那天，再看看当天成功支付的销售额比上周同一天多了还是少了，差多少钱？」</dd>
+  </dl>
+</div></header>
+
+<section class="band grey"><div class="wrap">
+  <h2>三条线在“解析口径”汇合</h2>
+  <p>运行线是主线。治理线决定<b>有哪些口径已经生效</b>，权限线决定<b>这个人能看到其中哪几个</b>。解析口径时，候选 = 已生效 ∩ 本人可见：只剩一个就直接算，多个就请用户选。</p>
+  <figure>
+    <div class="scroll">
+    <svg class="lanes" viewBox="0 0 960 300" role="img" aria-label="治理线和权限线在运行线的解析口径一步汇合">
+      <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+      <g font-size="13" fill="currentColor" font-family="Inter,PingFang SC,sans-serif">
+        <text x="10" y="34" font-weight="600">治理线</text>
+        <rect x="80" y="14" width="120" height="32" fill="none" stroke="currentColor"/><text x="140" y="35" text-anchor="middle">定义保存即生效</text>
+        <rect x="230" y="14" width="150" height="32" fill="none" stroke="currentColor"/><text x="305" y="35" text-anchor="middle">绑定：试算 + 双人审批</text>
+        <rect x="410" y="14" width="120" height="32" fill="none" stroke="currentColor"/><text x="470" y="35" text-anchor="middle">发布新一代清单</text>
+        <line x1="200" y1="30" x2="228" y2="30" stroke="currentColor" marker-end="url(#ar)"/>
+        <line x1="380" y1="30" x2="408" y2="30" stroke="currentColor" marker-end="url(#ar)"/>
+        <path d="M530 30 H560 V112" fill="none" stroke="currentColor" marker-end="url(#ar)"/>
+        <text x="568" y="72" fill="currentColor" font-size="12">已生效的版本和绑定</text>
+
+        <text x="10" y="144" font-weight="600">运行线</text>
+        <rect x="80" y="122" width="96" height="40" fill="none" stroke="currentColor"/><text x="128" y="139" text-anchor="middle">1 受理</text><text x="128" y="155" text-anchor="middle" font-size="11">固定版本</text>
+        <rect x="196" y="122" width="96" height="40" fill="none" stroke="currentColor"/><text x="244" y="139" text-anchor="middle">2 首包</text><text x="244" y="155" text-anchor="middle" font-size="11">预读语义</text>
+        <rect x="312" y="122" width="96" height="40" fill="none" stroke="currentColor"/><text x="360" y="139" text-anchor="middle">3 补查</text><text x="360" y="155" text-anchor="middle" font-size="11">定义 / 明细</text>
+        <rect x="500" y="114" width="120" height="56" fill="none" stroke="#c8100a" stroke-width="2.5"/><text x="560" y="139" text-anchor="middle" font-weight="600">4 解析口径</text><text x="560" y="157" text-anchor="middle" font-size="11">候选 = 生效 ∩ 可见</text>
+        <rect x="660" y="122" width="110" height="40" fill="none" stroke="currentColor"/><text x="715" y="139" text-anchor="middle">5 按模板取数</text><text x="715" y="155" text-anchor="middle" font-size="11">只读、留回执</text>
+        <rect x="790" y="122" width="110" height="40" fill="none" stroke="currentColor"/><text x="845" y="139" text-anchor="middle">6 核验交付</text><text x="845" y="155" text-anchor="middle" font-size="11">数字指回回执</text>
+        <line x1="176" y1="142" x2="194" y2="142" stroke="currentColor" marker-end="url(#ar)"/>
+        <line x1="292" y1="142" x2="310" y2="142" stroke="currentColor" marker-end="url(#ar)"/>
+        <line x1="408" y1="142" x2="498" y2="142" stroke="currentColor" marker-end="url(#ar)"/>
+        <line x1="620" y1="142" x2="658" y2="142" stroke="currentColor" marker-end="url(#ar)"/>
+        <line x1="770" y1="142" x2="788" y2="142" stroke="currentColor" marker-end="url(#ar)"/>
+        <path d="M560 170 V198 H470" fill="none" stroke="#c8100a" stroke-dasharray="5 4" marker-end="url(#ar)"/>
+        <rect x="350" y="184" width="118" height="30" fill="none" stroke="#c8100a" stroke-dasharray="5 4"/><text x="409" y="204" text-anchor="middle" fill="#c8100a">多个候选：选择卡</text>
+        <path d="M845 162 V196 H900" fill="none" stroke="currentColor" stroke-dasharray="4 4" marker-end="url(#ar)"/>
+        <text x="760" y="214" font-size="12">可选：存成新指标草稿 → 回到治理线</text>
+
+        <text x="10" y="270" font-weight="600">权限线</text>
+        <rect x="80" y="250" width="140" height="32" fill="none" stroke="currentColor"/><text x="150" y="271" text-anchor="middle">作用域：部门 / 个人…</text>
+        <rect x="250" y="250" width="130" height="32" fill="none" stroke="currentColor"/><text x="315" y="271" text-anchor="middle">资产授权（开 / 撤）</text>
+        <rect x="410" y="250" width="120" height="32" fill="none" stroke="currentColor"/><text x="470" y="271" text-anchor="middle">本人可见的指标</text>
+        <line x1="220" y1="266" x2="248" y2="266" stroke="currentColor" marker-end="url(#ar)"/>
+        <line x1="380" y1="266" x2="408" y2="266" stroke="currentColor" marker-end="url(#ar)"/>
+        <path d="M530 266 H600 V172" fill="none" stroke="currentColor" marker-end="url(#ar)"/>
+        <text x="608" y="236" font-size="12">可见的候选</text>
+      </g>
+    </svg>
+    </div>
+    <figcaption>窄屏可左右滑动。实线是正常路径，红色虚线是消歧分支；第 6 格的灰色虚线是把本轮算法沉淀成新指标的入口。</figcaption>
+  </figure>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <h2>运行线：六个处理阶段</h2>
+  <p>每格写着它交给下一格的东西。点任意一格，跳到下面的展开说明。第 4、5 格是这一课新增的核心，第 1、2、6 格是在第 15、21 课已有链路上加的语义能力。</p>
+  <ol class="flow" aria-label="运行线六个阶段">
+    <li><button class="node" data-go="n1"><span class="no">1</span><b>受理并固定版本</b><span class="one">记下此刻生效的语义清单和提示词版本，以及受理时刻</span><span class="out">交出：一个“口径版本已钉住”的 Run</span></button></li>
+    <li><button class="node" data-go="n2"><span class="no">2</span><b>首包预读语义</b><span class="one">先给模型一份本题相关的语义摘要和初步解析</span><span class="out">交出：带语义摘要的模型输入</span></button></li>
+    <li><button class="node" data-go="n3"><span class="no">3</span><b>按需补查</b><span class="one">不够就搜目录、看定义；需要明细就自己写只读 SQL</span><span class="out">交出：补齐的线索（本题：失败最多是 11 月 19 日）</span></button></li>
+    <li><button class="node hub" data-go="n4"><span class="no">4</span><b>解析口径 ▸</b><span class="one">业务词 → 候选指标 ∩ 本人可见 → 唯一就签发查询引用</span><span class="out">交出：查询引用 query_ref</span><span class="br">分支：多个候选 → 选择卡，用户选后继续</span></button></li>
+    <li><button class="node" data-go="n5"><span class="no">5</span><b>按模板取数 ▸</b><span class="one">核对引用和参数，在只读连接上执行审核过的 SQL</span><span class="out">交出：正式回执（数值、口径、截止时点）</span></button></li>
+    <li><button class="node" data-go="n6"><span class="no">6</span><b>核验、交付、沉淀</b><span class="one">回答里的每个数要指回回执；值得复用的算法可存成草稿</span><span class="out">交出：带口径说明的回答</span></button></li>
+  </ol>
+</div></section>
+
+<section class="band"><div class="wrap" id="outline">
+  <h2>逐格展开</h2>
+  <p class="src">代码路径相对 compass 根目录：<code>agent/</code> = <code>apps/agent/src/compass_agent/</code>，<code>web/</code> = <code>apps/web/src/server/modules/semantic/</code>，<code>seeds/</code> = <code>apps/web/db/main/seeds/retail-v1/</code>。“技术方案”指 <code>learning/raw/site/resources/lessons/22/technical-design.md</code>。</p>
+
+  <details id="n1"><summary>1 受理并固定版本 <span>钉住口径版本，权限仍实时查</span></summary>
+    <dl class="kv">
+      <dt>输入 → 输出</dt><dd>问题 + 可信身份（租户 101、经营总部工作区、销售部成员）→ 一个 Run，快照里记着语义发布清单编号和摘要、PromptOps 版本、受理时刻</dd>
+      <dt>为什么</dt><dd>回答过程中管理员可能改口径。钉住版本保证同一次回答前后口径一致；但每一步仍重新核权限，被撤权就立刻失效。</dd>
+      <dt>案例</dt><dd>受理时刻成为本题的数据可见截止 K：晚于它才到的支付记录不算进来 <span class="t inf">推断</span></dd>
+      <dt>出处</dt><dd class="src">技术方案 §2.3、§3.3“固定版本，实时鉴权”；<code>agent/runtime/store.py:465</code>（<code>pin_manifest</code>）</dd>
+    </dl>
+  </details>
+
+  <details id="n2"><summary>2 首包预读语义 <span>模型第一次思考前就带上相关口径</span></summary>
+    <dl class="kv">
+      <dt>输入 → 输出</dt><dd>问题原文 → 一条插在系统提示词之后的语义摘要：全部可见术语 + 最多 8 个和问题匹配的实体或指标 + 对问题的初步解析结果</dd>
+      <dt>怎么做</dt><dd>Agent 向 Web 要 <code>context</code>。Web 用问题原文跑一遍解析，再按“问题命中 → 相关候选”挑出最多 8 项。</dd>
+      <dt>案例</dt><dd>问题里有“成功支付的销售额”。销售部账号能看到的销售类指标只有支付 GMV，初步解析大概率直接指向它 <span class="t inf">推断</span></dd>
+      <dt>出处</dt><dd class="src"><code>agent/context_runtime/model_step.py:177-203</code>（向 Web 取 context）；<code>web/runtime.ts</code> 的 <code>registry()</code> context 分支（237 行起）与 <code>initialItems()</code>（152 行起）；<code>agent/context_runtime/pipeline.py:338-354</code>（插入消息）</dd>
+    </dl>
+  </details>
+
+  <details id="n3"><summary>3 按需补查 <span>线索不够才动手</span></summary>
+    <dl class="kv">
+      <dt>输入 → 输出</dt><dd>模型对现状的判断 → 补齐的定义或明细结果</dd>
+      <dt>怎么做</dt><dd>不认识的词用 <code>search_semantics</code> 搜；要精确公式、可用维度用 <code>get_metric_definition</code>；问题里有不属于任何正式指标的部分（比如“失败最多的那天”），用 <code>database_query</code> 写只读 SQL 查明细，结果标成 <code>open_sql</code>，不算正式口径。一个 Run 最多 8 轮不同检索，重复检索没有新信息就停。</dd>
+      <dt>案例</dt><dd>用只读 SQL 按天数 11 月 17–23 日的失败支付：<b>11 月 19 日失败 10 笔</b>，是峰值。这个日期决定后面取数的期间 <span class="t ok">老师核对值</span></dd>
+      <dt>出处</dt><dd class="src">技术方案 §1.2（三种取数路径）、§3.3“逐步补齐”“停止与审计”；课堂案例第一题</dd>
+    </dl>
+  </details>
+
+  <details id="n4"><summary>4 解析口径 ▸ <span>本课核心：唯一、可算才放行</span></summary>
+    <dl class="kv">
+      <dt>输入 → 输出</dt><dd>业务词（“销售额”）+ 可选的指标编号 + 期间等参数 → 查询引用 query_ref，或一个说明卡在哪的状态</dd>
+      <dt>一句话</dt><dd>先把词展开成候选指标，再和“本人可见”求交集；只剩一个、有绑定、参数齐，才签发查询引用。</dd>
+    </dl>
+    <ol class="sub">
+      <li><b>4.1 词 → 候选指标</b>按名称和别名命中术语或指标；命中术语就沿“术语指向”展开。“销售额”展开成支付 GMV、现金流净 GMV、确认收入三个。<span class="src"><code>web/runtime.ts:98-120</code>；<code>seeds/terms.json:2-18</code></span></li>
+      <li><b>4.2 和本人可见求交集</b>只保留本人看得见的指标。普通成员看得见：自己部门发布的、个人的、被显式授权的；管理员看得见全部。<span class="src"><code>web/catalog.ts:144-156</code></span></li>
+      <li><b>4.3 按剩下几个分流</b>0 个 → <code>no_match</code>；1 个但没有绑定 → <code>unavailable_binding</code>（没查询权则 <code>query_forbidden</code>）；多个 → <code>needs_clarification</code>。<span class="src"><code>web/runtime.ts:121-150</code></span></li>
+      <li class="alt"><b>分支：消歧</b>多个候选时，Run 暂停，原对话里弹出“请选择本次查询使用的指标口径”，最多三项并写明差异；也可以“我来补充算法”。用户提交后从原 Run 继续，按所选指标再解析一次。<span class="src"><code>agent/semantic/tool.py:92-112</code>；<code>agent/runtime/hitl.py:118-133</code>；<code>agent/semantic/service.py:238-243</code>；技术方案 §4.2</span></li>
+      <li><b>4.4 校验参数，签发查询引用</b>缺日期 → <code>needs_parameters</code>；参数不合绑定的格式 → 返回修正提示。全部合格后，把“指标版本 + 绑定 + 参数 + 截止时点”存成私有计划，只给模型一个编号。<span class="src"><code>agent/semantic/service.py:243-280</code></span></li>
+    </ol>
+    <dl class="kv">
+      <dt>案例</dt><dd>销售部账号可见的“销售额”候选只有支付 GMV → 直接 <code>resolved</code>，不弹卡。参数：<code>start=2025-11-19</code>、<code>end=2025-11-20</code>（左闭右开，只含 19 日），按天 → 拿到 query_ref <span class="t inf">推断</span>参数写法按技术方案 §3.1 推出</dd>
+    </dl>
+  </details>
+
+  <details id="n5"><summary>5 按模板取数 ▸ <span>模型只交编号，SQL 不由模型写</span></summary>
+    <dl class="kv">
+      <dt>输入 → 输出</dt><dd>query_ref + 操作（查询 / 对比 / 下钻）+ 对照期 → 正式回执：每组的数值、单位、完整度状态、期间、截止时点、用了哪个版本和绑定</dd>
+    </dl>
+    <ol class="sub">
+      <li><b>5.1 核对引用没被改</b>参数、截止时点必须和签发时一致，改了就拒（<code>semantic_rebind_parameters</code>），要改期间得回第 4 格重新解析。<span class="src"><code>agent/semantic/service.py:332-365</code></span></li>
+      <li><b>5.2 取绑定、选连接</b>向 Web 取这个绑定的 SQL 模板，从本人获准的数据连接里挑一个满足访问要求的。<span class="src"><code>agent/semantic/service.py:334-345</code>；<code>agent/semantic/execution.py:20</code></span></li>
+      <li><b>5.3 核对模板没被篡改</b>SQL 文本的 SHA-256 必须等于登记时的哈希；参数必须通过绑定声明的格式校验。<span class="src"><code>agent/semantic/execution.py:276-282</code></span></li>
+      <li><b>5.4 在只读会话里执行</b>SQL 有两个输入：<code>$1</code> 是业务参数（模型给的，已校验），<code>$2</code> 是服务端核准的授权范围（租户、可见地区），模型碰不到。支付 GMV 的核心条件：只取成功支付、支付时间在窗口内、数据在截止时点前已可见。<span class="src"><code>agent/semantic/execution.py:284-297</code>；<code>seeds/queries/input.sql:1</code>；<code>seeds/queries/payments.sql</code></span></li>
+      <li><b>5.5 验结果、对齐两期</b>每行按结果格式校验，最多 50 行；对比时两期按分组键全量对齐，算“本期减对照期”。<span class="src"><code>agent/semantic/execution.py:99</code>（<code>period_comparison</code>）、<code>:294-301</code></span></li>
+    </ol>
+    <dl class="kv">
+      <dt>案例</dt><dd><code>query_metric</code>，操作是对比，对照期 <code>2025-11-12 ~ 2025-11-13</code>（上周同一天，要显式传，不能用“紧邻上一期”）→ <b>11 月 19 日 42,339.45 元，11 月 12 日 31,402.35 元，增加 10,937.10 元</b> <span class="t ok">老师核对值</span></dd>
+    </dl>
+  </details>
+
+  <details id="n6" class="last"><summary>6 核验、交付、沉淀 <span>数字指回回执</span></summary>
+    <dl class="kv">
+      <dt>输入 → 输出</dt><dd>回答候选 + 本次所有回执 → 通过核验的回答；可选：答案下方的“保存为指标”卡</dd>
+      <dt>怎么做</dt><dd>沿用第 21 课的核验：每个问题目标都覆盖、每个数都指回回执才放行。正式回执和 <code>open_sql</code> 结果在回答里要分开说明。若本轮用明细算出了值得复用的算法，模型可提名，用户勾选后存成个人草稿，进入治理线。</dd>
+      <dt>案例</dt><dd>回答分三块：失败峰值日（明细查询，10 笔）；两天的支付 GMV 和差额（正式回执）；口径说明（成功支付、按支付时间归期）<span class="t inf">推断</span></dd>
+      <dt>出处</dt><dd class="src">技术方案 §4.3、§4.4；<code>agent/context_runtime/answer_verification.py:229</code>；<code>apps/web/src/features/semantic/result-actions.tsx</code></dd>
+    </dl>
+  </details>
+</div></section>
+
+<section class="band grey"><div class="wrap">
+  <h2>案例走一遍：课堂第一题</h2>
+  <table class="stack">
+    <thead><tr><th>阶段</th><th>这一格拿到什么</th><th>这一格交出什么</th><th>依据</th></tr></thead>
+    <tbody>
+      <tr><td>1 受理</td><td>问题 + 销售部成员身份</td><td>钉住语义清单、提示词版本和截止时点 K 的 Run</td><td><span class="t inf">推断</span></td></tr>
+      <tr><td>2 首包</td><td>问题原文</td><td>术语表 + 支付 GMV 等匹配项 + 初步解析</td><td><span class="t inf">推断</span></td></tr>
+      <tr><td>3 补查</td><td>“失败最多的那天”没有正式指标</td><td>只读 SQL：11 月 19 日失败 10 笔</td><td><span class="t ok">老师核对值</span></td></tr>
+      <tr><td>4 解析口径</td><td>“销售额”+ 11 月 19 日</td><td>唯一候选支付 GMV → query_ref</td><td><span class="t inf">推断</span></td></tr>
+      <tr><td>5 取数</td><td>query_ref + 对照期 11 月 12 日</td><td>42,339.45 元 vs 31,402.35 元，+10,937.10 元</td><td><span class="t ok">老师核对值</span></td></tr>
+      <tr><td>6 交付</td><td>明细结果 + 正式回执</td><td>分开说明来源和口径的回答</td><td><span class="t inf">推断</span></td></tr>
+    </tbody>
+  </table>
+  <p class="src" style="margin-top:10px">“老师核对值”来自课堂案例 README（租户 101 教学快照），我们还没有在本机复跑。标“推断”的是按代码和文档推出的中间形态。</p>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <h2>消歧分支：同一句话，三种账号</h2>
+  <p>问的都是课堂第四题“2025 年 11 月 17 号那周的销售额是多少”。差别只在第 4 格的“本人可见”这一步。</p>
+  <table class="stack">
+    <thead><tr><th>账号</th><th>“销售额”的候选里本人可见的</th><th>第 4 格的结果</th><th>依据</th></tr></thead>
+    <tbody>
+      <tr><td>只属于销售部</td><td>支付 GMV</td><td>直接解析成功，不弹卡</td><td><span class="t inf">推断</span>按 <code>web/catalog.ts:144-156</code> 的过滤条件</td></tr>
+      <tr><td>同时属于销售部和财务部</td><td>支付 GMV、确认收入</td><td>弹选择卡，选定前不查数</td><td><span class="t ok">课堂案例第四题</span></td></tr>
+      <tr><td>租户管理员</td><td>三个都可见（含现金流净 GMV）</td><td>弹选择卡（卡上最多三项）</td><td><span class="t inf">推断</span></td></tr>
+    </tbody>
+  </table>
+  <p style="margin-top:12px"><b>要点：</b>第 22 课的 Registry 里没有“部门默认口径”这个字段。销售部问“销售额”得到支付 GMV，是因为其他候选对他不可见。把权限设计对了，大多数问题根本不需要打扰用户；剩下真正有歧义的，才交给人选。</p>
+</div></section>
+
+<section class="band grey"><div class="wrap two">
+  <div>
+    <h2>治理线：口径怎么生效</h2>
+<!-- mig:start --><p class="mig-note" style="margin:0 0 14px;padding:6px 12px;border-left:3px solid #3b6ea5;border-radius:0 6px 6px 0;background:#f1f5fb;color:#1f2d3d;font-size:13px;line-height:1.7"><b>已迁到</b> <a href="../../全流程/cases/01-常规案例-支付失败峰值日对比/7-治理与沉淀.html#governance">阶段 7 › 治理线：口径怎么生效</a></p><!-- mig:end -->
+    <h3>定义（实体、术语、指标）</h3>
+    <div class="steps"><span>管理页编辑</span><i>→</i><span>保存即追加版本</span><i>→</i><span>写入下一代清单</span></div>
+    <p class="src">只改“是什么意思”，不涉及怎么取数，所以保存就生效。技术方案 §4.1；<code>web/governance.ts:248</code>（<code>changeDefinition</code>）</p>
+    <h3>执行绑定（SQL 模板）</h3>
+    <div class="steps"><span>登记绑定</span><i>→</i><span>试算对预期</span><i>→</i><span>业务审批</span><i>→</i><span>数据审批</span><i>→</i><span>灰度 / 稳定发布</span></div>
+    <p class="src">两位审批人必须相互独立，也不能是创建者、编辑者、提交者或绑定作者。撤销会登记撤销记录，回切会产生新一代清单。技术方案 §3.5、§4.1；<code>web/governance.ts:111</code>、<code>:163</code>（<code>review</code>）、<code>:296</code>（<code>release</code>）、<code>:354</code>（<code>restore</code>）</p>
+    <h3>从 Chat 沉淀</h3>
+    <div class="steps"><span>开放查询得出新算法</span><i>→</i><span>用户确认存草稿</span><i>→</i><span>管理页保存生效</span></div>
+    <p class="src">课堂第二、三题。Chat 不给普通分析模型发布或任意写权限。技术方案 §4.3</p>
+  </div>
+  <div>
+    <h2>权限线：谁看得见</h2>
+<!-- mig:start --><p class="mig-note" style="margin:0 0 14px;padding:6px 12px;border-left:3px solid #3b6ea5;border-radius:0 6px 6px 0;background:#f1f5fb;color:#1f2d3d;font-size:13px;line-height:1.7"><b>已迁到</b> <a href="../../全流程/cases/01-常规案例-支付失败峰值日对比/4.2-语义层工具链.html#visibility">4.2 › 可见范围：谁看得见哪个口径</a></p><!-- mig:end -->
+    <table>
+      <thead><tr><th>指标归属</th><th>普通成员什么时候看得见</th></tr></thead>
+      <tbody>
+        <tr><td>本部门发布</td><td>部门成员自动可见，除非对该部门显式撤销</td></tr>
+        <tr><td>租户或工作区发布</td><td>需要按部门或成员显式授权</td></tr>
+        <tr><td>个人</td><td>只有本人</td></tr>
+        <tr><td>术语</td><td>共享术语对工作区内都可见</td></tr>
+        <tr><td>任何指标</td><td>租户管理员、平台管理员可见</td></tr>
+      </tbody>
+    </table>
+    <p class="src" style="margin-top:10px"><code>web/catalog.ts:144-156</code>；技术方案 §2.2。看得见定义 ≠ 能查数：正式取数还要查询权、本工作区已发布的绑定和本人获准的数据连接。</p>
+  </div>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <h2>五个关键设计取舍</h2>
+  <table class="stack">
+    <thead><tr><th>决定</th><th>换来什么</th><th>代价</th></tr></thead>
+    <tbody>
+      <tr><td>口径做成带版本的数据，不写进提示词</td><td>业务能自己维护；改口径不用改代码和提示词，同一套工具服务多个租户</td><td>多了 16 张表和一套治理流程</td></tr>
+      <tr><td>模型只挑口径、填参数，SQL 用审核过的模板</td><td>数可复现、可审计；模型写错 SQL 的风险只留在开放查询里</td><td>新算法要先建绑定、过审批才能正式用</td></tr>
+      <tr><td>授权范围由服务端填进 SQL 的第二个参数</td><td>模型无论怎么写参数，都越不过本人的数据范围</td><td>每次取数都要核身份、连接和行级权限</td></tr>
+      <tr><td>Run 固定版本，权限每步实时查</td><td>一次回答前后口径一致；撤权立即生效</td><td>恢复、交付时都要再核一次</td></tr>
+      <tr><td>靠可见性缩小候选，真有歧义才请人选</td><td>多数问题零打扰；联席会这种真冲突才弹卡</td><td>权限配错会让候选变多或变少，需要治理流程兜住</td></tr>
+    </tbody>
+  </table>
+  <p class="src" style="margin-top:10px">依据：技术方案 §1、§1.1、§2.2、§3.3、§3.5；课堂案例第一题的“混合查询 vs 纯 NL2SQL”同题对照。为什么选 PostgreSQL + JSONB 见 <code>context/chatgpt_compass_yuyi.md</code>。</p>
+</div></section>
+
+<section class="band grey"><div class="wrap two">
+  <div>
+    <h2>自查</h2>
+    <ul class="plain">
+      <li>只读塔尖和六格名字能讲清这一课：通过。</li>
+      <li>每格的输出被下一格用上：通过（第 3 格的峰值日决定第 4 格的期间）。</li>
+      <li>不重不漏：对照技术方案 §1 的五个环节（受理、任务识别、首次调用前、动态工具循环、自然语言维护），任务识别并入第 1 格，自然语言维护放进第 6 格和治理线。</li>
+      <li>案例每格都有值：有；第 3、5 格是老师核对值，其余是推断。</li>
+      <li>第一层 6 格，每格不超过 5 行：通过。</li>
+      <li>每格都有出处：通过。</li>
+    </ul>
+  </div>
+  <div>
+    <h2>还没核实的</h2>
+    <ul class="plain">
+      <li>没有在本机跑过第一、四题；中间各格的具体返回内容是按代码推出来的。</li>
+      <li>“只属于销售部的账号不弹卡”是读可见性代码得出的结论，需要用账号实测。</li>
+      <li>本机分析 Chat 还缺模型 Provider 等配置，配好后才能看到真实执行时间线。</li>
+    </ul>
+  </div>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <h2>下一步交给你</h2>
+  <div class="ask">只看最上面的汇合图和六格流程，用自己的话回答：
+    <ol>
+      <li>第一题里，“失败最多的那天”和“当天的销售额”为什么走了两条不同的取数路径？</li>
+      <li>同一个问题，换成销售兼财务的账号，第几格的结果会变？变成什么？</li>
+      <li>如果管理员在你提问后改了支付 GMV 的公式，你这次的回答按新公式还是旧公式？为什么？</li>
+    </ol>
+    答不顺的那一题，就是我们切的第一片。</div>
+</div></section>
+
+<script>
+{
+  const open = id => {
+    const d = document.getElementById(id);
+    if (!d) return;
+    d.open = true;
+    d.scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start'});
+    d.classList.remove('flash'); void d.offsetWidth; d.classList.add('flash');
+  };
+  for (const b of document.querySelectorAll('.node')) b.addEventListener('click', () => open(b.dataset.go));
+}
+</script>
+</body>
+</html>

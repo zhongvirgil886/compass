@@ -1,0 +1,51 @@
+{
+ "snapshot_ref": "csnp_c7dd2d66e37d5781bfcf2f9431293984",
+ "content_sha256": "56d4f0f96cc7d1d5cd0a3d3f18dcba9144a506adf06060f3d6ca4cb21a39a7ef",
+ "min_trust_level": "actor",
+ "data_classification": "internal",
+ "expires_at": "2026-12-21T06:52:12.651448Z",
+ "payload": {
+  "assembled": [
+   {
+    "content": "帮我翻一下 2025 年 11 月 17 号那周的支付记录，找出失败最多的那天，再看看当天成功支付的销售额比上周同一天多了还是少了，差多少钱？",
+    "role": "user"
+   }
+  ],
+  "blocked": {},
+  "candidates": [
+   {
+    "access": [],
+    "byte_bound": 221,
+    "data_as_of": null,
+    "group": "1",
+    "item_id": "0",
+    "kind": "conversation",
+    "message": {
+     "content": "帮我翻一下 2025 年 11 月 17 号那周的支付记录，找出失败最多的那天，再看看当天成功支付的销售额比上周同一天多了还是少了，差多少钱？",
+     "role": "user"
+    },
+    "required": true,
+    "source": {
+     "key": "6866a0ba706e65b48a36386e18551a6778ac6060617026a802ede516db712152",
+     "kind": "conversation",
+     "revision": "1"
+    },
+    "trust": "actor"
+   }
+  ],
+  "continuation": false,
+  "limit": 196608,
+  "overhead": 14176,
+  "policy_digest": "36a2f2b5022689a05f80f8efcc8a0d158dca6a6c60f9bf972803ce7d9a077152",
+  "prompt_generation": 3,
+  "security_events": [],
+  "selected_ids": [
+   "0"
+  ],
+  "semantic_version": null,
+  "skillAssembly": null,
+  "toolAssembly": null,
+  "version": 1
+ },
+ "audited": true
+}

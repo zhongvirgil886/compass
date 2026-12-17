@@ -1,0 +1,1357 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="no-js">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 22 课 · 语义工具如何在一次提问里串联</title>
+<style>
+:root {
+  color-scheme: light;
+  --paper: #f9faf7;
+  --surface: #fff;
+  --ink: #172c25;
+  --muted: #5d6b64;
+  --green: #245847;
+  --soft: #edf2eb;
+  --line: #dce4db;
+  --gold-bg: #faf7ee;
+  --gold-line: #d4c49c;
+  --mono: "SFMono-Regular", Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+* { box-sizing: border-box; }
+html { scroll-padding-top: 84px; scroll-behavior: smooth; }
+body { margin: 0; color: var(--ink); background: var(--paper); font: 14px/1.9 var(--sans); -webkit-font-smoothing: antialiased; }
+a { color: var(--green); text-underline-offset: 4px; }
+code, pre { font-family: var(--mono); }
+code { font-size: 12.5px; padding: 1px 6px; border-radius: 4px; background: var(--soft); color: #1d4a3b; overflow-wrap: anywhere; }
+:focus-visible { outline: 3px solid #598547; outline-offset: 3px; }
+.topbar { position: sticky; top: 0; z-index: 20; height: 64px; background: rgba(249,250,247,.97); border-bottom: 1px solid var(--line); }
+.topbar-inner { max-width: 1240px; height: 100%; margin: auto; padding: 0 32px; display: flex; align-items: center; gap: 20px; }
+.brand { font-size: 18px; font-weight: 650; color: var(--ink); text-decoration: none; }
+.brand span { margin-left: 14px; padding-left: 14px; border-left: 1px solid var(--line); color: var(--muted); font: 10px/1.3 var(--mono); }
+.toc { margin-left: auto; display: flex; gap: 18px; font-size: 13px; flex-wrap: wrap; }
+.toc a { color: var(--muted); text-decoration: none; }
+.toc a:hover { color: var(--green); }
+main { max-width: 1240px; margin: auto; padding: 0 32px 120px; }
+.hero { padding: 56px 0 8px; }
+.eyebrow { display: flex; align-items: center; gap: 12px; margin-bottom: 22px; color: var(--green); font: 11px/1.5 var(--mono); letter-spacing: .06em; }
+.eyebrow::before { content: ""; width: 25px; height: 2px; background: var(--green); }
+h1 { margin: 0 0 20px; font-size: clamp(28px, 3.2vw, 44px); line-height: 1.25; letter-spacing: -.03em; }
+h1 span { display: block; margin-top: 12px; font-size: clamp(18px, 2vw, 24px); font-weight: 450; color: var(--green); letter-spacing: -.01em; }
+.lead { max-width: 920px; font-size: 16px; line-height: 1.95; }
+h2 { margin: 72px 0 14px; padding-top: 28px; border-top: 1px solid var(--line); font-size: 28px; line-height: 1.35; letter-spacing: -.02em; }
+h3 { margin: 32px 0 10px; font-size: 18px; }
+p { margin: 0 0 14px; max-width: 980px; }
+.callout { margin: 20px 0; padding: 18px 22px; border: 1px solid var(--line); border-left: 4px solid var(--green); border-radius: 8px; background: var(--surface); }
+.callout.gold { border-left-color: #b39a5c; background: var(--gold-bg); }
+.callout p:last-child { margin-bottom: 0; }
+.ev { display: inline-block; padding: 0 8px; border-radius: 10px; font-size: 11.5px; line-height: 20px; font-weight: 600; white-space: nowrap; vertical-align: 1px; }
+.ev-real { background: #dcefd0; color: #2c5a1e; }
+.ev-code { background: #dfe9f0; color: #22465c; }
+.ev-demo { background: #f3e8cf; color: #6d531a; }
+.table-wrap { margin: 18px 0; overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+table { width: 100%; border-collapse: collapse; font-size: 13.5px; line-height: 1.8; }
+th { text-align: left; padding: 12px 16px; background: #eef3ec; font-weight: 650; white-space: nowrap; }
+td { padding: 12px 16px; border-top: 1px solid var(--line); vertical-align: top; }
+td:first-child { white-space: nowrap; font-weight: 600; }
+td code { white-space: nowrap; }
+figure { margin: 24px 0; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); overflow: hidden; }
+.figure-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 18px; border-bottom: 1px solid var(--line); font-weight: 650; }
+.figure-bar small { margin-right: 10px; color: var(--green); font: 11px var(--mono); letter-spacing: .06em; }
+.figure-bar .hint { font-weight: 400; color: var(--muted); font-size: 12px; }
+.stage { overflow-x: auto; padding: 8px; }
+.stage svg { display: block; margin: auto; min-width: 960px; }
+figcaption { padding: 10px 18px 14px; color: var(--muted); font-size: 13px; border-top: 1px solid var(--line); }
+/* SVG */
+.flow text { font-family: var(--sans); fill: #203b31; font-size: 14px; }
+.flow .heading { font-size: 17px; font-weight: 650; }
+.flow .lane { font-size: 14px; font-weight: 650; fill: #2c4a3e; }
+.flow .small { font-size: 12.5px; fill: #536b60; }
+.flow .code { font-family: var(--mono); font-size: 12px; fill: #1d4a3b; }
+.flow .node-title { font-size: 15px; font-weight: 650; }
+.flow .badge { font: 600 11.5px var(--mono); fill: #fff; }
+.flow .gold { font-size: 13px; fill: #6d5a2a; }
+.flow .line { fill: none; stroke: #426e60; stroke-width: 1.6; marker-end: url(#ar); }
+.flow .thin { fill: none; stroke: #7d8f99; stroke-width: 1.2; stroke-dasharray: 4 3; marker-end: url(#ar2); }
+.flow .node-link rect:first-child { transition: stroke .15s, stroke-width .15s; }
+.flow .node-link:hover rect:first-child, .flow .node-link:focus rect:first-child { stroke: #245847; stroke-width: 2.2; }
+/* node cards */
+.nodes { display: grid; gap: 18px; margin-top: 18px; }
+.node { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); overflow: hidden; }
+.node:target { border-color: var(--green); box-shadow: 0 0 0 3px #d7edb4; }
+.node-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; padding: 14px 20px; border-bottom: 1px solid var(--line); background: #fbfcfa; }
+.node-num { display: inline-flex; align-items: center; justify-content: center; min-width: 34px; height: 22px; border-radius: 11px; color: #fff; font: 600 12px var(--mono); }
+.node-title { font-size: 16px; font-weight: 650; }
+.node-title code { font-size: 14px; }
+.fam { font-size: 12px; color: var(--muted); }
+.node-head .ev { margin-left: auto; }
+.node-head .ev + .ev { margin-left: 0; }
+.node-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr) minmax(0, 1fr); }
+.cell { padding: 14px 20px 16px; min-width: 0; }
+.cell + .cell { border-left: 1px solid var(--line); }
+.cell h4 { margin: 0 0 6px; font-size: 12px; letter-spacing: .08em; color: var(--green); }
+.cell ul, .cell ol { margin: 0; padding-left: 18px; }
+.cell li { margin: 2px 0; }
+pre { margin: 6px 0 0; padding: 10px 12px; border-radius: 8px; background: #f3f6f1; border: 1px solid #e3ebe1; font-size: 12px; line-height: 1.65; white-space: pre-wrap; word-break: break-word; color: #1f3a30; }
+.node-foot { display: flex; flex-wrap: wrap; gap: 6px 22px; padding: 10px 20px; border-top: 1px dashed var(--line); font-size: 12.5px; color: var(--muted); }
+.node-foot b { color: var(--ink); font-weight: 600; }
+.why { margin-top: 10px; padding: 8px 12px; border-radius: 8px; background: #f1f6ee; font-size: 13px; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin: 18px 0; }
+.panel { padding: 16px 20px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+.panel h3 { margin-top: 0; }
+.panel ul { margin: 0; padding-left: 18px; }
+details.q { margin: 10px 0; padding: 12px 18px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+details.q summary { font-weight: 600; }
+details.q div { margin-top: 8px; color: #2a4238; }
+/* sub-flow */
+.subflow-wrap { border-top: 1px solid var(--line); background: #fcfdfb; }
+.subflow-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 10px 20px 0; font-size: 12.5px; color: var(--muted); }
+.subflow-bar b { color: var(--green); font-size: 12px; letter-spacing: .08em; }
+.sf-all { margin-left: auto; padding: 2px 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--green); font: 12.5px var(--sans); cursor: pointer; }
+.sf-all:hover { border-color: var(--green); }
+.subflow { display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px 4px; padding: 12px 20px 14px; }
+.sf-step { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; min-width: 128px; max-width: 190px; padding: 7px 12px 8px; border: 1px solid #bdcfc2; border-radius: 9px; background: var(--surface); color: var(--ink); font: 13px/1.45 var(--sans); text-align: left; cursor: pointer; transition: border-color .15s, box-shadow .15s, background .15s; }
+.sf-step:hover { border-color: var(--green); }
+.sf-step[aria-expanded="true"] { border-color: var(--green); background: #eef5ea; box-shadow: 0 0 0 2px #d7edb4; }
+.sf-step.skipped { border-style: dashed; border-color: #b9a26a; background: var(--gold-bg); }
+.sf-step.skipped .sf-o { color: #6d531a; }
+.sf-num { font: 600 11px var(--mono); color: var(--green); }
+.sf-t { font-weight: 650; }
+.sf-o { font-size: 12px; color: var(--muted); }
+.sf-arrow { align-self: center; color: #7d998c; font-size: 15px; padding: 0 2px; }
+.subs { display: grid; gap: 10px; padding: 0 20px; }
+.subs:has(details[open]) { padding-bottom: 16px; }
+details.sub { border: 1px solid var(--line); border-radius: 10px; background: var(--surface); overflow: hidden; }
+details.sub:not([open]) { display: none; }
+.no-js details.sub:not([open]) { display: block; }
+details.sub[open] { border-color: #a9c29d; }
+details.sub summary { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 9px 16px; background: #f4f8f1; font-weight: 650; cursor: pointer; }
+details.sub summary .ev { margin-left: auto; }
+details.sub summary .ev + .ev { margin-left: 0; }
+details.sub .cell .table-wrap { margin: 8px 0 0; }
+details.sub .cell table, .node > .node-body .cell table { font-size: 12.5px; }
+details.sub .cell th, details.sub .cell td, .node > .node-body .cell th, .node > .node-body .cell td { padding: 6px 10px; }
+.node > .node-body .cell .table-wrap { margin: 8px 0 0; }
+details.sub .cell td:first-child, .node > .node-body .cell td:first-child { white-space: normal; }
+table.msgs td:first-child { font-weight: 400; }
+table.msgs td:last-child, table.msgs th:last-child { text-align: right; white-space: nowrap; }
+@media (max-width: 900px) {
+  .sf-step { min-width: 0; max-width: none; flex: 1 1 100%; }
+  .sf-arrow { display: none; }
+  .subflow-bar span { display: none; }
+  .node-body { grid-template-columns: 1fr; }
+  .cell + .cell { border-left: 0; border-top: 1px solid var(--line); }
+  .two { grid-template-columns: 1fr; }
+  .toc { display: none; }
+  main, .topbar-inner { padding-left: 18px; padding-right: 18px; }
+  td:first-child { white-space: normal; }
+}
+</style>
+</head>
+<body>
+<header class="topbar"><div class="topbar-inner">
+  <a class="brand" href="#top">Compass 第 22 课<span>SEMANTIC TOOLS · ONE RUN</span></a>
+  <nav class="toc" aria-label="目录">
+    <a href="#roles">工具分工</a><a href="#source">Trace 来源</a><a href="#measured">实测 trace</a><a href="#flow">串联流程</a><a href="#nodes">逐节点</a><a href="#branches">解析分支</a><a href="#refs">引用链</a><a href="#check">自查</a>
+  </nav>
+</div></header>
+<main id="top">
+<!-- mig:start --><aside class="mig-banner" style="margin:20px 0 0;padding:14px 18px;border:1px solid #c6d5ea;border-left:4px solid #3b6ea5;border-radius:8px;background:#f1f5fb;color:#1f2d3d;font-size:14px;line-height:1.8"><p style="margin:0"><b>本页内容已重组进全流程案例。</b>新入口：<a href="../../全流程/index.html">全流程目录</a> · <a href="../../全流程/cases/01-常规案例-支付失败峰值日对比/index.html">案例 01 总图</a>。本页保留原样，各节和各节点顶部标了去向；迁移时部分输出换成了 Run 5036e40e 的真实记录，以新页为准。主要去向：</p><ul style="margin:6px 0 0;padding-left:20px"><li>节点 00、00.1–00.6 → <a href="../../全流程/cases/01-常规案例-支付失败峰值日对比/1-受理与调度.html#summary">阶段 1 受理与调度</a>（1.1–1.6）</li><li>节点 01、01.1–01.7 → <a href="../../全流程/cases/01-常规案例-支付失败峰值日对比/2-意图识别与路由.html#summary">阶段 2 意图识别与路由</a>（2.1–2.7）</li><li>节点 02 → <a href="../../全流程/cases/01-常规案例-支付失败峰值日对比/3-上下文装配.html#s3-2">阶段 3 › 3.2 语义首包</a>；节点 04 → <a href="../../全流程/cases/01-常规案例-支付失败峰值日对比/4-模型工具循环.html#s4-1">阶段 4 › 4.1 开放查询</a></li><li>节点 03 → <a href="../../全流程/cases/01-常规案例-支付失败峰值日对比/4.2.1-search_semantics.html#t1-detail">4.2.1 search_semantics</a>；节点 05–08 → <a href="../../全流程/cases/01-常规案例-支付失败峰值日对比/4.2-语义层工具链.html#nodes">4.2.2–4.2.5</a></li><li>节点 09–11 → <a href="../../全流程/cases/01-常规案例-支付失败峰值日对比/7-治理与沉淀.html#nodes">阶段 7 › 7.1–7.3</a></li><li>“六层能力”“七种返回”“五种引用”“自查” → <a href="../../全流程/cases/01-常规案例-支付失败峰值日对比/4.2-语义层工具链.html">4.2 语义层工具链</a>；“对照案例：课堂第四题” → <a href="../../全流程/cases/01-常规案例-支付失败峰值日对比/5-人工确认与持久等待.html#q4">阶段 5 › 第四题对照</a></li><li>“实测 trace” → <a href="../../全流程/cases/01-常规案例-支付失败峰值日对比/index.html#runs">总图 › 四次实测运行</a></li></ul></aside><!-- mig:end -->
+
+<section class="hero">
+  <div class="eyebrow">LESSON 22 · 企业经营语义治理 · 学习笔记</div>
+  <h1>一次提问里，语义工具怎么接力<span>以课堂第一题为主线：明细定位 → 口径核对 → 正式取数 → 沉淀与送审</span></h1>
+  <p class="lead">这几个工具的分工可以压成一句话：<b>模型只提交业务意图，版本、SQL 和权限由服务端掌握</b>。<code>search_semantics</code> 和 <code>get_metric_definition</code> 用来查清有哪些口径；<code>resolve_semantics</code> 把“哪个指标、哪段时间”固定成一张私有计划，并签发 <code>query_ref</code>；<code>query_metric</code> 只认这个引用，用审核过的 SQL 模板取数。目录里没有的口径，交给 <code>database_query</code> 写只读 SQL；跑出来值得复用的结果，经 <code>discover → review → submit</code> 变成待审的指标草稿。</p>
+</section>
+
+<h2 id="roles">先看结论：六层能力各管什么</h2>
+<!-- mig:start --><p class="mig-note" style="margin:0 0 14px;padding:6px 12px;border-left:3px solid #3b6ea5;border-radius:0 6px 6px 0;background:#f1f5fb;color:#1f2d3d;font-size:13px;line-height:1.7"><b>已迁到</b> <a href="../../全流程/cases/01-常规案例-支付失败峰值日对比/4.2-语义层工具链.html#six">4.2 › 六层能力各管什么</a></p><!-- mig:end -->
+<p>下表对应课件“工具体系与查询模式”。第三列是本文案例里这一层实际做了什么，第四列是协作时最关键的约束。</p>
+<div class="table-wrap"><table>
+<thead><tr><th>能力层</th><th>工具</th><th>本例中做了什么</th><th>模型提交 / 服务端保证</th></tr></thead>
+<tbody>
+<tr><td>上下文装配</td><td>Context Runtime + Web Registry</td><td>Run 受理时固定发布清单；首包把“销售额”直接解析到本人唯一可见的支付 GMV（实测）</td><td>模型不参与。默认语义包最多带 8 项实体/指标，术语全量</td></tr>
+<tr><td>语义检索</td><td><code>search_semantics</code><br><code>get_metric_definition</code></td><td>查到“失败支付”没有正式指标；读支付 GMV 的公式和归期</td><td>模型给检索词或资产 ID；服务端只返回本人可见、固定清单内的版本，检索最多 8 轮</td></tr>
+<tr><td>查询解析</td><td><code>resolve_semantics</code></td><td>把“成功支付的销售额 + 11-19 当天”固定为支付 GMV 的执行计划</td><td>模型给称谓、可选的指标 ID、日期；服务端填 <code>as_of</code>、选绑定、校验参数，签发 <code>query_ref</code></td></tr>
+<tr><td>正式执行</td><td><code>query_metric</code></td><td>用同一份计划比较 11-19 与上周同日 11-12</td><td>模型只能换操作和对照期；改主窗口/分组/筛选必须重新解析</td></tr>
+<tr><td>开放查询</td><td><code>database_query</code></td><td>按天统计失败支付尝试，找出峰值日 11-19</td><td>模型写只读 SQL；服务端用本人获准的连接执行，结果标 <code>open_sql</code></td></tr>
+<tr><td>资产维护</td><td><code>discover_semantic_candidates</code><br><code>review_semantic_change</code><br><code>submit_semantic_change</code></td><td>把“每日失败支付笔数”提名、存草稿、校验、送审</td><td>每次写入前都要前端确认；保存与送审由 Web 执行，带请求键与版本摘要</td></tr>
+</tbody></table></div>
+
+<h2 id="source">Trace 来源：哪些是实测，哪些是还原</h2>
+<!-- mig:start --><p class="mig-note" style="margin:0 0 14px;padding:6px 12px;border-left:3px solid #3b6ea5;border-radius:0 6px 6px 0;background:#f1f5fb;color:#1f2d3d;font-size:13px;line-height:1.7"><b>对应</b> <a href="../../全流程/cases/01-常规案例-支付失败峰值日对比/index.html#facts">总图 › 实测路径与完整走法</a>（本节没有原样迁移）</p><!-- mig:end -->
+<div class="callout">
+  <p><b>本文有一条本地真实 trace。</b>2026-12-05 我在本地按课程搭起完整的第 22 课环境：带行级权限的零售库、语义包 v1–v3、支付 GMV 执行绑定（试算 → 业务审批 → 数据审批 → 发布）。随后用销售部教学账号 <code>teaching.analyst</code> 和 <code>deepseek-v4-pro</code> 在老师第 24 课快照上发了三次第一题，切到 <code>main</code>（合入老师上游到第 30 课）后又发了第四次，每次都从 Agent 库解密导出 trace。脱敏摘要见同目录的 <code>trace-2026-12-05-q1.json</code>，过程见下一节。</p>
+  <p><span class="ev ev-real">实测</span> 本地 trace：首包语义包、模型实际调用的工具与 SQL、查询结果、思考摘录、最终回答与校验。11-19 失败 10 笔，支付 GMV 42,339.45 / 31,402.35 元，差额 +10,937.10 元，与课程记录一致。<br>
+  <span class="ev ev-code">源码</span> 03、05、06、07、08–11 的内部逻辑。三次运行里模型都没有走这几步，只能对照 <code>apps/agent/src/compass_agent/semantic/</code>、<code>tools/business/*</code> 与 <code>apps/web/src/server/modules/semantic/runtime.ts</code> 还原。<br>
+  <span class="ev ev-real">接口实测</span> 03 的检索结果：2026-12-06 在 <code>main @ baa5fbf</code> 上，以分析师身份用 Q1 原题里的说法直接调用 Web 检索接口取得，请求体与 Agent 工具发出的相同，原始请求和响应见 <code>search-2026-12-06-q1.json</code>。Agent 库全部 40 个工具步骤里没有检索调用，所以没有模型发起的检索 trace。<br>
+  <span class="ev ev-demo">示意</span> 资产 ID，以及第二轮“存成指标并送审”的对话（对应课堂第二、三题的代码路径）。</p>
+</div>
+
+<h2 id="measured">实测 trace：模型实际怎么走的</h2>
+<!-- mig:start --><p class="mig-note" style="margin:0 0 14px;padding:6px 12px;border-left:3px solid #3b6ea5;border-radius:0 6px 6px 0;background:#f1f5fb;color:#1f2d3d;font-size:13px;line-height:1.7"><b>已迁到</b> <a href="../../全流程/cases/01-常规案例-支付失败峰值日对比/index.html#runs">总图 › 四次实测运行（2026-12-05）</a></p><!-- mig:end -->
+<p>同一句题面、同一个账号和模型。前三次的首包各不相同，原因是我在每次之间修了一处发布配置；第四次换成了 <code>main</code> 代码。四次中模型都只调用了 <code>database_query</code>，答案都正确。</p>
+<div class="table-wrap"><table>
+<thead><tr><th>运行</th><th>首包里的 <code>authorized_resolution</code></th><th>为什么是这个状态</th><th>实际工具调用</th><th>结局</th></tr></thead>
+<tbody>
+<tr><td>Run 1<br><small>02:06</small></td><td><code>unavailable_binding</code><br>支付 GMV，<code>executable: false</code></td><td>语义包导入的执行绑定只是候选，还没走评审发布</td><td><code>database_query</code> ×8：列连接 → 列表 ×2 → 看 payment 结构 → 4 次查询</td><td>算出正确答案后去查 <code>source_watermark</code>，随后进入“终止待核对”（<code>cleanup_unconfirmed</code>）</td></tr>
+<tr><td>Run 2<br><small>02:18–02:20</small></td><td><code>no_match</code><br>只剩 16 个默认术语</td><td>第 3 代清单给支付 GMV 写入了 3 个依赖实体，分析师没有这些实体的使用授权，支付 GMV 被整条过滤</td><td><code>database_query</code> ×7</td><td>完成，有效执行 75 秒；最终回答 4 条结论全部绑定查询证据，校验模型判定 <code>accept</code></td></tr>
+<tr><td>Run 3<br><small>02:22</small></td><td><code>resolved</code><br>支付 GMV，<code>executable: true</code></td><td>授予分析师支付 GMV 和 3 个依赖实体的使用权后，正式取数条件全部满足</td><td><code>database_query</code> ×8</td><td>同 Run 1，正确结论之后查水位表，进入“终止待核对”</td></tr>
+<tr><td>Run 4<br><small>main · 03:08–03:10</small></td><td><code>resolved</code><br>支付 GMV，<code>executable: true</code></td><td>同 Run 3；代码换成 <code>main</code>，PromptOps 第 3 代</td><td><code>database_query</code> ×8（<code>main</code> 版只收一条 <code>sql</code>，先查 <code>information_schema</code> 再查 payment）</td><td>完成，有效执行 168 秒；答案带引用角标 <code>^[n]</code>，另有一步逐项自查</td></tr>
+</tbody></table></div>
+
+<h3>Run 3 的模型为什么不调用 query_metric</h3>
+<p>首包已经写明支付 GMV 唯一、可执行，模型第一次思考就提到了它，原文摘录：</p>
+<div class="callout"><p><code>The authorized metric is "支付 GMV" (sales.paid_gmv) - SUM of successful payment amount in cents. But I also need failure counts. The metric only covers successful payments. To find failures by day, I need to query the raw payment records table.</code></p></div>
+<p>它的推理是：失败笔数没有正式指标，只能查明细；同一条明细 SQL 顺手就能算出每天的成功金额。于是它按支付 GMV 的定义写了一条 SQL，同时算两件事：</p>
+<pre>SELECT (attempted_at AT TIME ZONE 'Asia/Shanghai')::date AS local_date,
+       status, COUNT(*) AS cnt, SUM(amount_cent) AS amount_cent_sum
+FROM retail_course.payment
+WHERE tenant_id = 101
+  AND attempted_at &gt;= '2025-11-17 00:00:00+08:00' AND attempted_at &lt; …
+GROUP BY …</pre>
+<p>结果：11-19 失败 10 笔、成功 4,233,945 分。接着单独查 11-12，得到 3,140,235 分，差额 1,093,710 分。可以看到，语义层实际起作用的地方在首包：公式“成功行求和”、归期“attempted_at”、时区“Asia/Shanghai”都被模型照搬进了 SQL。执行走的是开放 SQL，回执标为 <code>calculation_mode: "open_sql"</code>，不是带绑定摘要的正式回执。</p>
+
+<h3>从实测得到的四点结论</h3>
+<ul>
+  <li><b>首包装配（00–02）是确定执行的。</b>Run 受理就固定了发布清单（<code>registry.pins</code> 两个发布 ID）和 PromptOps 第 2 代；首包带入 16 个默认术语，以及问题命中的指标和初步解析结果。</li>
+  <li><b>03–07 由模型自主决定，代码里没有强制分支。</b>题目同时要一个无正式口径的量（失败笔数）和一个有正式口径的量（成功金额）时，<code>deepseek-v4-pro</code> 四次都用明细 SQL 处理，Run 4 的 <code>main</code> 代码也一样。课程记录里销售部账号“展开执行过程可看到正式取数回执”，说明换一个模型或提示词版本，路径可能不同。本地这次没能复现 <code>query_metric</code> 那一支。</li>
+  <li><b>正式取数要过三道配置。</b>绑定已发布（否则 <code>unavailable_binding</code>）、指标及其依赖实体对本人可见（否则 <code>no_match</code>）、受限连接满足行级权限契约（试算时 Agent 的 <code>source_scope</code> 会核验）。</li>
+  <li><b>“终止待核对”是一个预览长度缺陷。</b>Run 1、Run 3 最后都查了 <code>source_watermark</code>，返回的行很宽。打开 Context Runtime 后，<code>database_query</code> 会把最多约 2 万 token 的结果内联返回，再把整份结果原样放进进度事件的 <code>resultPreview</code>；该字段上限是 4096 字符，Pydantic 校验抛错。调度器把工具里的任何未分类异常都记成“清理未确认”，Run 因此永久停在 <code>cancelling / cleanup_unconfirmed</code>，并一直占着执行名额。临时插桩复现时拿到的堆栈指向 <code>database_query/handler.py</code> 构造 <code>ToolSucceededPayload</code> 的那一行。实测所用代码是老师 11-23 的第 24 课快照 <code>588ee4f</code>；老师在 11-25 的 <code>d0aa488</code> 里加了预览截断，并改进了开放结果复核。切到 <code>main</code> 后同一条 SQL 正常完成，复核也能通过。</li>
+</ul>
+
+<h3>Run 2 的最终回答与校验（节选）</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>结论</th><th>引用证据</th><th>校验</th></tr></thead>
+<tbody>
+<tr><td>c1 · 那周失败最多的一天是 2025-11-19（周三），失败 10 笔</td><td>查询结果第 2 行 <code>biz_date</code>、<code>failed_cnt</code></td><td>supported</td></tr>
+<tr><td>c2 · 11-19 成功支付的销售额（支付 GMV）为 4,233,945 分，即 42,339.45 元</td><td>同一结果 <code>succeeded_amount_cent</code></td><td>supported</td></tr>
+<tr><td>c3 · 上周同日 11-12 为 31,402.35 元</td><td>第二次查询结果</td><td>supported</td></tr>
+<tr><td>c4 · 多了 10,937.10 元</td><td>由 c2、c3 计算</td><td>supported</td></tr>
+</tbody></table></div>
+<p>最终回答以 <code>final_answer</code> 工具提交，每条结论都带 <code>evidenceId</code> 与行列定位；随后由一次独立的模型调用逐条核对，结论 <code>decision: "accept"</code>。</p>
+
+<h2 id="flow">串联流程：一个 Run + 一次追问，用到全部 8 个工具</h2>
+<!-- mig:start --><p class="mig-note" style="margin:0 0 14px;padding:6px 12px;border-left:3px solid #3b6ea5;border-radius:0 6px 6px 0;background:#f1f5fb;color:#1f2d3d;font-size:13px;line-height:1.7"><b>对应</b> <a href="../../全流程/cases/01-常规案例-支付失败峰值日对比/index.html#fig">全流程总图</a> 与 <a href="../../全流程/cases/01-常规案例-支付失败峰值日对比/4.2-语义层工具链.html#fig">4.2 流程图</a>（FIG. 01 按 7 个阶段拆开重画，没有原样迁移）</p><!-- mig:end -->
+<p>第一轮是课堂第一题的原题。题目里有两件事：失败支付在目录里没有正式指标，只能用明细查；“成功支付的销售额”有已发布的支付 GMV，可以走正式取数。第二轮是同一会话里的追问，把第一轮的明细结果沉淀成指标并送审。每一行左边是模型发起的工具调用，右边两栏是这一步实际触达的服务端组件。注意：这是按代码画出的“完整走法”。本地三次实测里，模型只走了 00–02 和 04，见上一节。</p>
+<figure>
+  <div class="figure-bar"><span><small>FIG. 01</small>语义工具串联 · 课堂第一题 + 沉淀追问</span><span class="hint">点击左侧任一节点跳到详细说明</span></div>
+  <div class="stage" tabindex="0" role="region" aria-label="流程图，可横向滚动">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 1762" class="flow" role="img" aria-labelledby="fig1-title fig1-desc" style="width:1120px;max-width:100%;height:auto">
+<title id="fig1-title">一次提问中语义工具的串联</title>
+<desc id="fig1-desc">课堂第一题从 Run 受理、上下文装配开始，模型依次调用 search_semantics、database_query、get_metric_definition、resolve_semantics、query_metric，交付后用 discover_semantic_candidates 提名；第二轮建草稿、校验并送审。</desc>
+<defs>
+<marker id="ar" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#426e60"/></marker>
+<marker id="ar2" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#7d8f99"/></marker>
+</defs>
+<rect width="1120" height="1762" fill="#fff"/>
+<rect x="24" y="16" width="1072" height="104" rx="10" fill="#f6f8f3" stroke="#d2ddd2"/>
+<text x="44" y="46" class="heading">前端 · 普通 Chat（租户 101 远山零售 · 销售部教学账号）</text>
+<rect x="44" y="60" width="1032" height="48" rx="8" fill="#fff" stroke="#bdcfc2"/>
+<text x="60" y="90" class="">“帮我翻一下 2025 年 11 月 17 号那周的支付记录，找出失败最多的那天，再看看当天成功支付的销售额比上周同一天多了还是少了，差多少钱？”</text>
+<rect x="24" y="136" width="568" height="1472" rx="10" fill="#f1f6f3" stroke="#bdd1c4"/><rect x="604" y="136" width="240" height="1472" rx="10" fill="#edf3e7" stroke="#a9c29d"/><rect x="860" y="136" width="236" height="1472" rx="10" fill="#eef2f4" stroke="#b9c6cf"/>
+<text x="44" y="160" class="lane">Agent Runtime · 模型选择工具，Runtime 校验执行</text>
+<text x="616" y="160" class="lane">Web 语义服务 · 内部 HTTP</text>
+<text x="872" y="160" class="lane">Agent 私有引用 · 零售只读库</text>
+<path d="M300 120 V134" class="line"/>
+<path d="M300 172 V184" class="line"/>
+<text x="44" y="204" class="heading">① 系统准备 · 自动执行（模型尚未出场）</text>
+<path d="M300 212 V222" class="line"/>
+<rect x="32" y="218" width="1056" height="98" fill="#ffffff" opacity="0.6"/>
+<a href="#n00" class="node-link"><rect x="44" y="224" width="528" height="86" rx="8" fill="#fff" stroke="#bdcfc2"/>
+<rect x="44" y="224" width="6" height="86" rx="3" fill="#5b6f65"/>
+<rect x="60" y="234" width="30" height="20" rx="10" fill="#5b6f65"/>
+<text x="75" y="249" class="badge" text-anchor="middle">00</text>
+<text x="100" y="250" class="node-title">Run 受理 · 一个事务写 6 张表</text>
+<text x="62" y="274" class="">会话 · Run · 2 条消息 · 队列 · 发件箱 · 命令记录</text>
+<text x="62" y="295" class="small">快照固定 PromptOps 第 3 代与语义发布清单（6 步可展开）</text>
+</a>
+<rect x="616" y="228" width="216" height="77" rx="7" fill="#fff" stroke="#a9c29d"/>
+<text x="628" y="250.5" class="code">manifest</text>
+<text x="628" y="271.5" class="small">平台 gen1 + 远山零售 gen3</text>
+<text x="628" y="292.5" class="small">共 65 个资产版本</text>
+<path d="M572 267 H614" class="line"/>
+<rect x="872" y="239" width="212" height="56" rx="7" fill="#fff" stroke="#b9c6cf"/>
+<text x="884" y="261.0" class="code">registry.pins / manifest</text>
+<text x="884" y="282.0" class="small">2 个发布 ID 写入快照</text>
+<path d="M832 267 H870" class="thin"/>
+<path d="M300 310 V322" class="line"/>
+<rect x="32" y="318" width="1056" height="98" fill="#f7f9f5" opacity="0.6"/>
+<a href="#n01" class="node-link"><rect x="44" y="324" width="528" height="86" rx="8" fill="#fff" stroke="#bdcfc2"/>
+<rect x="44" y="324" width="6" height="86" rx="3" fill="#5b6f65"/>
+<rect x="60" y="334" width="30" height="20" rx="10" fill="#5b6f65"/>
+<text x="75" y="349" class="badge" text-anchor="middle">01</text>
+<text x="100" y="350" class="node-title">identify · 选中 SC-02 趋势与达成对比</text>
+<text x="62" y="374" class="code">{"scene_id":"SC-02","deliverable":"business_qa"}</text>
+<text x="62" y="395" class="small">无 JEV，回退 Flash 一次调用 3.2 s；不分词（7 步可展开）</text>
+</a>
+<path d="M300 410 V422" class="line"/>
+<rect x="32" y="418" width="1056" height="116" fill="#ffffff" opacity="0.6"/>
+<a href="#n02" class="node-link"><rect x="44" y="424" width="528" height="104" rx="8" fill="#fff" stroke="#bdcfc2"/>
+<rect x="44" y="424" width="6" height="104" rx="3" fill="#5b6f65"/>
+<rect x="60" y="434" width="30" height="20" rx="10" fill="#5b6f65"/>
+<text x="75" y="449" class="badge" text-anchor="middle">02</text>
+<text x="100" y="450" class="node-title">Context Runtime · 首次业务调用前装配</text>
+<text x="62" y="474" class="">system  任务 Prompt + 命中场景 SOP + 语义规则</text>
+<text x="62" y="495" class="">user    语义包：全部可见术语 + ≤8 项指标/实体 + 初步解析</text>
+<text x="62" y="516" class="">tools   当前授权 ∩ 任务阶段 ∩ 已注册可用</text>
+</a>
+<rect x="616" y="438" width="216" height="77" rx="7" fill="#fff" stroke="#a9c29d"/>
+<text x="628" y="459.5" class="code">context</text>
+<text x="628" y="480.5" class="small">「销售额」→ 本人仅见支付 GMV</text>
+<text x="628" y="501.5" class="small">初步解析 resolved（实测）</text>
+<path d="M572 476 H614" class="line"/>
+<path d="M300 528 V556" class="line"/>
+<text x="44" y="576" class="heading">② 第一轮 · 模型看完每个工具结果，再决定下一步</text>
+<path d="M300 584 V594" class="line"/>
+<rect x="32" y="590" width="1056" height="98" fill="#f7f9f5" opacity="0.6"/>
+<a href="#n03" class="node-link"><rect x="44" y="596" width="528" height="86" rx="8" fill="#fff" stroke="#bdcfc2"/>
+<rect x="44" y="596" width="6" height="86" rx="3" fill="#426e60"/>
+<rect x="60" y="606" width="30" height="20" rx="10" fill="#426e60"/>
+<text x="75" y="621" class="badge" text-anchor="middle">03</text>
+<text x="100" y="622" class="node-title">search_semantics · 按词检索可见目录</text>
+<text x="62" y="646" class="code">{query:"失败支付", kinds:["metric"]}</text>
+<text x="62" y="667" class="">只返回支付 GMV，定义写着“失败尝试除外”</text>
+</a>
+<rect x="616" y="600" width="216" height="77" rx="7" fill="#fff" stroke="#a9c29d"/>
+<text x="628" y="622.5" class="code">search</text>
+<text x="628" y="643.5" class="small">可见 21 项内打分排序</text>
+<text x="628" y="664.5" class="small">命中：相关名称和定义</text>
+<path d="M572 639 H614" class="line"/>
+<rect x="872" y="611" width="212" height="56" rx="7" fill="#fff" stroke="#b9c6cf"/>
+<text x="884" y="633.0" class="code">offer: search_call</text>
+<text x="884" y="654.0" class="small">检索预算 1/8，可原样重放</text>
+<path d="M832 639 H870" class="thin"/>
+<path d="M300 682 V694" class="line"/>
+<rect x="32" y="690" width="1056" height="98" fill="#ffffff" opacity="0.6"/>
+<a href="#n04" class="node-link"><rect x="44" y="696" width="528" height="86" rx="8" fill="#fff" stroke="#bdcfc2"/>
+<rect x="44" y="696" width="6" height="86" rx="3" fill="#8a6d2f"/>
+<rect x="60" y="706" width="30" height="20" rx="10" fill="#8a6d2f"/>
+<text x="75" y="721" class="badge" text-anchor="middle">04</text>
+<text x="100" y="722" class="node-title">database_query · 用明细定位峰值日</text>
+<text x="62" y="746" class="code">SELECT 日期, count(*) … status='FAILED' [11-17,11-24)</text>
+<text x="62" y="767" class="">峰值 2025-11-19，失败 10 笔</text>
+</a>
+<rect x="872" y="700" width="212" height="77" rx="7" fill="#fff" stroke="#b9c6cf"/>
+<text x="884" y="722.5" class="small">零售库 · 只读连接执行</text>
+<text x="884" y="743.5" class="code">offer: open</text>
+<text x="884" y="764.5" class="small">临时结果引用，留给沉淀</text>
+<path d="M572 739 H870" class="thin"/>
+<path d="M300 782 V794" class="line"/>
+<rect x="32" y="790" width="1056" height="98" fill="#f7f9f5" opacity="0.6"/>
+<a href="#n05" class="node-link"><rect x="44" y="796" width="528" height="86" rx="8" fill="#fff" stroke="#bdcfc2"/>
+<rect x="44" y="796" width="6" height="86" rx="3" fill="#426e60"/>
+<rect x="60" y="806" width="30" height="20" rx="10" fill="#426e60"/>
+<text x="75" y="821" class="badge" text-anchor="middle">05</text>
+<text x="100" y="822" class="node-title">get_metric_definition · 核对候选公式</text>
+<text x="62" y="846" class="code">{asset_id: &lt;支付 GMV&gt;, version_id}</text>
+<text x="62" y="867" class="">SUM(成功支付金额分)，按成功行 attempted_at 归期</text>
+</a>
+<rect x="616" y="800" width="216" height="77" rx="7" fill="#fff" stroke="#a9c29d"/>
+<text x="628" y="822.5" class="code">definition</text>
+<text x="628" y="843.5" class="small">固定清单内的可见版本</text>
+<text x="628" y="864.5" class="small">公式 · 归期 · 维度 · 单位</text>
+<path d="M572 839 H614" class="line"/>
+<rect x="872" y="811" width="212" height="56" rx="7" fill="#fff" stroke="#b9c6cf"/>
+<text x="884" y="833.0" class="code">record_source</text>
+<text x="884" y="854.0" class="small">记下本 Run 看过的版本</text>
+<path d="M832 839 H870" class="thin"/>
+<path d="M300 882 V894" class="line"/>
+<rect x="32" y="890" width="1056" height="116" fill="#ffffff" opacity="0.6"/>
+<a href="#n06" class="node-link"><rect x="44" y="896" width="528" height="104" rx="8" fill="#fff" stroke="#bdcfc2"/>
+<rect x="44" y="896" width="6" height="104" rx="3" fill="#1f4f3f"/>
+<rect x="60" y="906" width="30" height="20" rx="10" fill="#1f4f3f"/>
+<text x="75" y="921" class="badge" text-anchor="middle">06</text>
+<text x="100" y="922" class="node-title">resolve_semantics · 固定版本、绑定、参数</text>
+<text x="62" y="946" class="code">{mention:"成功支付的销售额", metric_id, parameters:{11-19→11-20}}</text>
+<text x="62" y="967" class="small">带 metric_id → 单一候选，不弹选择卡；as_of 由服务端填</text>
+<text x="62" y="988" class="">→ query_ref + previous_equal_window(11-18)</text>
+</a>
+<rect x="616" y="910" width="216" height="77" rx="7" fill="#fff" stroke="#a9c29d"/>
+<text x="628" y="931.5" class="code">resolve → resolved</text>
+<text x="628" y="952.5" class="small">得到 binding_id</text>
+<text x="628" y="973.5" class="code">binding → parameter_schema</text>
+<path d="M572 948 H614" class="line"/>
+<rect x="872" y="920" width="212" height="56" rx="7" fill="#fff" stroke="#b9c6cf"/>
+<text x="884" y="942.0" class="code">offer: plan = query_ref</text>
+<text x="884" y="963.0" class="small">加密，绑定 Run，1 天有效</text>
+<path d="M832 948 H870" class="thin"/>
+<path d="M300 1000 V1012" class="line"/>
+<rect x="32" y="1008" width="1056" height="116" fill="#f7f9f5" opacity="0.6"/>
+<a href="#n07" class="node-link"><rect x="44" y="1014" width="528" height="104" rx="8" fill="#fff" stroke="#bdcfc2"/>
+<rect x="44" y="1014" width="6" height="104" rx="3" fill="#1f4f3f"/>
+<rect x="60" y="1024" width="30" height="20" rx="10" fill="#1f4f3f"/>
+<text x="75" y="1039" class="badge" text-anchor="middle">07</text>
+<text x="100" y="1040" class="node-title">query_metric · compare 本期 vs 上周同日</text>
+<text x="62" y="1064" class="code">{query_ref, operation:"compare", comparison:{11-12→11-13}}</text>
+<text x="62" y="1085" class="small">两窗口同 as_of / 分组 / 筛选，数据范围必须一致</text>
+<text x="62" y="1106" class="">42,339.45 − 31,402.35 = +10,937.10 元</text>
+</a>
+<rect x="616" y="1028" width="216" height="77" rx="7" fill="#fff" stroke="#a9c29d"/>
+<text x="628" y="1049.5" class="code">binding（执行前后各一次）</text>
+<text x="628" y="1070.5" class="code">reference</text>
+<text x="628" y="1091.5" class="small">登记版本被一次查询使用</text>
+<path d="M572 1066 H614" class="line"/>
+<rect x="872" y="1038" width="212" height="56" rx="7" fill="#fff" stroke="#b9c6cf"/>
+<text x="884" y="1060.0" class="small">零售库 · trusted_sql ×2</text>
+<text x="884" y="1081.0" class="code">offer: result = resultId</text>
+<path d="M832 1066 H870" class="thin"/>
+<path d="M300 1118 V1130" class="line"/>
+<rect x="32" y="1126" width="1056" height="108" fill="#ffffff" opacity="0.6"/>
+<a href="#n08" class="node-link"><rect x="44" y="1132" width="528" height="96" rx="8" fill="#fff" stroke="#bdcfc2"/>
+<rect x="44" y="1132" width="6" height="96" rx="3" fill="#8b5e3c"/>
+<rect x="60" y="1142" width="30" height="20" rx="10" fill="#8b5e3c"/>
+<text x="75" y="1157" class="badge" text-anchor="middle">08</text>
+<text x="100" y="1158" class="node-title">交付答案 + discover(suggest) 提名可复用指标</text>
+<text x="62" y="1182" class="code">{trigger:"suggest", result_ref:&lt;04 的 open&gt;, fields, reuse_reason}</text>
+<rect x="60" y="1194" width="496" height="26" rx="6" fill="#faf7ee" stroke="#d4c49c" stroke-dasharray="5 3"/>
+<text x="72" y="1212" class="gold">回答下方出现保存建议卡（≤3 项），勾选后「保存所选」</text>
+</a>
+<rect x="616" y="1152" width="216" height="56" rx="7" fill="#fff" stroke="#a9c29d"/>
+<text x="628" y="1174.0" class="small">比对目录中的等价定义</text>
+<text x="628" y="1195.0" class="small">名称 · 别名 · 口径 · 公式</text>
+<path d="M572 1180 H614" class="line"/>
+<rect x="872" y="1152" width="212" height="56" rx="7" fill="#fff" stroke="#b9c6cf"/>
+<text x="884" y="1174.0" class="code">offer: open</text>
+<text x="884" y="1195.0" class="small">写入 recommendation</text>
+<path d="M832 1180 H870" class="thin"/>
+<path d="M300 1228 V1256" class="line"/>
+<text x="44" y="1276" class="heading">③ 第二轮（同会话）·「以后周会还要看，存成指标并送审」</text>
+<path d="M300 1284 V1294" class="line"/>
+<rect x="32" y="1290" width="1056" height="116" fill="#f7f9f5" opacity="0.6"/>
+<a href="#n09" class="node-link"><rect x="44" y="1296" width="528" height="104" rx="8" fill="#fff" stroke="#bdcfc2"/>
+<rect x="44" y="1296" width="6" height="104" rx="3" fill="#8b5e3c"/>
+<rect x="60" y="1306" width="30" height="20" rx="10" fill="#8b5e3c"/>
+<text x="75" y="1321" class="badge" text-anchor="middle">09</text>
+<text x="100" y="1322" class="node-title">discover(requested) · 从临时结果建草稿</text>
+<text x="62" y="1346" class="code">{trigger:"requested", fields:{name:"每日失败支付笔数", …}}</text>
+<rect x="60" y="1366" width="496" height="26" rx="6" fill="#faf7ee" stroke="#d4c49c" stroke-dasharray="5 3"/>
+<text x="72" y="1384" class="gold">⏸ semantic_draft 预览卡 → 用户确认 → 恢复原 Run</text>
+</a>
+<rect x="616" y="1310" width="216" height="77" rx="7" fill="#fff" stroke="#a9c29d"/>
+<text x="628" y="1331.5" class="code">result-draft</text>
+<text x="628" y="1352.5" class="small">请求键幂等，存为个人草稿</text>
+<text x="628" y="1373.5" class="small">返回 version_id</text>
+<path d="M572 1348 H614" class="line"/>
+<rect x="872" y="1320" width="212" height="56" rx="7" fill="#fff" stroke="#b9c6cf"/>
+<text x="884" y="1342.0" class="small">查同会话 open 结果</text>
+<text x="884" y="1363.0" class="code">agent_wait 持久等待</text>
+<path d="M832 1348 H870" class="thin"/>
+<path d="M300 1400 V1412" class="line"/>
+<rect x="32" y="1408" width="1056" height="84" fill="#ffffff" opacity="0.6"/>
+<a href="#n10" class="node-link"><rect x="44" y="1414" width="528" height="72" rx="8" fill="#fff" stroke="#bdcfc2"/>
+<rect x="44" y="1414" width="6" height="72" rx="3" fill="#8b5e3c"/>
+<rect x="60" y="1424" width="30" height="20" rx="10" fill="#8b5e3c"/>
+<text x="75" y="1439" class="badge" text-anchor="middle">10</text>
+<text x="100" y="1440" class="node-title">review_semantic_change · 校验草稿</text>
+<text x="62" y="1464" class="code">{version_id}</text>
+<text x="62" y="1485" class="">→ digest + findings + 影响范围</text>
+</a>
+<rect x="616" y="1422" width="216" height="56" rx="7" fill="#fff" stroke="#a9c29d"/>
+<text x="628" y="1444.0" class="code">validate</text>
+<text x="628" y="1465.0" class="small">检查发现与版本摘要</text>
+<path d="M572 1450 H614" class="line"/>
+<path d="M300 1486 V1498" class="line"/>
+<rect x="32" y="1494" width="1056" height="116" fill="#f7f9f5" opacity="0.6"/>
+<a href="#n11" class="node-link"><rect x="44" y="1500" width="528" height="104" rx="8" fill="#fff" stroke="#bdcfc2"/>
+<rect x="44" y="1500" width="6" height="104" rx="3" fill="#8b5e3c"/>
+<rect x="60" y="1510" width="30" height="20" rx="10" fill="#8b5e3c"/>
+<text x="75" y="1525" class="badge" text-anchor="middle">11</text>
+<text x="100" y="1526" class="node-title">submit_semantic_change · 送审</text>
+<text x="62" y="1550" class="code">{version_id, expected_digest, note, request_key}</text>
+<rect x="60" y="1570" width="496" height="26" rx="6" fill="#faf7ee" stroke="#d4c49c" stroke-dasharray="5 3"/>
+<text x="72" y="1588" class="gold">⏸ semantic_submit 确认卡 → 维护者确认</text>
+</a>
+<rect x="616" y="1514" width="216" height="77" rx="7" fill="#fff" stroke="#a9c29d"/>
+<text x="628" y="1535.5" class="small">复核 digest 与阻断项</text>
+<text x="628" y="1556.5" class="code">submit</text>
+<text x="628" y="1577.5" class="small">进入业务评审</text>
+<path d="M572 1552 H614" class="line"/>
+<rect x="872" y="1534" width="212" height="35" rx="7" fill="#fff" stroke="#b9c6cf"/>
+<text x="884" y="1556.5" class="code">agent_wait 持久等待</text>
+<path d="M832 1552 H870" class="thin"/>
+<path d="M300 1604 V1632" class="line"/>
+<rect x="24" y="1634" width="1072" height="52" rx="10" fill="#f6f8f3" stroke="#d2ddd2"/>
+<text x="44" y="1666" class="node-title">Web 治理流程（Agent 之外）</text>
+<text x="290" y="1666" class="">业务专家评审 → 数据负责人审批 → 发布者更新清单；执行绑定另需试算与数据审批</text>
+<text x="44" y="1718" class="small">工具族：</text>
+<rect x="108" y="1706" width="16" height="16" rx="4" fill="#5b6f65"/>
+<text x="130" y="1719" class="small">系统准备</text>
+<rect x="208" y="1706" width="16" height="16" rx="4" fill="#426e60"/>
+<text x="230" y="1719" class="small">语义检索</text>
+<rect x="308" y="1706" width="16" height="16" rx="4" fill="#8a6d2f"/>
+<text x="330" y="1719" class="small">开放查询</text>
+<rect x="408" y="1706" width="16" height="16" rx="4" fill="#1f4f3f"/>
+<text x="430" y="1719" class="small">解析与正式执行</text>
+<rect x="550" y="1706" width="16" height="16" rx="4" fill="#8b5e3c"/>
+<text x="572" y="1719" class="small">资产维护</text>
+<rect x="660" y="1706" width="34" height="16" rx="4" fill="#faf7ee" stroke="#d4c49c" stroke-dasharray="5 3"/>
+<text x="702" y="1719" class="small">前端确认 / 持久等待</text>
+<text x="108" y="1746" class="small">同一行 = 这一步触达的服务端组件；实线箭头 = 内部 HTTP 调用，虚线箭头 = Agent 写入私有引用或访问零售库；点击节点跳到下方说明</text>
+</svg>
+  </div>
+  <figcaption>竖线是模型的决策顺序：每个工具结果回填为一条 tool 消息，模型读完再选下一步。顺序由场景 SOP 引导，代码里没有写死；把 04 放到 03 前面一样能得到答案。</figcaption>
+</figure>
+
+<h2 id="nodes">逐节点说明：输入、核心逻辑、输出</h2>
+<p>节点编号与 FIG. 01 一致。“输入”是模型或系统交给这一步的内容，“核心逻辑”按代码执行顺序列出，“输出”是回填给模型或写入状态的结果。</p>
+
+<div class="nodes">
+
+<article class="node" id="n00">
+  <div class="node-head"><span class="node-num" style="background:#5b6f65">00</span><span class="node-title">Run 受理 · 一个事务写 6 张表，固定本次版本</span><span class="fam">系统准备</span><span class="ev ev-real">实测</span><span class="ev ev-code">源码</span></div>
+<!-- mig:start --><p class="mig-note" style="margin:0;padding:6px 20px;border-bottom:1px solid #d7e2f1;background:#f1f5fb;color:#1f2d3d;font-size:13px;line-height:1.7"><b>对应</b> <a href="../../全流程/cases/01-常规案例-支付失败峰值日对比/1-受理与调度.html#summary">阶段 1 受理与调度</a>；子环节 00.1–00.6 已逐个迁到 1.1–1.6</p><!-- mig:end -->
+  <div class="node-body">
+    <div class="cell"><h4>输入（本次请求体）</h4><pre>POST /v1/analysis/runs
+{
+  "question": "帮我翻一下 2025 年 11 月 17 号那周的支付记录，……差多少钱？",
+  "requestId": "abe9ac58-8162-…",
+  "selection": {"mode": "fixed",
+    "provider_id": "7679014b-…"},
+          // 即 deepseek-v4-pro
+  "sessionId": null,
+  "workflowAssetRef": null
+}</pre><ul><li>可信身份：分析师 <code>…003</code>，租户 <code>…010</code>（远山零售），工作区 <code>…020</code>（经营总部）</li></ul></div>
+    <div class="cell"><h4>核心逻辑（6 个子环节，点击下图展开）</h4><ol><li>准入：幂等与队列积压检查</li><li>建会话</li><li>运行快照基础项：身份、预算、时限、时区</li><li>固定 PromptOps 提示词代次</li><li>固定语义发布清单</li><li>写 Run、消息、队列、发件箱和命令记录，提交后 worker 领取</li></ol>
+    <div class="why">原来这里只画了 <code>registry</code> 那一段 JSON，它只是第 5 步的产物。受理其实在<b>一个数据库事务</b>里写入会话、Run、两条消息、队列任务、发件箱和命令记录，从 09.062 到 09.088 共 26 毫秒。</div></div>
+    <div class="cell"><h4>输出（接口返回 + 落库）</h4><pre>{
+  "sessionId": "30c89c06-9d0a-…",
+  "runId": "5036e40e-f694-…",
+  "streamUrl": "/v1/analysis/runs/
+     5036e40e-…/events",
+  "session": {…新会话摘要}
+}</pre><ul><li><code>agent_run.config_snapshot</code>：8 个顶层键，见 00.3–00.5</li><li>Run 状态 <code>created</code> / <code>queued</code>，335 ms 后被 worker 领取变为 <code>running</code></li></ul></div>
+  </div>
+  <div class="subflow-wrap">
+    <div class="subflow-bar"><b>子流程</b><span>点击步骤在下方展开，可同时展开多个</span><button type="button" class="sf-all" data-scope="n00">全部展开</button></div>
+    <div class="subflow" role="group" aria-label="Run 受理子流程">
+      <button type="button" class="sf-step" aria-controls="n00-1" aria-expanded="false"><span class="sf-num">00.1</span><span class="sf-t">准入检查</span><span class="sf-o">新 requestId · 积压未超</span></button><span class="sf-arrow" aria-hidden="true">→</span>
+      <button type="button" class="sf-step" aria-controls="n00-2" aria-expanded="false"><span class="sf-num">00.2</span><span class="sf-t">建会话</span><span class="sf-o">session 30c89c06</span></button><span class="sf-arrow" aria-hidden="true">→</span>
+      <button type="button" class="sf-step" aria-controls="n00-3" aria-expanded="false"><span class="sf-num">00.3</span><span class="sf-t">快照基础项</span><span class="sf-o">600 s · 1000 万 tokens</span></button><span class="sf-arrow" aria-hidden="true">→</span>
+      <button type="button" class="sf-step" aria-controls="n00-4" aria-expanded="false"><span class="sf-num">00.4</span><span class="sf-t">固定提示词代次</span><span class="sf-o">PromptOps generation 3</span></button><span class="sf-arrow" aria-hidden="true">→</span>
+      <button type="button" class="sf-step" aria-controls="n00-5" aria-expanded="false"><span class="sf-num">00.5</span><span class="sf-t">固定语义清单</span><span class="sf-o">2 个发布 · 65 个资产</span></button><span class="sf-arrow" aria-hidden="true">→</span>
+      <button type="button" class="sf-step" aria-controls="n00-6" aria-expanded="false"><span class="sf-num">00.6</span><span class="sf-t">落库 · 入队 · 领取</span><span class="sf-o">09.088 提交 → 09.423 running</span></button>
+    </div>
+    <div class="subs">
+
+<details class="sub" id="n00-1"><summary><span class="sf-num">00.1</span>准入检查<span class="ev ev-code">源码</span></summary>
+<!-- mig:start --><p class="mig-note" style="margin:0;padding:6px 20px;border-bottom:1px solid #d7e2f1;background:#f1f5fb;color:#1f2d3d;font-size:13px;line-height:1.7"><b>已迁到</b> <a href="../../全流程/cases/01-常规案例-支付失败峰值日对比/1-受理与调度.html#s1-1">阶段 1 › 1.1 准入检查</a></p><!-- mig:end -->
+  <div class="node-body">
+    <div class="cell"><h4>输入</h4><ul><li><code>requestId</code> = <code>abe9ac58-8162-4176-9811-bfc2e28d444e</code></li><li>租户 <code>99500000-…-010</code></li></ul></div>
+    <div class="cell"><h4>核心逻辑</h4><ol><li>按 <code>requestId</code> 查 <code>agent_command</code>：查到就原样返回上次的响应，同一请求重发不会建第二个 Run</li><li>Runtime 未就绪返回 <code>503 runtime_unavailable</code></li><li><code>require_capacity</code>：集群和本租户排队中的任务（ready / leased / reclaiming / parked）超过积压上限，返回 <code>429 runtime_backpressure</code></li></ol><div class="why">这里只限<b>排队积压</b>。同时运行多少个由 worker 领取时按 <code>COMPASS_RUNTIME_MAX_ACTIVE</code> / <code>TENANT_ACTIVE</code> 控制，见 00.6。</div></div>
+    <div class="cell"><h4>输出</h4><ul><li>requestId 是新的，没有命中幂等记录</li><li>积压未超限，继续受理</li></ul></div>
+  </div>
+  <div class="node-foot"><span><b>代码</b> runtime/store.py 受理分支 · runtime/run_scheduler.py <code>require_capacity</code></span></div>
+</details>
+
+<details class="sub" id="n00-2"><summary><span class="sf-num">00.2</span>建会话<span class="ev ev-real">实测</span></summary>
+<!-- mig:start --><p class="mig-note" style="margin:0;padding:6px 20px;border-bottom:1px solid #d7e2f1;background:#f1f5fb;color:#1f2d3d;font-size:13px;line-height:1.7"><b>已迁到</b> <a href="../../全流程/cases/01-常规案例-支付失败峰值日对比/1-受理与调度.html#s1-2">阶段 1 › 1.2 建会话</a></p><!-- mig:end -->
+  <div class="node-body">
+    <div class="cell"><h4>输入</h4><ul><li><code>sessionId: null</code>，即新对话</li><li>原话</li></ul></div>
+    <div class="cell"><h4>核心逻辑</h4><ol><li>没带 sessionId 就新建 <code>agent_session</code>，类型 <code>chat</code></li><li>标题先取原话折叠空白后的前 40 字，<code>title_status=pending</code>，之后由模型重新生成</li><li>带了 sessionId 时检查上一个 Run：未结束或发件箱未投递完，返回 <code>409 session_busy</code></li></ol></div>
+    <div class="cell"><h4>输出（库中现值）</h4><pre>agent_session
+  id          30c89c06-9d0a-4fb9-b5a4-06c71806e56e
+  created_at  03:08:09.062 UTC
+  type        chat
+  title       分析支付记录找失败最多日和销售额对比
+              （已由 pending 改为生成标题）</pre></div>
+  </div>
+  <div class="node-foot"><span><b>代码</b> runtime/store.py <code>AgentSession(...)</code>、<code>session_busy</code></span></div>
+</details>
+
+<details class="sub" id="n00-3"><summary><span class="sf-num">00.3</span>运行快照基础项<span class="ev ev-real">实测</span></summary>
+<!-- mig:start --><p class="mig-note" style="margin:0;padding:6px 20px;border-bottom:1px solid #d7e2f1;background:#f1f5fb;color:#1f2d3d;font-size:13px;line-height:1.7"><b>已迁到</b> <a href="../../全流程/cases/01-常规案例-支付失败峰值日对比/1-受理与调度.html#s1-3">阶段 1 › 1.3 运行快照基础项</a></p><!-- mig:end -->
+  <div class="node-body">
+    <div class="cell"><h4>输入</h4><ul><li>请求体（原样存为 <code>command</code>）</li><li>可信上下文</li><li>租户、工作区显示名与时区</li><li>调度器预算配置</li></ul></div>
+    <div class="cell"><h4>核心逻辑</h4><ul><li>请求没带时限，取默认 600 秒</li><li>DeepSeek 思考模式默认开启</li><li>当前不在“目标”轮次中，不写 <code>goal</code>；不是定时任务，不写 <code>schedule</code></li><li>后续所有步骤（含恢复、重试）都从这份快照读身份和时区，不再读请求</li></ul></div>
+    <div class="cell"><h4>输出（config_snapshot 节选）</h4><pre>{
+  "command": {question, requestId, selection,
+              sessionId: null, workflowAssetRef: null},
+  "context": {
+    "actor_user_id": "…003",
+    "scope": {"kind": "tenant",
+      "tenant_id": "…010", "workspace_id": "…020"},
+    "purpose": "chat"},
+  "promptEnvironment": {"timezone": "Asia/Shanghai",
+    "tenantName": "远山零售", "workspaceName": "经营总部"},
+  "budget": {"tokens": 10000000,
+    "costMicrousd": 10000000, "controlled": false,
+    "profiles": [], "version": 1},
+  "timeoutSeconds": 600,
+  "deepseekThinking": true,
+  "schemaVersion": 1
+}</pre></div>
+  </div>
+  <div class="node-foot"><span><b>代码</b> runtime/store.py <code>config = {...}</code>、<code>DEFAULT_RUN_TIMEOUT_SECONDS</code></span></div>
+</details>
+
+<details class="sub" id="n00-4"><summary><span class="sf-num">00.4</span>固定 PromptOps 提示词代次<span class="ev ev-real">实测</span></summary>
+<!-- mig:start --><p class="mig-note" style="margin:0;padding:6px 20px;border-bottom:1px solid #d7e2f1;background:#f1f5fb;color:#1f2d3d;font-size:13px;line-height:1.7"><b>已迁到</b> <a href="../../全流程/cases/01-常规案例-支付失败峰值日对比/1-受理与调度.html#s1-4">阶段 1 › 1.4 钉住提示词代次</a></p><!-- mig:end -->
+  <div class="node-body">
+    <div class="cell"><h4>输入</h4><ul><li>Agent 库当前已发布的 PromptOps 代次</li><li>工作区的上下文范围配置</li></ul></div>
+    <div class="cell"><h4>核心逻辑</h4><ol><li><code>pin_current</code> 取当前代次 3，校验策略版本与摘要，不兼容返回 <code>503 context_policy_unavailable</code></li><li><code>exact</code> 确认本代次含 <code>final_answer.json</code>、<code>answer-protocol.md</code>、<code>answer/review.md</code>，写入答题协议 3、完成复核 1、工具需求判定 1</li><li>上下文优化开着，再确认 4 个文件存在，写 <code>optimizationVersion=1</code></li><li>本代次有 <code>run_skill_script.json</code>，写 <code>skillScripts=1</code>；记忆相关文件不全，所以没有 <code>memoryVersion</code></li></ol><div class="why">固定代次后，管理员中途发布新提示词，本 Run 也继续用第 3 代。识别、装配和答题读到的都是同一版文本。</div></div>
+    <div class="cell"><h4>输出（contextRuntime 节选）</h4><pre>{
+  "generation": 3,
+  "policyVersion": "context-v1",
+  "policyDigest": "36a2f2b5022689a0…",
+  "manifestDigest": "6662dce373629dbc…",
+  "scopeProfile": "platform",
+  "scopeConfigDigest": "4f53cda18c2baa0c…",
+  "dictionaryDigest": null,
+  "answerProtocol": 3,
+  "completionReview": 1,
+  "toolRequirements": 1,
+  "skillScripts": 1,
+  "optimizationVersion": 1,
+  "schemaVersion": 1
+}</pre></div>
+  </div>
+  <div class="node-foot"><span><b>代码</b> context_runtime/pipeline.py <code>pin</code>、<code>exact</code> · promptops/reader.py <code>pin_current</code></span></div>
+</details>
+
+<details class="sub" id="n00-5"><summary><span class="sf-num">00.5</span>固定语义发布清单<span class="ev ev-real">实测</span></summary>
+<!-- mig:start --><p class="mig-note" style="margin:0;padding:6px 20px;border-bottom:1px solid #d7e2f1;background:#f1f5fb;color:#1f2d3d;font-size:13px;line-height:1.7"><b>已迁到</b> <a href="../../全流程/cases/01-常规案例-支付失败峰值日对比/1-受理与调度.html#s1-5">阶段 1 › 1.5 钉住语义清单</a></p><!-- mig:end -->
+  <div class="node-body">
+    <div class="cell"><h4>输入</h4><ul><li>工作区 <code>…020</code> 已列入 <code>COMPASS_SEMANTIC_WORKSPACES</code></li><li>服务令牌 + actor / tenant / workspace / run_id</li></ul></div>
+    <div class="cell"><h4>核心逻辑</h4><ol><li>Agent 调 Web <code>/api/internal/semantic/manifest</code></li><li>Web 查 <code>semantic_release_head</code>：按平台、本租户、本工作区三个分区，各取稳定版；有灰度版时按灰度受众决定是否改用灰度版。本次三个分区都没有灰度</li><li>返回有序发布 ID 和整体 <code>manifest_hash</code>，写入快照</li><li>取不到时写 <code>registryIssue</code>，不回退到本地文件字典</li></ol>
+    <div class="table-wrap"><table><thead><tr><th>分区</th><th>发布</th><th>代</th><th>资产</th></tr></thead><tbody>
+      <tr><td>平台</td><td><code>2a9551f6</code></td><td>1</td><td>2</td></tr>
+      <tr><td>租户 远山零售</td><td><code>8e1af7c2</code></td><td>3</td><td>63</td></tr>
+      <tr><td>工作区 经营总部</td><td colspan="3">没有发布，不占位</td></tr>
+    </tbody></table></div>
+    <div class="why">两份清单共 65 个资产版本。这一步只固定“用哪一版”，不做权限裁剪。分析师按授权实际能看到的是其中 21 项，由每次检索和解析实时过滤（见 03）。</div></div>
+    <div class="cell"><h4>输出（contextRuntime.registry）</h4><pre>"registry": {
+  "manifest": "4ad8fb303aaef1b0…",
+  "pins": [
+    "2a9551f6-33fb-4859-8b30-27eb48d6455a",
+    "8e1af7c2-61e6-40bf-931b-3187cff945c6"
+  ]
+}</pre><ul><li>之后 7 个语义工具调用 Web 时都带上这份 <code>pins</code></li></ul></div>
+  </div>
+  <div class="node-foot"><span><b>代码</b> semantic/client.py <code>pin_manifest</code> · Web 表 <code>web.semantic_release</code>、<code>semantic_release_head</code>、<code>semantic_scopes</code></span></div>
+</details>
+
+<details class="sub" id="n00-6"><summary><span class="sf-num">00.6</span>落库 · 入队 · worker 领取<span class="ev ev-real">实测</span></summary>
+<!-- mig:start --><p class="mig-note" style="margin:0;padding:6px 20px;border-bottom:1px solid #d7e2f1;background:#f1f5fb;color:#1f2d3d;font-size:13px;line-height:1.7"><b>已迁到</b> <a href="../../全流程/cases/01-常规案例-支付失败峰值日对比/1-受理与调度.html#s1-6">阶段 1 › 1.6 落库 · 入队 · 领取</a></p><!-- mig:end -->
+  <div class="node-body">
+    <div class="cell"><h4>输入</h4><ul><li>00.2 的会话</li><li>00.3–00.5 拼好的 <code>config_snapshot</code></li></ul></div>
+    <div class="cell"><h4>核心逻辑（库中实际时间，UTC 03:08）</h4><div class="table-wrap"><table><thead><tr><th>时刻</th><th>写入</th></tr></thead><tbody>
+      <tr><td>09.062</td><td><code>agent_session</code> 新会话</td></tr>
+      <tr><td>09.080</td><td><code>agent_run</code>：status <code>created</code>，ordinal 1，快照落盘</td></tr>
+      <tr><td>09.081</td><td><code>agent_message</code> ×2：#1 user 原话（completed）；#2 空 assistant（streaming），流式回答写到这里</td></tr>
+      <tr><td>09.083</td><td><code>agent_run_job</code> 入队，status <code>ready</code></td></tr>
+      <tr><td>09.088</td><td><code>agent_command</code> kind=<code>submit</code>（幂等记录）；<code>agent_outbox</code> 写 4 个事件，事务提交</td></tr>
+      <tr><td>09.423</td><td>worker 领取任务，Run 变为 <code>running</code></td></tr>
+    </tbody></table></div><div class="why">worker 领取时按并发上限判断。本地当时有 3 个卡在“终止待核对”的 Run 占着名额，所以把上限临时调到了 4。</div></div>
+    <div class="cell"><h4>输出（发件箱第一包事件）</h4><pre>message.upsert  user 原话 ordinal 1
+message.upsert  assistant 空消息 ordinal 2
+view.upsert
+run.upsert      {"status": "created",
+                 "reasonCode": "queued",
+                 "version": 2}</pre><ul><li>前端经 <code>streamUrl</code> 订阅这些事件</li><li>09.429 再推 <code>run.upsert</code> running（version 3），接着进入 01 识别</li></ul></div>
+  </div>
+  <div class="node-foot"><span><b>代码</b> runtime/store.py <code>AgentRun(...)</code>、<code>AgentMessage(...)</code>、<code>self.outbox</code>、<code>record_command</code> · run_scheduler.py <code>enqueue</code></span></div>
+</details>
+
+    </div>
+  </div>
+  <div class="node-foot"><span><b>代码</b> runtime/store.py 受理事务 · context_runtime/pipeline.py <code>pin</code> · semantic/client.py <code>pin_manifest</code></span></div>
+</article>
+
+<article class="node" id="n01">
+  <div class="node-head"><span class="node-num" style="background:#5b6f65">01</span><span class="node-title">identify · 选中 SC-02「趋势与达成对比」</span><span class="fam">系统准备</span><span class="ev ev-real">实测</span><span class="ev ev-code">源码</span></div>
+<!-- mig:start --><p class="mig-note" style="margin:0;padding:6px 20px;border-bottom:1px solid #d7e2f1;background:#f1f5fb;color:#1f2d3d;font-size:13px;line-height:1.7"><b>对应</b> <a href="../../全流程/cases/01-常规案例-支付失败峰值日对比/2-意图识别与路由.html#summary">阶段 2 意图识别与路由</a>；本卡核心逻辑里的说明框迁为阶段 2 页首提示，子环节 01.1–01.7 已逐个迁到 2.1–2.7</p><!-- mig:end -->
+  <div class="node-body">
+    <div class="cell"><h4>输入</h4><ul><li>原话（只有这一轮，没有历史对话）</li><li>受理时刻 <code>03:08:09.080Z</code>，时区 Asia/Shanghai</li><li>租户、工作区 ID 和显示名</li><li>第 3 代提示词里的 40 个场景目录</li></ul></div>
+    <div class="cell"><h4>核心逻辑（7 个子环节，点击下图展开）</h4><ol><li>生成本轮运行环境：当地时间与星期</li><li>列出需要判定的可选工具（6 个）</li><li>JEV 决策分类：本地<b>没有 decision 模型</b>，跳过</li><li>Flash 结构化分类：一次 LLM 调用，输出被 enum 限定</li><li>场景 → 类别与路由特征（查表）</li><li>交付形式后处理 + 选模</li><li>把 SC-02 的 SOP 交给下一阶段</li></ol>
+    <div class="why"><b>这一环节没有分词。</b>分类器整句读原话，直接在 40 个场景描述里选一个 ID。“GEV”在代码里叫 JEV：一种 decision 模型，对每个选项给出概率，未达门槛就回退 Flash。本地没配 JEV，所以本次只走了 Flash。分词只出现在 03 的 Web 检索里（相邻两字切词），那是另一个环节。</div></div>
+    <div class="cell"><h4>输出（路由步骤 <code>root/routing</code> 实际结果）</h4><pre>{
+  "intent": {"category_id": "business_channel",
+             "scene_id": "SC-02"},
+  "features": {"difficulty": "L1",
+    "response_mode": "answer",
+    "task_type": "对比拆解",
+    "required_capabilities": []},
+  "deliverable": "business_qa",
+  "required_tools": [],
+  "routing": {"mode": "fixed",
+    "model": "deepseek-v4-pro",
+    "reason": "user_fixed_main_model",
+    "dictionary_version": "2c16fee116a7536b",
+    "routing_version": "lesson12-flow-1"},
+  "metrics": {"classifier_source": "flash",
+    "fallback_reason": "jev_unavailable"}
+}</pre><ul><li>耗时：09.587 开始，12.830 结束，约 3.2 秒，几乎全花在 01.4 的一次模型调用上</li></ul></div>
+  </div>
+  <div class="subflow-wrap">
+    <div class="subflow-bar"><b>子流程</b><span>虚线框是本次未执行的分支</span><button type="button" class="sf-all" data-scope="n01">全部展开</button></div>
+    <div class="subflow" role="group" aria-label="identify 子流程">
+      <button type="button" class="sf-step" aria-controls="n01-1" aria-expanded="false"><span class="sf-num">01.1</span><span class="sf-t">本轮运行环境</span><span class="sf-o">11:08:09 星期六</span></button><span class="sf-arrow" aria-hidden="true">→</span>
+      <button type="button" class="sf-step" aria-controls="n01-2" aria-expanded="false"><span class="sf-num">01.2</span><span class="sf-t">可选工具清单</span><span class="sf-o">6 个待判定</span></button><span class="sf-arrow" aria-hidden="true">→</span>
+      <button type="button" class="sf-step skipped" aria-controls="n01-3" aria-expanded="false"><span class="sf-num">01.3</span><span class="sf-t">JEV 决策分类</span><span class="sf-o">无 decision 模型 → 回退</span></button><span class="sf-arrow" aria-hidden="true">→</span>
+      <button type="button" class="sf-step" aria-controls="n01-4" aria-expanded="false"><span class="sf-num">01.4</span><span class="sf-t">Flash 结构化分类</span><span class="sf-o">SC-02 · 3161 ms</span></button><span class="sf-arrow" aria-hidden="true">→</span>
+      <button type="button" class="sf-step" aria-controls="n01-5" aria-expanded="false"><span class="sf-num">01.5</span><span class="sf-t">场景查表</span><span class="sf-o">L1 · answer · 对比拆解</span></button><span class="sf-arrow" aria-hidden="true">→</span>
+      <button type="button" class="sf-step" aria-controls="n01-6" aria-expanded="false"><span class="sf-num">01.6</span><span class="sf-t">交付后处理 + 选模</span><span class="sf-o">business_qa · v4-pro</span></button><span class="sf-arrow" aria-hidden="true">→</span>
+      <button type="button" class="sf-step" aria-controls="n01-7" aria-expanded="false"><span class="sf-num">01.7</span><span class="sf-t">SOP 交给下一阶段</span><span class="sf-o">system 消息含 5 条场景要求</span></button>
+    </div>
+    <div class="subs">
+
+<details class="sub" id="n01-1"><summary><span class="sf-num">01.1</span>本轮运行环境<span class="ev ev-real">实测</span></summary>
+<!-- mig:start --><p class="mig-note" style="margin:0;padding:6px 20px;border-bottom:1px solid #d7e2f1;background:#f1f5fb;color:#1f2d3d;font-size:13px;line-height:1.7"><b>已迁到</b> <a href="../../全流程/cases/01-常规案例-支付失败峰值日对比/2-意图识别与路由.html#s2-1">阶段 2 › 2.1 本轮运行环境</a></p><!-- mig:end -->
+  <div class="node-body">
+    <div class="cell"><h4>输入</h4><ul><li><code>agent_run.created_at</code> = 2026-12-05 03:08:09.080 UTC</li><li><code>promptEnvironment</code>：Asia/Shanghai、远山零售、经营总部</li><li>scope：租户 / 工作区 ID</li></ul></div>
+    <div class="cell"><h4>核心逻辑</h4><ol><li>用受理时刻换算当地时间和星期。恢复、重试都沿用这个时刻，所以“上周”永远按提问那一刻解释</li><li>租户范围的 Run 追加租户、工作区 ID</li><li>显示名单独做成一条 <code>runOrganization</code> user 消息，标明只作显示，不当指令</li><li>同时把识别要用的 7 个提示词文件按第 3 代取出：<code>base.md</code>、<code>identify.md</code>、<code>deliverable.md</code>、<code>classify-flash-managed.md</code>、<code>scenes.json</code>、<code>output-json.md</code>、<code>output-schema.md</code></li></ol></div>
+    <div class="cell"><h4>输出（拼到 system 末尾的原文）</h4><pre>本轮运行环境
+本轮当前时间（提问时）：
+  2026-12-05T11:08:09+08:00
+  （Asia/Shanghai，星期六）。
+"今天、昨天、上周"等相对日期默认按该当地日期解释。…
+当前租户 ID：99500000-…-010。
+当前工作区 ID：99500000-…-020。
+runOrganization 中的名称只作显示数据。…</pre><pre>{"source":"runOrganization",
+ "tenantName":"远山零售",
+ "workspaceName":"经营总部"}</pre></div>
+  </div>
+  <div class="node-foot"><span><b>代码</b> context_runtime/run_facts.py <code>facts_for</code>、<code>RunFacts.messages</code> · context_runtime/classifier.py 提示词路径</span></div>
+</details>
+
+<details class="sub" id="n01-2"><summary><span class="sf-num">01.2</span>可选工具清单<span class="ev ev-real">实测</span></summary>
+<!-- mig:start --><p class="mig-note" style="margin:0;padding:6px 20px;border-bottom:1px solid #d7e2f1;background:#f1f5fb;color:#1f2d3d;font-size:13px;line-height:1.7"><b>已迁到</b> <a href="../../全流程/cases/01-常规案例-支付失败峰值日对比/2-意图识别与路由.html#s2-2">阶段 2 › 2.2 可选工具清单</a></p><!-- mig:end -->
+  <div class="node-body">
+    <div class="cell"><h4>输入</h4><ul><li>本 Run 冻结的工具目录</li><li>快照里 <code>toolRequirements=1</code></li></ul></div>
+    <div class="cell"><h4>核心逻辑</h4><ul><li>只挑本 Run 已声明、且属于“按场景开启 / 用户选用”通道的工具。<code>database_query</code> 和 4 个语义查询工具（检索、取定义、解析、执行）是常驻通道，不在这里判定</li><li><code>submit_semantic_change</code>、记忆类等工具本 Run 没有声明，也不在清单里</li><li>每个工具取声明描述的前 400 字，作为分类时的判断依据</li><li>分类器要同时回答：这一轮需要哪些工具。场景和工具是两个独立问题</li></ul></div>
+    <div class="cell"><h4>输出（6 个待判定工具）</h4><pre>todo_write
+python_analysis
+discover_semantic_candidates
+review_semantic_change
+sub_agent
+create_workflow</pre><ul><li>01.4 的输出 Schema 中 <code>required_tools</code> 就只能从这 6 个里选</li></ul></div>
+  </div>
+  <div class="node-foot"><span><b>代码</b> routing/intent.py <code>bind_tool_requirements</code>、<code>tool_requirements</code></span></div>
+</details>
+
+<details class="sub" id="n01-3"><summary><span class="sf-num">01.3</span>JEV 决策分类 · 本次未执行<span class="ev ev-real">实测</span><span class="ev ev-code">源码</span></summary>
+<!-- mig:start --><p class="mig-note" style="margin:0;padding:6px 20px;border-bottom:1px solid #d7e2f1;background:#f1f5fb;color:#1f2d3d;font-size:13px;line-height:1.7"><b>已迁到</b> <a href="../../全流程/cases/01-常规案例-支付失败峰值日对比/2-意图识别与路由.html#s2-3">阶段 2 › 2.3 JEV 决策分类</a></p><!-- mig:end -->
+  <div class="node-body">
+    <div class="cell"><h4>输入（若执行）</h4><ul><li>一次决策请求，含 8 道选择题：<code>scene</code>（40 选 1）、<code>deliverable</code>（6 选 1）、<code>tool:*</code> ×6（需要 / 不需要）</li><li>时限 8 秒</li></ul></div>
+    <div class="cell"><h4>核心逻辑</h4><ol><li>找 Provider：<code>kind='decision'</code> 且已启用；也可用 <code>COMPASS_ROUTING_JEV_PROVIDER_ID</code> 显式绑定</li><li><b>本地库里只有 1 个 Provider</b>（<code>llm</code> 类型的 deepseek-v4-pro），抛出 <code>route_binding_missing</code>，被捕获后记 <code>fallback_reason=jev_unavailable</code></li><li>若执行：每道题取最高概率选项，需同时满足概率 ≥ 0.5、与第二名差距 ≥ 0.1；8 道题任何一道不达标，整体回退 Flash，记 <code>jev_unavailable_or_uncertain</code></li></ol><div class="why">JEV 是“打分式”分类：它不生成文字，直接给每个选项一个概率，所以能用门槛判断“有没有把握”。Flash 是“生成式”分类，只给答案不给把握度。</div></div>
+    <div class="cell"><h4>输出</h4><ul><li>没有发出调用，<code>classification_calls</code> 里只有 01.4 的一条</li><li><code>COMPASS_ROUTING_MODE=jev_with_flash</code> 未变，下一步进入 Flash</li></ul></div>
+  </div>
+  <div class="node-foot"><span><b>代码</b> routing/service.py <code>select_route</code>（jev_with_flash 分支）· routing/intent.py <code>decision_input</code>、<code>choice</code>、<code>from_jev</code> · routing/config.py · models/repository.py <code>routing_provider</code></span></div>
+</details>
+
+<details class="sub" id="n01-4"><summary><span class="sf-num">01.4</span>Flash 结构化分类 · 唯一一次模型调用<span class="ev ev-real">实测</span></summary>
+<!-- mig:start --><p class="mig-note" style="margin:0;padding:6px 20px;border-bottom:1px solid #d7e2f1;background:#f1f5fb;color:#1f2d3d;font-size:13px;line-height:1.7"><b>已迁到</b> <a href="../../全流程/cases/01-常规案例-支付失败峰值日对比/2-意图识别与路由.html#s2-4">阶段 2 › 2.4 Flash 结构化分类</a></p><!-- mig:end -->
+  <div class="node-body">
+    <div class="cell"><h4>输入（实际请求）</h4><ul><li>模型：<code>.env</code> 的 <code>COMPASS_ROUTING_FLASH_PROVIDER_ID</code> 绑定的是 <b>deepseek-v4-pro</b>，本地没有 flash 模型</li><li><code>thinking=false</code>，<code>max_tokens=512</code>，<code>output_format=schema</code>，时限 20 秒</li><li>3 条消息：</li></ul>
+    <div class="table-wrap"><table class="msgs"><thead><tr><th>消息 · 片段</th><th>字数</th></tr></thead><tbody><tr><td><b>system</b> 基础角色 base.md</td><td>653</td></tr><tr><td><b>system</b> 识别交付目标 identify.md</td><td>166</td></tr><tr><td><b>system</b> 意图分类器规则</td><td>183</td></tr><tr><td><b>system</b> 交付形式判定 deliverable.md</td><td>291</td></tr><tr><td><b>system</b> 40 个场景目录 JSON</td><td>2102</td></tr><tr><td><b>system</b> 本轮运行环境（01.1）</td><td>260</td></tr><tr><td><b>user</b> runOrganization</td><td>71</td></tr><tr><td><b>user</b> 原话（JSON 包装）</td><td>146</td></tr></tbody></table></div></div>
+    <div class="cell"><h4>核心逻辑</h4><ol><li>原话先经 <code>secure_items</code> 安全检查，再按模型输入预算裁剪</li><li>输出 Schema 用 enum 限死取值：<code>scene_id</code> 只能是 SC-01…SC-40，<code>deliverable</code> 只能是 6 个值之一，<code>required_tools</code> 只能从 01.2 的 6 个里选</li><li>场景目录每项只有一句“类别 / 场景名：输入；产出”。<b>40 个场景都没有识别示例</b>（<code>examples</code> 为空）</li><li>返回后用本地 Schema 校验，不合法记 <code>intent_invalid</code></li></ol>
+    <div class="why">模型实际读到的 SC-02 描述只有一句：<br>「经营与渠道 / 趋势与达成对比：同口径期间指标和比较基准；变化额、变化率、摘要」。模型输出只有 3 个字段，不给理由。从描述看，“比上周同一天多了还是少了，差多少钱”对上了 SC-02 的“变化额”；“找失败最多的那天”被当成对比前的定位步骤，没有选 SC-40 复合任务拆分。</div></div>
+    <div class="cell"><h4>输出（模型原文）</h4><pre>{
+  "scene_id": "SC-02",
+  "deliverable": "business_qa",
+  "required_tools": []
+}</pre><ul><li>Schema 校验 <code>valid</code>，<code>finish_reason=stop</code></li><li>输入 2896 tokens（缓存命中 256），输出 30 tokens</li><li>耗时 3161 ms（09.644 发出）</li><li>步骤记录：<code>root/routing/intent_flash</code></li></ul></div>
+  </div>
+  <div class="node-foot"><span><b>代码</b> routing/intent.py <code>flash_input</code>、<code>DeliveryPrediction</code> · context_runtime/classifier.py <code>call_classifier</code> · 完整消息见 trace 转储 <code>steps[1].input.request.messages</code></span></div>
+</details>
+
+<details class="sub" id="n01-5"><summary><span class="sf-num">01.5</span>场景查表 · 类别与路由特征<span class="ev ev-real">实测</span></summary>
+<!-- mig:start --><p class="mig-note" style="margin:0;padding:6px 20px;border-bottom:1px solid #d7e2f1;background:#f1f5fb;color:#1f2d3d;font-size:13px;line-height:1.7"><b>已迁到</b> <a href="../../全流程/cases/01-常规案例-支付失败峰值日对比/2-意图识别与路由.html#s2-5">阶段 2 › 2.5 场景查表</a></p><!-- mig:end -->
+  <div class="node-body">
+    <div class="cell"><h4>输入</h4><ul><li><code>scene_id = "SC-02"</code></li><li>安装包里的 <code>scenes.json</code>（字典版本 <code>2c16fee116a7536b</code>）</li></ul></div>
+    <div class="cell"><h4>核心逻辑</h4><ul><li><code>intent_for_scene</code>：查类别，找不到就报 <code>intent_invalid</code></li><li><code>features_for</code>：取难度、回答模式、任务类型和所需能力</li><li>这些字段写在代码自带的 JSON 里，模型不预测；后台改描述可以，改这些固定属性会被拒绝</li></ul></div>
+    <div class="cell"><h4>输出（SC-02 字典行）</h4><pre>{
+  "scene_id": "SC-02",
+  "category_id": "business_channel",
+  "category_name": "经营与渠道",
+  "name": "趋势与达成对比",
+  "task_type": "对比拆解",
+  "difficulty": "L1",
+  "response_mode": "answer",
+  "required_capabilities": [],
+  "examples": []
+}</pre></div>
+  </div>
+  <div class="node-foot"><span><b>代码</b> routing/dictionary.py <code>catalog</code>、<code>intent_for_scene</code>、<code>features_for</code> · prompts/support/routing/scenes.json</span></div>
+</details>
+
+<details class="sub" id="n01-6"><summary><span class="sf-num">01.6</span>交付形式后处理 + 选模<span class="ev ev-real">实测</span></summary>
+<!-- mig:start --><p class="mig-note" style="margin:0;padding:6px 20px;border-bottom:1px solid #d7e2f1;background:#f1f5fb;color:#1f2d3d;font-size:13px;line-height:1.7"><b>已迁到</b> <a href="../../全流程/cases/01-常规案例-支付失败峰值日对比/2-意图识别与路由.html#s2-6">阶段 2 › 2.6 交付后处理 + 选模</a></p><!-- mig:end -->
+  <div class="node-body">
+    <div class="cell"><h4>输入</h4><ul><li><code>deliverable = business_qa</code></li><li>features（01.5）</li><li>请求里的 <code>selection = fixed / deepseek-v4-pro</code></li></ul></div>
+    <div class="cell"><h4>核心逻辑</h4><ol><li>交付形式修正规则：开启检索且模式为 answer 时，把 clarify 改为 business_qa；复合任务同理；clarify / handoff / refuse 场景或 SC-39 改为 existing。<b>本次一条都不触发</b>，保持 business_qa</li><li>选模：SC-39 闲聊固定走 flash；用户指定了模型（fixed）就用指定的；否则按难度，L2/L3 用 pro，L1 用 flash</li><li>本次是 fixed，理由记 <code>user_fixed_main_model</code>。若是自动模式，L1 会落到 flash 角色，在本地也就是同一个 v4-pro</li><li>按 response_mode 取回答提示词：answer → <code>business.md</code>「业务请求处理」</li></ol></div>
+    <div class="cell"><h4>输出</h4><pre>"routing": {
+  "mode": "fixed",
+  "provider_id": "7679014b-…",
+  "model": "deepseek-v4-pro",
+  "reason": "user_fixed_main_model",
+  "dictionary_version": "2c16fee116a7536b",
+  "routing_version": "lesson12-flow-1"
+}</pre><pre>prompt（business.md）：
+**业务请求处理**
+- 你是 Compass 电商经营数据分析助手。
+- 需要数据时使用当前已授权的查询工具，
+  先了解表、字段和指标口径，再查询和分析。
+- …</pre></div>
+  </div>
+  <div class="node-foot"><span><b>代码</b> routing/service.py <code>select_route</code> 后半段 · routing/prompts.py <code>route_prompt</code></span></div>
+</details>
+
+<details class="sub" id="n01-7"><summary><span class="sf-num">01.7</span>SC-02 的 SOP 交给下一阶段<span class="ev ev-real">实测</span></summary>
+<!-- mig:start --><p class="mig-note" style="margin:0;padding:6px 20px;border-bottom:1px solid #d7e2f1;background:#f1f5fb;color:#1f2d3d;font-size:13px;line-height:1.7"><b>已迁到</b> <a href="../../全流程/cases/01-常规案例-支付失败峰值日对比/2-意图识别与路由.html#s2-7">阶段 2 › 2.7 SOP 交给下一阶段</a>；本 Run 的 system 拼接结果另见 <a href="../../全流程/cases/01-常规案例-支付失败峰值日对比/3-上下文装配.html#s3-1">阶段 3 › 3.1 system 通道</a></p><!-- mig:end -->
+  <div class="node-body">
+    <div class="cell"><h4>输入</h4><ul><li><code>scene = SC-02</code>，阶段从 identify 进入业务阶段</li><li><code>scenes.json</code> 中 SC-02 的 <code>sop</code> 字段</li></ul></div>
+    <div class="cell"><h4>核心逻辑</h4><ul><li>identify 阶段只有场景目录，没有任何场景的 SOP</li><li>进入业务阶段后，装配器只追加<b>命中场景</b>的 SOP，其余 39 个不出现</li><li>已在本 Run 第一次业务模型调用里核对：system 消息共 4624 字，顺序为基础角色 → 指标口径与资产维护规则 → 经营问答 → 查询 → 指标口径核对 → 业务请求处理 → 定时任务规则 → <b>场景要求：趋势与达成对比</b> → 可用场景技能 → 本轮运行环境</li></ul></div>
+    <div class="cell"><h4>输出（system 中的原文）</h4><pre>**场景要求：趋势与达成对比**
+
+- 本场景处理趋势与达成对比。
+- 明确基准是上一等长期间、同比、预算还是目标。
+- 对齐日历、覆盖对象、版本与完整度；
+  部分期间可截取上期相同时长。
+- 列出两期原值、有符号差额和变化率；
+  基数为零时保留差额。
+- 只有分项可加并覆盖总体时才计算增量贡献。</pre><ul><li>最终回答列出两期原值（42,339.45 元 / 31,402.35 元）、差额“多了 10,937.10 元”和变化率 +34.8%，正好对应第 4 条</li></ul></div>
+  </div>
+  <div class="node-foot"><span><b>代码</b> context_runtime/pipeline.py（<code>ctx.phase != "identify"</code> 时追加 <code>sop</code>）· 本 Run 第 13 号 context 消息</span></div>
+</details>
+
+    </div>
+  </div>
+  <div class="node-foot"><span><b>代码</b> routing/service.py <code>select_route</code> · routing/intent.py · routing/dictionary.py · context_runtime/run_facts.py · context_runtime/classifier.py</span></div>
+</article>
+
+<article class="node" id="n02">
+  <div class="node-head"><span class="node-num" style="background:#5b6f65">02</span><span class="node-title">Context Runtime · 首次业务模型调用前装配</span><span class="fam">系统准备</span><span class="ev ev-real">实测</span></div>
+<!-- mig:start --><p class="mig-note" style="margin:0;padding:6px 20px;border-bottom:1px solid #d7e2f1;background:#f1f5fb;color:#1f2d3d;font-size:13px;line-height:1.7"><b>已迁到</b> <a href="../../全流程/cases/01-常规案例-支付失败峰值日对比/3-上下文装配.html#s3-2">阶段 3 › 3.2 user 通道 · 语义首包</a>（输出换成了 Run 5036e40e 的首包）</p><!-- mig:end -->
+  <div class="node-body">
+    <div class="cell"><h4>输入</h4><ul><li>原话（≤2400 字）</li><li>Run 的 <code>pins</code></li><li>当前身份与权限</li></ul></div>
+    <div class="cell"><h4>核心逻辑</h4><ol><li>Web <code>context</code> 操作先用整句做一次 <code>resolveMetric</code> 初步解析：原话命中术语“销售额”，沿 <code>denotes</code> 关系展开到它指向的指标</li><li>按可见范围裁剪：确认收入归 <code>101.finance</code>；现金流净 GMV 属于租户范围，需要单独的资产授权。销售部分析师只看得到本部门发布的支付 GMV，候选只剩 1 个，初步状态直接是 <code>resolved</code></li><li><code>initialItems</code> 取问题命中、相关的实体和指标，合计 ≤8 项，再附全部可见术语</li><li>原话点名多个指标时，逐个解析放进 <code>requested_metrics</code></li><li>工具声明 = 当前授权 ∩ 任务阶段 ∩ 已注册可用</li></ol>
+    <div class="why">模型在调第一个工具之前就拿到了支付 GMV 的公式、归期、时区和“可执行”标记。实测中它正是照着这些写出了明细 SQL（见“实测 trace”）。</div></div>
+    <div class="cell"><h4>输出（Run 3 实测，节选）</h4><pre>{
+  "source": "publishedSemanticRegistry",
+  "authorized_resolution": {
+    "status": "resolved",
+    "mention": "销售额",
+    "metric": {
+      "code": "sales.paid_gmv",
+      "name": "支付 GMV",
+      "formula": "SUM(成功支付金额分)",
+      "event_time": "成功行 attempted_at",
+      "timezone": "Asia/Shanghai",
+      "unit": "CNY_fen",
+      "executable": true, …}},
+  "items": [
+    {"kind": "metric", "name": "支付 GMV",
+     "context_reason": "问题命中",
+     "executable": true},
+    …16 个默认术语（销售额、净 GMV、
+      确认收入、支付 GMV 等）],
+  "requested_metrics": [],
+  "previous_results": []
+}</pre></div>
+  </div>
+  <div class="node-foot"><span><b>代码</b> web runtime.ts <code>operation === "context"</code>、<code>initialItems</code> · seeds/retail-v1/terms.json <code>term.sales_amount</code></span></div>
+</article>
+
+<article class="node" id="n03">
+  <div class="node-head"><span class="node-num" style="background:#426e60">03</span><span class="node-title"><code>search_semantics</code> · 在本人可见目录里按词检索</span><span class="fam">语义检索</span><span class="ev ev-real">接口实测 · Q1 原题</span><span class="ev ev-code">源码</span></div>
+<!-- mig:start --><p class="mig-note" style="margin:0;padding:6px 20px;border-bottom:1px solid #d7e2f1;background:#f1f5fb;color:#1f2d3d;font-size:13px;line-height:1.7"><b>已迁到</b> <a href="../../全流程/cases/01-常规案例-支付失败峰值日对比/4.2.1-search_semantics.html#t1-detail">4.2 › 4.2.1 search_semantics</a></p><!-- mig:end -->
+  <div class="node-body">
+    <div class="cell"><h4>输入</h4><p style="margin:0 0 6px">模型能看到的参数只有 3 个（<code>model_schema.py:3-22</code>）：<code>query</code> 必填，<code>kind</code> 可选，<code>cursor</code> 只在翻页时填。</p><pre>{
+  "query": "支付失败",
+  "kind": "metric",
+  "cursor": "…"
+}</pre><p style="margin:8px 0 6px">工具层把 <code>kind</code> 改写成 <code>kinds</code>，并补默认值 <code>limit=12</code>。服务端另有 <code>domain</code>、<code>scope_filter</code> 两个内部参数，模型不可见。Agent 发给 Web 的真实请求体如下，<code>actor_user_id</code> 是销售部分析师：</p><pre>POST /api/internal/semantic/search
+Authorization: Bearer &lt;服务令牌&gt;
+{
+  "actor_user_id": "…0003",
+  "tenant_id": "…0010",
+  "workspace_id": "…0020",
+  "run_id": "5036e40e-…",
+  "args": { "query": "支付失败" },
+  "pins": ["2a9551f6-…", "8e1af7c2-…"]
+}</pre></div>
+    <div class="cell"><h4>核心逻辑（9 步，见下方调用链图）</h4><ol><li><b>Agent 收参</b>：只接受模型发起的调用，用 Pydantic 校验参数</li><li><b>组检索键</b>：用 pins 和检索条件算一个摘要作检索键。翻页时先解密游标，检索条件变了就拒绝</li><li><b>内部 HTTP</b>：带服务令牌调 Web，4 秒超时，Agent 本地没有备用目录</li><li><b>Web 鉴权</b>：核对令牌和账号状态，算出本人权限，再核对 pins 是不是本工作区的发布清单</li><li><b>可见目录</b>：按 pins 取版本，再按使用范围和资产授权过滤。分析师一共能看到 21 项</li><li><b>两路召回</b>：<code>relatedMetrics</code> 只在<b>指标</b>里按二字切词找相关项；<code>fullTextMatches</code> 用 PostgreSQL 的 <code>simple</code> 分词器做全文匹配，它把一串连续的中文当成一个词</li><li><b>打分分页</b>：名称/代码/别名完全相同 4 分 → 检索词包含名称 3 分 → 名称包含检索词 2 分 → 摘要包含检索词 1 分 → 全文命中 0.6–0.9 分 → 相关 0.5 分。没得分的项丢弃，其余按分数排序，切出一页</li><li><b>预算与游标</b>：同一 Run 最多 8 轮不同检索。检索结果重复时返回 <code>budget_exhausted</code>。每次检索都写入加密 offer</li><li><b>登记来源</b>：命中的每个版本都记入本轮回答的 <code>source_refs</code></li></ol></div>
+    <div class="cell"><h4>输出（真实返回，全文）</h4><pre>{
+  "items": [{
+    "asset_id": "27ffe62c-…",
+    "version_id": "81dd1e47-…",
+    "code": "sales.paid_gmv",
+    "name": "支付 GMV",
+    "domain": "sales",
+    "kind": "metric",
+    "unit": "CNY_fen",
+    "timezone": "Asia/Shanghai",
+    "grain": "一笔成功支付",
+    "summary": "在支付成功归属期内合计实收款项。",
+    "event_time": "成功行 attempted_at",
+    "known_at": "available_at &lt;= as_of",
+    "additivity": "additive_at_declared_grain",
+    "formula": "SUM(成功支付金额分)",
+    "exceptions": "失败尝试除外；教学时间代理需在切换生产清算源时复审；商品拆分需获批分摊规则。",
+    "aggregation": "按支付事件加总。",
+    "dimensions": ["day","channel","region","site"],
+    "filters": ["channel","region","site"],
+    "version": 2,
+    "owner_scope_id": "2c04c718-…",
+    "executable": true,
+    "scope_label": "sales",
+    "match_reason": "相关名称和定义"
+  }],
+  "cursor": null,
+  "manifest_hash": "4ad8fb30…"
+}</pre></div>
+  </div>
+
+  <div class="cell" style="border-top:1px solid var(--line)"><h4>这条结果是真的，说明的是“目录里没有失败指标”</h4>
+  <p style="margin:0 0 8px">上面的请求和响应原样来自接口，证据见同目录的 <code>search-2026-12-06-q1.json</code>。检索“支付失败”返回支付 GMV，原因有两个：</p>
+  <ol>
+    <li><b>目录里根本没有失败类指标。</b>Web 库全部 121 个语义资产里有 18 个指标，名称、摘要和定义里出现“失败”二字的只有支付 GMV，出现在它的例外条款“失败尝试除外”里。分析师可见的 21 项里同样没有。</li>
+    <li><b>“相关”这一路只看词面。</b>下表是用支付 GMV 的真实字段复算的结果，和接口返回一致：</li>
+  </ol>
+  <div class="table-wrap" style="margin:6px 0 0"><table>
+  <thead><tr><th>检索词</th><th>二字切词</th><th>支付 GMV 名称里命中</th><th>定义里命中</th><th>判定</th></tr></thead>
+  <tbody>
+  <tr><td>支付失败</td><td>支付 / 付失 / 失败</td><td>支付</td><td>失败（出自“失败尝试除外”）</td><td>2 个词，1 个在名称 → <b>相关</b></td></tr>
+  <tr><td>支付失败次数</td><td>支付 / 付失 / 失败 / 败次 / 次数</td><td>支付</td><td>失败</td><td><b>相关</b></td></tr>
+  <tr><td>支付记录</td><td>支付 / 付记 / 记录</td><td>支付</td><td>—</td><td>只有 1 个词 → 不相关</td></tr>
+  <tr><td>失败最多</td><td>失败 / 败最 / 最多</td><td>—</td><td>失败</td><td>名称没命中 → 不相关</td></tr>
+  </tbody></table></div>
+  <p style="margin:8px 0 0">名称词取自名称、代码和别名“支付 GMV / 支付总额 / 支付成交额”，定义词取自摘要、公式和例外条款。另一个指标“我跟进的渠道净回款”只在定义里出现“支付”，名称一个词也没中，所以不出现在结果里。</p>
+  </div>
+
+  <div class="cell" style="border-top:1px solid var(--line)"><h4>用 Q1 原题里的说法逐个检索（2026-12-06，分析师视角，main @ baa5fbf）</h4>
+  <p style="margin:0 0 6px">Q1 原题：“帮我翻一下 2025 年 11 月 17 号那周的支付记录，找出失败最多的那天，再看看当天成功支付的销售额比上周同一天多了还是少了，差多少钱？”</p>
+  <div class="table-wrap" style="margin:6px 0 0"><table>
+  <thead><tr><th>query</th><th>kind</th><th>返回（按排名）</th><th>命中理由</th><th>说明</th></tr></thead>
+  <tbody>
+  <tr><td>整句原题</td><td>不限</td><td>术语“销售额”；支付 GMV</td><td>提问包含名称或别名；相关名称和定义</td><td>整句包含术语名“销售额”，得 3 分。支付 GMV 靠二字切词进来，得 0.5 分</td></tr>
+  <tr><td>支付记录</td><td>不限</td><td>（空）</td><td>—</td><td>“支付记录”在目录里没有对应资产，明细要靠 <code>database_query</code></td></tr>
+  <tr><td>支付失败</td><td>不限</td><td>支付 GMV</td><td>相关名称和定义</td><td>见上表；返回项的 <code>exceptions</code> 写明不统计失败</td></tr>
+  <tr><td>失败最多 / 失败</td><td>不限</td><td>（空）</td><td>—</td><td>名称不命中，或切出的词不够 2 个</td></tr>
+  <tr><td>成功支付的销售额</td><td>不限</td><td>术语“销售额”；支付 GMV</td><td>提问包含名称或别名；相关名称和定义</td><td>术语“销售额”指向支付 GMV。要确定用哪个口径，需要交给 <code>resolve_semantics</code></td></tr>
+  <tr><td>销售额</td><td>不限</td><td>术语“销售额”</td><td>名称、代码或别名完全匹配</td><td>检索只返回术语本身，不沿着术语找到它指向的指标</td></tr>
+  <tr><td>支付</td><td>metric</td><td>支付 GMV；我跟进的渠道净回款</td><td>名称或别名包含检索词；定义摘要</td><td>不限类型时共返回 7 项，多了“支付尝试”实体和 4 个术语</td></tr>
+  </tbody></table></div>
+  <div class="why">结论：Q1 需要的两样东西在目录里情况不同。“成功支付的销售额”有正式口径，是支付 GMV。“支付失败的笔数”没有任何指标，检索只能返回一个明确排除失败的指标。模型读到 <code>exceptions</code> 后，正确做法是转去 <code>database_query</code> 查支付明细。Q1 的四次真实运行都是这么走的，只是首包已经带着支付 GMV 的定义，模型没有再调用检索。Agent 库里全部 40 个工具步骤中，39 个是 <code>database_query</code>，1 个是 <code>read_tool_result</code>，检索调用为 0。</div>
+  </div>
+
+  <div class="cell" style="border-top:1px solid var(--line)"><h4>search_semantics 的完整调用链</h4>
+  <figure style="margin:8px 0 0">
+  <div class="figure-bar"><span><small>FIG. 03A</small>search_semantics 从模型调用到 tool 消息</span><span class="hint">绿色为 Agent，蓝灰为 Web；虚线框是不在这条链上的 resolveMetric</span></div>
+  <div class="stage" tabindex="0" role="region" aria-label="search_semantics 调用链，可横向滚动">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 560" class="flow" role="img" aria-labelledby="fig3a-title" style="width:100%;min-width:760px;max-width:1120px;height:auto">
+<title id="fig3a-title">search_semantics 调用链：Agent 收参、组检索键、内部 HTTP，Web 鉴权、可见目录、两路召回、打分分页，回到 Agent 记预算与游标、登记来源。resolveMetric 不在链上。</title>
+<defs><marker id="ar03" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#426e60"/></marker></defs>
+<rect width="1120" height="560" fill="#fff"/>
+<text x="24" y="30" class="lane">Agent · apps/agent</text>
+<text x="24" y="262" class="lane">Web · apps/web（内部接口）</text>
+<line x1="24" y1="236" x2="1096" y2="236" stroke="#dfe7e0" stroke-dasharray="4 4"/>
+<g>
+<rect x="24" y="48" width="200" height="132" rx="9" fill="#edf4e8" stroke="#aac39f"/>
+<text x="38" y="72" class="node-title">① 工具入口</text>
+<text x="38" y="94" class="code">tool.py:54-67</text>
+<text x="38" y="116" class="small">只接受模型发起的调用</text>
+<text x="38" y="136" class="small">Pydantic 校验参数</text>
+<text x="38" y="156" class="small">kind 改写为 kinds</text>
+</g>
+<g>
+<rect x="242" y="48" width="200" height="132" rx="9" fill="#edf4e8" stroke="#aac39f"/>
+<text x="256" y="72" class="node-title">② 组检索键</text>
+<text x="256" y="94" class="code">service.py:211-221</text>
+<text x="256" y="116" class="small">digest(pins + 条件)</text>
+<text x="256" y="136" class="small">带游标时解密 offer</text>
+<text x="256" y="156" class="small">检索键不一致就拒绝</text>
+</g>
+<g>
+<rect x="460" y="48" width="200" height="132" rx="9" fill="#edf4e8" stroke="#aac39f"/>
+<text x="474" y="72" class="node-title">③ 内部 HTTP</text>
+<text x="474" y="94" class="code">client.py:48-84</text>
+<text x="474" y="116" class="small">POST …/semantic/search</text>
+<text x="474" y="136" class="small">服务令牌 + 身份 + pins</text>
+<text x="474" y="156" class="small">4 秒超时，无本地兜底</text>
+</g>
+<g>
+<rect x="678" y="48" width="200" height="132" rx="9" fill="#edf4e8" stroke="#aac39f"/>
+<text x="692" y="72" class="node-title">⑧ 预算与游标</text>
+<text x="692" y="94" class="code">search.py:15-60</text>
+<text x="692" y="116" class="small">每个 Run 最多 8 轮</text>
+<text x="692" y="136" class="small">重复 → budget_exhausted</text>
+<text x="692" y="156" class="small">存 search / cursor offer</text>
+</g>
+<g>
+<rect x="896" y="48" width="200" height="132" rx="9" fill="#edf4e8" stroke="#aac39f"/>
+<text x="910" y="72" class="node-title">⑨ 登记来源</text>
+<text x="910" y="94" class="code">service.py:200-209</text>
+<text x="910" y="116" class="small">record_sources 写入</text>
+<text x="910" y="136" class="small">本轮回答的 source_refs</text>
+<text x="910" y="156" class="small">→ tool 消息交给模型</text>
+</g>
+<g>
+<rect x="242" y="280" width="200" height="132" rx="9" fill="#eef2f4" stroke="#b6c3cb"/>
+<text x="256" y="304" class="node-title">④ 鉴权与固定清单</text>
+<text x="256" y="326" class="code" style="font-size:10.5px">semantic-handler.ts:54-102</text>
+<text x="256" y="348" class="small">令牌、账号 active</text>
+<text x="256" y="368" class="small">semanticAccess 算权限</text>
+<text x="256" y="388" class="small">releases(pins) 核对</text>
+</g>
+<g>
+<rect x="460" y="280" width="200" height="132" rx="9" fill="#eef2f4" stroke="#b6c3cb"/>
+<text x="474" y="304" class="node-title">⑤ 可见目录</text>
+<text x="474" y="326" class="code">runtime.ts:196-213</text>
+<text x="474" y="348" class="small">pins → manifest_hash</text>
+<text x="474" y="368" class="small">published()：范围 + 授权</text>
+<text x="474" y="388" class="small">分析师 all = 21 项</text>
+</g>
+<g>
+<rect x="678" y="280" width="200" height="132" rx="9" fill="#eef2f4" stroke="#b6c3cb"/>
+<text x="692" y="304" class="node-title">⑥ 两路召回</text>
+<text x="692" y="326" class="code">runtime.ts:319-328</text>
+<text x="692" y="348" class="small">relatedMetrics：只看指标</text>
+<text x="692" y="368" class="small">按 kind 等条件过滤</text>
+<text x="692" y="388" class="small">fullTextMatches（simple）</text>
+</g>
+<g>
+<rect x="896" y="280" width="200" height="132" rx="9" fill="#eef2f4" stroke="#b6c3cb"/>
+<text x="910" y="304" class="node-title">⑦ 打分分页</text>
+<text x="910" y="326" class="code" style="font-size:10.5px">runtime.ts:63-90, 329-342</text>
+<text x="910" y="348" class="small">4/3/2/1 → 全文 → 0.5</text>
+<text x="910" y="368" class="small">排序，切 limit 一页</text>
+<text x="910" y="388" class="small">safe 字段 + 命中理由</text>
+</g>
+<path d="M224 114 H240" class="line" style="marker-end:url(#ar03)"/>
+<path d="M442 114 H458" class="line" style="marker-end:url(#ar03)"/>
+<path d="M560 180 C560 230, 342 230, 342 278" class="line" style="marker-end:url(#ar03)"/>
+<path d="M442 346 H458" class="line" style="marker-end:url(#ar03)"/>
+<path d="M660 346 H676" class="line" style="marker-end:url(#ar03)"/>
+<path d="M878 346 H894" class="line" style="marker-end:url(#ar03)"/>
+<path d="M996 280 C996 230, 778 230, 778 182" class="line" style="marker-end:url(#ar03)"/>
+<path d="M878 114 H894" class="line" style="marker-end:url(#ar03)"/>
+<text x="352" y="222" class="small">HTTP 请求</text>
+<text x="884" y="222" class="small">items + cursor 偏移</text>
+<rect x="24" y="436" width="1072" height="104" rx="9" fill="#faf7ee" stroke="#c9b98f" stroke-dasharray="6 4"/>
+<text x="40" y="462" class="node-title">resolveMetric 不在这条链上</text>
+<text x="40" y="486" class="small">检索只和它共用两个函数：rank()（4/3/2/1 打分，resolve 只把 ≥3 分当作直接命中）和 relatedMetrics()（二字切词）。</text>
+<text x="40" y="508" class="small">resolveMetric 只在三处被调用：首包 context（runtime.ts:246、260），以及 resolve / choice 操作（runtime.ts:345）。</text>
+<text x="40" y="530" class="small">首包里的 authorized_resolution 来自 resolveMetric。检索只列出候选，不判定口径，不签发 query_ref，也不需要查询权限。</text>
+</svg>
+  </div>
+  <figcaption>④–⑦ 在 Web 的一个只读事务里完成；① ② ⑧ ⑨ 在 Agent 内完成。⑧ 在 Run 锁内执行，同一 Run 并发检索也不会超出 8 轮预算。</figcaption>
+  </figure>
+  </div>
+
+  <div class="cell" style="border-top:1px solid var(--line)"><h4>和 resolve_semantics 的边界</h4>
+  <div class="table-wrap" style="margin:6px 0 0"><table>
+  <thead><tr><th></th><th><code>search_semantics</code></th><th><code>resolve_semantics</code></th></tr></thead>
+  <tbody>
+  <tr><td>回答的问题</td><td>目录里哪些资产和这些词沾边</td><td>这句话到底指哪个指标，能不能查</td></tr>
+  <tr><td>Web 函数</td><td><code>registry</code> 的 search 分支（runtime.ts:319）</td><td><code>resolveMetric</code>（runtime.ts:91）</td></tr>
+  <tr><td>范围</td><td>术语、指标、实体都可能返回</td><td>只在指标里定案；术语经 <code>denotes</code> 关系指向指标</td></tr>
+  <tr><td>结果形态</td><td>按分数排的列表，可以为空</td><td>单一状态：resolved / needs_clarification / no_match 等</td></tr>
+  <tr><td>副作用</td><td>记预算、存游标、登记来源</td><td>resolved 时存私有计划，签发 <code>query_ref</code>；歧义时出选择卡</td></tr>
+  <tr><td>权限要求</td><td>有读权限即可</td><td>取数还需要查询权限和已发布的执行绑定</td></tr>
+  </tbody></table></div>
+  </div>
+  <div class="node-foot"><span><b>代码</b> agent tools/business/search_semantics/__init__.py · model_schema.py · semantic/tool.py · semantic/service.py <code>case "search"</code> · semantic/client.py · semantic/search.py <code>accept_page</code> · context_runtime/source_access.py <code>record_sources</code> ｜ web http/semantic-handler.ts <code>internalSemantic</code> · modules/semantic/runtime.ts <code>registry</code>、<code>searchHit</code>、<code>rank</code> · catalog.ts <code>published</code> · retrieval.ts <code>relatedAssets</code>、<code>fullTextMatches</code> ｜ <b>证据</b> search-2026-12-06-q1.json</span></div>
+</article>
+
+<article class="node" id="n04">
+  <div class="node-head"><span class="node-num" style="background:#8a6d2f">04</span><span class="node-title"><code>database_query</code> · 用明细定位峰值日</span><span class="fam">开放查询（Open SQL）</span><span class="ev ev-real">实测</span></div>
+<!-- mig:start --><p class="mig-note" style="margin:0;padding:6px 20px;border-bottom:1px solid #d7e2f1;background:#f1f5fb;color:#1f2d3d;font-size:13px;line-height:1.7"><b>已迁到</b> <a href="../../全流程/cases/01-常规案例-支付失败峰值日对比/4-模型工具循环.html#s4-1">阶段 4 › 4.1 开放查询 · database_query</a>（SQL 与结果换成了 Run 5036e40e 的记录）</p><!-- mig:end -->
+  <div class="node-body">
+    <div class="cell"><h4>输入（Run 3 实测，模型写的 SQL）</h4><pre>SELECT (attempted_at AT TIME ZONE
+        'Asia/Shanghai')::date AS local_date,
+       status,
+       COUNT(*) AS cnt,
+       SUM(amount_cent) AS amount_cent_sum
+FROM retail_course.payment
+WHERE tenant_id = 101
+  AND attempted_at &gt;= '2025-11-17 00:00:00+08:00'
+  AND attempted_at &lt; …
+GROUP BY …</pre><p style="margin-top:8px">之前还有 5 次结构探查：列连接、分页列表 ×3、查看 payment 字段注释。</p></div>
+    <div class="cell"><h4>核心逻辑</h4><ol><li>在本人获准的受管连接上执行只读 SQL，数据库按会话身份限制租户、地区与列</li><li>成功且有行时 <code>remember_open</code>：把 SQL、列名、结果指纹、连接 revision，以及 <code>definition_from_query</code> 从 SQL 抽出的候选定义，加密存为 <code>semantic_metric_offer(kind=open)</code>，有效 1 天</li><li>这条 open 记录就是 08/09 能把临时查询沉淀为指标的原材料；之后每次引用都会重跑 SQL 比对指纹，确认权限与数据没变</li></ol></div>
+    <div class="cell"><h4>输出</h4><pre>local_date  status     cnt  amount_cent_sum
+2025-11-17  FAILED       7    128045
+2025-11-17  SUCCEEDED   88   2842695
+2025-11-18  FAILED       8    340920
+2025-11-19  FAILED      10    281990  ← 峰值
+2025-11-19  SUCCEEDED  115   4233945
+…（至 11-23）
+"calculation_mode": "open_sql"</pre><div class="why">本地实测与课堂核对值一致：11 月 19 日失败 10 笔 <span class="ev ev-real">实测</span>。同一条 SQL 也算出了成功金额，所以实测中模型没再走 06、07。遇到并列峰值时，SOP 要求先说明并列，再请用户选一天。这个日期决定了 06、07 的取数期间。</div></div>
+  </div>
+  <div class="node-foot"><span><b>代码</b> tools/builtin/database_query/handler.py（调用 <code>remember_open</code>）· semantic/service.py <code>remember_open</code>、<code>verify_open</code></span></div>
+</article>
+
+<article class="node" id="n05">
+  <div class="node-head"><span class="node-num" style="background:#426e60">05</span><span class="node-title"><code>get_metric_definition</code> · 核对候选公式</span><span class="fam">语义检索</span><span class="ev ev-code">源码</span></div>
+<!-- mig:start --><p class="mig-note" style="margin:0;padding:6px 20px;border-bottom:1px solid #d7e2f1;background:#f1f5fb;color:#1f2d3d;font-size:13px;line-height:1.7"><b>已迁到</b> <a href="../../全流程/cases/01-常规案例-支付失败峰值日对比/4.2-语义层工具链.html#t2">4.2 › 4.2.2 get_metric_definition</a></p><!-- mig:end -->
+  <div class="node-body">
+    <div class="cell"><h4>输入</h4><pre>{
+  "asset_id": "&lt;支付 GMV&gt;",
+  "version_id": "&lt;清单内版本&gt;"
+}</pre><p style="margin-top:8px">ID 来自首包 <code>items</code> 或 03 的搜索结果。首包摘要已经够用时，模型可以跳过这一步。</p></div>
+    <div class="cell"><h4>核心逻辑</h4><ul><li>Web 只在 Run 固定清单与当前可见范围内取定义、别名和可见依赖；实体、术语、指标三类都能查</li><li>Agent <code>record_source</code> 记下“本 Run 看过这个版本”，恢复和交付前会复核它仍然可见</li><li>读定义不需要业务行权限，解释口径不碰数据</li></ul></div>
+    <div class="cell"><h4>输出（seed 中的真实定义）</h4><pre>sales.paid_gmv · 支付 GMV
+formula     SUM(成功支付金额分)
+event_time  成功行 attempted_at
+timezone    Asia/Shanghai
+window      [start,end)
+dimensions  day / channel / region / site
+unit        CNY_fen
+exceptions  失败尝试除外…
+aliases     支付成交额 / 支付总额</pre></div>
+  </div>
+  <div class="node-foot"><span><b>作用</b> 原话说“成功支付的销售额”，定义写“按成功行归期、失败除外”，两者一致。对分析师来说支付 GMV 本来就是唯一可见候选，这一步只是确认公式。实测中模型直接用首包里的定义，没有调用本工具</span><span><b>代码</b> service.py <code>case "definition"</code> · seeds/retail-v1/metrics.json</span></div>
+</article>
+
+<article class="node" id="n06">
+  <div class="node-head"><span class="node-num" style="background:#1f4f3f">06</span><span class="node-title"><code>resolve_semantics</code> · 固定版本、绑定与参数，签发 query_ref</span><span class="fam">查询解析</span><span class="ev ev-code">源码</span></div>
+<!-- mig:start --><p class="mig-note" style="margin:0;padding:6px 20px;border-bottom:1px solid #d7e2f1;background:#f1f5fb;color:#1f2d3d;font-size:13px;line-height:1.7"><b>已迁到</b> <a href="../../全流程/cases/01-常规案例-支付失败峰值日对比/4.2-语义层工具链.html#t3">4.2 › 4.2.3 resolve_semantics</a></p><!-- mig:end -->
+  <div class="node-body">
+    <div class="cell"><h4>输入（模型填）</h4><pre>{
+  "mention": "成功支付的销售额",
+  "metric_id": "&lt;支付 GMV&gt;",
+  "parameters": {
+    "start": "2025-11-19",
+    "end":   "2025-11-20"
+  }
+}</pre><p style="margin-top:8px">可选 <code>dimensions</code>、<code>group_by</code>、<code>filters</code>；<code>historical_as_of</code> 只在用户明确要历史截止时填。</p></div>
+    <div class="cell"><h4>核心逻辑（按执行顺序）</h4><ol><li><b>先探测要不要弹卡</b>：<code>prepare_approval</code> 去掉参数先问一次 Web。带了 <code>metric_id</code> 或本人只有一个可见候选时，都不是 <code>needs_clarification</code>，不弹卡；有多个可见候选且省略 ID，才进入 FIG. 02 的选择卡分支</li><li><b>服务端定截止</b>：<code>effective_cutoff</code> 取 Run 受理时刻（有检索快照时再与 <code>knownAt</code> 取早者），写进 <code>parameters.as_of</code>，模型无法改“现在”</li><li><b>Web resolve</b>：在全部可见候选上核验，返回 <code>resolved</code> + <code>binding_id</code>；无绑定、无查询权分别返回 <code>unavailable_binding</code>、<code>query_forbidden</code></li><li><b>Web binding</b>：取绑定的 <code>parameter_schema</code>，<code>parameter_feedback</code> 校验日期、分组枚举、筛选类型，不合格就带着可选项返回 <code>invalid_parameters</code></li><li><b>落私有计划</b>：<code>{asset_id, version_id, binding_id, parameters, timezone, data_release}</code> 加密写入 offer，<code>query_ref = uuid5(run_id, "plan:" + digest(plan))</code></li></ol></div>
+    <div class="cell"><h4>输出</h4><pre>{
+  "status": "resolved",
+  "query_ref": "&lt;uuid&gt;",
+  "parameters": {
+    "start": "2025-11-19",
+    "end": "2025-11-20",
+    "as_of": "&lt;Run 受理时刻&gt;"},
+  "previous_equal_window": {
+    "start": "2025-11-18",
+    "end": "2025-11-19", …},
+  "business_timezone": "Asia/Shanghai",
+  "data_release": "…",
+  "metric": {"name": "支付 GMV", …},
+  "manifest_hash": "…"
+}</pre><div class="why"><code>previous_equal_window</code> 是紧邻的前一天 11-18，用户要的是“上周同一天”。所以 07 里模型要自己填 11-12。</div></div>
+  </div>
+  <div class="node-foot"><span><b>代码</b> semantic/tool.py <code>proposal_for</code>（op == "resolve"）· service.py <code>case "resolve"</code>、<code>effective_cutoff</code> · execution.py <code>previous_equal_window</code>、<code>parameter_feedback</code> · web runtime.ts <code>resolveMetric</code></span></div>
+</article>
+
+<article class="node" id="n07">
+  <div class="node-head"><span class="node-num" style="background:#1f4f3f">07</span><span class="node-title"><code>query_metric</code> · compare 本期与上周同日</span><span class="fam">正式执行（Trusted SQL）</span><span class="ev ev-real">实测</span><span class="ev ev-code">源码</span></div>
+<!-- mig:start --><p class="mig-note" style="margin:0;padding:6px 20px;border-bottom:1px solid #d7e2f1;background:#f1f5fb;color:#1f2d3d;font-size:13px;line-height:1.7"><b>已迁到</b> <a href="../../全流程/cases/01-常规案例-支付失败峰值日对比/4.2-语义层工具链.html#t4">4.2 › 4.2.4 query_metric</a></p><!-- mig:end -->
+  <div class="node-body">
+    <div class="cell"><h4>输入（模型填）</h4><pre>{
+  "query_ref": "&lt;06 签发&gt;",
+  "operation": "compare",
+  "comparison": {
+    "start": "2025-11-12",
+    "end":   "2025-11-13"
+  }
+}</pre><p style="margin-top:8px"><code>operation</code> 还可以是 <code>query</code>、<code>drilldown</code>（配合 <code>parent_group</code>）。</p></div>
+    <div class="cell"><h4>核心逻辑（按执行顺序）</h4><ol><li><b>取计划</b>：用 <code>query_ref</code> 读私有计划，校验同一所有者、会话、Run、未过期。指标、版本、绑定都从计划里取，模型改不了</li><li><b>取绑定和连接</b>：Web <code>binding</code> 返回已发布绑定（SQL 正文 + SHA-256、参数与结果 Schema、访问要求）；<code>choose_connection</code> 在本人获准的连接里选符合要求的一条</li><li><b>参数守门</b>：主窗口必须与计划一致，否则 <code>semantic_rebind_parameters</code>；对照期必须同 <code>group_by</code>、同 <code>filters</code>、同 <code>as_of</code></li><li><b>执行</b>：两个窗口分别 <code>calculate</code>，在受限只读连接上跑模板，业务参数和授权范围分开绑定；两次的数据范围 witness 必须相同，否则 <code>source_access_denied</code></li><li><b>对齐与留痕</b>：<code>period_comparison</code> 按分组键算有符号差额；再读一次绑定，确认执行期间没被撤回；结果加密存为 <code>resultId</code>；Web <code>reference</code> 登记该版本被查询使用</li></ol></div>
+    <div class="cell"><h4>输出（回执，节选）</h4><pre>{
+  "resultId": "&lt;uuid&gt;",
+  "calculation_mode": "trusted_sql",
+  "metric": {"name": "支付 GMV", …},
+  "binding_id": "…", "binding_hash": "…",
+  "manifest_hash": "…",
+  "unit": "CNY_fen",
+  "time_range": [
+    {"start":"2025-11-19","end":"2025-11-20"},
+    {"start":"2025-11-12","end":"2025-11-13"}],
+  "columns": ["group_key", "value",
+    "status", …, "period_side",
+    "current_value", "previous_value",
+    "change"],
+  "rows": [
+    [… "4233945", "OK", …, "current",
+     "4233945", "3140235", "1093710"],
+    [… "3140235", "OK", …, "comparison",
+     "4233945", "3140235", null]],
+  "as_of": "…", "data_scope": {…}
+}</pre><div class="why">换算成元：11-19 为 42,339.45，11-12 为 31,402.35，增加 10,937.10 <span class="ev ev-real">实测</span></div></div>
+  </div>
+  <div class="node-foot"><span><b>代码</b> service.py <code>RegistryTools.query</code> · execution.py <code>calculate</code>、<code>period_comparison</code>、<code>choose_connection</code></span></div>
+</article>
+
+<article class="node" id="n08">
+  <div class="node-head"><span class="node-num" style="background:#8b5e3c">08</span><span class="node-title">交付答案 + <code>discover_semantic_candidates</code>（suggest）</span><span class="fam">资产维护 · 主动提名</span><span class="ev ev-code">源码</span><span class="ev ev-demo">示意</span></div>
+<!-- mig:start --><p class="mig-note" style="margin:0;padding:6px 20px;border-bottom:1px solid #d7e2f1;background:#f1f5fb;color:#1f2d3d;font-size:13px;line-height:1.7"><b>已迁到</b> <a href="../../全流程/cases/01-常规案例-支付失败峰值日对比/4.2-语义层工具链.html#t5">4.2 › 4.2.5 discover(suggest)</a></p><!-- mig:end -->
+  <div class="node-body">
+    <div class="cell"><h4>输入（模型填）</h4><pre>{
+  "trigger": "suggest",
+  "result_ref": "&lt;04 的 open 引用&gt;",
+  "reuse_reason": "支付团队周会持续跟踪失败尝试",
+  "fields": {
+    "name": "每日失败支付笔数",
+    "domain": "sales",
+    "summary": "按上海自然日统计失败的支付尝试次数",
+    "formula": "COUNT(status = 'FAILED' 的支付尝试)",
+    "unit": "笔"
+  }
+}</pre></div>
+    <div class="cell"><h4>核心逻辑（<code>nominate</code>）</h4><ol><li>name / domain / summary / formula / unit 齐全，且有复用理由，否则 <code>incomplete_definition</code></li><li>结果必须完整、未截断，且有 <code>definition_hash</code>，否则 <code>incomplete_result</code></li><li>来源当前仍然可读</li><li>与目录比对名称、别名、口径和公式，已有等价定义返回 <code>existing_definition</code></li><li>本轮已提名 3 项或内容重复，返回 <code>not_recommended</code> / <code>already_considered</code></li><li>通过后只往 open 记录写 <code>recommendation</code>，<b>不写 Web、不建草稿</b>；suggest 路径不弹确认卡</li></ol></div>
+    <div class="cell"><h4>输出</h4><pre>{"status": "recommended"}</pre><p style="margin-top:8px">回答下方出现保存建议卡：名称、口径、一行公式、复用场景。用户勾选后点「保存所选」才会建草稿；不勾就只是一次普通回答。</p><div class="why">课堂第一题的真实运行不一定会提名，这一步按课堂第二题的路径演示。</div></div>
+  </div>
+  <div class="node-foot"><span><b>代码</b> semantic/results.py <code>nominate</code>、<code>MAX_CARD_ITEMS = 3</code> · tool.py（suggest 返回 None，不走确认）</span></div>
+</article>
+
+<article class="node" id="n09">
+  <div class="node-head"><span class="node-num" style="background:#8b5e3c">09</span><span class="node-title"><code>discover_semantic_candidates</code>（requested）· 从临时结果建草稿</span><span class="fam">资产维护 · 明确创建</span><span class="ev ev-code">源码</span><span class="ev ev-demo">示意</span></div>
+<!-- mig:start --><p class="mig-note" style="margin:0;padding:6px 20px;border-bottom:1px solid #d7e2f1;background:#f1f5fb;color:#1f2d3d;font-size:13px;line-height:1.7"><b>已迁到</b> <a href="../../全流程/cases/01-常规案例-支付失败峰值日对比/7-治理与沉淀.html#s7-1">阶段 7 › 7.1 从临时结果建草稿</a></p><!-- mig:end -->
+  <div class="node-body">
+    <div class="cell"><h4>输入</h4><p>用户在同一会话追问：“以后周会还要看失败支付笔数，帮我存成指标，然后送审。”</p><pre>{
+  "trigger": "requested",
+  "fields": {"name": "每日失败支付笔数", …}
+}</pre><p style="margin-top:8px"><code>result_ref</code> 可以省略，系统在本会话里查找。</p></div>
+    <div class="cell"><h4>核心逻辑</h4><ol><li><code>requested_result</code> 在同会话已完成 Run 的 open 结果中查找（最多 12 条，先按当前权限过滤）</li><li>有多份候选且用户没指明 → 持久等待 <code>semantic_result_choice</code>，让用户选结果</li><li>只有一份 → <code>authored_preview</code> 生成可编辑预览 → 持久等待 <code>semantic_draft</code></li><li>用户确认后恢复原 Run，<code>decide_result</code> 经 Web <code>result-draft</code> 保存，请求键保证重复提交只产生一份草稿</li><li>草稿默认归属本人、仅本人可用；显式指定编辑范围时另验维护与分享权</li></ol></div>
+    <div class="cell"><h4>输出</h4><ul><li>前端：草稿预览卡（核对名称、口径、公式），确认或取消</li><li>Web：新草稿的 <code>asset_id</code>、<code>version_id</code></li><li>未确认不写库</li></ul><div class="why">修订已有指标走同一个工具：传 <code>revise_metric</code> + 改动字段，Web <code>revision-lookup</code> 给出字段差异，进入 <code>semantic_revision</code> 卡，确认后 <code>revision-save</code> 校验 <code>expected_digest</code> 再追加版本（课堂第三题）。</div></div>
+  </div>
+  <div class="node-foot"><span><b>代码</b> tool.py <code>proposal_for</code>（op == "discover"）· service.py <code>requested_result</code>、<code>propose</code>、<code>session_results</code> · results.py <code>decide_result</code></span></div>
+</article>
+
+<article class="node" id="n10">
+  <div class="node-head"><span class="node-num" style="background:#8b5e3c">10</span><span class="node-title"><code>review_semantic_change</code> · 校验草稿</span><span class="fam">资产维护 · 只读</span><span class="ev ev-code">源码</span></div>
+<!-- mig:start --><p class="mig-note" style="margin:0;padding:6px 20px;border-bottom:1px solid #d7e2f1;background:#f1f5fb;color:#1f2d3d;font-size:13px;line-height:1.7"><b>已迁到</b> <a href="../../全流程/cases/01-常规案例-支付失败峰值日对比/7-治理与沉淀.html#s7-2">阶段 7 › 7.2 校验草稿</a></p><!-- mig:end -->
+  <div class="node-body">
+    <div class="cell"><h4>输入</h4><pre>{"version_id": "&lt;09 保存的版本&gt;"}</pre></div>
+    <div class="cell"><h4>核心逻辑</h4><ul><li>Web <code>validate</code>：需要对该版本归属范围有维护权</li><li>返回版本摘要、检查发现（按 <code>severity</code> 分 error / warning）和影响范围</li><li>只读，不改状态，也不需要确认卡</li></ul></div>
+    <div class="cell"><h4>输出</h4><pre>{
+  "digest": "&lt;64 位十六进制&gt;",
+  "findings": [{"severity": "warning", …}],
+  …
+}</pre><div class="why">这里的 <code>digest</code> 就是 11 要传的 <code>expected_digest</code>。如果有人在校验后又改了草稿，送审会因摘要不符被拒。</div></div>
+  </div>
+  <div class="node-foot"><span><b>能力</b> <code>semantic_draft</code></span><span><b>代码</b> tools/business/review_semantic_change · service.py <code>case "validate"</code></span></div>
+</article>
+
+<article class="node" id="n11">
+  <div class="node-head"><span class="node-num" style="background:#8b5e3c">11</span><span class="node-title"><code>submit_semantic_change</code> · 送审</span><span class="fam">资产维护 · 写入</span><span class="ev ev-code">源码</span></div>
+<!-- mig:start --><p class="mig-note" style="margin:0;padding:6px 20px;border-bottom:1px solid #d7e2f1;background:#f1f5fb;color:#1f2d3d;font-size:13px;line-height:1.7"><b>已迁到</b> <a href="../../全流程/cases/01-常规案例-支付失败峰值日对比/7-治理与沉淀.html#s7-3">阶段 7 › 7.3 送审</a></p><!-- mig:end -->
+  <div class="node-body">
+    <div class="cell"><h4>输入</h4><pre>{
+  "version_id": "…",
+  "expected_digest": "&lt;10 返回的 digest&gt;",
+  "note": "支付团队周会指标，申请业务评审",
+  "request_key": "&lt;uuid&gt;"
+}</pre><p style="margin-top:8px">可选 <code>binding_id</code>：连同执行绑定一起送审。</p></div>
+    <div class="cell"><h4>核心逻辑</h4><ol><li><code>prepare_approval</code> 再调一次 <code>validate</code>：摘要不一致，或有 error 级发现，返回 <code>semantic_validation_failed</code></li><li>通过后持久等待 <code>semantic_submit</code> 确认卡</li><li>获授权维护者确认 → 恢复 Run → Web <code>submit</code>，<code>request_key</code> 幂等</li><li>之后 Agent 不再参与：业务专家与数据负责人两级独立审批（避开创建者、编辑者、提交者），发布者在分区指针锁内追加新一代清单</li></ol></div>
+    <div class="cell"><h4>输出</h4><ul><li>前端：送审确认卡 → 送审状态</li><li>Web：<code>semantic_reviews</code> 新增 submit 记录</li></ul><div class="why">需要 <code>semantic_govern</code> 能力。普通分析账号拿不到这个工具，也就无法从 Chat 发布口径。</div></div>
+  </div>
+  <div class="node-foot"><span><b>代码</b> tool.py <code>proposal_for</code>（op == "submit"）· web governance.ts</span></div>
+</article>
+
+</div>
+
+<h2 id="branches">解析分支：resolve_semantics 的七种返回</h2>
+<!-- mig:start --><p class="mig-note" style="margin:0 0 14px;padding:6px 12px;border-left:3px solid #3b6ea5;border-radius:0 6px 6px 0;background:#f1f5fb;color:#1f2d3d;font-size:13px;line-height:1.7"><b>已迁到</b> <a href="../../全流程/cases/01-常规案例-支付失败峰值日对比/4.2-语义层工具链.html#resolve">4.2 › resolve_semantics 的七种返回</a>；下方“对照案例：课堂第四题”迁到 <a href="../../全流程/cases/01-常规案例-支付失败峰值日对比/5-人工确认与持久等待.html#q4">阶段 5 › 第四题对照</a></p><!-- mig:end -->
+<p>06 走的是最顺的一支。<code>resolve_semantics</code> 是整条链的分岔口，返回状态决定模型下一步做什么。这些状态都作为普通 tool 结果回填，Run 不会因此结束（测试 <code>test_resolution_returns_observations_without_ending_the_run</code>）。</p>
+<figure>
+  <div class="figure-bar"><span><small>FIG. 02</small>resolve_semantics 的返回状态与后续路径</span></div>
+  <div class="stage" tabindex="0" role="region" aria-label="分支图，可横向滚动">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 508" class="flow" role="img" aria-label="resolve_semantics 的返回状态与后续路径" style="width:1120px;max-width:100%;height:auto">
+<defs><marker id="ar" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#426e60"/></marker></defs>
+<rect width="1120" height="508" fill="#fff"/><rect x="24" y="184" width="250" height="140" rx="10" fill="#edf4e8" stroke="#aac39f"/><text x="44" y="216" class="node-title">resolve_semantics</text><text x="44" y="242" class="code">mention</text><text x="44" y="264" class="code">metric_id?  dimensions?</text><text x="44" y="286" class="code">parameters?</text><text x="44" y="308" class="small">Web 在全部可见候选上核验</text><text x="320" y="28" class="small">返回 status</text><text x="600" y="28" class="small">触发条件 → 模型 / Runtime 的下一步</text><path d="M274 254 C300 254, 290 66, 318 66" class="line"/><rect x="320" y="40" width="250" height="52" rx="8" fill="#fff" stroke="#1f4f3f" stroke-width="1.4"/><text x="334" y="72" class="code" style="fill:#1f4f3f;font-weight:600">resolved</text><path d="M570 66 H596" class="line"/><rect x="600" y="40" width="496" height="52" rx="8" fill="#fff" stroke="#bdcfc2"/><text x="614" y="61" class="small">口径唯一、有绑定、参数合规</text><text x="614" y="82" class="">签发 query_ref → query_metric 执行</text><path d="M274 254 C300 254, 290 130, 318 130" class="line"/><rect x="320" y="104" width="250" height="52" rx="8" fill="#fff" stroke="#8a6d2f" stroke-width="1.4"/><text x="334" y="136" class="code" style="fill:#8a6d2f;font-weight:600">needs_clarification</text><path d="M570 130 H596" class="line"/><rect x="600" y="104" width="496" height="52" rx="8" fill="#faf7ee" stroke="#d4c49c" stroke-dasharray="5 3"/><text x="614" y="125" class="small">多个可见候选都说得通</text><text x="614" y="146" class="">⏸ 选择卡（≤3 项）：选定后恢复原 Run 再解析，或填写算法、取消</text><path d="M274 254 C300 254, 290 194, 318 194" class="line"/><rect x="320" y="168" width="250" height="52" rx="8" fill="#fff" stroke="#8a6d2f" stroke-width="1.4"/><text x="334" y="200" class="code" style="fill:#8a6d2f;font-weight:600">user_definition</text><path d="M570 194 H596" class="line"/><rect x="600" y="168" width="496" height="52" rx="8" fill="#fff" stroke="#bdcfc2"/><text x="614" y="189" class="small">本人先前在卡片里填了算法</text><text x="614" y="210" class="">按本轮算法，在获准明细上用 database_query 计算并注明</text><path d="M274 254 C300 254, 290 258, 318 258" class="line"/><rect x="320" y="232" width="250" height="52" rx="8" fill="#fff" stroke="#5b6f65" stroke-width="1.4"/><text x="334" y="264" class="code" style="fill:#5b6f65;font-weight:600">unavailable_binding</text><path d="M570 258 H596" class="line"/><rect x="600" y="232" width="496" height="52" rx="8" fill="#fff" stroke="#bdcfc2"/><text x="614" y="253" class="small">有查询权，但本工作区无发布绑定</text><text x="614" y="274" class="">返回可见定义；可按定义用明细试算，结果标 open_sql</text><path d="M274 254 C300 254, 290 322, 318 322" class="line"/><rect x="320" y="296" width="250" height="52" rx="8" fill="#fff" stroke="#5b6f65" stroke-width="1.4"/><text x="334" y="328" class="code" style="fill:#5b6f65;font-weight:600">query_forbidden</text><path d="M570 322 H596" class="line"/><rect x="600" y="296" width="496" height="52" rx="8" fill="#fff" stroke="#bdcfc2"/><text x="614" y="317" class="small">定义可见，但本人无语义查询权</text><text x="614" y="338" class="">只解释口径，不取数</text><path d="M274 254 C300 254, 290 386, 318 386" class="line"/><rect x="320" y="360" width="250" height="52" rx="8" fill="#fff" stroke="#5b6f65" stroke-width="1.4"/><text x="334" y="392" class="code" style="fill:#5b6f65;font-weight:600">needs_parameters · invalid_*</text><path d="M570 386 H596" class="line"/><rect x="600" y="360" width="496" height="52" rx="8" fill="#fff" stroke="#bdcfc2"/><text x="614" y="381" class="small">缺 start/end，或维度/筛选不合法</text><text x="614" y="402" class="">按 required / group_by_options / filter_types 修正后重调</text><path d="M274 254 C300 254, 290 450, 318 450" class="line"/><rect x="320" y="424" width="250" height="52" rx="8" fill="#fff" stroke="#5b6f65" stroke-width="1.4"/><text x="334" y="456" class="code" style="fill:#5b6f65;font-weight:600">no_match</text><path d="M570 450 H596" class="line"/><rect x="600" y="424" width="496" height="52" rx="8" fill="#fff" stroke="#bdcfc2"/><text x="614" y="445" class="small">可见目录里没有匹配</text><text x="614" y="466" class="">换词 search_semantics，或说明缺口</text>
+</svg>
+  </div>
+  <figcaption>只有 needs_clarification 会暂停 Run 等待用户。选择卡由 tool.py 的 prepare_approval 在执行前生成，用户选定后恢复原 Run，service.py 用 Web <code>choice</code> 操作带着所选 ID 重新解析。</figcaption>
+</figure>
+
+<h3>对照案例：课堂第四题“联席会的销售额”</h3>
+<!-- mig:start --><p class="mig-note" style="margin:0 0 14px;padding:6px 12px;border-left:3px solid #3b6ea5;border-radius:0 6px 6px 0;background:#f1f5fb;color:#1f2d3d;font-size:13px;line-height:1.7"><b>已迁到</b> <a href="../../全流程/cases/01-常规案例-支付失败峰值日对比/5-人工确认与持久等待.html#q4">阶段 5 › 对照：口径选择卡怎样暂停与恢复（课堂第四题）</a></p><!-- mig:end -->
+<p>账号同时属于销售部和财务部，能看到支付 GMV 和确认收入。题面是“2025 年 11 月 17 号那周的销售额是多少”，没有成功支付、收入确认之类的业务事件线索，模型调用 <code>resolve_semantics</code> 时省略 <code>metric_id</code>：</p>
+<div class="table-wrap"><table>
+<thead><tr><th>步骤</th><th>发生了什么</th></tr></thead>
+<tbody>
+<tr><td>prepare_approval</td><td>不带参数探测，Web 返回 2 个候选 → 生成 <code>semantic_choice</code> 选择卡（每项写明口径差异、单位、有无绑定），写入持久等待，Run 暂停</td></tr>
+<tr><td>用户选择</td><td><code>POST /v1/analysis/runs/{run_id}/decisions</code>，<code>approve + choiceId</code>；也可以 <code>approve + customDefinition</code> 填写本轮算法，或 <code>reject</code> 结束</td></tr>
+<tr><td>恢复后执行</td><td><code>self.approved(execution)</code> 取回这次决定 → Web <code>choice</code> 带所选 ID 解析 → <code>resolved</code> → 签发 <code>query_ref</code> → <code>query_metric</code></td></tr>
+<tr><td>同轮再次提到</td><td>选择按 <code>uuid5(run, "choice:" + 称谓)</code> 保存，同一 Run 里再提“销售额”不会重复弹卡</td></tr>
+</tbody></table></div>
+<p>第一题之所以没弹卡，实测给出了原因：销售部分析师看不到确认收入（财务部）和现金流净 GMV（租户范围、未授权），首包里只剩支付 GMV 一个候选。候选越少、线索越明确，用户被打断得越少。</p>
+
+<h2 id="refs">把工具串成链的五种引用</h2>
+<!-- mig:start --><p class="mig-note" style="margin:0 0 14px;padding:6px 12px;border-left:3px solid #3b6ea5;border-radius:0 6px 6px 0;background:#f1f5fb;color:#1f2d3d;font-size:13px;line-height:1.7"><b>已迁到</b> <a href="../../全流程/cases/01-常规案例-支付失败峰值日对比/4.2-语义层工具链.html#refs5">4.2 › 把工具串成链的五种引用</a></p><!-- mig:end -->
+<p>工具之间不传 SQL，也不传定义正文，只传服务端签发的引用。引用存在 Agent 库的 <code>semantic_metric_offer</code>，载荷用 <code>store.private.seal</code> 加密，绑定所有者和会话，有效 1 天。下一个工具拿到引用后，会重新核对归属和权限。</p>
+<div class="table-wrap"><table>
+<thead><tr><th>引用</th><th>谁签发</th><th>存在哪</th><th>谁消费</th><th>绑定了什么 / 防的是什么</th></tr></thead>
+<tbody>
+<tr><td><code>cursor</code></td><td>search_semantics</td><td>offer · kind=cursor</td><td>下一次 search_semantics</td><td>pins + 原检索条件 + offset。换了条件必须从首页查，模型没法拿 A 条件的游标翻 B 条件的页</td></tr>
+<tr><td>open 结果引用</td><td>database_query</td><td>offer · kind=open</td><td>discover_semantic_candidates</td><td>SQL、列、结果指纹、连接 revision、候选定义。引用时重跑 SQL 比对指纹，权限或数据变了就失效</td></tr>
+<tr><td><code>query_ref</code></td><td>resolve_semantics</td><td>offer · kind=plan</td><td>query_metric</td><td>指标版本、binding_id、参数（含服务端定的 as_of）、时区、数据发布。模型只能换操作和对照期</td></tr>
+<tr><td><code>resultId</code></td><td>query_metric</td><td>offer · kind=result</td><td>报告、看板、后续引用</td><td>计划、参数、来源 witness、校验摘要。交付和回看时复核来源权限</td></tr>
+<tr><td><code>version_id</code> + <code>digest</code></td><td>discover 保存后 / review</td><td>Web · semantic_versions</td><td>review / submit</td><td>版本内容摘要。校验后被改过就拒绝送审，避免覆盖别人的修改</td></tr>
+</tbody></table></div>
+
+<div class="two">
+  <div class="panel"><h3>模型决定的</h3><ul>
+    <li>先查明细还是先查口径，调用顺序</li>
+    <li>检索词、类型和业务域</li>
+    <li>“成功支付的销售额”对应哪个可见指标（带不带 <code>metric_id</code>）</li>
+    <li>主窗口是哪天，对照期是“上周同日”还是紧邻前一天</li>
+    <li>失败次数没有正式口径时，怎么写只读 SQL</li>
+    <li>这次的结果值不值得提名沉淀</li>
+  </ul></div>
+  <div class="panel"><h3>服务端保证的</h3><ul>
+    <li>只投影本人可见、Run 固定清单内的版本</li>
+    <li>数据截止 <code>as_of</code>、业务时区、执行绑定、SQL 模板与哈希</li>
+    <li>参数 Schema、分组枚举、筛选类型</li>
+    <li>只读连接、租户与地区范围、两期数据范围一致</li>
+    <li>检索预算 8 轮，重复检索拒绝</li>
+    <li>建草稿、修订、送审前必须由用户确认，写入幂等，并校验版本摘要</li>
+  </ul></div>
+</div>
+
+<h2 id="check">自查</h2>
+<!-- mig:start --><p class="mig-note" style="margin:0 0 14px;padding:6px 12px;border-left:3px solid #3b6ea5;border-radius:0 6px 6px 0;background:#f1f5fb;color:#1f2d3d;font-size:13px;line-height:1.7"><b>已迁到</b> <a href="../../全流程/cases/01-常规案例-支付失败峰值日对比/4.2-语义层工具链.html#selfcheck">4.2 › 自查</a></p><!-- mig:end -->
+<details class="q"><summary>1. 用户追问“那上周三呢？”，模型能直接用 07 的 query_ref 加 operation=query 改日期吗？</summary><div>不能。<code>query_metric</code> 要求主窗口参数与计划完全一致，改了会返回 <code>semantic_rebind_parameters</code>。正确做法是重新调 <code>resolve_semantics</code> 拿新的 <code>query_ref</code>；只是加对照期才可以用 compare。</div></details>
+<details class="q"><summary>2. 为什么失败笔数走 database_query，金额走 query_metric？</summary><div>目录里没有统计失败尝试的已发布指标（03 查过），只能写明细 SQL，结果标 <code>open_sql</code>。支付 GMV 有已发布定义和工作区绑定，走模板计算，回执带指标版本、绑定摘要和数据截止，口径与销售部报表一致。两条路径用同一份连接授权。</div></details>
+<details class="q"><summary>3. 如果省略 metric_id，第一题会发生什么？</summary><div>对本地这个分析师账号，什么也不会变：本人只看得到支付 GMV，解析结果唯一，不弹卡。如果管理员再给他授予现金流净 GMV 的使用权，就有两个可见候选，<code>prepare_approval</code> 会探测到 <code>needs_clarification</code> 并弹出选择卡，Run 暂停等用户选。</div></details>
+<details class="q"><summary>4. 08 提名之后，指标已经进目录了吗？</summary><div>没有。suggest 只在 Agent 的 open 记录里写 recommendation。用户勾选「保存所选」，或像 09 那样明确要求并确认后，Web 才建个人草稿；草稿还要经过管理页“保存生效”或 review → submit → 双审批才会发布，执行绑定另需试算和数据审批。</div></details>
+<details class="q"><summary>5. 本地要跑出这条真实 trace，环境需要做哪些准备？</summary><div>本次实际做了这些：① 以 <code>retail_course</code> 为模板复制出 <code>compass_retail_test_l22</code>，按 data-seed 的规则加 <code>allowed()</code> 守卫函数、行级策略和受限账号；② <code>pnpm db:seed -F web</code> 依次写入 <code>teaching</code>、<code>retail-semantics</code>、<code>-v2</code>、<code>-v3</code>；③ 给分析师补 <code>semantics.read/query/draft</code>、<code>models.invoke</code> 权限，并加入销售部；④ 在「数据连接」新建普通连接，命名为绑定的来源名 <code>retail:101</code>；⑤ <code>.env</code> 打开 <code>COMPASS_CONTEXT_RUNTIME_ENABLED</code>，设置 <code>COMPASS_SEMANTIC_WORKSPACES</code>，清空执行策略指纹后重启；⑥ 同步 PromptOps 资产到第 2 代；⑦ 支付 GMV 绑定走试算 → 提交 → 业务评审 → 数据评审 → 发布；⑧ 给分析师授予支付 GMV 及其 3 个依赖实体的使用权。</div></details>
+<details class="q"><summary>6. Run 3 首包明明写着“可执行”，模型为什么还是写 SQL？这算错吗？</summary><div>不算错。工具选择由模型自主决定，代码只保证它选了之后的权限、版本和计算正确。题目还要统计失败笔数，这个量没有正式指标，必须查明细；同一条 SQL 顺带算出成功金额更省步骤。代价是回执标为 <code>open_sql</code>，没有指标版本和绑定摘要，事后无法证明“按已发布口径计算”。想让它走正式取数，可以在场景 SOP 里写明“有可执行正式指标时，金额类结论使用 query_metric”，或者在问题里点名口径。</div></details>
+
+</main>
+<script>
+(function () {
+  document.documentElement.classList.remove('no-js');
+  function sync(d) {
+    document.querySelectorAll('.sf-step[aria-controls="' + d.id + '"]').forEach(function (b) {
+      b.setAttribute('aria-expanded', d.open ? 'true' : 'false');
+    });
+    var node = d.closest('.node'), all = node && node.querySelector('.sf-all');
+    if (all) {
+      var closed = Array.prototype.some.call(node.querySelectorAll('details.sub'), function (x) { return !x.open; });
+      all.textContent = closed ? '全部展开' : '全部收起';
+    }
+  }
+  document.querySelectorAll('details.sub').forEach(function (d) {
+    d.addEventListener('toggle', function () { sync(d); });
+  });
+  document.querySelectorAll('.sf-step').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var d = document.getElementById(b.getAttribute('aria-controls'));
+      d.open = !d.open;
+      sync(d);
+      if (d.open) { d.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
+    });
+  });
+  document.querySelectorAll('.sf-all').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var ds = document.querySelectorAll('#' + b.dataset.scope + ' details.sub');
+      var open = Array.prototype.some.call(ds, function (d) { return !d.open; });
+      ds.forEach(function (d) { d.open = open; sync(d); });
+    });
+  });
+  function openHash() {
+    var d = location.hash && document.getElementById(location.hash.slice(1));
+    if (d && d.matches('details.sub')) { d.open = true; sync(d); d.scrollIntoView({ block: 'start' }); }
+  }
+  window.addEventListener('hashchange', openHash);
+  openHash();
+})();
+</script>
+</body>
+</html>

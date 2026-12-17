@@ -1,0 +1,1079 @@
+{
+ "run": "1a8851ca-cc80-48ee-a9a0-76c0dc2bc77b",
+ "session": "12925aaf-4a52-44f7-89b8-e3a8238ee0e6",
+ "status": "completed",
+ "reason": null,
+ "created": "2026-12-07 01:14:58.352516+00:00",
+ "finished": "2026-12-07 01:15:46.889819+00:00",
+ "tool_bindings": [
+  {
+   "alias": "create_workflow",
+   "original_name": "create_workflow",
+   "source": "in_process",
+   "declaration": {
+    "type": "function",
+    "function": {
+     "name": "create_workflow",
+     "parameters": {
+      "type": "object",
+      "required": [
+       "name",
+       "description",
+       "parameters",
+       "scriptSource",
+       "args"
+      ],
+      "properties": {
+       "args": {
+        "type": "object",
+        "description": "本次试跑验证使用的实参对象，须匹配 parameters 定义。"
+       },
+       "name": {
+        "type": "string",
+        "description": "工作流模板名称。"
+       },
+       "parameters": {
+        "type": "object",
+        "description": "工作流入参 JSON Schema（object 类型，定义各入参字段与必填项）。"
+       },
+       "description": {
+        "type": "string",
+        "description": "工作流适用场景与输出说明。"
+       },
+       "scriptSource": {
+        "type": "string",
+        "description": "异步编排脚本：从 args 读取入参，通过 await agent('sub_agent', {tasks:[{name, objective}]}) 或 await parallel([...]) 调度子任务，以 return {status: 'ok' | 'needs_data', result} 返回结果。"
+       }
+      },
+      "additionalProperties": false
+     },
+     "description": "- 定义可复用的分析工作流模板并使用本次实参试跑验证。仅当用户明确要求将已验证跑通的分析流程保存为工作流时使用。"
+    }
+   }
+  },
+  {
+   "alias": "database_query",
+   "original_name": "database_query",
+   "source": "in_process",
+   "declaration": {
+    "type": "function",
+    "function": {
+     "name": "database_query",
+     "parameters": {
+      "type": "object",
+      "required": [
+       "sql"
+      ],
+      "properties": {
+       "sql": {
+        "type": "string",
+        "description": "单条只读 SELECT 查询语句。业务表使用库名或 schema 限定表名；探查表结构查询标准 information_schema，并与业务表查询分开调用。"
+       }
+      },
+      "additionalProperties": false
+     },
+     "description": "- 在已授权关系型数据源上执行只读 SQL 查询。需要探查库表结构、核查底层业务明细，或在无现成正式指标可用且统计口径明确时执行自定义查询使用。"
+    }
+   }
+  },
+  {
+   "alias": "discover_semantic_candidates",
+   "original_name": "discover_semantic_candidates",
+   "source": "in_process",
+   "declaration": {
+    "type": "function",
+    "function": {
+     "name": "discover_semantic_candidates",
+     "parameters": {
+      "type": "object",
+      "required": [
+       "spec"
+      ],
+      "properties": {
+       "mode": {
+        "enum": [
+         "suggest",
+         "save_draft",
+         "revise"
+        ],
+        "type": "string",
+        "description": "操作模式：suggest 推荐可复用候选口径；save_draft 创建新指标草稿；revise 修订存量指标定义。"
+       },
+       "spec": {
+        "type": "object",
+        "properties": {
+         "name": {
+          "type": "string",
+          "description": "指标业务名称。"
+         },
+         "unit": {
+          "type": "string",
+          "description": "计量单位（如 元、%、单）。"
+         },
+         "grain": {
+          "type": "string",
+          "description": "统计粒度（如 订单、门店×日）。"
+         },
+         "formula": {
+          "type": "string",
+          "description": "可读业务计算公式。"
+         },
+         "summary": {
+          "type": "string",
+          "description": "统计口径说明（含统计范围、时间归期、筛选与剔除规则）。"
+         }
+        },
+        "description": "指标业务口径定义（修订存量指标时仅填写变更字段）。",
+        "additionalProperties": false
+       },
+       "resultRef": {
+        "type": "string",
+        "description": "新建草稿或推荐候选时关联的本轮查询结果 ID；修订存量指标时省略。"
+       },
+       "targetMetric": {
+        "type": "string",
+        "description": "修订存量指标时指定的目标指标名称、编码或资产 ID；新建或推荐时省略。"
+       }
+      },
+      "additionalProperties": false
+     },
+     "description": "- 提报新经营指标草稿、修订存量指标定义或推荐可复用候选口径。用户要求保存或修改指标定义，或本轮产出具备跨期复用价值的新指标口径时使用。"
+    }
+   }
+  },
+  {
+   "alias": "final_answer",
+   "original_name": "final_answer",
+   "source": "in_process",
+   "declaration": {
+    "type": "function",
+    "function": {
+     "name": "final_answer",
+     "parameters": {
+      "type": "object",
+      "required": [
+       "mode"
+      ],
+      "properties": {
+       "mode": {
+        "enum": [
+         "plain",
+         "evidence"
+        ],
+        "type": "string",
+        "description": "作答模式：基于工具获取的业务事实与数据作答选 evidence；概念解释、操作说明或追问澄清选 plain。"
+       },
+       "completion": {
+        "enum": [
+         "complete",
+         "partial"
+        ],
+        "type": "string",
+        "description": "任务完成度：全部诉求已解决填 complete；存在未完成事项填 partial。"
+       },
+       "artifactFormat": {
+        "enum": [
+         "markdown",
+         "csv",
+         "dashboard"
+        ],
+        "type": "string",
+        "description": "交付产物格式：仅当用户明确要求生成导出文件或看板时按需选择，常规问答省略。"
+       }
+      },
+      "additionalProperties": false
+     },
+     "description": "- 结束信息收集与分析阶段并提交最终交付准备。完成全部可执行的查询核验、准备向用户正式作答或发起必要澄清时使用。"
+    }
+   }
+  },
+  {
+   "alias": "get_metric_definition",
+   "original_name": "get_metric_definition",
+   "source": "in_process",
+   "declaration": {
+    "type": "function",
+    "function": {
+     "name": "get_metric_definition",
+     "parameters": {
+      "type": "object",
+      "required": [
+       "asset_id"
+      ],
+      "properties": {
+       "asset_id": {
+        "type": "string",
+        "description": "目标已发布指标的资产 ID。"
+       }
+      },
+      "additionalProperties": false
+     },
+     "description": "- 读取单个已发布指标的详细业务定义、计算公式与剔除规则。需要向用户解释指标统计口径或核对特殊业务规则时使用。"
+    }
+   }
+  },
+  {
+   "alias": "load_skill",
+   "original_name": "load_skill",
+   "source": "in_process",
+   "declaration": {
+    "type": "function",
+    "function": {
+     "name": "load_skill",
+     "parameters": {
+      "type": "object",
+      "required": [
+       "skill_id"
+      ],
+      "properties": {
+       "path": {
+        "type": "string",
+        "maxLength": 120,
+        "minLength": 4,
+        "description": "可选。技能包内只读子文件相对路径（如 references/gross_margin_mix_tree.md 或 templates/attribution_report.md）；省略时激活并返回 SKILL.md 主干规程。"
+       },
+       "skill_id": {
+        "type": "string",
+        "maxLength": 80,
+        "minLength": 2,
+        "description": "内置场景技能标识，取自系统提示词 available_skills 列表（如 anomaly_attribution 或 builtin:anomaly_attribution）。"
+       }
+      },
+      "additionalProperties": false
+     },
+     "description": "- 按需加载内置场景技能主干规程（L2）或技能包内只读参考手册与报告模板（L3）。\n- 当任务匹配系统提示词 `available_skills` 中的复杂经营诊断场景且尚未预载对应技能时，先省略 `path` 加载 `SKILL.md` 主干 SOP。\n- 激活主干 SOP 后，仅按主干互斥路由表传入 `path` 单点读取匹配的 `references/*.md` 或 `templates/*.md`。\n- 简单单值指标快查、榜单排序或纯口径定义释义禁止调用本工具。"
+    }
+   }
+  },
+  {
+   "alias": "mcp_compass_dynamic_dashboard_mcp__create_or_update_dashboard",
+   "original_name": "mcp_compass_dynamic_dashboard_mcp__create_or_update_dashboard",
+   "source": "mcp",
+   "declaration": {
+    "type": "function",
+    "function": {
+     "name": "mcp_compass_dynamic_dashboard_mcp__create_or_update_dashboard",
+     "parameters": {
+      "type": "object",
+      "required": [
+       "title"
+      ],
+      "properties": {
+       "kpis": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "required": [
+          "label",
+          "value"
+         ],
+         "properties": {
+          "note": {
+           "type": "string",
+           "description": "环比或目标提示"
+          },
+          "label": {
+           "type": "string",
+           "description": "指标名称"
+          },
+          "value": {
+           "type": "string",
+           "description": "展示数值"
+          }
+         },
+         "additionalProperties": false
+        },
+        "description": "核心 KPI 指标卡列表（label、value、note）。"
+       },
+       "title": {
+        "type": "string",
+        "maxLength": 80,
+        "minLength": 2,
+        "description": "动态看板业务标题，例如“华东直播大促专项看板”。"
+       },
+       "category": {
+        "type": "string",
+        "description": "看板分类标识，默认 custom。"
+       },
+       "dashboard_id": {
+        "type": "string",
+        "maxLength": 64,
+        "description": "可选看板标识；留空自动分配新标识。"
+       }
+      },
+      "additionalProperties": false
+     },
+     "description": "通用动态看板 MCP 服务 / create_or_update_dashboard: 在当前工作区创建或更新受治理的动态经营看板规格（支持声明标题、分类与核心指标卡片数组），立即在看板目录生效。仅当用户明确要求执行该外部操作时使用。"
+    }
+   }
+  },
+  {
+   "alias": "mcp_compass_dynamic_dashboard_mcp__get_dashboard_spec",
+   "original_name": "mcp_compass_dynamic_dashboard_mcp__get_dashboard_spec",
+   "source": "mcp",
+   "declaration": {
+    "type": "function",
+    "function": {
+     "name": "mcp_compass_dynamic_dashboard_mcp__get_dashboard_spec",
+     "parameters": {
+      "type": "object",
+      "required": [
+       "dashboard_id"
+      ],
+      "properties": {
+       "dashboard_id": {
+        "type": "string",
+        "maxLength": 80,
+        "minLength": 1,
+        "description": "目标动态看板唯一标识，例如 east_overview 或 promo_margin_watch。"
+       }
+      },
+      "additionalProperties": false
+     },
+     "description": "通用动态看板 MCP 服务 / get_dashboard_spec: 按 dashboard_id 读取单个动态经营看板的声明式指标卡片规格、各渠道构成快照与核心结论摘要"
+    }
+   }
+  },
+  {
+   "alias": "mcp_compass_dynamic_dashboard_mcp__list_dashboards",
+   "original_name": "mcp_compass_dynamic_dashboard_mcp__list_dashboards",
+   "source": "mcp",
+   "declaration": {
+    "type": "function",
+    "function": {
+     "name": "mcp_compass_dynamic_dashboard_mcp__list_dashboards",
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "category": {
+        "type": "string",
+        "description": "可选看板分类过滤，例如 overview 或 channels。"
+       }
+      },
+      "additionalProperties": false
+     },
+     "description": "通用动态看板 MCP 服务 / list_dashboards: 列举当前租户与工作区有权访问的动态经营看板清单（含已发布资产与工作区预置总览看板），返回看板 ID、标题、分类与更新时间"
+    }
+   }
+  },
+  {
+   "alias": "mcp_compass_dynamic_dashboard_mcp__render_dashboard_app",
+   "original_name": "mcp_compass_dynamic_dashboard_mcp__render_dashboard_app",
+   "source": "mcp",
+   "declaration": {
+    "type": "function",
+    "function": {
+     "name": "mcp_compass_dynamic_dashboard_mcp__render_dashboard_app",
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "dashboard_id": {
+        "type": "string",
+        "maxLength": 80,
+        "description": "初始展示的看板标识，默认 east_overview。"
+       }
+      },
+      "additionalProperties": false
+     },
+     "description": "通用动态看板 MCP 服务 / render_dashboard_app: 在支持 MCP Apps 的对话宿主中内嵌渲染可交互的动态经营看板微应用（支持切换看板视图与一键同步摘要到对话）"
+    }
+   }
+  },
+  {
+   "alias": "mcp_data_profiling_bi_mcp__drilldown_metric_anomaly",
+   "original_name": "mcp_data_profiling_bi_mcp__drilldown_metric_anomaly",
+   "source": "mcp",
+   "declaration": {
+    "type": "function",
+    "function": {
+     "name": "mcp_data_profiling_bi_mcp__drilldown_metric_anomaly",
+     "parameters": {
+      "type": "object",
+      "required": [
+       "region"
+      ],
+      "properties": {
+       "metric": {
+        "enum": [
+         "gross_margin",
+         "gmv"
+        ],
+        "type": "string",
+        "description": "目标分析指标：gross_margin（毛利率）或 gmv。"
+       },
+       "region": {
+        "enum": [
+         "east",
+         "north",
+         "south"
+        ],
+        "type": "string",
+        "description": "经营大区编码：east（华东）、north（华北）、south（华南）。受参数级 ABAC 约束。"
+       },
+       "window": {
+        "enum": [
+         "7d",
+         "30d"
+        ],
+        "type": "string",
+        "description": "统计时间窗：7d 或 30d。"
+       },
+       "channel": {
+        "enum": [
+         "all",
+         "live",
+         "shelf"
+        ],
+        "type": "string",
+        "description": "渠道编码：all（全渠道）、live（直播电商）、shelf（货架电商）。"
+       }
+      },
+      "additionalProperties": false
+     },
+     "description": "数据探查与异常诊断 MCP 服务 / drilldown_metric_anomaly: 按大区（region）、渠道（channel）、时间窗（window）与指标名（metric）执行多维经营异动下钻，返回趋势序列、渠道毛利贡献拆解与异常子类目明细"
+    }
+   }
+  },
+  {
+   "alias": "mcp_data_profiling_bi_mcp__profile_business_dataset",
+   "original_name": "mcp_data_profiling_bi_mcp__profile_business_dataset",
+   "source": "mcp",
+   "declaration": {
+    "type": "function",
+    "function": {
+     "name": "mcp_data_profiling_bi_mcp__profile_business_dataset",
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "dataset": {
+        "type": "string",
+        "description": "业务数据集名称，默认 retail_orders_daily。"
+       }
+      },
+      "additionalProperties": false
+     },
+     "description": "数据探查与异常诊断 MCP 服务 / profile_business_dataset: 对当前租户授权的经营业务数据集执行快速质量与分布探查，返回记录规模、时间覆盖范围、字段缺失率与核心指标基线摘要"
+    }
+   }
+  },
+  {
+   "alias": "mcp_data_profiling_bi_mcp__render_metric_explorer_app",
+   "original_name": "mcp_data_profiling_bi_mcp__render_metric_explorer_app",
+   "source": "mcp",
+   "declaration": {
+    "type": "function",
+    "function": {
+     "name": "mcp_data_profiling_bi_mcp__render_metric_explorer_app",
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "region": {
+        "enum": [
+         "east",
+         "north",
+         "south"
+        ],
+        "type": "string",
+        "description": "初始展示大区，默认 east（华东）。"
+       },
+       "window": {
+        "enum": [
+         "7d",
+         "30d"
+        ],
+        "type": "string",
+        "description": "初始统计时间窗，默认 30d。"
+       },
+       "channel": {
+        "enum": [
+         "all",
+         "live",
+         "shelf"
+        ],
+        "type": "string",
+        "description": "初始展示渠道，默认 all（全渠道）。"
+       }
+      },
+      "additionalProperties": false
+     },
+     "description": "数据探查与异常诊断 MCP 服务 / render_metric_explorer_app: 在支持 MCP Apps 的对话宿主中打开「经营数据探索与指标异动下钻」交互式微应用，支持切换大区、渠道、时间窗下钻并将筛选结论同步回对话"
+    }
+   }
+  },
+  {
+   "alias": "mcp_omni_marketing_ops_mcp__get_campaign_performance",
+   "original_name": "mcp_omni_marketing_ops_mcp__get_campaign_performance",
+   "source": "mcp",
+   "declaration": {
+    "type": "function",
+    "function": {
+     "name": "mcp_omni_marketing_ops_mcp__get_campaign_performance",
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "region": {
+        "enum": [
+         "east",
+         "north",
+         "south"
+        ],
+        "type": "string",
+        "description": "投放所属大区，默认 east（华东）。"
+       },
+       "channel": {
+        "type": "string",
+        "description": "可选投放渠道筛选，如 live（直播）或 shelf（货架）。"
+       }
+      },
+      "additionalProperties": false
+     },
+     "description": "营销投放与运维工单协同 MCP 服务 / get_campaign_performance: 按大区与渠道查询全渠道营销投放计划的预算消耗、成交 GMV、ROI 与转化率数据（L1 只读）"
+    }
+   }
+  },
+  {
+   "alias": "python_analysis",
+   "original_name": "python_analysis",
+   "source": "sandbox",
+   "declaration": {
+    "type": "function",
+    "function": {
+     "name": "python_analysis",
+     "parameters": {
+      "type": "object",
+      "required": [
+       "source_query_id",
+       "code"
+      ],
+      "properties": {
+       "code": {
+        "type": "string",
+        "description": "执行的 Python 代码：从预注入变量 data（含 columns 与 rows）读取输入，将计算结果赋给 result；生成图表保存至 chart_path，跨步共享文件读写 shared_dir。"
+       },
+       "source_query_id": {
+        "type": "string",
+        "description": "上游查询回执返回的结果标识（sourceQueryId 或 resultId）。"
+       }
+      },
+      "additionalProperties": false
+     },
+     "description": "- 对本轮已取得的查询结果执行 Python 数据分析或图表绘制。需要做统计检验、复杂数值计算或生成可视化图表时使用。"
+    }
+   }
+  },
+  {
+   "alias": "query_metric",
+   "original_name": "query_metric",
+   "source": "in_process",
+   "declaration": {
+    "type": "function",
+    "function": {
+     "name": "query_metric",
+     "parameters": {
+      "type": "object",
+      "required": [
+       "query_ref"
+      ],
+      "properties": {
+       "query_ref": {
+        "type": "string",
+        "format": "uuid",
+        "description": "已解析绑定的受控指标查询引用 ID。"
+       },
+       "compare_to": {
+        "type": "string",
+        "description": "期间对比设置：传 'previous' 对比紧邻等长上期，或传 'YYYY-MM-DD..YYYY-MM-DD' 指定闭区间对照期；常规查询省略。"
+       },
+       "drilldown_from": {
+        "type": "object",
+        "description": "维度下钻起点筛选条件：从总体汇总下钻传空对象 {}，从特定父分组下钻传父级维度键值；常规查询省略。"
+       }
+      },
+      "additionalProperties": false
+     },
+     "description": "- 基于受控查询引用执行正式指标取数、期间对比或维度下钻。持有与分析条件匹配的受控查询引用并需获取正式指标数据时使用。"
+    }
+   }
+  },
+  {
+   "alias": "read_document",
+   "original_name": "read_document",
+   "source": "in_process",
+   "declaration": {
+    "type": "function",
+    "function": {
+     "name": "read_document",
+     "parameters": {
+      "type": "object",
+      "required": [
+       "ref"
+      ],
+      "properties": {
+       "ref": {
+        "type": "string",
+        "description": "资料检索或读取回执返回的段落引用 ID。"
+       },
+       "offset": {
+        "enum": [
+         -1,
+         0,
+         1
+        ],
+        "type": "integer",
+        "description": "段落相对偏移：0 读取当前段落，-1 读取上一段，1 读取下一段。"
+       }
+      },
+      "additionalProperties": false
+     },
+     "description": "- 读取已定位资料段落的完整原文或展开相邻上下文段落。正式引用资料前需要核实完整条款、数值阈值、表头单位或前后文语境时使用。"
+    }
+   }
+  },
+  {
+   "alias": "read_tool_result",
+   "original_name": "read_tool_result",
+   "source": "in_process",
+   "declaration": {
+    "type": "function",
+    "function": {
+     "name": "read_tool_result",
+     "parameters": {
+      "type": "object",
+      "required": [
+       "ref"
+      ],
+      "properties": {
+       "ref": {
+        "type": "string",
+        "description": "上游工具回执提供的结果原件引用（ref 字段值）。"
+       },
+       "limit": {
+        "type": "integer",
+        "description": "单次读取的数量上限；省略时由系统按默认页大小返回。"
+       },
+       "cursor": {
+        "type": "string",
+        "description": "翻页游标，续读时传入上一页返回的 nextCursor；首次读取省略。"
+       },
+       "offset": {
+        "type": "integer",
+        "description": "首次读取的起始位置（0 起始）；传入 cursor 时忽略。"
+       }
+      },
+      "additionalProperties": false
+     },
+     "description": "- 分页读取未完整内联展示的工具结果原件。当工具回执提示预览截断并提供原件引用（ref）且现有预览不足以完成分析时使用。"
+    }
+   }
+  },
+  {
+   "alias": "resolve_semantics",
+   "original_name": "resolve_semantics",
+   "source": "in_process",
+   "declaration": {
+    "type": "function",
+    "function": {
+     "name": "resolve_semantics",
+     "parameters": {
+      "type": "object",
+      "required": [
+       "mention"
+      ],
+      "properties": {
+       "end": {
+        "type": "string",
+        "description": "统计结束日期（YYYY-MM-DD，含当日）。"
+       },
+       "start": {
+        "type": "string",
+        "description": "统计起始日期（YYYY-MM-DD，含当日）。"
+       },
+       "filters": {
+        "type": "object",
+        "description": "维度过滤条件键值对（如 {\"channel\": \"online\"}）。"
+       },
+       "mention": {
+        "type": "string",
+        "description": "用户提及的原始指标名称或业务表述。"
+       },
+       "group_by": {
+        "type": "string",
+        "description": "分组拆解维度编码；汇总查询时省略。"
+       },
+       "metric_id": {
+        "type": "string",
+        "description": "已确认的目标指标资产 ID；存在同名多口径歧义待用户确认时省略。"
+       }
+      },
+      "additionalProperties": false
+     },
+     "description": "- 将业务指标诉求、统计期间与分析维度解析绑定为受控查询引用。需要按明确统计条件查询正式指标且当前尚无匹配的受控查询引用时使用。"
+    }
+   }
+  },
+  {
+   "alias": "review_semantic_change",
+   "original_name": "review_semantic_change",
+   "source": "in_process",
+   "declaration": {
+    "type": "function",
+    "function": {
+     "name": "review_semantic_change",
+     "parameters": {
+      "type": "object",
+      "required": [
+       "version_id"
+      ],
+      "properties": {
+       "version_id": {
+        "type": "string",
+        "description": "待校验的指标草稿版本 ID。"
+       }
+      },
+      "additionalProperties": false
+     },
+     "description": "- 校验经营指标草稿的公式完整性、依赖关系与口径冲突。在指标草稿创建或修订完成后、正式提交评审前核验草稿质量时使用。"
+    }
+   }
+  },
+  {
+   "alias": "run_skill_script",
+   "original_name": "run_skill_script",
+   "source": "in_process",
+   "declaration": {
+    "type": "function",
+    "function": {
+     "name": "run_skill_script",
+     "parameters": {
+      "type": "object",
+      "required": [
+       "skill_name",
+       "script_name",
+       "params_json"
+      ],
+      "properties": {
+       "skill_name": {
+        "type": "string",
+        "description": "当前已激活的内置 Skill 短名。"
+       },
+       "params_json": {
+        "type": "string",
+        "description": "JSON 对象字符串。构建时填主题与布局，校验时填构建引用与报告。"
+       },
+       "script_name": {
+        "type": "string",
+        "description": "技能规程中声明的单段 Python 脚本文件名。"
+       },
+       "source_query_ids": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        },
+        "description": "本轮查询的 resultId 列表，校验已有构建时省略。"
+       }
+      },
+      "additionalProperties": false
+     },
+     "description": "- 执行当前已激活技能清单中的内置脚本。按技能规程传入本轮授权查询句柄或上一步构建引用，生成和校验结构化资产。"
+    }
+   }
+  },
+  {
+   "alias": "schedule_read",
+   "original_name": "schedule_read",
+   "source": "in_process",
+   "declaration": {
+    "type": "function",
+    "function": {
+     "name": "schedule_read",
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "query": {
+        "type": "string",
+        "description": "按任务名称或分析问题关键词筛选定时计划列表；省略时列出全部有效计划。"
+       },
+       "scheduleId": {
+        "type": "string",
+        "description": "指定定时计划 ID，读取该计划的完整配置、分析问题与近期执行记录。"
+       }
+      },
+      "additionalProperties": false
+     },
+     "description": "- 查询当前用户的定时分析计划列表或单个计划详情与执行记录。需要了解现有定时任务配置、核查近期触发历史或在变更前确认计划标识时使用。"
+    }
+   }
+  },
+  {
+   "alias": "schedule_write",
+   "original_name": "schedule_write",
+   "source": "in_process",
+   "declaration": {
+    "type": "function",
+    "function": {
+     "name": "schedule_write",
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "name": {
+        "type": "string",
+        "description": "定时计划名称（新建时必填）。"
+       },
+       "status": {
+        "enum": [
+         "enabled",
+         "paused",
+         "deleted"
+        ],
+        "type": "string",
+        "description": "计划目标状态：启用 enabled、暂停 paused、删除 deleted。"
+       },
+       "question": {
+        "type": "string",
+        "description": "每次定时触发执行的分析问题（新建时必填）。"
+       },
+       "schedule": {
+        "type": "string",
+        "description": "触发周期表达式（按用户会话时区解析），如 'daily 09:00'、'weekly MON 09:00' 或标准五段 Cron（新建时必填）。"
+       },
+       "scheduleId": {
+        "type": "string",
+        "description": "待修改、启停或删除的目标定时计划 ID；新建计划时省略。"
+       },
+       "refreshMode": {
+        "enum": [
+         "data_only",
+         "agentic_report"
+        ],
+        "type": "string",
+        "description": "看板任务默认 data_only 更新昨日数据，agentic_report 启动分析复盘。"
+       },
+       "targetAssetId": {
+        "type": "string",
+        "description": "已发布看板的 ID，用于创建定时刷新或复盘计划。"
+       }
+      },
+      "additionalProperties": false
+     },
+     "description": "- 创建、修改、启停或删除当前用户的定时分析计划。仅当用户明确要求新增或变更定时分析任务时使用。"
+    }
+   }
+  },
+  {
+   "alias": "search_documents",
+   "original_name": "search_documents",
+   "source": "in_process",
+   "declaration": {
+    "type": "function",
+    "function": {
+     "name": "search_documents",
+     "parameters": {
+      "type": "object",
+      "required": [
+       "query"
+      ],
+      "properties": {
+       "kind": {
+        "enum": [
+         "knowledge",
+         "history",
+         "external"
+        ],
+        "type": "string",
+        "description": "限定资料类别：knowledge（制度规范）、history（历史复盘）、external（外部资料）；不确定时省略。"
+       },
+       "query": {
+        "type": "string",
+        "description": "检索关键词或业务短语。"
+       },
+       "businessDate": {
+        "type": "string",
+        "description": "核查历史时点有效版本时填写的业务日期（YYYY-MM-DD）；查现行有效资料时省略。"
+       }
+      },
+      "additionalProperties": false
+     },
+     "description": "- 检索工作区经营制度、历史复盘报告与外部参考资料。需要查找业务规则条款、历史活动背景或归因报告等非结构化资料时使用。"
+    }
+   }
+  },
+  {
+   "alias": "search_semantics",
+   "original_name": "search_semantics",
+   "source": "in_process",
+   "declaration": {
+    "type": "function",
+    "function": {
+     "name": "search_semantics",
+     "parameters": {
+      "type": "object",
+      "required": [
+       "query"
+      ],
+      "properties": {
+       "kind": {
+        "enum": [
+         "metric",
+         "dimension",
+         "entity",
+         "term"
+        ],
+        "type": "string",
+        "description": "限定检索的语义资产类别；省略时检索全部类别。"
+       },
+       "query": {
+        "type": "string",
+        "description": "检索名称、别名或业务领域关键词。"
+       },
+       "cursor": {
+        "type": "string",
+        "description": "翻页游标，传入上一页返回的 cursor 获取后续结果；首次检索省略。"
+       }
+      },
+      "additionalProperties": false
+     },
+     "description": "- 在企业语义目录中检索已发布的指标、维度、实体与业务术语。需要查找业务概念或指标定义且当前上下文尚未提供目标语义资产时使用。"
+    }
+   }
+  },
+  {
+   "alias": "sub_agent",
+   "original_name": "sub_agent",
+   "source": "in_process",
+   "declaration": {
+    "type": "function",
+    "function": {
+     "name": "sub_agent",
+     "parameters": {
+      "type": "object",
+      "required": [
+       "tasks"
+      ],
+      "properties": {
+       "tasks": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "required": [
+          "name",
+          "objective"
+         ],
+         "properties": {
+          "name": {
+           "type": "string",
+           "description": "子任务简短名称。"
+          },
+          "maxSteps": {
+           "type": "integer",
+           "maximum": 8,
+           "minimum": 3,
+           "description": "子任务最大推理步数，按任务探查复杂度合理分配。"
+          },
+          "inputRefs": {
+           "type": "array",
+           "items": {
+            "type": "string"
+           },
+           "description": "传递给子任务的已知上下文引用 ID 列表（如证据 ID、查询结果 ID、产物 ID 或目标账本键）。"
+          },
+          "objective": {
+           "type": "string",
+           "description": "自包含的调查目标，写明具体问题、统计范围、口径约束与期望输出的结论（子任务不共享主对话历史）。"
+          }
+         },
+         "additionalProperties": false
+        },
+        "description": "待并行执行的独立子任务列表（name 互不重复）。"
+       }
+      },
+      "additionalProperties": false
+     },
+     "description": "- 委派独立的子智能体并行调查互不依赖的分析子问题。面对多个无数据依赖、可独立探查并收敛结论的只读分支任务时使用。"
+    }
+   }
+  },
+  {
+   "alias": "todo_write",
+   "original_name": "todo_write",
+   "source": "in_process",
+   "declaration": {
+    "type": "function",
+    "function": {
+     "name": "todo_write",
+     "parameters": {
+      "type": "object",
+      "required": [
+       "todos"
+      ],
+      "properties": {
+       "todos": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "required": [
+          "step",
+          "status"
+         ],
+         "properties": {
+          "step": {
+           "type": "string",
+           "description": "具体步骤目标描述（各步骤互不重复）。"
+          },
+          "status": {
+           "enum": [
+            "pending",
+            "in_progress",
+            "done",
+            "skipped"
+           ],
+           "type": "string",
+           "description": "步骤当前状态（推进中保持单项 in_progress，全部完结后均置为 done 或 skipped）。"
+          }
+         },
+         "additionalProperties": false
+        },
+        "description": "全量步骤列表，按执行顺序给出每步最新状态；已完成或已跳过的步骤保持原描述与状态不变。"
+       }
+      },
+      "additionalProperties": false
+     },
+     "description": "- 创建并更新当前轮次的分析执行清单。处理需要拆解多个步骤并持续跟踪单轮执行进度的复杂分析任务时使用。"
+    }
+   }
+  },
+  {
+   "alias": "tool_search",
+   "original_name": "tool_search",
+   "source": "in_process",
+   "declaration": {
+    "type": "function",
+    "function": {
+     "name": "tool_search",
+     "parameters": {
+      "type": "object",
+      "required": [
+       "query"
+      ],
+      "properties": {
+       "query": {
+        "type": "string",
+        "maxLength": 200,
+        "minLength": 1,
+        "description": "搜索业务关键词，或使用 select:工具名 精确指定待激活的扩展工具。"
+       },
+       "maxResults": {
+        "type": "integer",
+        "maximum": 10,
+        "minimum": 1,
+        "description": "单次最多检索并激活的扩展工具数量。"
+       }
+      },
+      "additionalProperties": false
+     },
+     "description": "- 按关键词或名称检索并激活按需加载的外部扩展工具。当现有已展开工具无法覆盖外部业务诉求、需要查找并启用扩展服务能力时使用。"
+    }
+   }
+  }
+ ],
+ "waits": []
+}

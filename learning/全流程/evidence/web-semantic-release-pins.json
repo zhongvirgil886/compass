@@ -1,0 +1,28 @@
+{
+ "source": "web.semantic_release（只读查询 WEB_DATABASE_URL，2026-12-07 UTC）",
+ "note": "案例 Run 5036e40e 快照里的两个 pins",
+ "releases": [
+  {
+   "release_id": "2a9551f6-33fb-4859-8b30-27eb48d6455a",
+   "partition_id": "98c5acfa-1e42-4b99-809f-0c7dc7e9e097",
+   "generation": 1,
+   "manifest_keys": [
+    "assets"
+   ],
+   "asset_count": 2,
+   "digest": "9f370d23c2e15a2df6b600ec36b14ce5526b0e8b246960f5169246b333f26adb",
+   "created_at": "2026-12-05 01:52:02.607351+00:00"
+  },
+  {
+   "release_id": "8e1af7c2-61e6-40bf-931b-3187cff945c6",
+   "partition_id": "bd4b8f08-c0cc-45e5-a08b-9620dd40f4f5",
+   "generation": 3,
+   "manifest_keys": [
+    "assets"
+   ],
+   "asset_count": 63,
+   "digest": "13a4d9b62e92832b8741767dc159528d8444b66b93157aaa5e6520bbe8ee5a39",
+   "created_at": "2026-12-05 02:16:04.918466+00:00"
+  }
+ ]
+}

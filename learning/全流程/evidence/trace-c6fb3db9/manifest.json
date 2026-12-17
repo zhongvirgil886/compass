@@ -1,0 +1,144 @@
+{
+ "run_id": "c6fb3db9-ab5b-4ec1-b889-ef509e2b598b",
+ "exported_at": "2026-12-07T07:29:11+00:00",
+ "snapshot_expires": [
+  "2026-12-21 06:52:12.651448+00:00",
+  "2026-12-21 06:52:14.881715+00:00",
+  "2026-12-21 06:52:33.531191+00:00",
+  "2026-12-21 06:52:38.136025+00:00",
+  "2026-12-21 06:52:41.095736+00:00",
+  "2026-12-21 06:52:46.081413+00:00",
+  "2026-12-21 06:52:51.745521+00:00",
+  "2026-12-21 06:53:00.188582+00:00",
+  "2026-12-21 06:53:04.746795+00:00",
+  "2026-12-21 06:53:08.547212+00:00",
+  "2026-12-21 06:53:17.349713+00:00",
+  "2026-12-21 06:53:25.235726+00:00"
+ ],
+ "sources": {
+  "contextops-flow.json": "Web BFF GET /api/web/v1/contextops/runs/{run}/flow（ContextOps 页面同一接口）",
+  "snapshots/*.json": "Web BFF GET /api/web/v1/contextops/snapshots/{ref}（解密快照，读取写审计 snapshot_viewed）",
+  "request-frames.json": "Agent 库 agent_step.prepared_context 解密（真正发给模型的 request + 装配回执）",
+  "model-calls.json": "Agent 库 model_call（用量、耗时）",
+  "messages.json": "Agent 库 agent_message 全部消息（公开内容 + 解密私有内容：模型输出、工具调用与结果、最终回答）",
+  "agent-run.json": "Agent 库 agent_run（状态、受理命令、观测关联）",
+  "../langfuse-c6fb3db9.json": "Langfuse 公开 API v2 observations（OTel span，持久 Run 不含正文）"
+ },
+ "files": {
+  "contextops-flow.json": {
+   "bytes": 137882,
+   "sha256": "590c56a4cd8aa82ea8c0642571a0403c50af44e20dee0ba9f49bd786ae11c451"
+  },
+  "snapshots/csnp_2475438a1fa055ddbba46bf144c5c724.json": {
+   "bytes": 58749,
+   "sha256": "b710e86b8748e34345609b81652b8fbb319c8e8075c3874a892882571c98c731"
+  },
+  "snapshots/csnp_38454e2423bc523494e9ef15ba329b3f.json": {
+   "bytes": 48033,
+   "sha256": "4b97038de18f95309951e639900dcef6818aa4d5bcb16324f07a87549329e4b3"
+  },
+  "snapshots/csnp_6567bddf96e757a7a64300d31e612242.json": {
+   "bytes": 70163,
+   "sha256": "548b8eb2e2acb4d3c9ffc91c11680e48d53d265f42a20d0acf1caf6f11166956"
+  },
+  "snapshots/csnp_b4488f9bd37d50d8a8d00b805acf2378.json": {
+   "bytes": 66121,
+   "sha256": "668134c1316603d519f69b7ddb10c7945c45d5d5200027ad5139b15bfee0c8f3"
+  },
+  "snapshots/csnp_c7dd2d66e37d5781bfcf2f9431293984.json": {
+   "bytes": 1502,
+   "sha256": "f560435055bd2c3d928ce53ec948102184a49ae80ef155caf9833e50bb647f4a"
+  },
+  "snapshots-denied.json": {
+   "bytes": 1717,
+   "sha256": "04e117dd059828ff32ef948fdc29f49dc52e9b0a9284478138c8238bd315097f"
+  },
+  "agent-run.json": {
+   "bytes": 854,
+   "sha256": "8a2c509a3619f0505303992b3db45dadc2f19d03a25a374d44e91ef916196114"
+  },
+  "request-frames.json": {
+   "bytes": 1828386,
+   "sha256": "42da82c3ef0a0f8168a7e9abac93c1fbc004241340dfb3fda9f75872ed8db7aa"
+  },
+  "model-calls.json": {
+   "bytes": 3993,
+   "sha256": "513179fd24a3a42aecbce0c7b662107dd9bfe2121d70c585895135d130ba2a94"
+  },
+  "messages.json": {
+   "bytes": 331514,
+   "sha256": "c7c9956fa7ac8ba451463be90ae7ad0a0b002a52e4e9d4b7ff2c56a8ce4a5004"
+  }
+ },
+ "checks": [
+  {
+   "check": "Langfuse generation 个数 = model_call 行数",
+   "langfuse": 12,
+   "db": 12,
+   "ok": true
+  },
+  {
+   "check": "每次调用输入 tokens 一致",
+   "langfuse": [
+    2896,
+    8601,
+    9738,
+    10588,
+    11008,
+    11715,
+    12257,
+    13093,
+    13489,
+    13690,
+    14086,
+    14239
+   ],
+   "db": [
+    2896,
+    8601,
+    9738,
+    10588,
+    11008,
+    11715,
+    12257,
+    13093,
+    13489,
+    13690,
+    14086,
+    14239
+   ],
+   "ok": true
+  },
+  {
+   "check": "ContextOps 引用的快照都在库里",
+   "refs": 12,
+   "db": 12,
+   "ok": true
+  },
+  {
+   "check": "官方接口能读出的快照",
+   "readable": 5,
+   "denied": {
+    "csnp_234a877a828e5be3b1f3575b7e2d4f2e": 403,
+    "csnp_272c7f301b945411aea4630469aa0caf": 403,
+    "csnp_29a3eaae4a1e5985bc3d2930ac69514a": 403,
+    "csnp_2a523eed89e050ca8b15171bece0dc77": 403,
+    "csnp_55281a0d2bc75a9e97617315e0d10115": 403,
+    "csnp_590c71b30e8556ceb8073bfc730ca322": 403,
+    "csnp_7885df43223251459ed615b8ffc5af32": 403
+   },
+   "ok": false
+  },
+  {
+   "check": "快照 sha256 与库一致",
+   "ok": true
+  },
+  {
+   "check": "业务步骤快照 assembled 与同一步请求帧 messages 逐字相同（识别步骤快照只存分类输入，结构不同）",
+   "snapshots": 5,
+   "business": 4,
+   "matched": 4,
+   "ok": true
+  }
+ ]
+}

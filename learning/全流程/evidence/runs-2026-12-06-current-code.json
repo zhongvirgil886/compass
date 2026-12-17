@@ -1,0 +1,168 @@
+{
+ "captured_at": "2026-12-06",
+ "code": "main @ baa5fbf（合入老师上游到第 32 课）",
+ "account": "teaching.analyst（经 Web BFF 提交，与 Chat 前端同一接口）",
+ "model": "deepseek-v4-pro",
+ "runs": [
+  {
+   "run_id": "f22689c1-7a9a-4549-8132-f799133bb15c",
+   "label": "追问（原会话 30c89c06）",
+   "question": "以后周会还要看失败支付笔数，帮我存成指标，然后送审。",
+   "status": "failed",
+   "reason": "internal_error",
+   "active_ms": 464,
+   "promptops_generation": 3,
+   "steps": [],
+   "exception": {
+    "stage": "routing",
+    "type": "TypeError",
+    "frames_tail": [
+     "context_runtime/source_access.py:169 <lambda>",
+     "<stdlib>:196 run",
+     "<stdlib>:119 run",
+     "<stdlib>:726 run_until_complete",
+     "semantic/service.py:703 verify_open",
+     "<string>:29 __hash__"
+    ]
+   }
+  },
+  {
+   "run_id": "6fdc7865-ef19-4f27-8978-3cde93789d84",
+   "label": "重跑同一题（新会话 51b779f2）",
+   "question": "帮我翻一下 2025 年 11 月 17 号那周的支付记录，找出失败最多的那天，再看看当天成功支付的销售额比上周同一天多了还是少了，差多少钱？",
+   "status": "failed",
+   "reason": "internal_error",
+   "active_ms": 27679,
+   "promptops_generation": 3,
+   "steps": [
+    {
+     "ordinal": 1,
+     "kind": "routing_host",
+     "status": "completed",
+     "created": "2026-12-06 16:06:15.529248+00:00"
+    },
+    {
+     "ordinal": 2,
+     "kind": "classifier",
+     "status": "completed",
+     "created": "2026-12-06 16:06:15.567673+00:00"
+    },
+    {
+     "ordinal": 3,
+     "kind": "model",
+     "status": "completed",
+     "created": "2026-12-06 16:06:18.299608+00:00",
+     "tool_calls": [
+      {
+       "tool": "database_query",
+       "arguments": {
+        "sql": "SELECT table_schema, table_name FROM information_schema.tables WHERE table_schema NOT IN ('information_schema','pg_catalog','mysql','sys','performance_schema') ORDER BY table_schema, table_name"
+       }
+      }
+     ]
+    },
+    {
+     "ordinal": 4,
+     "kind": "tool",
+     "status": "completed",
+     "created": "2026-12-06 16:06:32.371895+00:00"
+    },
+    {
+     "ordinal": 5,
+     "kind": "ctx_history",
+     "status": "completed",
+     "created": "2026-12-06 16:06:32.735009+00:00"
+    },
+    {
+     "ordinal": 6,
+     "kind": "model",
+     "status": "completed",
+     "created": "2026-12-06 16:06:32.809740+00:00",
+     "tool_calls": [
+      {
+       "tool": "database_query",
+       "arguments": {
+        "sql": "SELECT column_name, data_type FROM information_schema.columns WHERE table_schema='retail_course' AND table_name='payment' ORDER BY ordinal_position"
+       }
+      },
+      {
+       "tool": "database_query",
+       "arguments": {
+        "sql": "SELECT column_name, data_type FROM information_schema.columns WHERE table_schema='retail_course' AND table_name='payment' ORDER BY ordinal_position"
+       }
+      }
+     ]
+    },
+    {
+     "ordinal": 7,
+     "kind": "tool",
+     "status": "completed",
+     "created": "2026-12-06 16:06:37.620140+00:00"
+    },
+    {
+     "ordinal": 8,
+     "kind": "tool",
+     "status": "completed",
+     "created": "2026-12-06 16:06:38.295362+00:00"
+    },
+    {
+     "ordinal": 9,
+     "kind": "ctx_history",
+     "status": "completed",
+     "created": "2026-12-06 16:06:38.765677+00:00"
+    },
+    {
+     "ordinal": 10,
+     "kind": "model",
+     "status": "completed",
+     "created": "2026-12-06 16:06:38.854176+00:00",
+     "tool_calls": [
+      {
+       "tool": "database_query",
+       "arguments": {
+        "sql": "SELECT status, COUNT(*) AS cnt FROM retail_course.payment GROUP BY status ORDER BY cnt DESC"
+       }
+      }
+     ]
+    },
+    {
+     "ordinal": 11,
+     "kind": "tool",
+     "status": "completed",
+     "created": "2026-12-06 16:06:42.742148+00:00"
+    },
+    {
+     "ordinal": 12,
+     "kind": "ctx_history",
+     "status": "completed",
+     "created": "2026-12-06 16:06:43.335666+00:00"
+    },
+    {
+     "ordinal": 13,
+     "kind": "model",
+     "status": "running",
+     "created": "2026-12-06 16:06:43.414675+00:00"
+    }
+   ],
+   "exception": {
+    "stage": "execution",
+    "type": "TypeError",
+    "frames_tail": [
+     "context_runtime/source_access.py:169 <lambda>",
+     "<stdlib>:196 run",
+     "<stdlib>:119 run",
+     "<stdlib>:726 run_until_complete",
+     "semantic/service.py:703 verify_open",
+     "<string>:29 __hash__"
+    ]
+   }
+  }
+ ],
+ "root_cause": {
+  "file": "apps/agent/src/compass_agent/semantic/service.py:703 @ baa5fbf",
+  "line": "if result in {\"database_query_timeout\", \"database_unavailable\"}:",
+  "why": "result 为成功的 DatabaseResult 时，它是 frozen dataclass，含 dict 字段（source_ref 等），放进集合判断需要计算哈希，抛 TypeError: unhashable type。",
+  "introduced_by": "老师上游提交 6c079e2 fix(lesson-29)",
+  "trigger": "来源复核 source_access.allows → verify_open，在加载历史（ctx_history / before_route）时执行"
+ }
+}

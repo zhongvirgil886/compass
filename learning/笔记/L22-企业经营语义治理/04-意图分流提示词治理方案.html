@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>意图分流提示词治理方案</title>
+<style>
+:root {
+  color-scheme: light;
+  --paper: #f9faf7;
+  --surface: #fff;
+  --ink: #172c25;
+  --muted: #5d6b64;
+  --green: #245847;
+  --soft: #edf2eb;
+  --line: #dce4db;
+  --gold-bg: #faf7ee;
+  --gold-line: #d4c49c;
+  --mono: "SFMono-Regular", Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+* { box-sizing: border-box; }
+html { scroll-padding-top: 84px; scroll-behavior: smooth; }
+body { margin: 0; color: var(--ink); background: var(--paper); font: 14px/1.9 var(--sans); -webkit-font-smoothing: antialiased; }
+a { color: var(--green); text-underline-offset: 4px; }
+code, pre { font-family: var(--mono); }
+code { font-size: 12.5px; padding: 1px 6px; border-radius: 4px; background: var(--soft); color: #1d4a3b; overflow-wrap: anywhere; }
+:focus-visible { outline: 3px solid #598547; outline-offset: 3px; }
+.topbar { position: sticky; top: 0; z-index: 20; height: 64px; background: rgba(249,250,247,.97); border-bottom: 1px solid var(--line); }
+.topbar-inner { max-width: 1240px; height: 100%; margin: auto; padding: 0 32px; display: flex; align-items: center; gap: 20px; }
+.brand { font-size: 18px; font-weight: 650; color: var(--ink); text-decoration: none; }
+.brand span { margin-left: 14px; padding-left: 14px; border-left: 1px solid var(--line); color: var(--muted); font: 10px/1.3 var(--mono); }
+.toc { margin-left: auto; display: flex; gap: 18px; font-size: 13px; flex-wrap: wrap; }
+.toc a { color: var(--muted); text-decoration: none; }
+.toc a:hover { color: var(--green); }
+main { max-width: 1240px; margin: auto; padding: 0 32px 120px; }
+.hero { padding: 56px 0 8px; }
+.eyebrow { display: flex; align-items: center; gap: 12px; margin-bottom: 22px; color: var(--green); font: 11px/1.5 var(--mono); letter-spacing: .06em; }
+.eyebrow::before { content: ""; width: 25px; height: 2px; background: var(--green); }
+h1 { margin: 0 0 20px; font-size: clamp(28px, 3.2vw, 44px); line-height: 1.25; letter-spacing: -.03em; }
+h1 span { display: block; margin-top: 12px; font-size: clamp(18px, 2vw, 24px); font-weight: 450; color: var(--green); letter-spacing: -.01em; }
+.lead { max-width: 920px; font-size: 16px; line-height: 1.95; }
+h2 { margin: 72px 0 14px; padding-top: 28px; border-top: 1px solid var(--line); font-size: 28px; line-height: 1.35; letter-spacing: -.02em; }
+h3 { margin: 32px 0 10px; font-size: 18px; }
+p { margin: 0 0 14px; max-width: 980px; }
+.callout { margin: 20px 0; padding: 18px 22px; border: 1px solid var(--line); border-left: 4px solid var(--green); border-radius: 8px; background: var(--surface); }
+.callout.gold { border-left-color: #b39a5c; background: var(--gold-bg); }
+.callout p:last-child { margin-bottom: 0; }
+.ev { display: inline-block; padding: 0 8px; border-radius: 10px; font-size: 11.5px; line-height: 20px; font-weight: 600; white-space: nowrap; vertical-align: 1px; }
+.ev-real { background: #dcefd0; color: #2c5a1e; }
+.ev-code { background: #dfe9f0; color: #22465c; }
+.ev-demo { background: #f3e8cf; color: #6d531a; }
+.table-wrap { margin: 18px 0; overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+table { width: 100%; border-collapse: collapse; font-size: 13.5px; line-height: 1.8; }
+th { text-align: left; padding: 12px 16px; background: #eef3ec; font-weight: 650; white-space: nowrap; }
+td { padding: 12px 16px; border-top: 1px solid var(--line); vertical-align: top; }
+td:first-child { white-space: nowrap; font-weight: 600; }
+td code { white-space: nowrap; }
+figure { margin: 24px 0; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); overflow: hidden; }
+.figure-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 18px; border-bottom: 1px solid var(--line); font-weight: 650; }
+.figure-bar small { margin-right: 10px; color: var(--green); font: 11px var(--mono); letter-spacing: .06em; }
+.figure-bar .hint { font-weight: 400; color: var(--muted); font-size: 12px; }
+.stage { overflow-x: auto; padding: 8px; }
+.stage svg { display: block; margin: auto; min-width: 960px; }
+figcaption { padding: 10px 18px 14px; color: var(--muted); font-size: 13px; border-top: 1px solid var(--line); }
+/* SVG */
+.flow text { font-family: var(--sans); fill: #203b31; font-size: 14px; }
+.flow .heading { font-size: 17px; font-weight: 650; }
+.flow .lane { font-size: 14px; font-weight: 650; fill: #2c4a3e; }
+.flow .small { font-size: 12.5px; fill: #536b60; }
+.flow .code { font-family: var(--mono); font-size: 12px; fill: #1d4a3b; }
+.flow .node-title { font-size: 15px; font-weight: 650; }
+.flow .badge { font: 600 11.5px var(--mono); fill: #fff; }
+.flow .gold { font-size: 13px; fill: #6d5a2a; }
+.flow .line { fill: none; stroke: #426e60; stroke-width: 1.6; marker-end: url(#ar); }
+.flow .thin { fill: none; stroke: #7d8f99; stroke-width: 1.2; stroke-dasharray: 4 3; marker-end: url(#ar2); }
+.flow .node-link rect:first-child { transition: stroke .15s, stroke-width .15s; }
+.flow .node-link:hover rect:first-child, .flow .node-link:focus rect:first-child { stroke: #245847; stroke-width: 2.2; }
+/* node cards */
+.nodes { display: grid; gap: 18px; margin-top: 18px; }
+.node { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); overflow: hidden; }
+.node:target { border-color: var(--green); box-shadow: 0 0 0 3px #d7edb4; }
+.node-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; padding: 14px 20px; border-bottom: 1px solid var(--line); background: #fbfcfa; }
+.node-num { display: inline-flex; align-items: center; justify-content: center; min-width: 34px; height: 22px; border-radius: 11px; color: #fff; font: 600 12px var(--mono); }
+.node-title { font-size: 16px; font-weight: 650; }
+.node-title code { font-size: 14px; }
+.fam { font-size: 12px; color: var(--muted); }
+.node-head .ev { margin-left: auto; }
+.node-head .ev + .ev { margin-left: 0; }
+.node-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr) minmax(0, 1fr); }
+.cell { padding: 14px 20px 16px; min-width: 0; }
+.cell + .cell { border-left: 1px solid var(--line); }
+.cell h4 { margin: 0 0 6px; font-size: 12px; letter-spacing: .08em; color: var(--green); }
+.cell ul, .cell ol { margin: 0; padding-left: 18px; }
+.cell li { margin: 2px 0; }
+pre { margin: 6px 0 0; padding: 10px 12px; border-radius: 8px; background: #f3f6f1; border: 1px solid #e3ebe1; font-size: 12px; line-height: 1.65; white-space: pre-wrap; word-break: break-word; color: #1f3a30; }
+.node-foot { display: flex; flex-wrap: wrap; gap: 6px 22px; padding: 10px 20px; border-top: 1px dashed var(--line); font-size: 12.5px; color: var(--muted); }
+.node-foot b { color: var(--ink); font-weight: 600; }
+.why { margin-top: 10px; padding: 8px 12px; border-radius: 8px; background: #f1f6ee; font-size: 13px; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin: 18px 0; }
+.panel { padding: 16px 20px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+.panel h3 { margin-top: 0; }
+.panel ul { margin: 0; padding-left: 18px; }
+details.q { margin: 10px 0; padding: 12px 18px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+details.q summary { font-weight: 600; }
+details.q div { margin-top: 8px; color: #2a4238; }
+@media (max-width: 900px) {
+  .node-body { grid-template-columns: 1fr; }
+  .cell + .cell { border-left: 0; border-top: 1px solid var(--line); }
+  .two { grid-template-columns: 1fr; }
+  .toc { display: none; }
+  main, .topbar-inner { padding-left: 18px; padding-right: 18px; }
+  td:first-child { white-space: normal; }
+}
+
+.doc h2 { scroll-margin-top: 84px; }
+.doc pre { font-size: 12.5px; }
+.doc blockquote { margin: 0 0 18px; padding: 14px 20px; border-left: 4px solid var(--green); border-radius: 8px; background: var(--surface); border: 1px solid var(--line); border-left-width: 4px; color: #2a4238; }
+.doc blockquote p { margin: 4px 0; }
+.doc ul, .doc ol { max-width: 980px; padding-left: 22px; }
+.doc li { margin: 4px 0; }
+.doc hr { border: 0; border-top: 1px solid var(--line); margin: 40px 0 0; }
+.doc table td:first-child { white-space: normal; }
+.doc td code, .doc th code { white-space: nowrap; }
+.conclusion { margin: 18px 0; padding: 18px 22px; border-radius: 10px; background: #edf4e8; border: 1px solid #aac39f; font-size: 16px; }
+.flow .llm { fill: #6d5a2a; }
+</style>
+</head>
+<body>
+<header class="topbar"><div class="topbar-inner">
+  <a class="brand" href="#top">Compass 第 22 课<span>INTENT ROUTING · GOVERNANCE</span></a>
+  <nav class="toc" aria-label="目录"><a href="#s0">结论</a><a href="#s1">问题</a><a href="#s2">对照 Compass</a><a href="#s3">四层分工</a><a href="#s4">落地示例</a><a href="#s5">谁改什么</a><a href="#s6">评测</a><a href="#s7">取舍</a><a href="#s8">迁移步骤</a><a href="#s9">多轮任务边界</a><a href="#s10">对应速查</a></nav>
+</div></header>
+<main id="top" class="doc">
+<!-- mig:start --><aside class="mig-banner" style="margin:20px 0 0;padding:14px 18px;border:1px solid #c6d5ea;border-left:4px solid #3b6ea5;border-radius:8px;background:#f1f5fb;color:#1f2d3d;font-size:14px;line-height:1.8"><p style="margin:0">全流程案例里，从 <a href="../../全流程/cases/01-常规案例-支付失败峰值日对比/2-意图识别与路由.html#topics">阶段 2 意图识别与路由 › 专题与改进方案</a> 链接到本页。全流程入口：<a href="../../全流程/index.html">全流程目录</a>。</p></aside><!-- mig:end -->
+<section class="hero">
+  <div class="eyebrow">LESSON 22 · 企业经营语义治理 · 学习笔记 04</div>
+  <h1>意图分流提示词治理方案<span>把第 22 课的思路搬到「维修建议 / 备件服务」</span></h1>
+</section>
+<blockquote><p>用途：工作中的流程编排 Agent 入口分流提示词越写越长，借第 22 课和 Compass 路由的做法给出一套可维护、可扩展的结构。</p><p>依据：第 22 课技术方案 §1.1、§3.3、§3.4、§4.2；Compass 代码 <code>apps/agent/src/compass_agent/routing/</code>、<code>prompts/support/routing/scenes.json</code>、<code>context_runtime/{assembly.json,history.py,selection.py,optimizer.py,compaction.py}</code>、<code>apps/web/src/server/modules/semantic/runtime.ts</code>。</p><p>配套：<a href="00-阅读地图.md">00-阅读地图</a> · <a href="01-术语表.md">01-术语表</a> · <a href="03-语义工具串联案例.html">03-语义工具串联案例</a> · <a href="05-多轮意图变化案例.html">05-多轮意图变化案例</a></p></blockquote>
+<h2 id="s0">一句话结论</h2>
+<p class="conclusion"><b>模型只回答“用户想做什么”，代码回答“现在是什么状态”和“该去哪个节点”。</b> 场景登记成数据，提示词由登记表生成；状态事实由流程变量确定性计算；节点映射写成一张可穷举测试的决策表；判不准时请用户选。</p>
+<p class="conclusion">多轮对话再加一层：<b>每轮先判本轮和已有任务的关系（relation），再按任务卡组装上下文、过滤结果引用</b>。场景变化和任务变化是两回事，见 §9 的 Compass 经营分析九轮案例。</p>
+<h2 id="s1">1. 现在这段提示词的问题</h2>
+<h3>1.1 它其实是一张 4×2 的决策表</h3>
+<p>把六类判定拆开，只剩两个变量：</p>
+<ul><li><b>用户意图</b>（语义问题，适合模型）：换其他备件 / 查备件详情 / 推荐备件 / 查库存；</li><li><b>维修上下文是否存在</b>（状态问题，适合代码）：<code>repair_ctx = 已输出维修建议 OR follow_up_hit_tool 的 options 含「查询相关推荐备件」</code>。</li></ul>
+<div class="table-wrap"><table><thead><tr><th>意图 \ repair_ctx</th><th>无</th><th>有</th></tr></thead><tbody><tr><td>换其他备件</td><td><code>matertal_empty</code></td><td><code>matertal_empty</code></td></tr><tr><td>查备件详情</td><td><code>material_info_slot_check_copy</code></td><td><b>未定义</b>（落入兜底）</td></tr><tr><td>推荐备件</td><td>固定文案 + <code>material_info_stop_copy</code></td><td><code>product_info_slot_check_2</code></td></tr><tr><td>查库存</td><td><code>material_info_slot_check_copy</code></td><td><code>product_info_slot_check_2</code></td></tr><tr><td>都不是</td><td>不推进，输出“请说明要查询的备件，或描述故障现象。”</td><td>同左</td></tr></tbody></table></div>
+<p>原提示词用 6 段自然语言加“按顺序、先命中先返回、不属于第 0/1/2 类”来表达这 8 个格子。表格一画出来，问题就暴露了：</p>
+<ol><li><b>有漏格</b>：已经有维修建议的会话里用户问“这个备件的详情”，第 1 类要求“无维修建议”，第 3 类要求“推荐”，结果落到兜底，用户被要求“说明要查询的备件”。这类缺口在长提示词里很难被评审发现。</li><li><b>状态判断交给了模型</b>：“上下文里有没有维修建议”“options 里有没有某个按钮”是可以从流程记录里精确算出的事实，现在靠模型读【近期对话历史】去猜。历史窗口一截断、渲染卡片换了措辞、按钮文案改了，判定就漂移。</li><li><b>条件互相引用</b>：第 3 类写“不属于第 0、1、2 类”，改任何一类都会连带影响后面的类，顺序本身成了隐含规则。</li><li><b>节点 ID 硬编码进提示词</b>：<code>material_info_slot_check_copy</code>、<code>product_info_slot_check_2</code>、<code>matertal_empty</code>（还带拼写错误）都是画布复制产生的内部名。画布一改名，提示词就要跟着改；模型还要“逐字抄写”这些 ID，抄错就进错节点。</li><li><b>确定性文案由模型输出</b>：第 2 类的“尚未获取任何维修建议，无法推荐备件。”是固定话术，应该由一个 OUTPUT 节点输出。</li><li><b>示例重叠</b>：“有哪些备件”“该换什么件”出现在“推荐”里，口语上也可能是“查详情”。描述和示例只有正例，没有反例和边界说明。</li><li><b>每加一个场景都要改整段</b>：新增“备件价格”“备件替代料”时，要重新排六类的顺序、补“不属于第 N 类”，还要回头检查所有已有类会不会被抢走。</li><li><b>无法分层回归</b>：路由错了以后，说不清是“意图判错”“状态判错”还是“映射写错”，只能整段重写再人工点测。</li></ol>
+<h3>1.2 流程图上的同类信号</h3>
+<p>截图里的维修建议流程（REPAIR-ADVICE-OPT）有相同的味道：</p>
+<ul><li><code>is_ask_for_pseudo</code>（LLM）同样把“用户是否明确要假性/真性”与业务默认值（“未明确表态就走假性”）写在一起。默认值属于业务规则，应该放进决策表。</li><li>假性 / 真性两条分支结构几乎一样（查询 → 追问 → 等待 → 渲染 → 结束），靠 <code>_copy</code> 复制出来，还留下 <code>ra_follow_up</code>、<code>ra_product_model_test</code> 等游离节点。维护时需要两边同步改。</li><li>“<code>pseudo_fault_query</code> 未查到合适建议则转真性追问”是根据工具返回值决定的边，这类边已经是确定性的，做得对；入口分流也应该向这个方向靠。</li></ul>
+<h2 id="s2">2. Compass 和第 22 课是怎么处理同类问题的</h2>
+<div class="table-wrap"><table><thead><tr><th>Compass 的做法</th><th>出处</th><th>搬到备件场景的含义</th></tr></thead><tbody><tr><td>40 个场景登记在一份场景目录 <code>scenes.json</code>，每项有 <code>scene_id</code>、<code>category_id</code>、描述、示例、<code>response_mode</code>、SOP。<b>分类器只读描述和示例</b>，路由完成后才把命中场景的 SOP 加入 system 消息</td><td>技术方案 §3.4；<code>routing/README.md</code></td><td>加场景 = 加一行登记；分类提示词由目录生成，场景 SOP 只在命中后装配</td></tr><tr><td>分类输出用 JSON Schema 约束，<code>scene_id</code> 的 <code>enum</code> 直接从目录生成</td><td><code>routing/intent.py</code> <code>flash_input</code>：<code>schema[...][&quot;enum&quot;] = list(scenes)</code></td><td>模型只能输出登记过的意图 ID，永远不输出节点 ID</td></tr><tr><td>路由属性（<code>category_id</code>、<code>response_mode</code>、难度）由代码包控制，描述与示例从发布版本读取；后台改固定属性会被拒绝</td><td><code>routing/README.md</code>、<code>routing/dictionary.py</code></td><td>业务可改“怎么描述这个意图”，工程管“这个意图走到哪”</td></tr><tr><td>分类后由代码按场景特征做确定性修正，例如 <code>response_mode</code> 为 clarify/handoff/refuse 时交付形式改为 existing</td><td><code>routing/service.py</code> <code>select_route</code></td><td>模型给语义标签，代码按规则决定后续走向</td></tr><tr><td>JEV 分类带概率门槛（默认 0.5）和与第二名的间隔（0.1），不满足就回退 Flash；信息不足有专门的 SC-33，闲聊有 SC-39</td><td><code>routing/intent.py</code> <code>choice</code>；<code>instructions.json</code></td><td>低置信、多义、与备件无关各有明确出口</td></tr><tr><td><code>resolveMetric</code>：候选为 0 返回 <code>no_match</code>，多于 1 返回 <code>needs_clarification</code> 带候选，唯一时才继续检查绑定和参数</td><td><code>web/.../semantic/runtime.ts</code>；技术方案 §4.2</td><td>判不准就出选择卡（最多三项），用户选择后在原轮次继续</td></tr><tr><td>工具返回状态码（<code>unavailable_binding</code>、<code>query_forbidden</code>、<code>needs_parameters</code>、<code>budget_exhausted</code>），模型据状态决定下一步</td><td>技术方案 §3.1、§3.3</td><td>“有没有维修建议”这类事实由流程/工具算好交给路由，不让模型从历史里猜</td></tr><tr><td>每个 Run 受理时固定 PromptOps generation 和 Registry 清单，恢复与重试沿用原版本</td><td>技术方案 §3.3</td><td>登记表和决策表带版本，会话固定版本；评测可按版本回放</td></tr><tr><td>§1.1 按“变更类型 → 维护入口 → 对运行链路的影响”分工：定义类变更进 Registry，协作方式进 PromptOps SOP，新计算能力才需要工程改代码</td><td>技术方案 §1.1</td><td>给备件流程也列一张“谁改什么”的表（见 §5）</td></tr></tbody></table></div>
+<p>第 22 课的核心一句话是“把口径从模型脑子里拿出来变成可治理的数据资产”。入口分流的对应说法是：<b>把“场景定义”和“路由规则”从提示词里拿出来，变成可治理的数据资产</b>；模型只保留它擅长、规则写不全的那部分——理解用户口语。</p>
+<h2 id="s3">3. 目标结构：四层分工</h2>
+<figure><div class="figure-bar"><span><small>FIG. 01</small>四层分工：状态事实 → 意图分类 → 路由决策表 → 场景 SOP</span></div><div class="stage" tabindex="0" role="region" aria-label="流程图，可横向滚动"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 360" class="flow" role="img" aria-label="意图分流四层分工" style="width:1180px;max-width:100%;height:auto">
+<defs><marker id="ar" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#426e60"/></marker>
+<marker id="ar3" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#807049"/></marker></defs>
+<style>.flow .confirm { fill: none; stroke: #807049; stroke-width: 1.6; stroke-dasharray: 6 4; marker-end: url(#ar3); }</style>
+<rect width="1180" height="360" fill="#fff"/><rect x="24" y="140" width="120" height="64" rx="9" fill="#f6f8f3" stroke="#d2ddd2"/><text x="38" y="166" class="node-title">用户消息</text><text x="38" y="190" class="small">本轮输入</text><rect x="176" y="92" width="240" height="160" rx="9" fill="#edf3e7" stroke="#a9c29d"/><text x="190" y="118" class="node-title">① 状态事实 · 代码</text><text x="190" y="142" class="code">has_repair_advice</text><text x="190" y="163" class="code">recommend_entry_available</text><text x="190" y="184" class="code">pending_wait</text><text x="190" y="205" class="small">从流程记录精确计算</text><rect x="448" y="104" width="230" height="136" rx="9" fill="#faf7ee" stroke="#d4c49c"/><text x="462" y="130" class="node-title">② 意图分类 · LLM</text><text x="462" y="154" class="">输出 intent_id</text><text x="462" y="175" class="">置信度 + 次选</text><text x="462" y="196" class="">槽位（备件名/编码/型号）</text><rect x="710" y="104" width="220" height="136" rx="9" fill="#edf3e7" stroke="#a9c29d"/><text x="724" y="130" class="node-title">③ 路由决策表 · 代码</text><text x="724" y="154" class="">intent × 状态</text><text x="724" y="175" class="">→ 目标节点 / 预置话术</text><text x="724" y="196" class="small">发布时穷举校验每一格</text><rect x="990" y="28" width="166" height="84" rx="9" fill="#fff" stroke="#bdcfc2"/><text x="1004" y="54" class="node-title">目标节点</text><text x="1004" y="78" class="small">④ 进入后才装配</text><text x="1004" y="99" class="small">该场景 SOP</text><rect x="990" y="138" width="166" height="84" rx="9" fill="#faf7ee" stroke="#d4c49c" stroke-dasharray="5 3"/><text x="1004" y="164" class="node-title">澄清节点</text><text x="1004" y="188" class="small">最多三项选择卡</text><text x="1004" y="209" class="small">OUTPUT + WAIT</text><rect x="990" y="248" width="166" height="84" rx="9" fill="#fff" stroke="#bdcfc2"/><text x="1004" y="274" class="node-title">兜底 OUTPUT</text><text x="1004" y="298" class="small">out_of_scope</text><text x="1004" y="319" class="small">固定话术，不推进</text><path d="M144 172 H174" class="line"/><path d="M416 172 H446" class="line"/><path d="M678 172 H708" class="line"/><path d="M930 150 C958 150, 958 70, 988 70" class="line"/><text x="934" y="96" class="small">唯一命中</text><path d="M930 180 H988" class="line"/><text x="936" y="172" class="small">低置信</text><path d="M930 210 C958 210, 958 290, 988 290" class="line"/><text x="934" y="262" class="small">无关</text><path d="M988 206 C950 206, 960 300, 860 300 C830 300, 822 280, 822 244" class="confirm"/><text x="540" y="304" class="small">用户点选后带 intent 回到决策表，跳过分类器 →</text>
+</svg></div><figcaption>绿色为代码确定性计算，金色为模型或需要用户参与的环节；虚线是澄清后带着用户选择回到决策表。</figcaption></figure>
+<div class="table-wrap"><table><thead><tr><th>层</th><th>谁来做</th><th>负责什么</th><th>适合交给它的原因</th></tr></thead><tbody><tr><td>① 状态事实</td><td>代码 / TOOL 节点</td><td>计算 <code>has_repair_advice</code>、<code>recommend_entry_available</code>、当前等待节点、已有槽位</td><td>来源于流程执行记录，可以精确计算，结果必须稳定可复现</td></tr><tr><td>② 意图分类</td><td>LLM</td><td>从口语中识别意图（枚举）、抽取槽位（备件名、编码、型号）、给出置信度和次选</td><td>口语表达无限，规则写不全</td></tr><tr><td>③ 路由决策表</td><td>代码 / 条件分支节点</td><td>按“意图 × 状态”查表得出目标节点、预置话术；校验节点存在</td><td>业务规则需要能穷举评审、单元测试、按版本回滚</td></tr><tr><td>④ 场景 SOP 装配</td><td>流程引擎</td><td>进入目标节点后才加载该场景的提示词（如推荐备件的槽位检查要求）</td><td>入口提示词长度与场景数量脱钩，各场景 SOP 独立修改</td></tr></tbody></table></div>
+<p>判断一件事放哪一层，问一句：<b>“同样的输入，它是否必须每次给出同样的答案，而且答案能从系统记录里算出来？”</b> 能算出来就交给代码；需要理解人话就交给模型。</p>
+<p>另外两个和流程图相关的规则：</p>
+<ul><li><b>等待节点优先</b>：会话停在 WAIT_FOR_RESPONSE（例如“等待用户补充产品型号”）时，先判断本轮是否在回答这个追问。是就回到原节点继续；用户明显换了话题才走全局入口分流。这对应 Compass 的“持久等待与恢复原 Run”。</li><li><b>业务默认值进表</b>：<code>is_ask_for_pseudo</code> 的“未明确表态走假性”写成决策表的一行，模型只输出 <code>pseudo / real / unspecified</code>。</li></ul>
+<h2 id="s4">4. 具体落地示例</h2>
+<h3>4.1 意图登记表（业务可维护）</h3>
+<pre># intents/spare_parts.yaml —— 版本 v4，负责人：备件业务组
+domain: spare_parts
+intents:
+  - id: spare.switch
+    name: 换查其他备件
+    description: 用户放弃当前备件，想查另一个备件或型号
+    examples: [&quot;查一下其他备件&quot;, &quot;换一个&quot;, &quot;还有别的备件吗&quot;, &quot;查另一个型号的&quot;]
+    counter_examples:
+      - { text: &quot;这个备件有货吗&quot;, belongs_to: spare.stock }
+    status: active
+
+  - id: spare.detail
+    name: 查备件详情
+    description: 用户想了解某个具体备件的名称、编码、规格、适用机型等信息，不涉及推荐和库存
+    examples: [&quot;XX 电机的编码是多少&quot;, &quot;这个备件适用哪些型号&quot;, &quot;查一下 B1203 的详情&quot;]
+    counter_examples:
+      - { text: &quot;该换什么件&quot;, belongs_to: spare.recommend }
+    slots: [material_name, material_code, product_model]
+    status: active
+
+  - id: spare.recommend
+    name: 推荐备件
+    description: 用户希望系统根据故障或维修建议，告诉他应该更换哪些备件
+    examples: [&quot;推荐一下备件&quot;, &quot;该换什么件&quot;, &quot;维修要用到哪些配件&quot;]
+    counter_examples:
+      - { text: &quot;B1203 有哪些规格&quot;, belongs_to: spare.detail }
+    status: active
+
+  - id: spare.stock
+    name: 查备件库存
+    description: 用户想知道某个或某些备件是否有库存、在哪里有货、数量多少
+    examples: [&quot;有库存吗&quot;, &quot;这几个件仓库里还有没有&quot;, &quot;附近网点有没有货&quot;]
+    slots: [material_name, material_code, region]
+    status: active
+
+  - id: out_of_scope
+    name: 与备件无关或信息不足
+    description: 闲聊、否定、与备件服务无关，或无法看出想查什么
+    examples: [&quot;不用了&quot;, &quot;你好&quot;, &quot;算了&quot;]
+    status: system</pre>
+<p>要点：</p>
+<ul><li>每个意图有<b>反例</b>和归属，专门处理“有哪些备件”“该换什么件”这种边界说法。</li><li>描述只写“用户想做什么”，不写状态条件，不写节点。</li><li>有 <code>status</code>、版本和负责人，下线意图时先置 <code>deprecated</code> 观察一段时间。</li></ul>
+<h3>4.2 状态事实登记（工程维护）</h3>
+<div class="table-wrap"><table><thead><tr><th>事实</th><th>计算方式</th><th>写入时机</th></tr></thead><tbody><tr><td><code>has_repair_advice</code></td><td>本会话中 <code>ra_repair_render</code> 或 <code>pseudo_repair_render</code> 成功执行过</td><td>渲染节点执行成功时写会话变量</td></tr><tr><td><code>recommend_entry_available</code></td><td>最近一次 <code>follow_up_hit_tool</code> 返回的 options 中含选项<b>编码</b> <code>RECOMMEND_SPARE</code>（不比较展示文案）</td><td><code>follow_up_hit_tool</code> 返回时写会话变量</td></tr><tr><td><code>repair_ctx</code></td><td><code>has_repair_advice OR recommend_entry_available</code></td><td>路由前派生</td></tr><tr><td><code>pending_wait</code></td><td>当前停留的 WAIT_FOR_RESPONSE 节点 key，没有则为空</td><td>流程引擎维护</td></tr></tbody></table></div>
+<p>老会话没有这些变量时，上线初期可以用一个 TOOL 节点从历史工具调用记录里补算一次，补算逻辑也是代码。</p>
+<h3>4.3 节点别名（隔离画布改名）</h3>
+<p>决策表引用稳定的业务 key，由每个流程版本维护 key → 画布节点 ID 的映射：</p>
+<pre># flow REPAIR-ADVICE-OPT / 备件服务 v12 的节点映射
+node_aliases:
+  spare.switch.entry: matertal_empty
+  spare.detail.slot_check: material_info_slot_check_copy
+  spare.recommend.slot_check: product_info_slot_check_2
+  spare.recommend.no_advice_stop: material_info_stop_copy</pre>
+<p>发布流程版本时校验：决策表引用的每个 key 都能映射到画布上存在的节点，否则拒绝发布。画布改名只改这张映射。</p>
+<h3>4.4 路由决策表（工程维护，业务评审）</h3>
+<pre># routes/spare_parts.yaml —— 与 intents v4、node_aliases v12 一起发布
+routes:
+  - intent: spare.switch
+    target: spare.switch.entry
+
+  - intent: spare.detail
+    target: spare.detail.slot_check
+    # 原提示词在 repair_ctx=有 时未定义，这里补齐，需业务确认
+
+  - intent: spare.recommend
+    when: repair_ctx
+    target: spare.recommend.slot_check
+  - intent: spare.recommend
+    when: not repair_ctx
+    preset_message: &quot;尚未获取任何维修建议，无法推荐备件。&quot;
+    target: spare.recommend.no_advice_stop
+
+  - intent: spare.stock
+    when: repair_ctx
+    target: spare.recommend.slot_check
+  - intent: spare.stock
+    when: not repair_ctx
+    target: spare.detail.slot_check
+
+  - intent: out_of_scope
+    preset_message: &quot;请说明要查询的备件，或描述故障现象。&quot;
+    target: null # 不推进</pre>
+<p>规则：同一意图下各行的 <code>when</code> 互斥且覆盖全部状态，由发布检查自动验证（意图数 × 状态组合穷举一遍，看是否每格恰好命中一行）。这一步能直接查出原提示词里的漏格。</p>
+<h3>4.5 分类器的输入输出契约</h3>
+<p>输入（由流程引擎组装）：</p>
+<pre>{
+  &quot;latest_message&quot;: &quot;那这个件有货吗&quot;,
+  &quot;recent_turns&quot;: [&quot;……最近 3 轮，仅用于理解“这个”“换一个”等指代……&quot;],
+  &quot;state_hint&quot;: { &quot;current_material&quot;: &quot;B1203 驱动电机&quot; },
+  &quot;pending_wait&quot;: null
+}</pre>
+<p>输出（JSON Schema 约束，<code>intent</code> 的 enum 由登记表生成）：</p>
+<pre>{
+  &quot;intent&quot;: &quot;spare.stock&quot;,
+  &quot;confidence&quot;: 0.86,
+  &quot;alternatives&quot;: [{ &quot;intent&quot;: &quot;spare.detail&quot;, &quot;confidence&quot;: 0.1 }],
+  &quot;slots&quot;: { &quot;material_name&quot;: &quot;B1203 驱动电机&quot; }
+}</pre>
+<p>路由代码：</p>
+<pre>def route(cls_out, facts, table, aliases, policy):
+    top, second = cls_out.intent, (cls_out.alternatives or [None])[0]
+    margin = cls_out.confidence - (second.confidence if second else 0)
+    if cls_out.confidence &lt; policy.min_conf or margin &lt; policy.min_margin:
+        return Clarify(options=[top] + [a.intent for a in cls_out.alternatives][:2])
+    row = table.match(intent=top, facts=facts)        # 恰好一行，发布时已验证
+    return Advance(node_id=aliases[row.target] if row.target else None,
+                   preset_message=row.preset_message,
+                   slots=cls_out.slots)</pre>
+<p><code>Clarify</code> 对应一个 OUTPUT + WAIT 组合节点，展示最多三个按钮（“查这个备件的详情 / 查库存 / 推荐备件”）。用户点选后直接带着 <code>intent</code> 回到路由，跳过分类器。这与第 22 课 §4.2“多候选请本人选择，选择后在原轮次继续”是同一模式。</p>
+<h3>4.6 改写后的分类提示词</h3>
+<p>由登记表模板生成，加场景只改登记表：</p>
+<pre>你是「备件服务」入口的意图分类器。只判断用户本轮想做什么，并抽取提到的备件信息。
+你不决定流程节点，不回答用户，不查询数据。
+
+【可选意图】
+{{#each intents}}
+- {{id}}（{{name}}）：{{description}}
+  例：{{examples}}
+  {{#if counter_examples}}易混：{{#each counter_examples}}“{{text}}”属于 {{belongs_to}}；{{/each}}{{/if}}
+{{/each}}
+
+【判断规则】
+1. 以用户最新一条消息为准；近期对话只用来理解“这个”“换一个”“它”等指代。
+2. 一句话里同时有多个诉求时，选用户最想先做的那个，其余放进 alternatives。
+3. 两个意图都说得通时如实给出较低的 confidence，并把另一个放进 alternatives。
+4. 与备件无关、否定、无法判断时选 out_of_scope。
+
+【输出】严格按给定 JSON Schema 输出，不输出其他文字。</pre>
+<p>对比原提示词：状态条件、节点 ID、固定话术、类别顺序全部移出；提示词长度只随意图数线性增长，每个意图是一个独立条目。</p>
+<h3>4.7 在可视化画布上的样子</h3>
+<pre>[入口 EMPTY]
+   → [TOOL 计算状态事实 spare_ctx_facts]        // 写 has_repair_advice、recommend_entry_available
+   → [判断 pending_wait 是否为空 · 条件分支]
+        ├─ 非空 → [LLM 是否在回答追问] → 是：回原 WAIT 节点 / 否：继续
+        └─ 空   → [LLM 意图分类 spare_intent_classify]   // 只输出 intent JSON
+                  → [TOOL/代码 路由决策 spare_route]      // 查表，输出 target + preset_message
+                       ├─ Clarify → [OUTPUT 选择卡] → [WAIT] → 回 spare_route
+                       ├─ preset_message → [OUTPUT 固定话术] → 目标节点
+                       └─ 目标节点（按 node_aliases 跳转）</pre>
+<p>如果平台没有代码节点，第三步可用“条件分支”节点写表达式（<code>intent == &quot;spare.recommend&quot; &amp;&amp; repair_ctx</code>），条件分支节点本身就是决策表的可视化形态；登记表仍作为单一来源，用脚本生成分支配置。</p>
+<h2 id="s5">5. 谁改什么（对照第 22 课 §1.1）</h2>
+<div class="table-wrap"><table><thead><tr><th>变化</th><th>维护入口</th><th>对运行链路的影响</th></tr></thead><tbody><tr><td>用户换了新说法、某类经常被判错</td><td>业务在意图登记表补示例和反例</td><td>只影响分类；跑分类评测集后发布</td></tr><tr><td>新增一个意图（如“备件价格”“替代料”）</td><td>业务加登记行；工程在决策表加对应行和目标节点</td><td>发布检查验证覆盖与节点存在；新场景 SOP 独立维护</td></tr><tr><td>同一意图在不同状态下要去不同节点</td><td>工程改决策表的 <code>when</code>，业务评审</td><td>只跑决策表单测与端到端回放，分类器不变</td></tr><tr><td>需要新的状态事实（如“是否已选定产品型号”）</td><td>工程新增状态计算与写入时机</td><td>决策表才能引用；提示词不变</td></tr><tr><td>画布节点改名、复制、拆分</td><td>改 <code>node_aliases</code></td><td>决策表和提示词都不变</td></tr><tr><td>场景内部的追问方式、渲染要求</td><td>改该节点的场景 SOP</td><td>入口分流不受影响</td></tr></tbody></table></div>
+<h2 id="s6">6. 评测与可观测</h2>
+<p>分三层测，路由出错时能定位到层：</p>
+<div class="table-wrap"><table><thead><tr><th>层</th><th>测什么</th><th>方式</th><th>何时跑</th></tr></thead><tbody><tr><td>决策表</td><td>意图 × 状态的每个格子是否恰好命中一行</td><td>纯代码穷举，几毫秒</td><td>每次改表、每次发布</td></tr><tr><td>意图分类</td><td>准确率、混淆矩阵、低置信比例</td><td>金标集：<code>消息 + 指代所需历史 → 期望 intent</code>，100–300 条，来自线上日志与边界改写</td><td>改描述/示例/模型时</td></tr><tr><td>端到端回放</td><td>真实会话重放后到达的节点是否符合预期</td><td>取线上会话（含状态事实），按新版本重放，对比节点</td><td>发布前</td></tr></tbody></table></div>
+<p>每次路由记录：登记表版本、决策表版本、节点映射版本、分类输出（含置信度与次选）、状态事实、最终节点。排查误路由时先看状态事实对不对，再看意图对不对，最后看表。这对应第 22 课“Run 固定版本 + 私有回执”的做法。</p>
+<h2 id="s7">7. 取舍</h2>
+<ul><li><b>多一层结构</b>：从“一段提示词”变成“登记表 + 决策表 + 映射 + 提示词模板”。意图在 3–5 个且稳定时收益有限；超过 8 个、或多人维护、或频繁改画布时收益明显。</li><li><b>调用次数基本不变</b>：分类仍是一次模型调用，状态计算和查表是代码，延迟可忽略。提示词变短后通常更快、更稳。</li><li><b>依赖平台能力</b>：需要会话变量和条件分支/代码节点。没有代码节点时用条件分支表达式加脚本生成配置。</li><li><b>状态事实要有人维护</b>：新增渲染节点时要记得写变量。发布检查可以加一条：被决策表引用的事实必须有写入点。</li><li><b>场景很多时再上检索</b>：意图超过三五十个时，先按领域分两级（Compass 的 <code>category_id</code> → <code>scene_id</code>），或先按向量召回 top-k 意图再分类。规模没到之前不必引入。</li><li><b>不要把语义判断塞回规则</b>：关键词正则（含“推荐”就算推荐）容易误伤“我不要推荐，只查详情”。规则层只处理状态和映射，语义留给模型。</li></ul>
+<h2 id="s8">8. 渐进迁移步骤</h2>
+<ol><li><b>建基线</b>：从线上日志抽 100–200 条入口消息，人工标注期望意图和期望节点，跑当前提示词记录准确率。同时把原六类画成 4×2 表，和业务确认漏格（“有维修建议时查详情”去哪）。</li><li><b>先抽状态</b>：在分类节点前加一个 TOOL 节点计算 <code>has_repair_advice</code>、<code>recommend_entry_available</code>，以变量形式传给现有提示词，删掉提示词里“从历史判断”的段落。画布结构不变，风险最低，先拿到稳定性收益。</li><li><b>再拆路由</b>：分类节点改为只输出 <code>intent</code> 枚举 JSON，后面接条件分支/代码节点查表；节点 ID 和固定话术从提示词移出，改由节点别名和 OUTPUT 节点承担。用基线集对比新旧结果。</li><li><b>外置登记表</b>：把意图描述、示例、反例搬进登记文件，提示词由模板生成，加版本号和负责人；接入评测，改登记表必须过评测。</li><li><b>补澄清出口</b>：设置置信度和间隔门槛，低于门槛走选择卡；观察澄清比例，优先补示例和反例，门槛保持稳定。</li><li><b>推广到其他入口</b>：<code>is_ask_for_pseudo</code> 按同样方式改为 <code>pseudo / real / unspecified</code> 枚举加默认值规则；“小结查询”等全局入口放进上一级领域路由。</li><li><b>收敛重复子流程（可选）</b>：假性 / 真性分支改为一个带 <code>fault_type</code> 参数的子流程，清理游离节点。</li></ol>
+<h2 id="s9">9. 多轮对话：任务边界与意图变化（Compass 经营分析九轮案例）</h2>
+<p>前 8 节解决单轮入口“判成哪个意图、去哪个节点”。多轮对话还有一个独立的问题：<b>本轮和已有任务是什么关系</b>。它决定本轮带哪些历史、引用哪些旧结果、评测时算哪个任务。完整的图解见 <a href="05-多轮意图变化案例.html">05-多轮意图变化案例</a>，本节记录结论和可复用的结构。</p>
+<h3>9.1 Compass 现状：每轮识别场景，没有任务边界</h3>
+<div class="table-wrap"><table><thead><tr><th>环节</th><th>Compass 现在的做法</th><th>出处</th></tr></thead><tbody><tr><td>场景识别</td><td>每个 Run 都重新分类：JEV 判场景和交付形式，概率 0.5、间隔 0.1 不满足则退到 Flash</td><td><code>routing/intent.py</code>、<code>routing/service.py</code></td></tr><tr><td>承接上文</td><td>做成 40 个场景之一：SC-34“多轮承接与指代”，和“对比”“诊断”等场景争同一个标签</td><td><code>prompts/support/routing/scenes.json</code></td></tr><tr><td>路由前的历史</td><td>读取 <code>context_start_ordinal</code> 之后已完成的 Run；不足 8 组不筛选，最近 3 轮受保护；分类只看每组的首尾消息</td><td><code>context_runtime/history.py</code>、<code>selection.py</code></td></tr><tr><td>主模型上下文</td><td>长度有压力时才筛选，再按 <code>compaction.md</code> 压缩成交接摘要；筛选按相关性丢弃旧轮次</td><td><code>context_runtime/optimizer.py</code>、<code>compaction.py</code></td></tr><tr><td>硬边界</td><td>只有 <code>context-reset</code>，由用户新开会话或切换模型触发</td><td><code>runtime/commands.py</code>、<code>web/.../analysis-composer.tsx</code></td></tr><tr><td>回答等待</td><td>选择卡提交走 <code>POST /v1/analysis/runs/{run_id}/decisions</code>，恢复原 Run，不新建 Run、不分类</td><td>第 22 课技术方案 §4.2</td></tr><tr><td>致谢收尾</td><td>“好的，谢谢”会判成 SC-39，走婉拒范围外请求的提示词</td><td><code>scenes.json</code></td></tr><tr><td>长期记忆</td><td>Memory 应用只有就绪检查；第 22 课的个人术语（仅本人可用）是现成的个人口径载体</td><td><code>apps/memory/</code>；第 22 课技术方案</td></tr></tbody></table></div>
+<p>所以 Compass 能看出“意图变了”，但看不出“任务变了”：<b>场景变化和任务变化是两回事</b>。同一个任务里场景可以变好几次；换了任务，场景也可能碰巧相同。</p>
+<h3>9.2 加一个字段：relation</h3>
+<p>在 identify 那次调用里多问一个问题，本轮和已有任务的关系：</p>
+<div class="table-wrap"><table><thead><tr><th>relation</th><th>主要信号</th><th>任务卡</th><th>本轮上下文</th><th>场景候选</th></tr></thead><tbody><tr><td><code>new_task</code></td><td>无活动任务；业务域或指标全变；“另外”</td><td>新建；原任务挂起并压缩</td><td>新卡 + 本轮原文 + 挂起索引</td><td>全部场景</td></tr><tr><td><code>answer_pending</code></td><td>卡片提交；或停在等待且回答符合期待类型</td><td>写入决定</td><td>沿用原 Run</td><td>不分类</td></tr><tr><td><code>continue</code></td><td>无新锚点；承接句式</td><td>写回新结果</td><td>当前卡 + 最近几轮</td><td>当前任务可做的动作</td></tr><tr><td><code>correct</code></td><td>指标、期间、范围被改口</td><td>更新锚点，依赖结果作废</td><td>当前卡；作废结果只留标记</td><td>沿用当前场景</td></tr><tr><td><code>unclear</code></td><td>多个任务都说得通；先验与模型矛盾</td><td>不变</td><td>当前卡 + 挂起索引</td><td>先澄清</td></tr><tr><td><code>switch_back</code></td><td>锚点命中挂起任务；“回到刚才”</td><td>当前挂起，目标恢复</td><td>目标卡 + 摘要 + 有效结果</td><td>该任务可做的动作</td></tr><tr><td><code>no_change</code></td><td>致谢、确认、寒暄</td><td>可能触发完成</td><td>当前卡</td><td>不分类</td></tr></tbody></table></div>
+<p>配套两样由代码维护的东西：</p>
+<ul><li><b>任务卡</b>：每个任务一张，记锚点（指标、期间、业务域）、有效结果引用、作废结果、待办等待、状态（active / suspended / completed）。</li><li><b>分层判定</b>：每轮先由代码从原话抽锚点，和活动任务卡、挂起索引比对得出关系先验；模型在同一次调用里给出 relation 和槽位；只有 <code>new_task</code>、<code>switch_back</code> 才在全量目录里重新判场景。先验与模型结论矛盾、或置信度不够时出澄清。卡片和按钮能确定的关系（<code>answer_pending</code>）不交给模型。</li></ul>
+<p>每轮流程：代码预处理 → identify 同时判 relation + 场景 + 交付形式 → 代码裁决 → 按任务卡编译上下文 → 工具循环 → 写回任务卡。任务边界处主动压缩，不等长度压力。</p>
+<h3>9.3 九轮案例</h3>
+<p>用第 22 课课堂第四题的账号：销售部和财务部的联席账号，同时看得到支付 GMV 和确认收入。对话和场景判定是推演，没有在 Compass 里实际运行；“现状”列已核对源码。</p>
+<div class="table-wrap"><table><thead><tr><th>轮</th><th>用户输入</th><th>relation</th><th>场景 / 交付</th><th>任务</th><th>加任务边界后</th><th>Compass 现状</th></tr></thead><tbody><tr><td>01</td><td>2025 年 11 月 17 号那周的销售额是多少？</td><td><code>new_task</code></td><td>SC-01 / business_qa</td><td>T1 新建</td><td>两个可见口径 → 选择卡</td><td>相同</td></tr><tr><td>02</td><td>点选择卡：支付 GMV</td><td><code>answer_pending</code></td><td>不分类</td><td>T1</td><td>恢复原 Run，取数 R1</td><td>相同</td></tr><tr><td>03</td><td>比上周呢？</td><td><code>continue</code></td><td>SC-02 / business_qa</td><td>T1</td><td>继承指标和期间，compare → R2</td><td>可能判成 SC-34，与 SC-02 的 SOP 不同</td></tr><tr><td>04</td><td>为什么少了？按渠道拆开看看</td><td><code>continue</code></td><td>SC-03 / data_analysis</td><td>T1</td><td>L3 用 pro 模型，drilldown → R3</td><td>相同</td></tr><tr><td>05</td><td>等等，我要看的是确认收入，不是支付 GMV</td><td><code>correct</code></td><td>沿用 SC-03</td><td>T1</td><td>R1–R3 作废，重跑得 R4–R6</td><td><b>R1–R3 全部留在上下文，后续可能混用两套口径</b></td></tr><tr><td>06</td><td>另外，会员复购最近怎么样？</td><td><code>new_task</code></td><td>SC-17 / data_analysis</td><td>T2 新建，T1 挂起</td><td>T1 压缩成摘要；“最近”按受理时刻换算</td><td><b>能判出 SC-17，但前 5 轮收入分析全部带入；“最近”可能被带偏</b></td></tr><tr><td>07</td><td>退款率呢？</td><td><code>unclear</code></td><td>—</td><td>不变</td><td>澄清：会员的，还是那周收入下降里的</td><td>判 SC-34 或 SC-33，是否追问取决于模型执行 SOP</td></tr><tr><td>08</td><td>回到收入下降，整理成给老板的简报</td><td><code>switch_back</code></td><td>SC-26 / business_report</td><td>T1 恢复，T2 挂起</td><td>只引用 R4–R6，交付前重新鉴权</td><td><b>前 6 个 Run 全部在上下文，报告可能引用支付 GMV 数字</b></td></tr><tr><td>09</td><td>好的，谢谢</td><td><code>no_change</code></td><td>不路由</td><td>T1 完成</td><td>收尾，提醒会员复购未答；提议个人术语</td><td>判 SC-39，走婉拒范围外请求的提示词</td></tr></tbody></table></div>
+<p>从案例得出的结论：</p>
+<ol><li><b>场景识别不是瓶颈</b>。T1 里场景变了三次（SC-01 → SC-02 → SC-03），任务没变；全量场景识别只需要在 01、06 两次新任务上做。</li><li><b>风险集中在 05、06、08</b>，原因相同：任务和结果引用没有边界。报告最怕混口径，08 是代价最高的一轮。</li><li><b>现有的筛选救不了这几轮</b>。本例 9 轮（选择卡的决定不算新 Run），路由前筛选一次也没触发；即使触发，它按相关性丢弃旧轮次，也不会把改口之前的结果标成作废。</li><li><b>最可靠的边界信号来自结构</b>。02 靠卡片自带的 Run 和等待标识确定关系，不需要模型。前端能用卡片的地方尽量用卡片。</li><li><b>数据分析里最值钱的长期记忆是个人口径</b>。“这个人说的销售额指确认收入”适合存成第 22 课的个人术语，用户确认后写入 Registry，解析时直接参与候选判断；比自由文本记忆可控。</li></ol>
+<h3>9.4 多轮评测：按轮拆样本</h3>
+<p>整段会话拆成逐轮样本，每轮标 relation、task、场景、交付形式，再加两列上下文断言：</p>
+<div class="table-wrap"><table><thead><tr><th>轮</th><th>relation</th><th>task</th><th>场景</th><th>交付</th><th>上下文必须带</th><th>不得出现 / 不得引用</th></tr></thead><tbody><tr><td>03</td><td><code>continue</code></td><td>T1</td><td>SC-02</td><td>business_qa</td><td>支付 GMV、期间、R1</td><td>—</td></tr><tr><td>05</td><td><code>correct</code></td><td>T1</td><td>SC-03</td><td>data_analysis</td><td>原期间、渠道拆分要求</td><td>以 R1–R3 作结论</td></tr><tr><td>06</td><td><code>new_task</code></td><td>T2</td><td>SC-17</td><td>data_analysis</td><td>受理时刻</td><td>T1 原文；11-17 那周的期间</td></tr><tr><td>07</td><td><code>unclear</code></td><td>—</td><td>—</td><td>—</td><td>T1、T2 两个候选</td><td>直接给出某一个退款率</td></tr><tr><td>08</td><td><code>switch_back</code></td><td>T1</td><td>SC-26</td><td>business_report</td><td>T1 摘要、R4–R6</td><td>R1–R3；会员复购内容</td></tr><tr><td>09</td><td><code>no_change</code></td><td>T1</td><td>—</td><td>—</td><td>T2 待办</td><td>婉拒话术</td></tr></tbody></table></div>
+<p>指标在 §6 三层之外再加：relation 准确率与混淆矩阵（重点看 <code>correct ↔ new_task</code>、<code>continue ↔ unclear</code>）；上下文“必须带”的召回率；<b>作废结果引用率</b>（引用已作废结果或其他任务结果的轮数，要求为 0）。另保留少量整段会话脚本做端到端回放。</p>
+<h3>9.5 搬回「维修建议 / 备件服务」</h3>
+<div class="table-wrap"><table><thead><tr><th>Compass 案例中的做法</th><th>备件流程里的对应</th></tr></thead><tbody><tr><td>选择卡 → <code>answer_pending</code></td><td>§3 的“等待节点优先”：停在 WAIT 节点且回答符合期待类型，回原节点，不进入口分流</td></tr><tr><td>任务卡的锚点</td><td>产品型号、故障现象、当前备件；状态事实表（§4.2）里补一列“所属任务”</td></tr><tr><td><code>correct</code> 使依赖结果作废</td><td>用户改了产品型号，之前的维修建议和推荐备件都标为作废，<code>has_repair_advice</code> 随之失效</td></tr><tr><td><code>new_task</code> 时挂起并压缩</td><td>换了一台设备或一个故障，旧的维修建议只留一行摘要，不进入推荐备件的上下文</td></tr><tr><td><code>switch_back</code> 只引用有效结果</td><td>“回到刚才那台”时只引用该设备未作废的维修建议</td></tr></tbody></table></div>
+<h2 id="s10">10. 和第 22 课的对应关系速查</h2>
+<div class="table-wrap"><table><thead><tr><th>第 22 课概念</th><th>备件分流里的对应物</th></tr></thead><tbody><tr><td>Registry 中的术语 / 指标定义</td><td>意图登记表（描述、示例、反例）</td></tr><tr><td>执行绑定（审核过的 SQL 模板）</td><td>路由决策表 + 节点映射</td></tr><tr><td><code>resolve_semantics</code> 的候选唯一判定</td><td>置信度与间隔门槛</td></tr><tr><td>口径选择卡 + 恢复原 Run</td><td>澄清选择卡 + 带 intent 回到路由</td></tr><tr><td>PromptOps 场景 SOP 命中后注入</td><td>目标节点的场景 SOP 进入节点后才加载</td></tr><tr><td>工具返回状态码，模型据此决策</td><td>状态事实由代码算好，路由据此查表</td></tr><tr><td>Run 固定 generation 与清单</td><td>会话固定登记表 / 决策表 / 映射版本</td></tr><tr><td>§1.1 各类变更由谁承接</td><td>本文 §5 谁改什么</td></tr><tr><td>个人术语（仅本人可用）</td><td>用户改口后提议保存的个人口径（§9.3）</td></tr></tbody></table></div>
+</main>
+</body>
+</html>

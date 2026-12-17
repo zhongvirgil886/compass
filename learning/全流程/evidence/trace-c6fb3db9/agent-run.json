@@ -1,0 +1,26 @@
+{
+ "run_id": "c6fb3db9-ab5b-4ec1-b889-ef509e2b598b",
+ "status": "completed",
+ "reason": null,
+ "created_at": "2026-12-07 06:52:11.700582+00:00",
+ "finished_at": "2026-12-07 06:53:31.912757+00:00",
+ "command": {
+  "question": "帮我翻一下 2025 年 11 月 17 号那周的支付记录，找出失败最多的那天，再看看当天成功支付的销售额比上周同一天多了还是少了，差多少钱？",
+  "requestId": "dc5e101b-8dd2-4d45-97e0-6bddb36f61bb",
+  "selection": {
+   "mode": "fixed",
+   "provider_id": "7679014b-bfa0-41cf-8bff-35c9e4350233"
+  },
+  "sessionId": null,
+  "workflowAssetRef": null
+ },
+ "observability": {
+  "carrier": {
+   "traceparent": "00-805b8ed0342467360095ef584c159753-840c01a4c961bc43-03"
+  },
+  "headers": {
+   "X-Compass-Trace-Id": "805b8ed0342467360095ef584c159753",
+   "X-Compass-Trace-Sampled": "1"
+  }
+ }
+}

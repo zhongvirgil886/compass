@@ -1,0 +1,5646 @@
+{
+ "run": {
+  "run_id": "c6fb3db9-ab5b-4ec1-b889-ef509e2b598b",
+  "session_id": "f2ed3691-65d5-4eee-96a6-defde90ab84b",
+  "actor_id": "99500000-0000-4000-8000-000000000003",
+  "session_title": "查找11月17日当周支付失败统计",
+  "status": "completed",
+  "scene_id": "SC-02",
+  "scene_name": "趋势与达成对比",
+  "category_name": "经营与渠道",
+  "created_at": "2026-12-07T06:52:11.700582Z",
+  "step_count": 30,
+  "duration_ms": 79663,
+  "total_tokens": 138633,
+  "token_upper_bound": 522327,
+  "omission_rate": 0,
+  "compaction_applied": false,
+  "security_blocked_count": 0,
+  "trace_id": "805b8ed0342467360095ef584c159753",
+  "historical": false
+ },
+ "nodes": [
+  {
+   "toolAssembly": null,
+   "skillAssembly": null,
+   "id": "e3327a3b-ee1f-5618-9cc9-392022195023",
+   "step_id": "e3327a3b-ee1f-5618-9cc9-392022195023",
+   "label": "routing_host",
+   "track": "input",
+   "phase": "context",
+   "status": "completed",
+   "started_at": "2026-12-07T06:52:12.573153Z",
+   "duration_ms": 1800,
+   "ordinal": 1,
+   "tokens": null,
+   "error_code": null,
+   "snapshot_ref": null,
+   "policy_digest": null,
+   "prompt_generation": null,
+   "semantic_version": null,
+   "security_blocked_count": 0,
+   "redacted_count": 0,
+   "funnel": [],
+   "source_breakdown": [],
+   "decisions": []
+  },
+  {
+   "toolAssembly": null,
+   "skillAssembly": null,
+   "id": "d8fb1bfc-c003-5c0c-9deb-88acfce48b24",
+   "step_id": "d8fb1bfc-c003-5c0c-9deb-88acfce48b24",
+   "label": "意图识别",
+   "track": "model",
+   "phase": "identify",
+   "status": "completed",
+   "started_at": "2026-12-07T06:52:12.619207Z",
+   "duration_ms": 1727,
+   "ordinal": 2,
+   "tokens": 2926,
+   "error_code": null,
+   "snapshot_ref": null,
+   "policy_digest": null,
+   "prompt_generation": null,
+   "semantic_version": null,
+   "security_blocked_count": 0,
+   "redacted_count": 0,
+   "funnel": [],
+   "source_breakdown": [],
+   "decisions": []
+  },
+  {
+   "toolAssembly": null,
+   "skillAssembly": null,
+   "id": "context:c7dd2d66-e37d-5781-bfcf-2f9431293984",
+   "step_id": "d8fb1bfc-c003-5c0c-9deb-88acfce48b24",
+   "label": "上下文安全与编译",
+   "track": "input",
+   "phase": "context",
+   "status": "compiled",
+   "started_at": "2026-12-07T06:52:12.651448Z",
+   "duration_ms": 3,
+   "ordinal": 2,
+   "tokens": 14397,
+   "error_code": null,
+   "snapshot_ref": "csnp_c7dd2d66e37d5781bfcf2f9431293984",
+   "policy_digest": "36a2f2b5022689a05f80f8efcc8a0d158dca6a6c60f9bf972803ce7d9a077152",
+   "prompt_generation": 3,
+   "semantic_version": null,
+   "security_blocked_count": 0,
+   "redacted_count": 0,
+   "funnel": [
+    {
+     "stage": "candidate",
+     "count": 1
+    },
+    {
+     "stage": "filtered",
+     "count": 1
+    },
+    {
+     "stage": "ranked",
+     "count": 1
+    },
+    {
+     "stage": "compacted",
+     "count": 1
+    },
+    {
+     "stage": "window",
+     "count": 1
+    }
+   ],
+   "source_breakdown": [
+    {
+     "source": "conversation",
+     "candidate_tokens": 221,
+     "selected_tokens": 221
+    }
+   ],
+   "decisions": [
+    {
+     "item_id": "0",
+     "kind": "conversation",
+     "source": {
+      "key": "6866a0ba706e65b48a36386e18551a6778ac6060617026a802ede516db712152",
+      "kind": "conversation",
+      "revision": "1"
+     },
+     "trust": "actor",
+     "decision": "selected",
+     "reason": "required",
+     "byte_bound": 221,
+     "access": []
+    }
+   ]
+  },
+  {
+   "toolAssembly": null,
+   "skillAssembly": null,
+   "id": "3563b5b1-be91-5642-882b-c738e1bcc56d",
+   "step_id": "3563b5b1-be91-5642-882b-c738e1bcc56d",
+   "label": "模型调用",
+   "track": "model",
+   "phase": "research",
+   "status": "completed",
+   "started_at": "2026-12-07T06:52:14.811462Z",
+   "duration_ms": 17702,
+   "ordinal": 3,
+   "tokens": 9744,
+   "error_code": null,
+   "snapshot_ref": null,
+   "policy_digest": null,
+   "prompt_generation": null,
+   "semantic_version": null,
+   "security_blocked_count": 0,
+   "redacted_count": 0,
+   "funnel": [],
+   "source_breakdown": [],
+   "decisions": []
+  },
+  {
+   "toolAssembly": {
+    "authorized_count": 28,
+    "exposed_count": 16,
+    "deferred_count": 8,
+    "excluded_count": 1,
+    "permission_filtered_count": 0,
+    "declaration_bytes": 12709,
+    "declaration_tokens": 3177,
+    "tool_search_active": true,
+    "tool_search_mode": "auto",
+    "deferred_universe_count": 8,
+    "activated_deferred_count": 0,
+    "full_declaration_tokens": 4453,
+    "saved_declaration_tokens": 1276,
+    "token_saving_ratio": 0.2865,
+    "prefix_digest": "62237ee275b2bc5f",
+    "exposed": [
+     {
+      "name": "database_query",
+      "label": "database_query",
+      "channel": "always_on",
+      "pack": "data_base"
+     },
+     {
+      "name": "final_answer",
+      "label": "final_answer",
+      "channel": "always_on",
+      "pack": "core_base"
+     },
+     {
+      "name": "read_tool_result",
+      "label": "read_tool_result",
+      "channel": "always_on",
+      "pack": "core_base"
+     },
+     {
+      "name": "tool_search",
+      "label": "tool_search",
+      "channel": "always_on",
+      "pack": "core_base"
+     },
+     {
+      "name": "load_skill",
+      "label": "load_skill",
+      "channel": "always_on",
+      "pack": "core_base"
+     },
+     {
+      "name": "run_skill_script",
+      "label": "run_skill_script",
+      "channel": "always_on",
+      "pack": "core_base"
+     },
+     {
+      "name": "schedule_read",
+      "label": "schedule_read",
+      "channel": "always_on",
+      "pack": "schedule_base"
+     },
+     {
+      "name": "schedule_write",
+      "label": "schedule_write",
+      "channel": "always_on",
+      "pack": "schedule_base"
+     },
+     {
+      "name": "search_semantics",
+      "label": "search_semantics",
+      "channel": "always_on",
+      "pack": "data_base"
+     },
+     {
+      "name": "search_documents",
+      "label": "search_documents",
+      "channel": "always_on",
+      "pack": "doc_base"
+     },
+     {
+      "name": "read_document",
+      "label": "read_document",
+      "channel": "always_on",
+      "pack": "doc_base"
+     },
+     {
+      "name": "get_metric_definition",
+      "label": "get_metric_definition",
+      "channel": "always_on",
+      "pack": "data_base"
+     },
+     {
+      "name": "resolve_semantics",
+      "label": "resolve_semantics",
+      "channel": "always_on",
+      "pack": "data_base"
+     },
+     {
+      "name": "query_metric",
+      "label": "query_metric",
+      "channel": "always_on",
+      "pack": "data_base"
+     },
+     {
+      "name": "todo_write",
+      "label": "todo_write",
+      "channel": "scene_routed",
+      "pack": "deep_analysis_pack"
+     },
+     {
+      "name": "python_analysis",
+      "label": "python_analysis",
+      "channel": "scene_routed",
+      "pack": "deep_analysis_pack"
+     }
+    ],
+    "deferred": [
+     "通用动态看板 MCP 服务/create_or_update_dashboard",
+     "通用动态看板 MCP 服务/get_dashboard_spec",
+     "通用动态看板 MCP 服务/list_dashboards",
+     "通用动态看板 MCP 服务/render_dashboard_app",
+     "数据探查与异常诊断 MCP 服务/drilldown_metric_anomaly",
+     "数据探查与异常诊断 MCP 服务/profile_business_dataset",
+     "数据探查与异常诊断 MCP 服务/render_metric_explorer_app",
+     "营销投放与运维工单协同 MCP 服务/get_campaign_performance"
+    ],
+    "excluded": [
+     {
+      "name": "sub_agent",
+      "reason": "scene"
+     }
+    ]
+   },
+   "skillAssembly": {
+    "generation": 3,
+    "sync_source": "local_gen_cache",
+    "trigger_mode": "none",
+    "eligible": [
+     "builtin:anomaly_attribution",
+     "builtin:executive_dashboard_and_report"
+    ],
+    "excluded": [],
+    "activated": [],
+    "read_refs": [],
+    "unlocked_tools": [],
+    "completion_retried": false,
+    "l1_tokens": 198,
+    "l2_tokens": 0,
+    "l3_tokens": 0,
+    "total_skill_tokens": 198
+   },
+   "id": "context:38454e24-23bc-5234-94e9-ef15ba329b3f",
+   "step_id": "3563b5b1-be91-5642-882b-c738e1bcc56d",
+   "label": "上下文安全与编译",
+   "track": "input",
+   "phase": "context",
+   "status": "compiled",
+   "started_at": "2026-12-07T06:52:14.881715Z",
+   "duration_ms": 11,
+   "ordinal": 3,
+   "tokens": 33818,
+   "error_code": null,
+   "snapshot_ref": "csnp_38454e2423bc523494e9ef15ba329b3f",
+   "policy_digest": "36a2f2b5022689a05f80f8efcc8a0d158dca6a6c60f9bf972803ce7d9a077152",
+   "prompt_generation": 3,
+   "semantic_version": null,
+   "security_blocked_count": 0,
+   "redacted_count": 0,
+   "funnel": [
+    {
+     "stage": "candidate",
+     "count": 4
+    },
+    {
+     "stage": "filtered",
+     "count": 4
+    },
+    {
+     "stage": "ranked",
+     "count": 4
+    },
+    {
+     "stage": "compacted",
+     "count": 4
+    },
+    {
+     "stage": "window",
+     "count": 4
+    }
+   ],
+   "source_breakdown": [
+    {
+     "source": "instruction",
+     "candidate_tokens": 12126,
+     "selected_tokens": 12126
+    },
+    {
+     "source": "organization",
+     "candidate_tokens": 224,
+     "selected_tokens": 224
+    },
+    {
+     "source": "metric",
+     "candidate_tokens": 8421,
+     "selected_tokens": 8421
+    },
+    {
+     "source": "conversation",
+     "candidate_tokens": 221,
+     "selected_tokens": 221
+    }
+   ],
+   "decisions": [
+    {
+     "item_id": "0",
+     "kind": "instruction",
+     "source": {
+      "key": "7e61d6ff8a79b4a1325d6647c408f4dc05f4779008ac35212c0470d9a020fabd",
+      "kind": "instruction",
+      "revision": "1"
+     },
+     "trust": "managed",
+     "decision": "selected",
+     "reason": "required",
+     "byte_bound": 12126,
+     "access": []
+    },
+    {
+     "item_id": "1",
+     "kind": "organization",
+     "source": {
+      "key": "20951a29bd8fb0725c4ef0ff5c994d64f58bc835167d43d6405452278527b77d",
+      "kind": "conversation",
+      "revision": "1"
+     },
+     "trust": "observation",
+     "decision": "selected",
+     "reason": "in_budget",
+     "byte_bound": 224,
+     "access": []
+    },
+    {
+     "item_id": "2",
+     "kind": "metric",
+     "source": {
+      "key": "50212c3cb14bedb6d4030839e707771a07b8b6a7bf0b8d2faf865e57668ea306",
+      "kind": "conversation",
+      "revision": "1"
+     },
+     "trust": "dictionary",
+     "decision": "selected",
+     "reason": "in_budget",
+     "byte_bound": 8421,
+     "access": []
+    },
+    {
+     "item_id": "3",
+     "kind": "conversation",
+     "source": {
+      "key": "6866a0ba706e65b48a36386e18551a6778ac6060617026a802ede516db712152",
+      "kind": "conversation",
+      "revision": "1"
+     },
+     "trust": "actor",
+     "decision": "selected",
+     "reason": "required",
+     "byte_bound": 221,
+     "access": []
+    }
+   ]
+  },
+  {
+   "toolAssembly": null,
+   "skillAssembly": null,
+   "id": "578f67dc-c067-59fa-b997-89d0dc77409a",
+   "step_id": "eceddfc5-370e-5fd0-91e8-ab682c36b482",
+   "label": "database_query",
+   "track": "tool",
+   "phase": "research",
+   "status": "completed",
+   "started_at": "2026-12-07T06:52:32.890000Z",
+   "duration_ms": 453,
+   "ordinal": 1,
+   "tokens": null,
+   "error_code": null,
+   "snapshot_ref": null,
+   "policy_digest": null,
+   "prompt_generation": null,
+   "semantic_version": null,
+   "security_blocked_count": 0,
+   "redacted_count": 0,
+   "funnel": [],
+   "source_breakdown": [],
+   "decisions": []
+  },
+  {
+   "toolAssembly": null,
+   "skillAssembly": null,
+   "id": "ee51ea17-5392-52a8-9072-9ef728c32748",
+   "step_id": "eceddfc5-370e-5fd0-91e8-ab682c36b482",
+   "label": "todo_write",
+   "track": "tool",
+   "phase": "research",
+   "status": "completed",
+   "started_at": "2026-12-07T06:52:32.890000Z",
+   "duration_ms": 4,
+   "ordinal": 8,
+   "tokens": null,
+   "error_code": null,
+   "snapshot_ref": null,
+   "policy_digest": null,
+   "prompt_generation": null,
+   "semantic_version": null,
+   "security_blocked_count": 0,
+   "redacted_count": 0,
+   "funnel": [],
+   "source_breakdown": [],
+   "decisions": []
+  },
+  {
+   "toolAssembly": null,
+   "skillAssembly": null,
+   "id": "2c24e7d1-7f99-5d55-ba76-ece1c04f8766",
+   "step_id": "2c24e7d1-7f99-5d55-ba76-ece1c04f8766",
+   "label": "ctx_history",
+   "track": "input",
+   "phase": "context",
+   "status": "completed",
+   "started_at": "2026-12-07T06:52:33.357015Z",
+   "duration_ms": 27,
+   "ordinal": 5,
+   "tokens": null,
+   "error_code": null,
+   "snapshot_ref": null,
+   "policy_digest": null,
+   "prompt_generation": null,
+   "semantic_version": null,
+   "security_blocked_count": 0,
+   "redacted_count": 0,
+   "funnel": [],
+   "source_breakdown": [],
+   "decisions": []
+  },
+  {
+   "toolAssembly": null,
+   "skillAssembly": null,
+   "id": "94e4e193-5649-52b5-80bc-af48935c0a16",
+   "step_id": "94e4e193-5649-52b5-80bc-af48935c0a16",
+   "label": "模型调用",
+   "track": "model",
+   "phase": "research",
+   "status": "completed",
+   "started_at": "2026-12-07T06:52:33.455135Z",
+   "duration_ms": 3598,
+   "ordinal": 6,
+   "tokens": 9828,
+   "error_code": null,
+   "snapshot_ref": null,
+   "policy_digest": null,
+   "prompt_generation": null,
+   "semantic_version": null,
+   "security_blocked_count": 0,
+   "redacted_count": 0,
+   "funnel": [],
+   "source_breakdown": [],
+   "decisions": []
+  },
+  {
+   "toolAssembly": {
+    "authorized_count": 28,
+    "exposed_count": 16,
+    "deferred_count": 8,
+    "excluded_count": 1,
+    "permission_filtered_count": 0,
+    "declaration_bytes": 12709,
+    "declaration_tokens": 3177,
+    "tool_search_active": true,
+    "tool_search_mode": "auto",
+    "deferred_universe_count": 8,
+    "activated_deferred_count": 0,
+    "full_declaration_tokens": 4453,
+    "saved_declaration_tokens": 1276,
+    "token_saving_ratio": 0.2865,
+    "prefix_digest": "62237ee275b2bc5f",
+    "exposed": [
+     {
+      "name": "database_query",
+      "label": "database_query",
+      "channel": "always_on",
+      "pack": "data_base"
+     },
+     {
+      "name": "final_answer",
+      "label": "final_answer",
+      "channel": "always_on",
+      "pack": "core_base"
+     },
+     {
+      "name": "read_tool_result",
+      "label": "read_tool_result",
+      "channel": "always_on",
+      "pack": "core_base"
+     },
+     {
+      "name": "tool_search",
+      "label": "tool_search",
+      "channel": "always_on",
+      "pack": "core_base"
+     },
+     {
+      "name": "load_skill",
+      "label": "load_skill",
+      "channel": "always_on",
+      "pack": "core_base"
+     },
+     {
+      "name": "run_skill_script",
+      "label": "run_skill_script",
+      "channel": "always_on",
+      "pack": "core_base"
+     },
+     {
+      "name": "schedule_read",
+      "label": "schedule_read",
+      "channel": "always_on",
+      "pack": "schedule_base"
+     },
+     {
+      "name": "schedule_write",
+      "label": "schedule_write",
+      "channel": "always_on",
+      "pack": "schedule_base"
+     },
+     {
+      "name": "search_semantics",
+      "label": "search_semantics",
+      "channel": "always_on",
+      "pack": "data_base"
+     },
+     {
+      "name": "search_documents",
+      "label": "search_documents",
+      "channel": "always_on",
+      "pack": "doc_base"
+     },
+     {
+      "name": "read_document",
+      "label": "read_document",
+      "channel": "always_on",
+      "pack": "doc_base"
+     },
+     {
+      "name": "get_metric_definition",
+      "label": "get_metric_definition",
+      "channel": "always_on",
+      "pack": "data_base"
+     },
+     {
+      "name": "resolve_semantics",
+      "label": "resolve_semantics",
+      "channel": "always_on",
+      "pack": "data_base"
+     },
+     {
+      "name": "query_metric",
+      "label": "query_metric",
+      "channel": "always_on",
+      "pack": "data_base"
+     },
+     {
+      "name": "todo_write",
+      "label": "todo_write",
+      "channel": "scene_routed",
+      "pack": "deep_analysis_pack"
+     },
+     {
+      "name": "python_analysis",
+      "label": "python_analysis",
+      "channel": "scene_routed",
+      "pack": "deep_analysis_pack"
+     }
+    ],
+    "deferred": [
+     "通用动态看板 MCP 服务/create_or_update_dashboard",
+     "通用动态看板 MCP 服务/get_dashboard_spec",
+     "通用动态看板 MCP 服务/list_dashboards",
+     "通用动态看板 MCP 服务/render_dashboard_app",
+     "数据探查与异常诊断 MCP 服务/drilldown_metric_anomaly",
+     "数据探查与异常诊断 MCP 服务/profile_business_dataset",
+     "数据探查与异常诊断 MCP 服务/render_metric_explorer_app",
+     "营销投放与运维工单协同 MCP 服务/get_campaign_performance"
+    ],
+    "excluded": [
+     {
+      "name": "sub_agent",
+      "reason": "scene"
+     }
+    ]
+   },
+   "skillAssembly": {
+    "generation": 3,
+    "sync_source": "local_gen_cache",
+    "trigger_mode": "none",
+    "eligible": [
+     "builtin:anomaly_attribution",
+     "builtin:executive_dashboard_and_report"
+    ],
+    "excluded": [],
+    "activated": [],
+    "read_refs": [],
+    "unlocked_tools": [],
+    "completion_retried": false,
+    "l1_tokens": 198,
+    "l2_tokens": 0,
+    "l3_tokens": 0,
+    "total_skill_tokens": 198
+   },
+   "id": "context:2475438a-1fa0-55dd-bba4-6bf144c5c724",
+   "step_id": "94e4e193-5649-52b5-80bc-af48935c0a16",
+   "label": "上下文安全与编译",
+   "track": "input",
+   "phase": "context",
+   "status": "compiled",
+   "started_at": "2026-12-07T06:52:33.531191Z",
+   "duration_ms": 8,
+   "ordinal": 6,
+   "tokens": 38461,
+   "error_code": null,
+   "snapshot_ref": "csnp_2475438a1fa055ddbba46bf144c5c724",
+   "policy_digest": "36a2f2b5022689a05f80f8efcc8a0d158dca6a6c60f9bf972803ce7d9a077152",
+   "prompt_generation": 3,
+   "semantic_version": null,
+   "security_blocked_count": 0,
+   "redacted_count": 0,
+   "funnel": [
+    {
+     "stage": "candidate",
+     "count": 7
+    },
+    {
+     "stage": "filtered",
+     "count": 7
+    },
+    {
+     "stage": "ranked",
+     "count": 7
+    },
+    {
+     "stage": "compacted",
+     "count": 7
+    },
+    {
+     "stage": "window",
+     "count": 7
+    }
+   ],
+   "source_breakdown": [
+    {
+     "source": "instruction",
+     "candidate_tokens": 12126,
+     "selected_tokens": 12126
+    },
+    {
+     "source": "conversation",
+     "candidate_tokens": 8866,
+     "selected_tokens": 8866
+    },
+    {
+     "source": "tool",
+     "candidate_tokens": 4639,
+     "selected_tokens": 4639
+    }
+   ],
+   "decisions": [
+    {
+     "item_id": "0",
+     "kind": "instruction",
+     "source": {
+      "key": "7e61d6ff8a79b4a1325d6647c408f4dc05f4779008ac35212c0470d9a020fabd",
+      "kind": "instruction",
+      "revision": "1"
+     },
+     "trust": "managed",
+     "decision": "selected",
+     "reason": "required",
+     "byte_bound": 12126,
+     "access": []
+    },
+    {
+     "item_id": "1",
+     "kind": "conversation",
+     "source": {
+      "key": "20951a29bd8fb0725c4ef0ff5c994d64f58bc835167d43d6405452278527b77d",
+      "kind": "conversation",
+      "revision": "1"
+     },
+     "trust": "actor",
+     "decision": "selected",
+     "reason": "in_budget",
+     "byte_bound": 224,
+     "access": []
+    },
+    {
+     "item_id": "2",
+     "kind": "conversation",
+     "source": {
+      "key": "50212c3cb14bedb6d4030839e707771a07b8b6a7bf0b8d2faf865e57668ea306",
+      "kind": "conversation",
+      "revision": "1"
+     },
+     "trust": "actor",
+     "decision": "selected",
+     "reason": "in_budget",
+     "byte_bound": 8421,
+     "access": []
+    },
+    {
+     "item_id": "3",
+     "kind": "conversation",
+     "source": {
+      "key": "6866a0ba706e65b48a36386e18551a6778ac6060617026a802ede516db712152",
+      "kind": "conversation",
+      "revision": "1"
+     },
+     "trust": "actor",
+     "decision": "selected",
+     "reason": "required",
+     "byte_bound": 221,
+     "access": []
+    },
+    {
+     "item_id": "4",
+     "kind": "tool",
+     "source": {
+      "key": "fe64eb57e12a63b61964c115ad5f8ca0eabc022ad320aefc0549ff26dce41c35",
+      "kind": "tool",
+      "revision": "1"
+     },
+     "trust": "observation",
+     "decision": "selected",
+     "reason": "required",
+     "byte_bound": 1107,
+     "access": []
+    },
+    {
+     "item_id": "5",
+     "kind": "tool",
+     "source": {
+      "key": "9b644c35dd40f53cc6aad31c7fe5bbca453d9ba6d7ad30e5a7c8588f73ce80ec",
+      "kind": "tool",
+      "revision": "1"
+     },
+     "trust": "observation",
+     "decision": "selected",
+     "reason": "required",
+     "byte_bound": 949,
+     "access": []
+    },
+    {
+     "item_id": "6",
+     "kind": "tool",
+     "source": {
+      "key": "b812b751afc53484ecce830cc85c5e3a4d75cb2cafdb01b3883ee7c5ac18ea27",
+      "kind": "tool",
+      "revision": "1"
+     },
+     "trust": "observation",
+     "decision": "selected",
+     "reason": "required",
+     "byte_bound": 2583,
+     "access": []
+    }
+   ]
+  },
+  {
+   "toolAssembly": null,
+   "skillAssembly": null,
+   "id": "a3e969db-af99-5063-8058-d223391a505f",
+   "step_id": "6403c9dc-c98e-5a95-95cd-70b722724038",
+   "label": "database_query",
+   "track": "tool",
+   "phase": "research",
+   "status": "completed",
+   "started_at": "2026-12-07T06:52:37.452000Z",
+   "duration_ms": 483,
+   "ordinal": 5,
+   "tokens": null,
+   "error_code": null,
+   "snapshot_ref": null,
+   "policy_digest": null,
+   "prompt_generation": null,
+   "semantic_version": null,
+   "security_blocked_count": 0,
+   "redacted_count": 0,
+   "funnel": [],
+   "source_breakdown": [],
+   "decisions": []
+  },
+  {
+   "toolAssembly": null,
+   "skillAssembly": null,
+   "id": "e785fb79-c94b-57aa-87b7-230dc6b707d5",
+   "step_id": "e785fb79-c94b-57aa-87b7-230dc6b707d5",
+   "label": "ctx_history",
+   "track": "input",
+   "phase": "context",
+   "status": "completed",
+   "started_at": "2026-12-07T06:52:37.947764Z",
+   "duration_ms": 28,
+   "ordinal": 8,
+   "tokens": null,
+   "error_code": null,
+   "snapshot_ref": null,
+   "policy_digest": null,
+   "prompt_generation": null,
+   "semantic_version": null,
+   "security_blocked_count": 0,
+   "redacted_count": 0,
+   "funnel": [],
+   "source_breakdown": [],
+   "decisions": []
+  },
+  {
+   "toolAssembly": null,
+   "skillAssembly": null,
+   "id": "d40605ae-42cb-5304-a6ed-8db092be17fd",
+   "step_id": "d40605ae-42cb-5304-a6ed-8db092be17fd",
+   "label": "模型调用",
+   "track": "model",
+   "phase": "research",
+   "status": "completed",
+   "started_at": "2026-12-07T06:52:38.049650Z",
+   "duration_ms": 1905,
+   "ordinal": 9,
+   "tokens": 10661,
+   "error_code": null,
+   "snapshot_ref": null,
+   "policy_digest": null,
+   "prompt_generation": null,
+   "semantic_version": null,
+   "security_blocked_count": 0,
+   "redacted_count": 0,
+   "funnel": [],
+   "source_breakdown": [],
+   "decisions": []
+  },
+  {
+   "toolAssembly": {
+    "authorized_count": 28,
+    "exposed_count": 16,
+    "deferred_count": 8,
+    "excluded_count": 1,
+    "permission_filtered_count": 0,
+    "declaration_bytes": 12709,
+    "declaration_tokens": 3177,
+    "tool_search_active": true,
+    "tool_search_mode": "auto",
+    "deferred_universe_count": 8,
+    "activated_deferred_count": 0,
+    "full_declaration_tokens": 4453,
+    "saved_declaration_tokens": 1276,
+    "token_saving_ratio": 0.2865,
+    "prefix_digest": "62237ee275b2bc5f",
+    "exposed": [
+     {
+      "name": "database_query",
+      "label": "database_query",
+      "channel": "always_on",
+      "pack": "data_base"
+     },
+     {
+      "name": "final_answer",
+      "label": "final_answer",
+      "channel": "always_on",
+      "pack": "core_base"
+     },
+     {
+      "name": "read_tool_result",
+      "label": "read_tool_result",
+      "channel": "always_on",
+      "pack": "core_base"
+     },
+     {
+      "name": "tool_search",
+      "label": "tool_search",
+      "channel": "always_on",
+      "pack": "core_base"
+     },
+     {
+      "name": "load_skill",
+      "label": "load_skill",
+      "channel": "always_on",
+      "pack": "core_base"
+     },
+     {
+      "name": "run_skill_script",
+      "label": "run_skill_script",
+      "channel": "always_on",
+      "pack": "core_base"
+     },
+     {
+      "name": "schedule_read",
+      "label": "schedule_read",
+      "channel": "always_on",
+      "pack": "schedule_base"
+     },
+     {
+      "name": "schedule_write",
+      "label": "schedule_write",
+      "channel": "always_on",
+      "pack": "schedule_base"
+     },
+     {
+      "name": "search_semantics",
+      "label": "search_semantics",
+      "channel": "always_on",
+      "pack": "data_base"
+     },
+     {
+      "name": "search_documents",
+      "label": "search_documents",
+      "channel": "always_on",
+      "pack": "doc_base"
+     },
+     {
+      "name": "read_document",
+      "label": "read_document",
+      "channel": "always_on",
+      "pack": "doc_base"
+     },
+     {
+      "name": "get_metric_definition",
+      "label": "get_metric_definition",
+      "channel": "always_on",
+      "pack": "data_base"
+     },
+     {
+      "name": "resolve_semantics",
+      "label": "resolve_semantics",
+      "channel": "always_on",
+      "pack": "data_base"
+     },
+     {
+      "name": "query_metric",
+      "label": "query_metric",
+      "channel": "always_on",
+      "pack": "data_base"
+     },
+     {
+      "name": "todo_write",
+      "label": "todo_write",
+      "channel": "scene_routed",
+      "pack": "deep_analysis_pack"
+     },
+     {
+      "name": "python_analysis",
+      "label": "python_analysis",
+      "channel": "scene_routed",
+      "pack": "deep_analysis_pack"
+     }
+    ],
+    "deferred": [
+     "通用动态看板 MCP 服务/create_or_update_dashboard",
+     "通用动态看板 MCP 服务/get_dashboard_spec",
+     "通用动态看板 MCP 服务/list_dashboards",
+     "通用动态看板 MCP 服务/render_dashboard_app",
+     "数据探查与异常诊断 MCP 服务/drilldown_metric_anomaly",
+     "数据探查与异常诊断 MCP 服务/profile_business_dataset",
+     "数据探查与异常诊断 MCP 服务/render_metric_explorer_app",
+     "营销投放与运维工单协同 MCP 服务/get_campaign_performance"
+    ],
+    "excluded": [
+     {
+      "name": "sub_agent",
+      "reason": "scene"
+     }
+    ]
+   },
+   "skillAssembly": {
+    "generation": 3,
+    "sync_source": "local_gen_cache",
+    "trigger_mode": "none",
+    "eligible": [
+     "builtin:anomaly_attribution",
+     "builtin:executive_dashboard_and_report"
+    ],
+    "excluded": [],
+    "activated": [],
+    "read_refs": [],
+    "unlocked_tools": [],
+    "completion_retried": false,
+    "l1_tokens": 198,
+    "l2_tokens": 0,
+    "l3_tokens": 0,
+    "total_skill_tokens": 198
+   },
+   "id": "context:b4488f9b-d37d-50d8-a8d0-0b805acf2378",
+   "step_id": "d40605ae-42cb-5304-a6ed-8db092be17fd",
+   "label": "上下文安全与编译",
+   "track": "input",
+   "phase": "context",
+   "status": "compiled",
+   "started_at": "2026-12-07T06:52:38.136025Z",
+   "duration_ms": 12,
+   "ordinal": 9,
+   "tokens": 41688,
+   "error_code": null,
+   "snapshot_ref": "csnp_b4488f9bd37d50d8a8d00b805acf2378",
+   "policy_digest": "36a2f2b5022689a05f80f8efcc8a0d158dca6a6c60f9bf972803ce7d9a077152",
+   "prompt_generation": 3,
+   "semantic_version": null,
+   "security_blocked_count": 0,
+   "redacted_count": 0,
+   "funnel": [
+    {
+     "stage": "candidate",
+     "count": 9
+    },
+    {
+     "stage": "filtered",
+     "count": 9
+    },
+    {
+     "stage": "ranked",
+     "count": 9
+    },
+    {
+     "stage": "compacted",
+     "count": 9
+    },
+    {
+     "stage": "window",
+     "count": 9
+    }
+   ],
+   "source_breakdown": [
+    {
+     "source": "instruction",
+     "candidate_tokens": 12126,
+     "selected_tokens": 12126
+    },
+    {
+     "source": "conversation",
+     "candidate_tokens": 8866,
+     "selected_tokens": 8866
+    },
+    {
+     "source": "tool",
+     "candidate_tokens": 7864,
+     "selected_tokens": 7864
+    }
+   ],
+   "decisions": [
+    {
+     "item_id": "0",
+     "kind": "instruction",
+     "source": {
+      "key": "7e61d6ff8a79b4a1325d6647c408f4dc05f4779008ac35212c0470d9a020fabd",
+      "kind": "instruction",
+      "revision": "1"
+     },
+     "trust": "managed",
+     "decision": "selected",
+     "reason": "required",
+     "byte_bound": 12126,
+     "access": []
+    },
+    {
+     "item_id": "1",
+     "kind": "conversation",
+     "source": {
+      "key": "20951a29bd8fb0725c4ef0ff5c994d64f58bc835167d43d6405452278527b77d",
+      "kind": "conversation",
+      "revision": "1"
+     },
+     "trust": "actor",
+     "decision": "selected",
+     "reason": "in_budget",
+     "byte_bound": 224,
+     "access": []
+    },
+    {
+     "item_id": "2",
+     "kind": "conversation",
+     "source": {
+      "key": "50212c3cb14bedb6d4030839e707771a07b8b6a7bf0b8d2faf865e57668ea306",
+      "kind": "conversation",
+      "revision": "1"
+     },
+     "trust": "actor",
+     "decision": "selected",
+     "reason": "in_budget",
+     "byte_bound": 8421,
+     "access": []
+    },
+    {
+     "item_id": "3",
+     "kind": "conversation",
+     "source": {
+      "key": "6866a0ba706e65b48a36386e18551a6778ac6060617026a802ede516db712152",
+      "kind": "conversation",
+      "revision": "1"
+     },
+     "trust": "actor",
+     "decision": "selected",
+     "reason": "required",
+     "byte_bound": 221,
+     "access": []
+    },
+    {
+     "item_id": "4",
+     "kind": "tool",
+     "source": {
+      "key": "fe64eb57e12a63b61964c115ad5f8ca0eabc022ad320aefc0549ff26dce41c35",
+      "kind": "tool",
+      "revision": "1"
+     },
+     "trust": "observation",
+     "decision": "selected",
+     "reason": "required",
+     "byte_bound": 1107,
+     "access": []
+    },
+    {
+     "item_id": "5",
+     "kind": "tool",
+     "source": {
+      "key": "9b644c35dd40f53cc6aad31c7fe5bbca453d9ba6d7ad30e5a7c8588f73ce80ec",
+      "kind": "tool",
+      "revision": "1"
+     },
+     "trust": "observation",
+     "decision": "selected",
+     "reason": "required",
+     "byte_bound": 949,
+     "access": []
+    },
+    {
+     "item_id": "6",
+     "kind": "tool",
+     "source": {
+      "key": "b812b751afc53484ecce830cc85c5e3a4d75cb2cafdb01b3883ee7c5ac18ea27",
+      "kind": "tool",
+      "revision": "1"
+     },
+     "trust": "observation",
+     "decision": "selected",
+     "reason": "required",
+     "byte_bound": 2583,
+     "access": []
+    },
+    {
+     "item_id": "7",
+     "kind": "tool",
+     "source": {
+      "key": "2324645b9ba9d9fc05eba1246b49fe2858392a2c7860f01311a3f6a6a5c48cd9",
+      "kind": "tool",
+      "revision": "1"
+     },
+     "trust": "observation",
+     "decision": "selected",
+     "reason": "required",
+     "byte_bound": 483,
+     "access": []
+    },
+    {
+     "item_id": "8",
+     "kind": "tool",
+     "source": {
+      "key": "d2506d8bb8c7b4b5d878f87bf7b68fe3e7fd8a2758b14a326009bd6c52236e89",
+      "kind": "tool",
+      "revision": "1"
+     },
+     "trust": "observation",
+     "decision": "selected",
+     "reason": "required",
+     "byte_bound": 2742,
+     "access": []
+    }
+   ]
+  },
+  {
+   "toolAssembly": null,
+   "skillAssembly": null,
+   "id": "feb6ceda-1041-5d1c-9ca2-86e04843400d",
+   "step_id": "1a87b89e-be25-5818-90cb-7d40af7fab4e",
+   "label": "database_query",
+   "track": "tool",
+   "phase": "research",
+   "status": "completed",
+   "started_at": "2026-12-07T06:52:40.390000Z",
+   "duration_ms": 511,
+   "ordinal": 12,
+   "tokens": null,
+   "error_code": null,
+   "snapshot_ref": null,
+   "policy_digest": null,
+   "prompt_generation": null,
+   "semantic_version": null,
+   "security_blocked_count": 0,
+   "redacted_count": 0,
+   "funnel": [],
+   "source_breakdown": [],
+   "decisions": []
+  },
+  {
+   "toolAssembly": null,
+   "skillAssembly": null,
+   "id": "b41571a7-78b6-5092-a8d7-ace9bcec25d4",
+   "step_id": "b41571a7-78b6-5092-a8d7-ace9bcec25d4",
+   "label": "ctx_history",
+   "track": "input",
+   "phase": "context",
+   "status": "completed",
+   "started_at": "2026-12-07T06:52:40.913598Z",
+   "duration_ms": 32,
+   "ordinal": 11,
+   "tokens": null,
+   "error_code": null,
+   "snapshot_ref": null,
+   "policy_digest": null,
+   "prompt_generation": null,
+   "semantic_version": null,
+   "security_blocked_count": 0,
+   "redacted_count": 0,
+   "funnel": [],
+   "source_breakdown": [],
+   "decisions": []
+  },
+  {
+   "toolAssembly": null,
+   "skillAssembly": null,
+   "id": "5f6e399a-12ed-506e-af34-455192a9c463",
+   "step_id": "5f6e399a-12ed-506e-af34-455192a9c463",
+   "label": "模型调用",
+   "track": "model",
+   "phase": "research",
+   "status": "completed",
+   "started_at": "2026-12-07T06:52:41.021094Z",
+   "duration_ms": 2175,
+   "ordinal": 12,
+   "tokens": 11117,
+   "error_code": null,
+   "snapshot_ref": null,
+   "policy_digest": null,
+   "prompt_generation": null,
+   "semantic_version": null,
+   "security_blocked_count": 0,
+   "redacted_count": 0,
+   "funnel": [],
+   "source_breakdown": [],
+   "decisions": []
+  },
+  {
+   "toolAssembly": {
+    "authorized_count": 28,
+    "exposed_count": 16,
+    "deferred_count": 8,
+    "excluded_count": 1,
+    "permission_filtered_count": 0,
+    "declaration_bytes": 12709,
+    "declaration_tokens": 3177,
+    "tool_search_active": true,
+    "tool_search_mode": "auto",
+    "deferred_universe_count": 8,
+    "activated_deferred_count": 0,
+    "full_declaration_tokens": 4453,
+    "saved_declaration_tokens": 1276,
+    "token_saving_ratio": 0.2865,
+    "prefix_digest": "62237ee275b2bc5f",
+    "exposed": [
+     {
+      "name": "database_query",
+      "label": "database_query",
+      "channel": "always_on",
+      "pack": "data_base"
+     },
+     {
+      "name": "final_answer",
+      "label": "final_answer",
+      "channel": "always_on",
+      "pack": "core_base"
+     },
+     {
+      "name": "read_tool_result",
+      "label": "read_tool_result",
+      "channel": "always_on",
+      "pack": "core_base"
+     },
+     {
+      "name": "tool_search",
+      "label": "tool_search",
+      "channel": "always_on",
+      "pack": "core_base"
+     },
+     {
+      "name": "load_skill",
+      "label": "load_skill",
+      "channel": "always_on",
+      "pack": "core_base"
+     },
+     {
+      "name": "run_skill_script",
+      "label": "run_skill_script",
+      "channel": "always_on",
+      "pack": "core_base"
+     },
+     {
+      "name": "schedule_read",
+      "label": "schedule_read",
+      "channel": "always_on",
+      "pack": "schedule_base"
+     },
+     {
+      "name": "schedule_write",
+      "label": "schedule_write",
+      "channel": "always_on",
+      "pack": "schedule_base"
+     },
+     {
+      "name": "search_semantics",
+      "label": "search_semantics",
+      "channel": "always_on",
+      "pack": "data_base"
+     },
+     {
+      "name": "search_documents",
+      "label": "search_documents",
+      "channel": "always_on",
+      "pack": "doc_base"
+     },
+     {
+      "name": "read_document",
+      "label": "read_document",
+      "channel": "always_on",
+      "pack": "doc_base"
+     },
+     {
+      "name": "get_metric_definition",
+      "label": "get_metric_definition",
+      "channel": "always_on",
+      "pack": "data_base"
+     },
+     {
+      "name": "resolve_semantics",
+      "label": "resolve_semantics",
+      "channel": "always_on",
+      "pack": "data_base"
+     },
+     {
+      "name": "query_metric",
+      "label": "query_metric",
+      "channel": "always_on",
+      "pack": "data_base"
+     },
+     {
+      "name": "todo_write",
+      "label": "todo_write",
+      "channel": "scene_routed",
+      "pack": "deep_analysis_pack"
+     },
+     {
+      "name": "python_analysis",
+      "label": "python_analysis",
+      "channel": "scene_routed",
+      "pack": "deep_analysis_pack"
+     }
+    ],
+    "deferred": [
+     "通用动态看板 MCP 服务/create_or_update_dashboard",
+     "通用动态看板 MCP 服务/get_dashboard_spec",
+     "通用动态看板 MCP 服务/list_dashboards",
+     "通用动态看板 MCP 服务/render_dashboard_app",
+     "数据探查与异常诊断 MCP 服务/drilldown_metric_anomaly",
+     "数据探查与异常诊断 MCP 服务/profile_business_dataset",
+     "数据探查与异常诊断 MCP 服务/render_metric_explorer_app",
+     "营销投放与运维工单协同 MCP 服务/get_campaign_performance"
+    ],
+    "excluded": [
+     {
+      "name": "sub_agent",
+      "reason": "scene"
+     }
+    ]
+   },
+   "skillAssembly": {
+    "generation": 3,
+    "sync_source": "local_gen_cache",
+    "trigger_mode": "none",
+    "eligible": [
+     "builtin:anomaly_attribution",
+     "builtin:executive_dashboard_and_report"
+    ],
+    "excluded": [],
+    "activated": [],
+    "read_refs": [],
+    "unlocked_tools": [],
+    "completion_retried": false,
+    "l1_tokens": 198,
+    "l2_tokens": 0,
+    "l3_tokens": 0,
+    "total_skill_tokens": 198
+   },
+   "id": "context:6567bddf-96e7-57a7-a643-00d31e612242",
+   "step_id": "5f6e399a-12ed-506e-af34-455192a9c463",
+   "label": "上下文安全与编译",
+   "track": "input",
+   "phase": "context",
+   "status": "compiled",
+   "started_at": "2026-12-07T06:52:41.095736Z",
+   "duration_ms": 13,
+   "ordinal": 12,
+   "tokens": 43249,
+   "error_code": null,
+   "snapshot_ref": "csnp_6567bddf96e757a7a64300d31e612242",
+   "policy_digest": "36a2f2b5022689a05f80f8efcc8a0d158dca6a6c60f9bf972803ce7d9a077152",
+   "prompt_generation": 3,
+   "semantic_version": null,
+   "security_blocked_count": 0,
+   "redacted_count": 0,
+   "funnel": [
+    {
+     "stage": "candidate",
+     "count": 11
+    },
+    {
+     "stage": "filtered",
+     "count": 11
+    },
+    {
+     "stage": "ranked",
+     "count": 11
+    },
+    {
+     "stage": "compacted",
+     "count": 11
+    },
+    {
+     "stage": "window",
+     "count": 11
+    }
+   ],
+   "source_breakdown": [
+    {
+     "source": "instruction",
+     "candidate_tokens": 12126,
+     "selected_tokens": 12126
+    },
+    {
+     "source": "conversation",
+     "candidate_tokens": 8866,
+     "selected_tokens": 8866
+    },
+    {
+     "source": "tool",
+     "candidate_tokens": 9423,
+     "selected_tokens": 9423
+    }
+   ],
+   "decisions": [
+    {
+     "item_id": "0",
+     "kind": "instruction",
+     "source": {
+      "key": "7e61d6ff8a79b4a1325d6647c408f4dc05f4779008ac35212c0470d9a020fabd",
+      "kind": "instruction",
+      "revision": "1"
+     },
+     "trust": "managed",
+     "decision": "selected",
+     "reason": "required",
+     "byte_bound": 12126,
+     "access": []
+    },
+    {
+     "item_id": "1",
+     "kind": "conversation",
+     "source": {
+      "key": "20951a29bd8fb0725c4ef0ff5c994d64f58bc835167d43d6405452278527b77d",
+      "kind": "conversation",
+      "revision": "1"
+     },
+     "trust": "actor",
+     "decision": "selected",
+     "reason": "in_budget",
+     "byte_bound": 224,
+     "access": []
+    },
+    {
+     "item_id": "2",
+     "kind": "conversation",
+     "source": {
+      "key": "50212c3cb14bedb6d4030839e707771a07b8b6a7bf0b8d2faf865e57668ea306",
+      "kind": "conversation",
+      "revision": "1"
+     },
+     "trust": "actor",
+     "decision": "selected",
+     "reason": "in_budget",
+     "byte_bound": 8421,
+     "access": []
+    },
+    {
+     "item_id": "3",
+     "kind": "conversation",
+     "source": {
+      "key": "6866a0ba706e65b48a36386e18551a6778ac6060617026a802ede516db712152",
+      "kind": "conversation",
+      "revision": "1"
+     },
+     "trust": "actor",
+     "decision": "selected",
+     "reason": "required",
+     "byte_bound": 221,
+     "access": []
+    },
+    {
+     "item_id": "4",
+     "kind": "tool",
+     "source": {
+      "key": "fe64eb57e12a63b61964c115ad5f8ca0eabc022ad320aefc0549ff26dce41c35",
+      "kind": "tool",
+      "revision": "1"
+     },
+     "trust": "observation",
+     "decision": "selected",
+     "reason": "required",
+     "byte_bound": 1107,
+     "access": []
+    },
+    {
+     "item_id": "5",
+     "kind": "tool",
+     "source": {
+      "key": "9b644c35dd40f53cc6aad31c7fe5bbca453d9ba6d7ad30e5a7c8588f73ce80ec",
+      "kind": "tool",
+      "revision": "1"
+     },
+     "trust": "observation",
+     "decision": "selected",
+     "reason": "required",
+     "byte_bound": 949,
+     "access": []
+    },
+    {
+     "item_id": "6",
+     "kind": "tool",
+     "source": {
+      "key": "b812b751afc53484ecce830cc85c5e3a4d75cb2cafdb01b3883ee7c5ac18ea27",
+      "kind": "tool",
+      "revision": "1"
+     },
+     "trust": "observation",
+     "decision": "selected",
+     "reason": "required",
+     "byte_bound": 2583,
+     "access": []
+    },
+    {
+     "item_id": "7",
+     "kind": "tool",
+     "source": {
+      "key": "2324645b9ba9d9fc05eba1246b49fe2858392a2c7860f01311a3f6a6a5c48cd9",
+      "kind": "tool",
+      "revision": "1"
+     },
+     "trust": "observation",
+     "decision": "selected",
+     "reason": "required",
+     "byte_bound": 483,
+     "access": []
+    },
+    {
+     "item_id": "8",
+     "kind": "tool",
+     "source": {
+      "key": "d2506d8bb8c7b4b5d878f87bf7b68fe3e7fd8a2758b14a326009bd6c52236e89",
+      "kind": "tool",
+      "revision": "1"
+     },
+     "trust": "observation",
+     "decision": "selected",
+     "reason": "required",
+     "byte_bound": 2742,
+     "access": []
+    },
+    {
+     "item_id": "9",
+     "kind": "tool",
+     "source": {
+      "key": "846161fa4e3e01f778c0f41ba5add23d0fa043bde127792e95f3efdbc71cc9a8",
+      "kind": "tool",
+      "revision": "1"
+     },
+     "trust": "observation",
+     "decision": "selected",
+     "reason": "required",
+     "byte_bound": 411,
+     "access": []
+    },
+    {
+     "item_id": "10",
+     "kind": "tool",
+     "source": {
+      "key": "46069adde6348d2af48fbd03b63559e5fa7c95430fccedf9141c39605b31aeef",
+      "kind": "tool",
+      "revision": "1"
+     },
+     "trust": "observation",
+     "decision": "selected",
+     "reason": "required",
+     "byte_bound": 1148,
+     "access": []
+    }
+   ]
+  },
+  {
+   "toolAssembly": null,
+   "skillAssembly": null,
+   "id": "9e8a5751-8b7f-5d59-ac7a-e76ea095c599",
+   "step_id": "c084d97a-6d45-547e-ab00-68faa596aaa7",
+   "label": "database_query",
+   "track": "tool",
+   "phase": "research",
+   "status": "completed",
+   "started_at": "2026-12-07T06:52:43.694000Z",
+   "duration_ms": 845,
+   "ordinal": 4,
+   "tokens": null,
+   "error_code": null,
+   "snapshot_ref": null,
+   "policy_digest": null,
+   "prompt_generation": null,
+   "semantic_version": null,
+   "security_blocked_count": 0,
+   "redacted_count": 0,
+   "funnel": [],
+   "source_breakdown": [],
+   "decisions": []
+  },
+  {
+   "toolAssembly": null,
+   "skillAssembly": null,
+   "id": "d63c36a5-ea74-50e5-a9dd-99c35c525ce0",
+   "step_id": "c084d97a-6d45-547e-ab00-68faa596aaa7",
+   "label": "database_query",
+   "track": "tool",
+   "phase": "research",
+   "status": "completed",
+   "started_at": "2026-12-07T06:52:43.694000Z",
+   "duration_ms": 1826,
+   "ordinal": 7,
+   "tokens": null,
+   "error_code": null,
+   "snapshot_ref": null,
+   "policy_digest": null,
+   "prompt_generation": null,
+   "semantic_version": null,
+   "security_blocked_count": 0,
+   "redacted_count": 0,
+   "funnel": [],
+   "source_breakdown": [],
+   "decisions": []
+  },
+  {
+   "toolAssembly": null,
+   "skillAssembly": null,
+   "id": "b3842f8c-6b6c-5daa-a6b2-915c66fd27b3",
+   "step_id": "b3842f8c-6b6c-5daa-a6b2-915c66fd27b3",
+   "label": "ctx_history",
+   "track": "input",
+   "phase": "context",
+   "status": "completed",
+   "started_at": "2026-12-07T06:52:45.534496Z",
+   "duration_ms": 28,
+   "ordinal": 15,
+   "tokens": null,
+   "error_code": null,
+   "snapshot_ref": null,
+   "policy_digest": null,
+   "prompt_generation": null,
+   "semantic_version": null,
+   "security_blocked_count": 0,
+   "redacted_count": 0,
+   "funnel": [],
+   "source_breakdown": [],
+   "decisions": []
+  },
+  {
+   "toolAssembly": null,
+   "skillAssembly": null,
+   "id": "e79ac0dc-e50a-58a8-ab0f-234af6536295",
+   "step_id": "e79ac0dc-e50a-58a8-ab0f-234af6536295",
+   "label": "模型调用",
+   "track": "model",
+   "phase": "research",
+   "status": "completed",
+   "started_at": "2026-12-07T06:52:45.639439Z",
+   "duration_ms": 3526,
+   "ordinal": 16,
+   "tokens": 11891,
+   "error_code": null,
+   "snapshot_ref": null,
+   "policy_digest": null,
+   "prompt_generation": null,
+   "semantic_version": null,
+   "security_blocked_count": 0,
+   "redacted_count": 0,
+   "funnel": [],
+   "source_breakdown": [],
+   "decisions": []
+  },
+  {
+   "toolAssembly": {
+    "authorized_count": 28,
+    "exposed_count": 16,
+    "deferred_count": 8,
+    "excluded_count": 1,
+    "permission_filtered_count": 0,
+    "declaration_bytes": 12709,
+    "declaration_tokens": 3177,
+    "tool_search_active": true,
+    "tool_search_mode": "auto",
+    "deferred_universe_count": 8,
+    "activated_deferred_count": 0,
+    "full_declaration_tokens": 4453,
+    "saved_declaration_tokens": 1276,
+    "token_saving_ratio": 0.2865,
+    "prefix_digest": "62237ee275b2bc5f",
+    "exposed": [
+     {
+      "name": "database_query",
+      "label": "database_query",
+      "channel": "always_on",
+      "pack": "data_base"
+     },
+     {
+      "name": "final_answer",
+      "label": "final_answer",
+      "channel": "always_on",
+      "pack": "core_base"
+     },
+     {
+      "name": "read_tool_result",
+      "label": "read_tool_result",
+      "channel": "always_on",
+      "pack": "core_base"
+     },
+     {
+      "name": "tool_search",
+      "label": "tool_search",
+      "channel": "always_on",
+      "pack": "core_base"
+     },
+     {
+      "name": "load_skill",
+      "label": "load_skill",
+      "channel": "always_on",
+      "pack": "core_base"
+     },
+     {
+      "name": "run_skill_script",
+      "label": "run_skill_script",
+      "channel": "always_on",
+      "pack": "core_base"
+     },
+     {
+      "name": "schedule_read",
+      "label": "schedule_read",
+      "channel": "always_on",
+      "pack": "schedule_base"
+     },
+     {
+      "name": "schedule_write",
+      "label": "schedule_write",
+      "channel": "always_on",
+      "pack": "schedule_base"
+     },
+     {
+      "name": "search_semantics",
+      "label": "search_semantics",
+      "channel": "always_on",
+      "pack": "data_base"
+     },
+     {
+      "name": "search_documents",
+      "label": "search_documents",
+      "channel": "always_on",
+      "pack": "doc_base"
+     },
+     {
+      "name": "read_document",
+      "label": "read_document",
+      "channel": "always_on",
+      "pack": "doc_base"
+     },
+     {
+      "name": "get_metric_definition",
+      "label": "get_metric_definition",
+      "channel": "always_on",
+      "pack": "data_base"
+     },
+     {
+      "name": "resolve_semantics",
+      "label": "resolve_semantics",
+      "channel": "always_on",
+      "pack": "data_base"
+     },
+     {
+      "name": "query_metric",
+      "label": "query_metric",
+      "channel": "always_on",
+      "pack": "data_base"
+     },
+     {
+      "name": "todo_write",
+      "label": "todo_write",
+      "channel": "scene_routed",
+      "pack": "deep_analysis_pack"
+     },
+     {
+      "name": "python_analysis",
+      "label": "python_analysis",
+      "channel": "scene_routed",
+      "pack": "deep_analysis_pack"
+     }
+    ],
+    "deferred": [
+     "通用动态看板 MCP 服务/create_or_update_dashboard",
+     "通用动态看板 MCP 服务/get_dashboard_spec",
+     "通用动态看板 MCP 服务/list_dashboards",
+     "通用动态看板 MCP 服务/render_dashboard_app",
+     "数据探查与异常诊断 MCP 服务/drilldown_metric_anomaly",
+     "数据探查与异常诊断 MCP 服务/profile_business_dataset",
+     "数据探查与异常诊断 MCP 服务/render_metric_explorer_app",
+     "营销投放与运维工单协同 MCP 服务/get_campaign_performance"
+    ],
+    "excluded": [
+     {
+      "name": "sub_agent",
+      "reason": "scene"
+     }
+    ]
+   },
+   "skillAssembly": {
+    "generation": 3,
+    "sync_source": "local_gen_cache",
+    "trigger_mode": "none",
+    "eligible": [
+     "builtin:anomaly_attribution",
+     "builtin:executive_dashboard_and_report"
+    ],
+    "excluded": [],
+    "activated": [],
+    "read_refs": [],
+    "unlocked_tools": [],
+    "completion_retried": false,
+    "l1_tokens": 198,
+    "l2_tokens": 0,
+    "l3_tokens": 0,
+    "total_skill_tokens": 198
+   },
+   "id": "context:2a523eed-89e0-50ca-8b15-171bece0dc77",
+   "step_id": "e79ac0dc-e50a-58a8-ab0f-234af6536295",
+   "label": "上下文安全与编译",
+   "track": "input",
+   "phase": "context",
+   "status": "compiled",
+   "started_at": "2026-12-07T06:52:46.081413Z",
+   "duration_ms": 14,
+   "ordinal": 16,
+   "tokens": 45505,
+   "error_code": null,
+   "snapshot_ref": "csnp_2a523eed89e050ca8b15171bece0dc77",
+   "policy_digest": "36a2f2b5022689a05f80f8efcc8a0d158dca6a6c60f9bf972803ce7d9a077152",
+   "prompt_generation": 3,
+   "semantic_version": null,
+   "security_blocked_count": 0,
+   "redacted_count": 0,
+   "funnel": [
+    {
+     "stage": "candidate",
+     "count": 14
+    },
+    {
+     "stage": "filtered",
+     "count": 14
+    },
+    {
+     "stage": "ranked",
+     "count": 14
+    },
+    {
+     "stage": "compacted",
+     "count": 14
+    },
+    {
+     "stage": "window",
+     "count": 14
+    }
+   ],
+   "source_breakdown": [
+    {
+     "source": "instruction",
+     "candidate_tokens": 12126,
+     "selected_tokens": 12126
+    },
+    {
+     "source": "conversation",
+     "candidate_tokens": 8866,
+     "selected_tokens": 8866
+    },
+    {
+     "source": "tool",
+     "candidate_tokens": 11676,
+     "selected_tokens": 11676
+    }
+   ],
+   "decisions": [
+    {
+     "item_id": "0",
+     "kind": "instruction",
+     "source": {
+      "key": "7e61d6ff8a79b4a1325d6647c408f4dc05f4779008ac35212c0470d9a020fabd",
+      "kind": "instruction",
+      "revision": "1"
+     },
+     "trust": "managed",
+     "decision": "selected",
+     "reason": "required",
+     "byte_bound": 12126,
+     "access": []
+    },
+    {
+     "item_id": "1",
+     "kind": "conversation",
+     "source": {
+      "key": "20951a29bd8fb0725c4ef0ff5c994d64f58bc835167d43d6405452278527b77d",
+      "kind": "conversation",
+      "revision": "1"
+     },
+     "trust": "actor",
+     "decision": "selected",
+     "reason": "in_budget",
+     "byte_bound": 224,
+     "access": []
+    },
+    {
+     "item_id": "2",
+     "kind": "conversation",
+     "source": {
+      "key": "50212c3cb14bedb6d4030839e707771a07b8b6a7bf0b8d2faf865e57668ea306",
+      "kind": "conversation",
+      "revision": "1"
+     },
+     "trust": "actor",
+     "decision": "selected",
+     "reason": "in_budget",
+     "byte_bound": 8421,
+     "access": []
+    },
+    {
+     "item_id": "3",
+     "kind": "conversation",
+     "source": {
+      "key": "6866a0ba706e65b48a36386e18551a6778ac6060617026a802ede516db712152",
+      "kind": "conversation",
+      "revision": "1"
+     },
+     "trust": "actor",
+     "decision": "selected",
+     "reason": "required",
+     "byte_bound": 221,
+     "access": []
+    },
+    {
+     "item_id": "4",
+     "kind": "tool",
+     "source": {
+      "key": "fe64eb57e12a63b61964c115ad5f8ca0eabc022ad320aefc0549ff26dce41c35",
+      "kind": "tool",
+      "revision": "1"
+     },
+     "trust": "observation",
+     "decision": "selected",
+     "reason": "required",
+     "byte_bound": 1107,
+     "access": []
+    },
+    {
+     "item_id": "5",
+     "kind": "tool",
+     "source": {
+      "key": "9b644c35dd40f53cc6aad31c7fe5bbca453d9ba6d7ad30e5a7c8588f73ce80ec",
+      "kind": "tool",
+      "revision": "1"
+     },
+     "trust": "observation",
+     "decision": "selected",
+     "reason": "required",
+     "byte_bound": 949,
+     "access": []
+    },
+    {
+     "item_id": "6",
+     "kind": "tool",
+     "source": {
+      "key": "b812b751afc53484ecce830cc85c5e3a4d75cb2cafdb01b3883ee7c5ac18ea27",
+      "kind": "tool",
+      "revision": "1"
+     },
+     "trust": "observation",
+     "decision": "selected",
+     "reason": "required",
+     "byte_bound": 2583,
+     "access": []
+    },
+    {
+     "item_id": "7",
+     "kind": "tool",
+     "source": {
+      "key": "2324645b9ba9d9fc05eba1246b49fe2858392a2c7860f01311a3f6a6a5c48cd9",
+      "kind": "tool",
+      "revision": "1"
+     },
+     "trust": "observation",
+     "decision": "selected",
+     "reason": "required",
+     "byte_bound": 483,
+     "access": []
+    },
+    {
+     "item_id": "8",
+     "kind": "tool",
+     "source": {
+      "key": "d2506d8bb8c7b4b5d878f87bf7b68fe3e7fd8a2758b14a326009bd6c52236e89",
+      "kind": "tool",
+      "revision": "1"
+     },
+     "trust": "observation",
+     "decision": "selected",
+     "reason": "required",
+     "byte_bound": 2742,
+     "access": []
+    },
+    {
+     "item_id": "9",
+     "kind": "tool",
+     "source": {
+      "key": "846161fa4e3e01f778c0f41ba5add23d0fa043bde127792e95f3efdbc71cc9a8",
+      "kind": "tool",
+      "revision": "1"
+     },
+     "trust": "observation",
+     "decision": "selected",
+     "reason": "required",
+     "byte_bound": 411,
+     "access": []
+    },
+    {
+     "item_id": "10",
+     "kind": "tool",
+     "source": {
+      "key": "46069adde6348d2af48fbd03b63559e5fa7c95430fccedf9141c39605b31aeef",
+      "kind": "tool",
+      "revision": "1"
+     },
+     "trust": "observation",
+     "decision": "selected",
+     "reason": "required",
+     "byte_bound": 1148,
+     "access": []
+    },
+    {
+     "item_id": "11",
+     "kind": "tool",
+     "source": {
+      "key": "efe6883bb68f443f876293ee52347e86cf9faff9583847e261e6b37c69fc85e3",
+      "kind": "tool",
+      "revision": "1"
+     },
+     "trust": "observation",
+     "decision": "selected",
+     "reason": "required",
+     "byte_bound": 550,
+     "access": []
+    },
+    {
+     "item_id": "12",
+     "kind": "tool",
+     "source": {
+      "key": "753e74a199ac7dc1f3dbc171566e5a67c3c6f3f7795505fd34d67b608675b60b",
+      "kind": "tool",
+      "revision": "1"
+     },
+     "trust": "observation",
+     "decision": "selected",
+     "reason": "required",
+     "byte_bound": 843,
+     "access": []
+    },
+    {
+     "item_id": "13",
+     "kind": "tool",
+     "source": {
+      "key": "cc22a89238c4d7aa1c30dc90d7b5dc65b96f381fee33116d562ed13a2041ba83",
+      "kind": "tool",
+      "revision": "1"
+     },
+     "trust": "observation",
+     "decision": "selected",
+     "reason": "required",
+     "byte_bound": 860,
+     "access": []
+    }
+   ]
+  },
+  {
+   "toolAssembly": null,
+   "skillAssembly": null,
+   "id": "faceb832-9fb3-51b0-98bb-9dabad6cd561",
+   "step_id": "97de65ad-3170-5dbb-a45a-97c4e2c35c01",
+   "label": "database_query",
+   "track": "tool",
+   "phase": "research",
+   "status": "completed",
+   "started_at": "2026-12-07T06:52:50.106000Z",
+   "duration_ms": 1034,
+   "ordinal": 11,
+   "tokens": null,
+   "error_code": null,
+   "snapshot_ref": null,
+   "policy_digest": null,
+   "prompt_generation": null,
+   "semantic_version": null,
+   "security_blocked_count": 0,
+   "redacted_count": 0,
+   "funnel": [],
+   "source_breakdown": [],
+   "decisions": []
+  },
+  {
+   "toolAssembly": null,
+   "skillAssembly": null,
+   "id": "8b2020ef-be47-5859-b637-0b61ed5eb67a",
+   "step_id": "8b2020ef-be47-5859-b637-0b61ed5eb67a",
+   "label": "ctx_history",
+   "track": "input",
+   "phase": "context",
+   "status": "completed",
+   "started_at": "2026-12-07T06:52:51.155977Z",
+   "duration_ms": 39,
+   "ordinal": 18,
+   "tokens": null,
+   "error_code": null,
+   "snapshot_ref": null,
+   "policy_digest": null,
+   "prompt_generation": null,
+   "semantic_version": null,
+   "security_blocked_count": 0,
+   "redacted_count": 0,
+   "funnel": [],
+   "source_breakdown": [],
+   "decisions": []
+  },
+  {
+   "toolAssembly": null,
+   "skillAssembly": null,
+   "id": "610dec66-a5ee-544c-958b-2b103a679d28",
+   "step_id": "610dec66-a5ee-544c-958b-2b103a679d28",
+   "label": "模型调用",
+   "track": "model",
+   "phase": "research",
+   "status": "completed",
+   "started_at": "2026-12-07T06:52:51.284639Z",
+   "duration_ms": 4899,
+   "ordinal": 19,
+   "tokens": 12571,
+   "error_code": null,
+   "snapshot_ref": null,
+   "policy_digest": null,
+   "prompt_generation": null,
+   "semantic_version": null,
+   "security_blocked_count": 0,
+   "redacted_count": 0,
+   "funnel": [],
+   "source_breakdown": [],
+   "decisions": []
+  },
+  {
+   "toolAssembly": {
+    "authorized_count": 28,
+    "exposed_count": 16,
+    "deferred_count": 8,
+    "excluded_count": 1,
+    "permission_filtered_count": 0,
+    "declaration_bytes": 12709,
+    "declaration_tokens": 3177,
+    "tool_search_active": true,
+    "tool_search_mode": "auto",
+    "deferred_universe_count": 8,
+    "activated_deferred_count": 0,
+    "full_declaration_tokens": 4453,
+    "saved_declaration_tokens": 1276,
+    "token_saving_ratio": 0.2865,
+    "prefix_digest": "62237ee275b2bc5f",
+    "exposed": [
+     {
+      "name": "database_query",
+      "label": "database_query",
+      "channel": "always_on",
+      "pack": "data_base"
+     },
+     {
+      "name": "final_answer",
+      "label": "final_answer",
+      "channel": "always_on",
+      "pack": "core_base"
+     },
+     {
+      "name": "read_tool_result",
+      "label": "read_tool_result",
+      "channel": "always_on",
+      "pack": "core_base"
+     },
+     {
+      "name": "tool_search",
+      "label": "tool_search",
+      "channel": "always_on",
+      "pack": "core_base"
+     },
+     {
+      "name": "load_skill",
+      "label": "load_skill",
+      "channel": "always_on",
+      "pack": "core_base"
+     },
+     {
+      "name": "run_skill_script",
+      "label": "run_skill_script",
+      "channel": "always_on",
+      "pack": "core_base"
+     },
+     {
+      "name": "schedule_read",
+      "label": "schedule_read",
+      "channel": "always_on",
+      "pack": "schedule_base"
+     },
+     {
+      "name": "schedule_write",
+      "label": "schedule_write",
+      "channel": "always_on",
+      "pack": "schedule_base"
+     },
+     {
+      "name": "search_semantics",
+      "label": "search_semantics",
+      "channel": "always_on",
+      "pack": "data_base"
+     },
+     {
+      "name": "search_documents",
+      "label": "search_documents",
+      "channel": "always_on",
+      "pack": "doc_base"
+     },
+     {
+      "name": "read_document",
+      "label": "read_document",
+      "channel": "always_on",
+      "pack": "doc_base"
+     },
+     {
+      "name": "get_metric_definition",
+      "label": "get_metric_definition",
+      "channel": "always_on",
+      "pack": "data_base"
+     },
+     {
+      "name": "resolve_semantics",
+      "label": "resolve_semantics",
+      "channel": "always_on",
+      "pack": "data_base"
+     },
+     {
+      "name": "query_metric",
+      "label": "query_metric",
+      "channel": "always_on",
+      "pack": "data_base"
+     },
+     {
+      "name": "todo_write",
+      "label": "todo_write",
+      "channel": "scene_routed",
+      "pack": "deep_analysis_pack"
+     },
+     {
+      "name": "python_analysis",
+      "label": "python_analysis",
+      "channel": "scene_routed",
+      "pack": "deep_analysis_pack"
+     }
+    ],
+    "deferred": [
+     "通用动态看板 MCP 服务/create_or_update_dashboard",
+     "通用动态看板 MCP 服务/get_dashboard_spec",
+     "通用动态看板 MCP 服务/list_dashboards",
+     "通用动态看板 MCP 服务/render_dashboard_app",
+     "数据探查与异常诊断 MCP 服务/drilldown_metric_anomaly",
+     "数据探查与异常诊断 MCP 服务/profile_business_dataset",
+     "数据探查与异常诊断 MCP 服务/render_metric_explorer_app",
+     "营销投放与运维工单协同 MCP 服务/get_campaign_performance"
+    ],
+    "excluded": [
+     {
+      "name": "sub_agent",
+      "reason": "scene"
+     }
+    ]
+   },
+   "skillAssembly": {
+    "generation": 3,
+    "sync_source": "local_gen_cache",
+    "trigger_mode": "none",
+    "eligible": [
+     "builtin:anomaly_attribution",
+     "builtin:executive_dashboard_and_report"
+    ],
+    "excluded": [],
+    "activated": [],
+    "read_refs": [],
+    "unlocked_tools": [],
+    "completion_retried": false,
+    "l1_tokens": 198,
+    "l2_tokens": 0,
+    "l3_tokens": 0,
+    "total_skill_tokens": 198
+   },
+   "id": "context:234a877a-828e-5be3-b1f3-575b7e2d4f2e",
+   "step_id": "610dec66-a5ee-544c-958b-2b103a679d28",
+   "label": "上下文安全与编译",
+   "track": "input",
+   "phase": "context",
+   "status": "compiled",
+   "started_at": "2026-12-07T06:52:51.745521Z",
+   "duration_ms": 14,
+   "ordinal": 19,
+   "tokens": 47112,
+   "error_code": null,
+   "snapshot_ref": "csnp_234a877a828e5be3b1f3575b7e2d4f2e",
+   "policy_digest": "36a2f2b5022689a05f80f8efcc8a0d158dca6a6c60f9bf972803ce7d9a077152",
+   "prompt_generation": 3,
+   "semantic_version": null,
+   "security_blocked_count": 0,
+   "redacted_count": 0,
+   "funnel": [
+    {
+     "stage": "candidate",
+     "count": 16
+    },
+    {
+     "stage": "filtered",
+     "count": 16
+    },
+    {
+     "stage": "ranked",
+     "count": 16
+    },
+    {
+     "stage": "compacted",
+     "count": 16
+    },
+    {
+     "stage": "window",
+     "count": 16
+    }
+   ],
+   "source_breakdown": [
+    {
+     "source": "instruction",
+     "candidate_tokens": 12126,
+     "selected_tokens": 12126
+    },
+    {
+     "source": "conversation",
+     "candidate_tokens": 8866,
+     "selected_tokens": 8866
+    },
+    {
+     "source": "tool",
+     "candidate_tokens": 13281,
+     "selected_tokens": 13281
+    }
+   ],
+   "decisions": [
+    {
+     "item_id": "0",
+     "kind": "instruction",
+     "source": {
+      "key": "7e61d6ff8a79b4a1325d6647c408f4dc05f4779008ac35212c0470d9a020fabd",
+      "kind": "instruction",
+      "revision": "1"
+     },
+     "trust": "managed",
+     "decision": "selected",
+     "reason": "required",
+     "byte_bound": 12126,
+     "access": []
+    },
+    {
+     "item_id": "1",
+     "kind": "conversation",
+     "source": {
+      "key": "20951a29bd8fb0725c4ef0ff5c994d64f58bc835167d43d6405452278527b77d",
+      "kind": "conversation",
+      "revision": "1"
+     },
+     "trust": "actor",
+     "decision": "selected",
+     "reason": "in_budget",
+     "byte_bound": 224,
+     "access": []
+    },
+    {
+     "item_id": "2",
+     "kind": "conversation",
+     "source": {
+      "key": "50212c3cb14bedb6d4030839e707771a07b8b6a7bf0b8d2faf865e57668ea306",
+      "kind": "conversation",
+      "revision": "1"
+     },
+     "trust": "actor",
+     "decision": "selected",
+     "reason": "in_budget",
+     "byte_bound": 8421,
+     "access": []
+    },
+    {
+     "item_id": "3",
+     "kind": "conversation",
+     "source": {
+      "key": "6866a0ba706e65b48a36386e18551a6778ac6060617026a802ede516db712152",
+      "kind": "conversation",
+      "revision": "1"
+     },
+     "trust": "actor",
+     "decision": "selected",
+     "reason": "required",
+     "byte_bound": 221,
+     "access": []
+    },
+    {
+     "item_id": "4",
+     "kind": "tool",
+     "source": {
+      "key": "fe64eb57e12a63b61964c115ad5f8ca0eabc022ad320aefc0549ff26dce41c35",
+      "kind": "tool",
+      "revision": "1"
+     },
+     "trust": "observation",
+     "decision": "selected",
+     "reason": "required",
+     "byte_bound": 1107,
+     "access": []
+    },
+    {
+     "item_id": "5",
+     "kind": "tool",
+     "source": {
+      "key": "9b644c35dd40f53cc6aad31c7fe5bbca453d9ba6d7ad30e5a7c8588f73ce80ec",
+      "kind": "tool",
+      "revision": "1"
+     },
+     "trust": "observation",
+     "decision": "selected",
+     "reason": "required",
+     "byte_bound": 949,
+     "access": []
+    },
+    {
+     "item_id": "6",
+     "kind": "tool",
+     "source": {
+      "key": "b812b751afc53484ecce830cc85c5e3a4d75cb2cafdb01b3883ee7c5ac18ea27",
+      "kind": "tool",
+      "revision": "1"
+     },
+     "trust": "observation",
+     "decision": "selected",
+     "reason": "required",
+     "byte_bound": 2583,
+     "access": []
+    },
+    {
+     "item_id": "7",
+     "kind": "tool",
+     "source": {
+      "key": "2324645b9ba9d9fc05eba1246b49fe2858392a2c7860f01311a3f6a6a5c48cd9",
+      "kind": "tool",
+      "revision": "1"
+     },
+     "trust": "observation",
+     "decision": "selected",
+     "reason": "required",
+     "byte_bound": 483,
+     "access": []
+    },
+    {
+     "item_id": "8",
+     "kind": "tool",
+     "source": {
+      "key": "d2506d8bb8c7b4b5d878f87bf7b68fe3e7fd8a2758b14a326009bd6c52236e89",
+      "kind": "tool",
+      "revision": "1"
+     },
+     "trust": "observation",
+     "decision": "selected",
+     "reason": "required",
+     "byte_bound": 2742,
+     "access": []
+    },
+    {
+     "item_id": "9",
+     "kind": "tool",
+     "source": {
+      "key": "846161fa4e3e01f778c0f41ba5add23d0fa043bde127792e95f3efdbc71cc9a8",
+      "kind": "tool",
+      "revision": "1"
+     },
+     "trust": "observation",
+     "decision": "selected",
+     "reason": "required",
+     "byte_bound": 411,
+     "access": []
+    },
+    {
+     "item_id": "10",
+     "kind": "tool",
+     "source": {
+      "key": "46069adde6348d2af48fbd03b63559e5fa7c95430fccedf9141c39605b31aeef",
+      "kind": "tool",
+      "revision": "1"
+     },
+     "trust": "observation",
+     "decision": "selected",
+     "reason": "required",
+     "byte_bound": 1148,
+     "access": []
+    },
+    {
+     "item_id": "11",
+     "kind": "tool",
+     "source": {
+      "key": "efe6883bb68f443f876293ee52347e86cf9faff9583847e261e6b37c69fc85e3",
+      "kind": "tool",
+      "revision": "1"
+     },
+     "trust": "observation",
+     "decision": "selected",
+     "reason": "required",
+     "byte_bound": 550,
+     "access": []
+    },
+    {
+     "item_id": "12",
+     "kind": "tool",
+     "source": {
+      "key": "753e74a199ac7dc1f3dbc171566e5a67c3c6f3f7795505fd34d67b608675b60b",
+      "kind": "tool",
+      "revision": "1"
+     },
+     "trust": "observation",
+     "decision": "selected",
+     "reason": "required",
+     "byte_bound": 843,
+     "access": []
+    },
+    {
+     "item_id": "13",
+     "kind": "tool",
+     "source": {
+      "key": "cc22a89238c4d7aa1c30dc90d7b5dc65b96f381fee33116d562ed13a2041ba83",
+      "kind": "tool",
+      "revision": "1"
+     },
+     "trust": "observation",
+     "decision": "selected",
+     "reason": "required",
+     "byte_bound": 860,
+     "access": []
+    },
+    {
+     "item_id": "14",
+     "kind": "tool",
+     "source": {
+      "key": "f509580755942113511085cb34b21db90e9b1ec03ffe39c4a78d82dc52ffa3f1",
+      "kind": "tool",
+      "revision": "1"
+     },
+     "trust": "observation",
+     "decision": "selected",
+     "reason": "required",
+     "byte_bound": 668,
+     "access": []
+    },
+    {
+     "item_id": "15",
+     "kind": "tool",
+     "source": {
+      "key": "a5acd8f5177915c565d89920feb81b715acbd69ef3c02092cc13e86cc5bc9044",
+      "kind": "tool",
+      "revision": "1"
+     },
+     "trust": "observation",
+     "decision": "selected",
+     "reason": "required",
+     "byte_bound": 937,
+     "access": []
+    }
+   ]
+  },
+  {
+   "toolAssembly": null,
+   "skillAssembly": null,
+   "id": "ee55fe89-4fe6-5154-9c74-40f8815148ba",
+   "step_id": "5cc7ee3c-256f-5e56-b243-558999028532",
+   "label": "database_query",
+   "track": "tool",
+   "phase": "research",
+   "status": "completed",
+   "started_at": "2026-12-07T06:52:57.267000Z",
+   "duration_ms": 1110,
+   "ordinal": 9,
+   "tokens": null,
+   "error_code": null,
+   "snapshot_ref": null,
+   "policy_digest": null,
+   "prompt_generation": null,
+   "semantic_version": null,
+   "security_blocked_count": 0,
+   "redacted_count": 0,
+   "funnel": [],
+   "source_breakdown": [],
+   "decisions": []
+  },
+  {
+   "toolAssembly": null,
+   "skillAssembly": null,
+   "id": "f542e032-435f-54cb-ab5d-b084dc301fe6",
+   "step_id": "5cc7ee3c-256f-5e56-b243-558999028532",
+   "label": "database_query",
+   "track": "tool",
+   "phase": "research",
+   "status": "completed",
+   "started_at": "2026-12-07T06:52:57.267000Z",
+   "duration_ms": 2252,
+   "ordinal": 10,
+   "tokens": null,
+   "error_code": null,
+   "snapshot_ref": null,
+   "policy_digest": null,
+   "prompt_generation": null,
+   "semantic_version": null,
+   "security_blocked_count": 0,
+   "redacted_count": 0,
+   "funnel": [],
+   "source_breakdown": [],
+   "decisions": []
+  },
+  {
+   "toolAssembly": null,
+   "skillAssembly": null,
+   "id": "a9c6c3cd-4e04-5ac3-854f-bab9e47c32c4",
+   "step_id": "a9c6c3cd-4e04-5ac3-854f-bab9e47c32c4",
+   "label": "ctx_history",
+   "track": "input",
+   "phase": "context",
+   "status": "completed",
+   "started_at": "2026-12-07T06:52:59.541280Z",
+   "duration_ms": 31,
+   "ordinal": 22,
+   "tokens": null,
+   "error_code": null,
+   "snapshot_ref": null,
+   "policy_digest": null,
+   "prompt_generation": null,
+   "semantic_version": null,
+   "security_blocked_count": 0,
+   "redacted_count": 0,
+   "funnel": [],
+   "source_breakdown": [],
+   "decisions": []
+  },
+  {
+   "toolAssembly": null,
+   "skillAssembly": null,
+   "id": "a065ed2a-05db-5e13-bf9f-14396e4f66a5",
+   "step_id": "a065ed2a-05db-5e13-bf9f-14396e4f66a5",
+   "label": "模型调用",
+   "track": "model",
+   "phase": "research",
+   "status": "completed",
+   "started_at": "2026-12-07T06:52:59.651386Z",
+   "duration_ms": 2957,
+   "ordinal": 23,
+   "tokens": 13250,
+   "error_code": null,
+   "snapshot_ref": null,
+   "policy_digest": null,
+   "prompt_generation": null,
+   "semantic_version": null,
+   "security_blocked_count": 0,
+   "redacted_count": 0,
+   "funnel": [],
+   "source_breakdown": [],
+   "decisions": []
+  },
+  {
+   "toolAssembly": {
+    "authorized_count": 28,
+    "exposed_count": 16,
+    "deferred_count": 8,
+    "excluded_count": 1,
+    "permission_filtered_count": 0,
+    "declaration_bytes": 12709,
+    "declaration_tokens": 3177,
+    "tool_search_active": true,
+    "tool_search_mode": "auto",
+    "deferred_universe_count": 8,
+    "activated_deferred_count": 0,
+    "full_declaration_tokens": 4453,
+    "saved_declaration_tokens": 1276,
+    "token_saving_ratio": 0.2865,
+    "prefix_digest": "62237ee275b2bc5f",
+    "exposed": [
+     {
+      "name": "database_query",
+      "label": "database_query",
+      "channel": "always_on",
+      "pack": "data_base"
+     },
+     {
+      "name": "final_answer",
+      "label": "final_answer",
+      "channel": "always_on",
+      "pack": "core_base"
+     },
+     {
+      "name": "read_tool_result",
+      "label": "read_tool_result",
+      "channel": "always_on",
+      "pack": "core_base"
+     },
+     {
+      "name": "tool_search",
+      "label": "tool_search",
+      "channel": "always_on",
+      "pack": "core_base"
+     },
+     {
+      "name": "load_skill",
+      "label": "load_skill",
+      "channel": "always_on",
+      "pack": "core_base"
+     },
+     {
+      "name": "run_skill_script",
+      "label": "run_skill_script",
+      "channel": "always_on",
+      "pack": "core_base"
+     },
+     {
+      "name": "schedule_read",
+      "label": "schedule_read",
+      "channel": "always_on",
+      "pack": "schedule_base"
+     },
+     {
+      "name": "schedule_write",
+      "label": "schedule_write",
+      "channel": "always_on",
+      "pack": "schedule_base"
+     },
+     {
+      "name": "search_semantics",
+      "label": "search_semantics",
+      "channel": "always_on",
+      "pack": "data_base"
+     },
+     {
+      "name": "search_documents",
+      "label": "search_documents",
+      "channel": "always_on",
+      "pack": "doc_base"
+     },
+     {
+      "name": "read_document",
+      "label": "read_document",
+      "channel": "always_on",
+      "pack": "doc_base"
+     },
+     {
+      "name": "get_metric_definition",
+      "label": "get_metric_definition",
+      "channel": "always_on",
+      "pack": "data_base"
+     },
+     {
+      "name": "resolve_semantics",
+      "label": "resolve_semantics",
+      "channel": "always_on",
+      "pack": "data_base"
+     },
+     {
+      "name": "query_metric",
+      "label": "query_metric",
+      "channel": "always_on",
+      "pack": "data_base"
+     },
+     {
+      "name": "todo_write",
+      "label": "todo_write",
+      "channel": "scene_routed",
+      "pack": "deep_analysis_pack"
+     },
+     {
+      "name": "python_analysis",
+      "label": "python_analysis",
+      "channel": "scene_routed",
+      "pack": "deep_analysis_pack"
+     }
+    ],
+    "deferred": [
+     "通用动态看板 MCP 服务/create_or_update_dashboard",
+     "通用动态看板 MCP 服务/get_dashboard_spec",
+     "通用动态看板 MCP 服务/list_dashboards",
+     "通用动态看板 MCP 服务/render_dashboard_app",
+     "数据探查与异常诊断 MCP 服务/drilldown_metric_anomaly",
+     "数据探查与异常诊断 MCP 服务/profile_business_dataset",
+     "数据探查与异常诊断 MCP 服务/render_metric_explorer_app",
+     "营销投放与运维工单协同 MCP 服务/get_campaign_performance"
+    ],
+    "excluded": [
+     {
+      "name": "sub_agent",
+      "reason": "scene"
+     }
+    ]
+   },
+   "skillAssembly": {
+    "generation": 3,
+    "sync_source": "local_gen_cache",
+    "trigger_mode": "none",
+    "eligible": [
+     "builtin:anomaly_attribution",
+     "builtin:executive_dashboard_and_report"
+    ],
+    "excluded": [],
+    "activated": [],
+    "read_refs": [],
+    "unlocked_tools": [],
+    "completion_retried": false,
+    "l1_tokens": 198,
+    "l2_tokens": 0,
+    "l3_tokens": 0,
+    "total_skill_tokens": 198
+   },
+   "id": "context:272c7f30-1b94-5411-aea4-630469aa0caf",
+   "step_id": "a065ed2a-05db-5e13-bf9f-14396e4f66a5",
+   "label": "上下文安全与编译",
+   "track": "input",
+   "phase": "context",
+   "status": "compiled",
+   "started_at": "2026-12-07T06:53:00.188582Z",
+   "duration_ms": 16,
+   "ordinal": 23,
+   "tokens": 49844,
+   "error_code": null,
+   "snapshot_ref": "csnp_272c7f301b945411aea4630469aa0caf",
+   "policy_digest": "36a2f2b5022689a05f80f8efcc8a0d158dca6a6c60f9bf972803ce7d9a077152",
+   "prompt_generation": 3,
+   "semantic_version": null,
+   "security_blocked_count": 0,
+   "redacted_count": 0,
+   "funnel": [
+    {
+     "stage": "candidate",
+     "count": 19
+    },
+    {
+     "stage": "filtered",
+     "count": 19
+    },
+    {
+     "stage": "ranked",
+     "count": 19
+    },
+    {
+     "stage": "compacted",
+     "count": 19
+    },
+    {
+     "stage": "window",
+     "count": 19
+    }
+   ],
+   "source_breakdown": [
+    {
+     "source": "instruction",
+     "candidate_tokens": 12126,
+     "selected_tokens": 12126
+    },
+    {
+     "source": "conversation",
+     "candidate_tokens": 8866,
+     "selected_tokens": 8866
+    },
+    {
+     "source": "tool",
+     "candidate_tokens": 16010,
+     "selected_tokens": 16010
+    }
+   ],
+   "decisions": [
+    {
+     "item_id": "0",
+     "kind": "instruction",
+     "source": {
+      "key": "7e61d6ff8a79b4a1325d6647c408f4dc05f4779008ac35212c0470d9a020fabd",
+      "kind": "instruction",
+      "revision": "1"
+     },
+     "trust": "managed",
+     "decision": "selected",
+     "reason": "required",
+     "byte_bound": 12126,
+     "access": []
+    },
+    {
+     "item_id": "1",
+     "kind": "conversation",
+     "source": {
+      "key": "20951a29bd8fb0725c4ef0ff5c994d64f58bc835167d43d6405452278527b77d",
+      "kind": "conversation",
+      "revision": "1"
+     },
+     "trust": "actor",
+     "decision": "selected",
+     "reason": "in_budget",
+     "byte_bound": 224,
+     "access": []
+    },
+    {
+     "item_id": "2",
+     "kind": "conversation",
+     "source": {
+      "key": "50212c3cb14bedb6d4030839e707771a07b8b6a7bf0b8d2faf865e57668ea306",
+      "kind": "conversation",
+      "revision": "1"
+     },
+     "trust": "actor",
+     "decision": "selected",
+     "reason": "in_budget",
+     "byte_bound": 8421,
+     "access": []
+    },
+    {
+     "item_id": "3",
+     "kind": "conversation",
+     "source": {
+      "key": "6866a0ba706e65b48a36386e18551a6778ac6060617026a802ede516db712152",
+      "kind": "conversation",
+      "revision": "1"
+     },
+     "trust": "actor",
+     "decision": "selected",
+     "reason": "required",
+     "byte_bound": 221,
+     "access": []
+    },
+    {
+     "item_id": "4",
+     "kind": "tool",
+     "source": {
+      "key": "fe64eb57e12a63b61964c115ad5f8ca0eabc022ad320aefc0549ff26dce41c35",
+      "kind": "tool",
+      "revision": "1"
+     },
+     "trust": "observation",
+     "decision": "selected",
+     "reason": "required",
+     "byte_bound": 1107,
+     "access": []
+    },
+    {
+     "item_id": "5",
+     "kind": "tool",
+     "source": {
+      "key": "9b644c35dd40f53cc6aad31c7fe5bbca453d9ba6d7ad30e5a7c8588f73ce80ec",
+      "kind": "tool",
+      "revision": "1"
+     },
+     "trust": "observation",
+     "decision": "selected",
+     "reason": "required",
+     "byte_bound": 949,
+     "access": []
+    },
+    {
+     "item_id": "6",
+     "kind": "tool",
+     "source": {
+      "key": "b812b751afc53484ecce830cc85c5e3a4d75cb2cafdb01b3883ee7c5ac18ea27",
+      "kind": "tool",
+      "revision": "1"
+     },
+     "trust": "observation",
+     "decision": "selected",
+     "reason": "required",
+     "byte_bound": 2583,
+     "access": []
+    },
+    {
+     "item_id": "7",
+     "kind": "tool",
+     "source": {
+      "key": "2324645b9ba9d9fc05eba1246b49fe2858392a2c7860f01311a3f6a6a5c48cd9",
+      "kind": "tool",
+      "revision": "1"
+     },
+     "trust": "observation",
+     "decision": "selected",
+     "reason": "required",
+     "byte_bound": 483,
+     "access": []
+    },
+    {
+     "item_id": "8",
+     "kind": "tool",
+     "source": {
+      "key": "d2506d8bb8c7b4b5d878f87bf7b68fe3e7fd8a2758b14a326009bd6c52236e89",
+      "kind": "tool",
+      "revision": "1"
+     },
+     "trust": "observation",
+     "decision": "selected",
+     "reason": "required",
+     "byte_bound": 2742,
+     "access": []
+    },
+    {
+     "item_id": "9",
+     "kind": "tool",
+     "source": {
+      "key": "846161fa4e3e01f778c0f41ba5add23d0fa043bde127792e95f3efdbc71cc9a8",
+      "kind": "tool",
+      "revision": "1"
+     },
+     "trust": "observation",
+     "decision": "selected",
+     "reason": "required",
+     "byte_bound": 411,
+     "access": []
+    },
+    {
+     "item_id": "10",
+     "kind": "tool",
+     "source": {
+      "key": "46069adde6348d2af48fbd03b63559e5fa7c95430fccedf9141c39605b31aeef",
+      "kind": "tool",
+      "revision": "1"
+     },
+     "trust": "observation",
+     "decision": "selected",
+     "reason": "required",
+     "byte_bound": 1148,
+     "access": []
+    },
+    {
+     "item_id": "11",
+     "kind": "tool",
+     "source": {
+      "key": "efe6883bb68f443f876293ee52347e86cf9faff9583847e261e6b37c69fc85e3",
+      "kind": "tool",
+      "revision": "1"
+     },
+     "trust": "observation",
+     "decision": "selected",
+     "reason": "required",
+     "byte_bound": 550,
+     "access": []
+    },
+    {
+     "item_id": "12",
+     "kind": "tool",
+     "source": {
+      "key": "753e74a199ac7dc1f3dbc171566e5a67c3c6f3f7795505fd34d67b608675b60b",
+      "kind": "tool",
+      "revision": "1"
+     },
+     "trust": "observation",
+     "decision": "selected",
+     "reason": "required",
+     "byte_bound": 843,
+     "access": []
+    },
+    {
+     "item_id": "13",
+     "kind": "tool",
+     "source": {
+      "key": "cc22a89238c4d7aa1c30dc90d7b5dc65b96f381fee33116d562ed13a2041ba83",
+      "kind": "tool",
+      "revision": "1"
+     },
+     "trust": "observation",
+     "decision": "selected",
+     "reason": "required",
+     "byte_bound": 860,
+     "access": []
+    },
+    {
+     "item_id": "14",
+     "kind": "tool",
+     "source": {
+      "key": "f509580755942113511085cb34b21db90e9b1ec03ffe39c4a78d82dc52ffa3f1",
+      "kind": "tool",
+      "revision": "1"
+     },
+     "trust": "observation",
+     "decision": "selected",
+     "reason": "required",
+     "byte_bound": 668,
+     "access": []
+    },
+    {
+     "item_id": "15",
+     "kind": "tool",
+     "source": {
+      "key": "a5acd8f5177915c565d89920feb81b715acbd69ef3c02092cc13e86cc5bc9044",
+      "kind": "tool",
+      "revision": "1"
+     },
+     "trust": "observation",
+     "decision": "selected",
+     "reason": "required",
+     "byte_bound": 937,
+     "access": []
+    },
+    {
+     "item_id": "16",
+     "kind": "tool",
+     "source": {
+      "key": "9127b8af9b4a5feead33dd51c19f2af044791022a61aca39dc368f1264afb97b",
+      "kind": "tool",
+      "revision": "1"
+     },
+     "trust": "observation",
+     "decision": "selected",
+     "reason": "required",
+     "byte_bound": 1063,
+     "access": []
+    },
+    {
+     "item_id": "17",
+     "kind": "tool",
+     "source": {
+      "key": "fb69f5fdbd0403c641bdeea6382746bb69619bf410794536a3c302e9df22e5be",
+      "kind": "tool",
+      "revision": "1"
+     },
+     "trust": "observation",
+     "decision": "selected",
+     "reason": "required",
+     "byte_bound": 833,
+     "access": []
+    },
+    {
+     "item_id": "18",
+     "kind": "tool",
+     "source": {
+      "key": "78f029f2d1f625c84fa20feb73d55ed8e38baae49b097c33e26b1559afee6cb9",
+      "kind": "tool",
+      "revision": "1"
+     },
+     "trust": "observation",
+     "decision": "selected",
+     "reason": "required",
+     "byte_bound": 833,
+     "access": []
+    }
+   ]
+  },
+  {
+   "toolAssembly": null,
+   "skillAssembly": null,
+   "id": "870235a2-1c2e-5061-85fc-fd1b044cb4d0",
+   "step_id": "e1927254-a406-5fa6-b3f1-b481b5d89b08",
+   "label": "todo_write",
+   "track": "tool",
+   "phase": "research",
+   "status": "completed",
+   "started_at": "2026-12-07T06:53:04.004000Z",
+   "duration_ms": 4,
+   "ordinal": 2,
+   "tokens": null,
+   "error_code": null,
+   "snapshot_ref": null,
+   "policy_digest": null,
+   "prompt_generation": null,
+   "semantic_version": null,
+   "security_blocked_count": 0,
+   "redacted_count": 0,
+   "funnel": [],
+   "source_breakdown": [],
+   "decisions": []
+  },
+  {
+   "toolAssembly": null,
+   "skillAssembly": null,
+   "id": "86d62462-8802-5bc3-93c6-b2cd0a42cbf4",
+   "step_id": "86d62462-8802-5bc3-93c6-b2cd0a42cbf4",
+   "label": "ctx_history",
+   "track": "input",
+   "phase": "context",
+   "status": "completed",
+   "started_at": "2026-12-07T06:53:04.026030Z",
+   "duration_ms": 38,
+   "ordinal": 24,
+   "tokens": null,
+   "error_code": null,
+   "snapshot_ref": null,
+   "policy_digest": null,
+   "prompt_generation": null,
+   "semantic_version": null,
+   "security_blocked_count": 0,
+   "redacted_count": 0,
+   "funnel": [],
+   "source_breakdown": [],
+   "decisions": []
+  },
+  {
+   "toolAssembly": null,
+   "skillAssembly": null,
+   "id": "b63ca192-6c49-51e9-9a02-a97a1603c086",
+   "step_id": "b63ca192-6c49-51e9-9a02-a97a1603c086",
+   "label": "模型调用",
+   "track": "model",
+   "phase": "research",
+   "status": "completed",
+   "started_at": "2026-12-07T06:53:04.152222Z",
+   "duration_ms": 2169,
+   "ordinal": 25,
+   "tokens": 13548,
+   "error_code": null,
+   "snapshot_ref": null,
+   "policy_digest": null,
+   "prompt_generation": null,
+   "semantic_version": null,
+   "security_blocked_count": 0,
+   "redacted_count": 0,
+   "funnel": [],
+   "source_breakdown": [],
+   "decisions": []
+  },
+  {
+   "toolAssembly": {
+    "authorized_count": 28,
+    "exposed_count": 16,
+    "deferred_count": 8,
+    "excluded_count": 1,
+    "permission_filtered_count": 0,
+    "declaration_bytes": 12709,
+    "declaration_tokens": 3177,
+    "tool_search_active": true,
+    "tool_search_mode": "auto",
+    "deferred_universe_count": 8,
+    "activated_deferred_count": 0,
+    "full_declaration_tokens": 4453,
+    "saved_declaration_tokens": 1276,
+    "token_saving_ratio": 0.2865,
+    "prefix_digest": "62237ee275b2bc5f",
+    "exposed": [
+     {
+      "name": "database_query",
+      "label": "database_query",
+      "channel": "always_on",
+      "pack": "data_base"
+     },
+     {
+      "name": "final_answer",
+      "label": "final_answer",
+      "channel": "always_on",
+      "pack": "core_base"
+     },
+     {
+      "name": "read_tool_result",
+      "label": "read_tool_result",
+      "channel": "always_on",
+      "pack": "core_base"
+     },
+     {
+      "name": "tool_search",
+      "label": "tool_search",
+      "channel": "always_on",
+      "pack": "core_base"
+     },
+     {
+      "name": "load_skill",
+      "label": "load_skill",
+      "channel": "always_on",
+      "pack": "core_base"
+     },
+     {
+      "name": "run_skill_script",
+      "label": "run_skill_script",
+      "channel": "always_on",
+      "pack": "core_base"
+     },
+     {
+      "name": "schedule_read",
+      "label": "schedule_read",
+      "channel": "always_on",
+      "pack": "schedule_base"
+     },
+     {
+      "name": "schedule_write",
+      "label": "schedule_write",
+      "channel": "always_on",
+      "pack": "schedule_base"
+     },
+     {
+      "name": "search_semantics",
+      "label": "search_semantics",
+      "channel": "always_on",
+      "pack": "data_base"
+     },
+     {
+      "name": "search_documents",
+      "label": "search_documents",
+      "channel": "always_on",
+      "pack": "doc_base"
+     },
+     {
+      "name": "read_document",
+      "label": "read_document",
+      "channel": "always_on",
+      "pack": "doc_base"
+     },
+     {
+      "name": "get_metric_definition",
+      "label": "get_metric_definition",
+      "channel": "always_on",
+      "pack": "data_base"
+     },
+     {
+      "name": "resolve_semantics",
+      "label": "resolve_semantics",
+      "channel": "always_on",
+      "pack": "data_base"
+     },
+     {
+      "name": "query_metric",
+      "label": "query_metric",
+      "channel": "always_on",
+      "pack": "data_base"
+     },
+     {
+      "name": "todo_write",
+      "label": "todo_write",
+      "channel": "scene_routed",
+      "pack": "deep_analysis_pack"
+     },
+     {
+      "name": "python_analysis",
+      "label": "python_analysis",
+      "channel": "scene_routed",
+      "pack": "deep_analysis_pack"
+     }
+    ],
+    "deferred": [
+     "通用动态看板 MCP 服务/create_or_update_dashboard",
+     "通用动态看板 MCP 服务/get_dashboard_spec",
+     "通用动态看板 MCP 服务/list_dashboards",
+     "通用动态看板 MCP 服务/render_dashboard_app",
+     "数据探查与异常诊断 MCP 服务/drilldown_metric_anomaly",
+     "数据探查与异常诊断 MCP 服务/profile_business_dataset",
+     "数据探查与异常诊断 MCP 服务/render_metric_explorer_app",
+     "营销投放与运维工单协同 MCP 服务/get_campaign_performance"
+    ],
+    "excluded": [
+     {
+      "name": "sub_agent",
+      "reason": "scene"
+     }
+    ]
+   },
+   "skillAssembly": {
+    "generation": 3,
+    "sync_source": "local_gen_cache",
+    "trigger_mode": "none",
+    "eligible": [
+     "builtin:anomaly_attribution",
+     "builtin:executive_dashboard_and_report"
+    ],
+    "excluded": [],
+    "activated": [],
+    "read_refs": [],
+    "unlocked_tools": [],
+    "completion_retried": false,
+    "l1_tokens": 198,
+    "l2_tokens": 0,
+    "l3_tokens": 0,
+    "total_skill_tokens": 198
+   },
+   "id": "context:590c71b3-0e85-56ce-b807-3bfc730ca322",
+   "step_id": "b63ca192-6c49-51e9-9a02-a97a1603c086",
+   "label": "上下文安全与编译",
+   "track": "input",
+   "phase": "context",
+   "status": "compiled",
+   "started_at": "2026-12-07T06:53:04.746795Z",
+   "duration_ms": 17,
+   "ordinal": 25,
+   "tokens": 51530,
+   "error_code": null,
+   "snapshot_ref": "csnp_590c71b30e8556ceb8073bfc730ca322",
+   "policy_digest": "36a2f2b5022689a05f80f8efcc8a0d158dca6a6c60f9bf972803ce7d9a077152",
+   "prompt_generation": 3,
+   "semantic_version": null,
+   "security_blocked_count": 0,
+   "redacted_count": 0,
+   "funnel": [
+    {
+     "stage": "candidate",
+     "count": 21
+    },
+    {
+     "stage": "filtered",
+     "count": 21
+    },
+    {
+     "stage": "ranked",
+     "count": 21
+    },
+    {
+     "stage": "compacted",
+     "count": 21
+    },
+    {
+     "stage": "window",
+     "count": 21
+    }
+   ],
+   "source_breakdown": [
+    {
+     "source": "instruction",
+     "candidate_tokens": 12126,
+     "selected_tokens": 12126
+    },
+    {
+     "source": "conversation",
+     "candidate_tokens": 8866,
+     "selected_tokens": 8866
+    },
+    {
+     "source": "tool",
+     "candidate_tokens": 17694,
+     "selected_tokens": 17694
+    }
+   ],
+   "decisions": [
+    {
+     "item_id": "0",
+     "kind": "instruction",
+     "source": {
+      "key": "7e61d6ff8a79b4a1325d6647c408f4dc05f4779008ac35212c0470d9a020fabd",
+      "kind": "instruction",
+      "revision": "1"
+     },
+     "trust": "managed",
+     "decision": "selected",
+     "reason": "required",
+     "byte_bound": 12126,
+     "access": []
+    },
+    {
+     "item_id": "1",
+     "kind": "conversation",
+     "source": {
+      "key": "20951a29bd8fb0725c4ef0ff5c994d64f58bc835167d43d6405452278527b77d",
+      "kind": "conversation",
+      "revision": "1"
+     },
+     "trust": "actor",
+     "decision": "selected",
+     "reason": "in_budget",
+     "byte_bound": 224,
+     "access": []
+    },
+    {
+     "item_id": "2",
+     "kind": "conversation",
+     "source": {
+      "key": "50212c3cb14bedb6d4030839e707771a07b8b6a7bf0b8d2faf865e57668ea306",
+      "kind": "conversation",
+      "revision": "1"
+     },
+     "trust": "actor",
+     "decision": "selected",
+     "reason": "in_budget",
+     "byte_bound": 8421,
+     "access": []
+    },
+    {
+     "item_id": "3",
+     "kind": "conversation",
+     "source": {
+      "key": "6866a0ba706e65b48a36386e18551a6778ac6060617026a802ede516db712152",
+      "kind": "conversation",
+      "revision": "1"
+     },
+     "trust": "actor",
+     "decision": "selected",
+     "reason": "required",
+     "byte_bound": 221,
+     "access": []
+    },
+    {
+     "item_id": "4",
+     "kind": "tool",
+     "source": {
+      "key": "fe64eb57e12a63b61964c115ad5f8ca0eabc022ad320aefc0549ff26dce41c35",
+      "kind": "tool",
+      "revision": "1"
+     },
+     "trust": "observation",
+     "decision": "selected",
+     "reason": "required",
+     "byte_bound": 1107,
+     "access": []
+    },
+    {
+     "item_id": "5",
+     "kind": "tool",
+     "source": {
+      "key": "9b644c35dd40f53cc6aad31c7fe5bbca453d9ba6d7ad30e5a7c8588f73ce80ec",
+      "kind": "tool",
+      "revision": "1"
+     },
+     "trust": "observation",
+     "decision": "selected",
+     "reason": "required",
+     "byte_bound": 949,
+     "access": []
+    },
+    {
+     "item_id": "6",
+     "kind": "tool",
+     "source": {
+      "key": "b812b751afc53484ecce830cc85c5e3a4d75cb2cafdb01b3883ee7c5ac18ea27",
+      "kind": "tool",
+      "revision": "1"
+     },
+     "trust": "observation",
+     "decision": "selected",
+     "reason": "required",
+     "byte_bound": 2583,
+     "access": []
+    },
+    {
+     "item_id": "7",
+     "kind": "tool",
+     "source": {
+      "key": "2324645b9ba9d9fc05eba1246b49fe2858392a2c7860f01311a3f6a6a5c48cd9",
+      "kind": "tool",
+      "revision": "1"
+     },
+     "trust": "observation",
+     "decision": "selected",
+     "reason": "required",
+     "byte_bound": 483,
+     "access": []
+    },
+    {
+     "item_id": "8",
+     "kind": "tool",
+     "source": {
+      "key": "d2506d8bb8c7b4b5d878f87bf7b68fe3e7fd8a2758b14a326009bd6c52236e89",
+      "kind": "tool",
+      "revision": "1"
+     },
+     "trust": "observation",
+     "decision": "selected",
+     "reason": "required",
+     "byte_bound": 2742,
+     "access": []
+    },
+    {
+     "item_id": "9",
+     "kind": "tool",
+     "source": {
+      "key": "846161fa4e3e01f778c0f41ba5add23d0fa043bde127792e95f3efdbc71cc9a8",
+      "kind": "tool",
+      "revision": "1"
+     },
+     "trust": "observation",
+     "decision": "selected",
+     "reason": "required",
+     "byte_bound": 411,
+     "access": []
+    },
+    {
+     "item_id": "10",
+     "kind": "tool",
+     "source": {
+      "key": "46069adde6348d2af48fbd03b63559e5fa7c95430fccedf9141c39605b31aeef",
+      "kind": "tool",
+      "revision": "1"
+     },
+     "trust": "observation",
+     "decision": "selected",
+     "reason": "required",
+     "byte_bound": 1148,
+     "access": []
+    },
+    {
+     "item_id": "11",
+     "kind": "tool",
+     "source": {
+      "key": "efe6883bb68f443f876293ee52347e86cf9faff9583847e261e6b37c69fc85e3",
+      "kind": "tool",
+      "revision": "1"
+     },
+     "trust": "observation",
+     "decision": "selected",
+     "reason": "required",
+     "byte_bound": 550,
+     "access": []
+    },
+    {
+     "item_id": "12",
+     "kind": "tool",
+     "source": {
+      "key": "753e74a199ac7dc1f3dbc171566e5a67c3c6f3f7795505fd34d67b608675b60b",
+      "kind": "tool",
+      "revision": "1"
+     },
+     "trust": "observation",
+     "decision": "selected",
+     "reason": "required",
+     "byte_bound": 843,
+     "access": []
+    },
+    {
+     "item_id": "13",
+     "kind": "tool",
+     "source": {
+      "key": "cc22a89238c4d7aa1c30dc90d7b5dc65b96f381fee33116d562ed13a2041ba83",
+      "kind": "tool",
+      "revision": "1"
+     },
+     "trust": "observation",
+     "decision": "selected",
+     "reason": "required",
+     "byte_bound": 860,
+     "access": []
+    },
+    {
+     "item_id": "14",
+     "kind": "tool",
+     "source": {
+      "key": "f509580755942113511085cb34b21db90e9b1ec03ffe39c4a78d82dc52ffa3f1",
+      "kind": "tool",
+      "revision": "1"
+     },
+     "trust": "observation",
+     "decision": "selected",
+     "reason": "required",
+     "byte_bound": 668,
+     "access": []
+    },
+    {
+     "item_id": "15",
+     "kind": "tool",
+     "source": {
+      "key": "a5acd8f5177915c565d89920feb81b715acbd69ef3c02092cc13e86cc5bc9044",
+      "kind": "tool",
+      "revision": "1"
+     },
+     "trust": "observation",
+     "decision": "selected",
+     "reason": "required",
+     "byte_bound": 937,
+     "access": []
+    },
+    {
+     "item_id": "16",
+     "kind": "tool",
+     "source": {
+      "key": "9127b8af9b4a5feead33dd51c19f2af044791022a61aca39dc368f1264afb97b",
+      "kind": "tool",
+      "revision": "1"
+     },
+     "trust": "observation",
+     "decision": "selected",
+     "reason": "required",
+     "byte_bound": 1063,
+     "access": []
+    },
+    {
+     "item_id": "17",
+     "kind": "tool",
+     "source": {
+      "key": "fb69f5fdbd0403c641bdeea6382746bb69619bf410794536a3c302e9df22e5be",
+      "kind": "tool",
+      "revision": "1"
+     },
+     "trust": "observation",
+     "decision": "selected",
+     "reason": "required",
+     "byte_bound": 833,
+     "access": []
+    },
+    {
+     "item_id": "18",
+     "kind": "tool",
+     "source": {
+      "key": "78f029f2d1f625c84fa20feb73d55ed8e38baae49b097c33e26b1559afee6cb9",
+      "kind": "tool",
+      "revision": "1"
+     },
+     "trust": "observation",
+     "decision": "selected",
+     "reason": "required",
+     "byte_bound": 833,
+     "access": []
+    },
+    {
+     "item_id": "19",
+     "kind": "tool",
+     "source": {
+      "key": "82095eb0ac083cbc53980d4d6ef3afb77656c0906e2e5decc125f5dc5ae8996c",
+      "kind": "tool",
+      "revision": "1"
+     },
+     "trust": "observation",
+     "decision": "selected",
+     "reason": "required",
+     "byte_bound": 731,
+     "access": []
+    },
+    {
+     "item_id": "20",
+     "kind": "tool",
+     "source": {
+      "key": "5b5efd231235cafb301736e478a72390a71ca21867fb16b71e755607de289dfd",
+      "kind": "tool",
+      "revision": "1"
+     },
+     "trust": "observation",
+     "decision": "selected",
+     "reason": "required",
+     "byte_bound": 953,
+     "access": []
+    }
+   ]
+  },
+  {
+   "toolAssembly": null,
+   "skillAssembly": null,
+   "id": "ace4445b-2142-577d-93cb-a5dc5f2edd7f",
+   "step_id": "4673bf1c-2332-5408-ba0b-8a79fc82ea8e",
+   "label": "external",
+   "track": "tool",
+   "phase": "research",
+   "status": "completed",
+   "started_at": "2026-12-07T06:53:07.706000Z",
+   "duration_ms": 10,
+   "ordinal": 6,
+   "tokens": null,
+   "error_code": null,
+   "snapshot_ref": null,
+   "policy_digest": null,
+   "prompt_generation": null,
+   "semantic_version": null,
+   "security_blocked_count": 0,
+   "redacted_count": 0,
+   "funnel": [],
+   "source_breakdown": [],
+   "decisions": []
+  },
+  {
+   "toolAssembly": null,
+   "skillAssembly": null,
+   "id": "db38e79d-1081-5ad4-8120-6c3c68e4e768",
+   "step_id": "db38e79d-1081-5ad4-8120-6c3c68e4e768",
+   "label": "ctx_history",
+   "track": "input",
+   "phase": "context",
+   "status": "completed",
+   "started_at": "2026-12-07T06:53:07.734773Z",
+   "duration_ms": 36,
+   "ordinal": 26,
+   "tokens": null,
+   "error_code": null,
+   "snapshot_ref": null,
+   "policy_digest": null,
+   "prompt_generation": null,
+   "semantic_version": null,
+   "security_blocked_count": 0,
+   "redacted_count": 0,
+   "funnel": [],
+   "source_breakdown": [],
+   "decisions": []
+  },
+  {
+   "toolAssembly": null,
+   "skillAssembly": null,
+   "id": "9e3ea87c-ee1f-55a3-8162-5ae72e7951c9",
+   "step_id": "9e3ea87c-ee1f-55a3-8162-5ae72e7951c9",
+   "label": "模型调用",
+   "track": "model",
+   "phase": "research",
+   "status": "completed",
+   "started_at": "2026-12-07T06:53:07.915876Z",
+   "duration_ms": 7253,
+   "ordinal": 27,
+   "tokens": 14044,
+   "error_code": null,
+   "snapshot_ref": null,
+   "policy_digest": null,
+   "prompt_generation": null,
+   "semantic_version": null,
+   "security_blocked_count": 0,
+   "redacted_count": 0,
+   "funnel": [],
+   "source_breakdown": [],
+   "decisions": []
+  },
+  {
+   "toolAssembly": {
+    "authorized_count": 28,
+    "exposed_count": 16,
+    "deferred_count": 8,
+    "excluded_count": 1,
+    "permission_filtered_count": 0,
+    "declaration_bytes": 12709,
+    "declaration_tokens": 3177,
+    "tool_search_active": true,
+    "tool_search_mode": "auto",
+    "deferred_universe_count": 8,
+    "activated_deferred_count": 0,
+    "full_declaration_tokens": 4453,
+    "saved_declaration_tokens": 1276,
+    "token_saving_ratio": 0.2865,
+    "prefix_digest": "62237ee275b2bc5f",
+    "exposed": [
+     {
+      "name": "database_query",
+      "label": "database_query",
+      "channel": "always_on",
+      "pack": "data_base"
+     },
+     {
+      "name": "final_answer",
+      "label": "final_answer",
+      "channel": "always_on",
+      "pack": "core_base"
+     },
+     {
+      "name": "read_tool_result",
+      "label": "read_tool_result",
+      "channel": "always_on",
+      "pack": "core_base"
+     },
+     {
+      "name": "tool_search",
+      "label": "tool_search",
+      "channel": "always_on",
+      "pack": "core_base"
+     },
+     {
+      "name": "load_skill",
+      "label": "load_skill",
+      "channel": "always_on",
+      "pack": "core_base"
+     },
+     {
+      "name": "run_skill_script",
+      "label": "run_skill_script",
+      "channel": "always_on",
+      "pack": "core_base"
+     },
+     {
+      "name": "schedule_read",
+      "label": "schedule_read",
+      "channel": "always_on",
+      "pack": "schedule_base"
+     },
+     {
+      "name": "schedule_write",
+      "label": "schedule_write",
+      "channel": "always_on",
+      "pack": "schedule_base"
+     },
+     {
+      "name": "search_semantics",
+      "label": "search_semantics",
+      "channel": "always_on",
+      "pack": "data_base"
+     },
+     {
+      "name": "search_documents",
+      "label": "search_documents",
+      "channel": "always_on",
+      "pack": "doc_base"
+     },
+     {
+      "name": "read_document",
+      "label": "read_document",
+      "channel": "always_on",
+      "pack": "doc_base"
+     },
+     {
+      "name": "get_metric_definition",
+      "label": "get_metric_definition",
+      "channel": "always_on",
+      "pack": "data_base"
+     },
+     {
+      "name": "resolve_semantics",
+      "label": "resolve_semantics",
+      "channel": "always_on",
+      "pack": "data_base"
+     },
+     {
+      "name": "query_metric",
+      "label": "query_metric",
+      "channel": "always_on",
+      "pack": "data_base"
+     },
+     {
+      "name": "todo_write",
+      "label": "todo_write",
+      "channel": "scene_routed",
+      "pack": "deep_analysis_pack"
+     },
+     {
+      "name": "python_analysis",
+      "label": "python_analysis",
+      "channel": "scene_routed",
+      "pack": "deep_analysis_pack"
+     }
+    ],
+    "deferred": [
+     "通用动态看板 MCP 服务/create_or_update_dashboard",
+     "通用动态看板 MCP 服务/get_dashboard_spec",
+     "通用动态看板 MCP 服务/list_dashboards",
+     "通用动态看板 MCP 服务/render_dashboard_app",
+     "数据探查与异常诊断 MCP 服务/drilldown_metric_anomaly",
+     "数据探查与异常诊断 MCP 服务/profile_business_dataset",
+     "数据探查与异常诊断 MCP 服务/render_metric_explorer_app",
+     "营销投放与运维工单协同 MCP 服务/get_campaign_performance"
+    ],
+    "excluded": [
+     {
+      "name": "sub_agent",
+      "reason": "scene"
+     }
+    ]
+   },
+   "skillAssembly": {
+    "generation": 3,
+    "sync_source": "local_gen_cache",
+    "trigger_mode": "none",
+    "eligible": [
+     "builtin:anomaly_attribution",
+     "builtin:executive_dashboard_and_report"
+    ],
+    "excluded": [],
+    "activated": [],
+    "read_refs": [],
+    "unlocked_tools": [],
+    "completion_retried": false,
+    "l1_tokens": 198,
+    "l2_tokens": 0,
+    "l3_tokens": 0,
+    "total_skill_tokens": 198
+   },
+   "id": "context:29a3eaae-4a1e-5985-bc3d-2930ac69514a",
+   "step_id": "9e3ea87c-ee1f-55a3-8162-5ae72e7951c9",
+   "label": "上下文安全与编译",
+   "track": "input",
+   "phase": "context",
+   "status": "compiled",
+   "started_at": "2026-12-07T06:53:08.547212Z",
+   "duration_ms": 27,
+   "ordinal": 27,
+   "tokens": 52535,
+   "error_code": null,
+   "snapshot_ref": "csnp_29a3eaae4a1e5985bc3d2930ac69514a",
+   "policy_digest": "36a2f2b5022689a05f80f8efcc8a0d158dca6a6c60f9bf972803ce7d9a077152",
+   "prompt_generation": 3,
+   "semantic_version": null,
+   "security_blocked_count": 0,
+   "redacted_count": 0,
+   "funnel": [
+    {
+     "stage": "candidate",
+     "count": 24
+    },
+    {
+     "stage": "filtered",
+     "count": 24
+    },
+    {
+     "stage": "ranked",
+     "count": 24
+    },
+    {
+     "stage": "compacted",
+     "count": 24
+    },
+    {
+     "stage": "window",
+     "count": 24
+    }
+   ],
+   "source_breakdown": [
+    {
+     "source": "instruction",
+     "candidate_tokens": 12126,
+     "selected_tokens": 12126
+    },
+    {
+     "source": "conversation",
+     "candidate_tokens": 9328,
+     "selected_tokens": 9328
+    },
+    {
+     "source": "tool",
+     "candidate_tokens": 18234,
+     "selected_tokens": 18234
+    }
+   ],
+   "decisions": [
+    {
+     "item_id": "0",
+     "kind": "instruction",
+     "source": {
+      "key": "7e61d6ff8a79b4a1325d6647c408f4dc05f4779008ac35212c0470d9a020fabd",
+      "kind": "instruction",
+      "revision": "1"
+     },
+     "trust": "managed",
+     "decision": "selected",
+     "reason": "required",
+     "byte_bound": 12126,
+     "access": []
+    },
+    {
+     "item_id": "1",
+     "kind": "conversation",
+     "source": {
+      "key": "20951a29bd8fb0725c4ef0ff5c994d64f58bc835167d43d6405452278527b77d",
+      "kind": "conversation",
+      "revision": "1"
+     },
+     "trust": "actor",
+     "decision": "selected",
+     "reason": "in_budget",
+     "byte_bound": 224,
+     "access": []
+    },
+    {
+     "item_id": "2",
+     "kind": "conversation",
+     "source": {
+      "key": "50212c3cb14bedb6d4030839e707771a07b8b6a7bf0b8d2faf865e57668ea306",
+      "kind": "conversation",
+      "revision": "1"
+     },
+     "trust": "actor",
+     "decision": "selected",
+     "reason": "in_budget",
+     "byte_bound": 8421,
+     "access": []
+    },
+    {
+     "item_id": "3",
+     "kind": "conversation",
+     "source": {
+      "key": "6866a0ba706e65b48a36386e18551a6778ac6060617026a802ede516db712152",
+      "kind": "conversation",
+      "revision": "1"
+     },
+     "trust": "actor",
+     "decision": "selected",
+     "reason": "in_budget",
+     "byte_bound": 221,
+     "access": []
+    },
+    {
+     "item_id": "4",
+     "kind": "tool",
+     "source": {
+      "key": "fe64eb57e12a63b61964c115ad5f8ca0eabc022ad320aefc0549ff26dce41c35",
+      "kind": "tool",
+      "revision": "1"
+     },
+     "trust": "observation",
+     "decision": "selected",
+     "reason": "in_budget",
+     "byte_bound": 1107,
+     "access": []
+    },
+    {
+     "item_id": "5",
+     "kind": "tool",
+     "source": {
+      "key": "9b644c35dd40f53cc6aad31c7fe5bbca453d9ba6d7ad30e5a7c8588f73ce80ec",
+      "kind": "tool",
+      "revision": "1"
+     },
+     "trust": "observation",
+     "decision": "selected",
+     "reason": "in_budget",
+     "byte_bound": 949,
+     "access": []
+    },
+    {
+     "item_id": "6",
+     "kind": "tool",
+     "source": {
+      "key": "b812b751afc53484ecce830cc85c5e3a4d75cb2cafdb01b3883ee7c5ac18ea27",
+      "kind": "tool",
+      "revision": "1"
+     },
+     "trust": "observation",
+     "decision": "selected",
+     "reason": "in_budget",
+     "byte_bound": 2583,
+     "access": []
+    },
+    {
+     "item_id": "7",
+     "kind": "tool",
+     "source": {
+      "key": "2324645b9ba9d9fc05eba1246b49fe2858392a2c7860f01311a3f6a6a5c48cd9",
+      "kind": "tool",
+      "revision": "1"
+     },
+     "trust": "observation",
+     "decision": "selected",
+     "reason": "in_budget",
+     "byte_bound": 483,
+     "access": []
+    },
+    {
+     "item_id": "8",
+     "kind": "tool",
+     "source": {
+      "key": "d2506d8bb8c7b4b5d878f87bf7b68fe3e7fd8a2758b14a326009bd6c52236e89",
+      "kind": "tool",
+      "revision": "1"
+     },
+     "trust": "observation",
+     "decision": "selected",
+     "reason": "in_budget",
+     "byte_bound": 2742,
+     "access": []
+    },
+    {
+     "item_id": "9",
+     "kind": "tool",
+     "source": {
+      "key": "846161fa4e3e01f778c0f41ba5add23d0fa043bde127792e95f3efdbc71cc9a8",
+      "kind": "tool",
+      "revision": "1"
+     },
+     "trust": "observation",
+     "decision": "selected",
+     "reason": "in_budget",
+     "byte_bound": 411,
+     "access": []
+    },
+    {
+     "item_id": "10",
+     "kind": "tool",
+     "source": {
+      "key": "46069adde6348d2af48fbd03b63559e5fa7c95430fccedf9141c39605b31aeef",
+      "kind": "tool",
+      "revision": "1"
+     },
+     "trust": "observation",
+     "decision": "selected",
+     "reason": "in_budget",
+     "byte_bound": 1148,
+     "access": []
+    },
+    {
+     "item_id": "11",
+     "kind": "tool",
+     "source": {
+      "key": "efe6883bb68f443f876293ee52347e86cf9faff9583847e261e6b37c69fc85e3",
+      "kind": "tool",
+      "revision": "1"
+     },
+     "trust": "observation",
+     "decision": "selected",
+     "reason": "in_budget",
+     "byte_bound": 550,
+     "access": []
+    },
+    {
+     "item_id": "12",
+     "kind": "tool",
+     "source": {
+      "key": "753e74a199ac7dc1f3dbc171566e5a67c3c6f3f7795505fd34d67b608675b60b",
+      "kind": "tool",
+      "revision": "1"
+     },
+     "trust": "observation",
+     "decision": "selected",
+     "reason": "in_budget",
+     "byte_bound": 843,
+     "access": []
+    },
+    {
+     "item_id": "13",
+     "kind": "tool",
+     "source": {
+      "key": "cc22a89238c4d7aa1c30dc90d7b5dc65b96f381fee33116d562ed13a2041ba83",
+      "kind": "tool",
+      "revision": "1"
+     },
+     "trust": "observation",
+     "decision": "selected",
+     "reason": "in_budget",
+     "byte_bound": 860,
+     "access": []
+    },
+    {
+     "item_id": "14",
+     "kind": "tool",
+     "source": {
+      "key": "f509580755942113511085cb34b21db90e9b1ec03ffe39c4a78d82dc52ffa3f1",
+      "kind": "tool",
+      "revision": "1"
+     },
+     "trust": "observation",
+     "decision": "selected",
+     "reason": "in_budget",
+     "byte_bound": 668,
+     "access": []
+    },
+    {
+     "item_id": "15",
+     "kind": "tool",
+     "source": {
+      "key": "a5acd8f5177915c565d89920feb81b715acbd69ef3c02092cc13e86cc5bc9044",
+      "kind": "tool",
+      "revision": "1"
+     },
+     "trust": "observation",
+     "decision": "selected",
+     "reason": "in_budget",
+     "byte_bound": 937,
+     "access": []
+    },
+    {
+     "item_id": "16",
+     "kind": "tool",
+     "source": {
+      "key": "9127b8af9b4a5feead33dd51c19f2af044791022a61aca39dc368f1264afb97b",
+      "kind": "tool",
+      "revision": "1"
+     },
+     "trust": "observation",
+     "decision": "selected",
+     "reason": "in_budget",
+     "byte_bound": 1063,
+     "access": []
+    },
+    {
+     "item_id": "17",
+     "kind": "tool",
+     "source": {
+      "key": "fb69f5fdbd0403c641bdeea6382746bb69619bf410794536a3c302e9df22e5be",
+      "kind": "tool",
+      "revision": "1"
+     },
+     "trust": "observation",
+     "decision": "selected",
+     "reason": "in_budget",
+     "byte_bound": 833,
+     "access": []
+    },
+    {
+     "item_id": "18",
+     "kind": "tool",
+     "source": {
+      "key": "78f029f2d1f625c84fa20feb73d55ed8e38baae49b097c33e26b1559afee6cb9",
+      "kind": "tool",
+      "revision": "1"
+     },
+     "trust": "observation",
+     "decision": "selected",
+     "reason": "in_budget",
+     "byte_bound": 833,
+     "access": []
+    },
+    {
+     "item_id": "19",
+     "kind": "tool",
+     "source": {
+      "key": "82095eb0ac083cbc53980d4d6ef3afb77656c0906e2e5decc125f5dc5ae8996c",
+      "kind": "tool",
+      "revision": "1"
+     },
+     "trust": "observation",
+     "decision": "selected",
+     "reason": "in_budget",
+     "byte_bound": 731,
+     "access": []
+    },
+    {
+     "item_id": "20",
+     "kind": "tool",
+     "source": {
+      "key": "5b5efd231235cafb301736e478a72390a71ca21867fb16b71e755607de289dfd",
+      "kind": "tool",
+      "revision": "1"
+     },
+     "trust": "observation",
+     "decision": "selected",
+     "reason": "in_budget",
+     "byte_bound": 953,
+     "access": []
+    },
+    {
+     "item_id": "21",
+     "kind": "tool",
+     "source": {
+      "key": "651518da51683851e4464863ddfeae5e831952ea14b33342547b2e49048ee70d",
+      "kind": "tool",
+      "revision": "1"
+     },
+     "trust": "observation",
+     "decision": "selected",
+     "reason": "in_budget",
+     "byte_bound": 301,
+     "access": []
+    },
+    {
+     "item_id": "22",
+     "kind": "tool",
+     "source": {
+      "key": "8857fc10108c667ff02db9ad0f881d4c231e536a9d9d89f7c9703d82e1615ba3",
+      "kind": "tool",
+      "revision": "1"
+     },
+     "trust": "observation",
+     "decision": "selected",
+     "reason": "in_budget",
+     "byte_bound": 239,
+     "access": []
+    },
+    {
+     "item_id": "23",
+     "kind": "conversation",
+     "source": {
+      "key": "378a4a6e08bd620291060c508c0b57e164d134a348c7f36f72290e8dc8e8b508",
+      "kind": "conversation",
+      "revision": "1"
+     },
+     "trust": "actor",
+     "decision": "selected",
+     "reason": "required",
+     "byte_bound": 462,
+     "access": []
+    }
+   ]
+  },
+  {
+   "toolAssembly": null,
+   "skillAssembly": null,
+   "id": "45ac8fb2-78d2-57ac-99ab-b63ed6b9a10f",
+   "step_id": "45ac8fb2-78d2-57ac-99ab-b63ed6b9a10f",
+   "label": "模型调用",
+   "track": "model",
+   "phase": "research",
+   "status": "completed",
+   "started_at": "2026-12-07T06:53:16.721046Z",
+   "duration_ms": 5872,
+   "ordinal": 28,
+   "tokens": 14487,
+   "error_code": null,
+   "snapshot_ref": null,
+   "policy_digest": null,
+   "prompt_generation": null,
+   "semantic_version": null,
+   "security_blocked_count": 0,
+   "redacted_count": 0,
+   "funnel": [],
+   "source_breakdown": [],
+   "decisions": []
+  },
+  {
+   "toolAssembly": {
+    "authorized_count": 28,
+    "exposed_count": 16,
+    "deferred_count": 8,
+    "excluded_count": 1,
+    "permission_filtered_count": 0,
+    "declaration_bytes": 12709,
+    "declaration_tokens": 3177,
+    "tool_search_active": true,
+    "tool_search_mode": "auto",
+    "deferred_universe_count": 8,
+    "activated_deferred_count": 0,
+    "full_declaration_tokens": 4453,
+    "saved_declaration_tokens": 1276,
+    "token_saving_ratio": 0.2865,
+    "prefix_digest": "62237ee275b2bc5f",
+    "exposed": [
+     {
+      "name": "database_query",
+      "label": "database_query",
+      "channel": "always_on",
+      "pack": "data_base"
+     },
+     {
+      "name": "final_answer",
+      "label": "final_answer",
+      "channel": "always_on",
+      "pack": "core_base"
+     },
+     {
+      "name": "read_tool_result",
+      "label": "read_tool_result",
+      "channel": "always_on",
+      "pack": "core_base"
+     },
+     {
+      "name": "tool_search",
+      "label": "tool_search",
+      "channel": "always_on",
+      "pack": "core_base"
+     },
+     {
+      "name": "load_skill",
+      "label": "load_skill",
+      "channel": "always_on",
+      "pack": "core_base"
+     },
+     {
+      "name": "run_skill_script",
+      "label": "run_skill_script",
+      "channel": "always_on",
+      "pack": "core_base"
+     },
+     {
+      "name": "schedule_read",
+      "label": "schedule_read",
+      "channel": "always_on",
+      "pack": "schedule_base"
+     },
+     {
+      "name": "schedule_write",
+      "label": "schedule_write",
+      "channel": "always_on",
+      "pack": "schedule_base"
+     },
+     {
+      "name": "search_semantics",
+      "label": "search_semantics",
+      "channel": "always_on",
+      "pack": "data_base"
+     },
+     {
+      "name": "search_documents",
+      "label": "search_documents",
+      "channel": "always_on",
+      "pack": "doc_base"
+     },
+     {
+      "name": "read_document",
+      "label": "read_document",
+      "channel": "always_on",
+      "pack": "doc_base"
+     },
+     {
+      "name": "get_metric_definition",
+      "label": "get_metric_definition",
+      "channel": "always_on",
+      "pack": "data_base"
+     },
+     {
+      "name": "resolve_semantics",
+      "label": "resolve_semantics",
+      "channel": "always_on",
+      "pack": "data_base"
+     },
+     {
+      "name": "query_metric",
+      "label": "query_metric",
+      "channel": "always_on",
+      "pack": "data_base"
+     },
+     {
+      "name": "todo_write",
+      "label": "todo_write",
+      "channel": "scene_routed",
+      "pack": "deep_analysis_pack"
+     },
+     {
+      "name": "python_analysis",
+      "label": "python_analysis",
+      "channel": "scene_routed",
+      "pack": "deep_analysis_pack"
+     }
+    ],
+    "deferred": [
+     "通用动态看板 MCP 服务/create_or_update_dashboard",
+     "通用动态看板 MCP 服务/get_dashboard_spec",
+     "通用动态看板 MCP 服务/list_dashboards",
+     "通用动态看板 MCP 服务/render_dashboard_app",
+     "数据探查与异常诊断 MCP 服务/drilldown_metric_anomaly",
+     "数据探查与异常诊断 MCP 服务/profile_business_dataset",
+     "数据探查与异常诊断 MCP 服务/render_metric_explorer_app",
+     "营销投放与运维工单协同 MCP 服务/get_campaign_performance"
+    ],
+    "excluded": [
+     {
+      "name": "sub_agent",
+      "reason": "scene"
+     }
+    ]
+   },
+   "skillAssembly": {
+    "generation": 3,
+    "sync_source": "local_gen_cache",
+    "trigger_mode": "none",
+    "eligible": [
+     "builtin:anomaly_attribution",
+     "builtin:executive_dashboard_and_report"
+    ],
+    "excluded": [],
+    "activated": [],
+    "read_refs": [],
+    "unlocked_tools": [],
+    "completion_retried": false,
+    "l1_tokens": 198,
+    "l2_tokens": 0,
+    "l3_tokens": 0,
+    "total_skill_tokens": 198
+   },
+   "id": "context:55281a0d-2bc7-5a9e-9761-7315e0d10115",
+   "step_id": "45ac8fb2-78d2-57ac-99ab-b63ed6b9a10f",
+   "label": "上下文安全与编译",
+   "track": "input",
+   "phase": "context",
+   "status": "compiled",
+   "started_at": "2026-12-07T06:53:17.349713Z",
+   "duration_ms": 28,
+   "ordinal": 28,
+   "tokens": 53876,
+   "error_code": null,
+   "snapshot_ref": "csnp_55281a0d2bc75a9e97617315e0d10115",
+   "policy_digest": "36a2f2b5022689a05f80f8efcc8a0d158dca6a6c60f9bf972803ce7d9a077152",
+   "prompt_generation": 3,
+   "semantic_version": null,
+   "security_blocked_count": 0,
+   "redacted_count": 0,
+   "funnel": [
+    {
+     "stage": "candidate",
+     "count": 26
+    },
+    {
+     "stage": "filtered",
+     "count": 26
+    },
+    {
+     "stage": "ranked",
+     "count": 26
+    },
+    {
+     "stage": "compacted",
+     "count": 26
+    },
+    {
+     "stage": "window",
+     "count": 26
+    }
+   ],
+   "source_breakdown": [
+    {
+     "source": "instruction",
+     "candidate_tokens": 12126,
+     "selected_tokens": 12126
+    },
+    {
+     "source": "conversation",
+     "candidate_tokens": 10667,
+     "selected_tokens": 10667
+    },
+    {
+     "source": "tool",
+     "candidate_tokens": 18234,
+     "selected_tokens": 18234
+    }
+   ],
+   "decisions": [
+    {
+     "item_id": "0",
+     "kind": "instruction",
+     "source": {
+      "key": "7e61d6ff8a79b4a1325d6647c408f4dc05f4779008ac35212c0470d9a020fabd",
+      "kind": "instruction",
+      "revision": "1"
+     },
+     "trust": "managed",
+     "decision": "selected",
+     "reason": "required",
+     "byte_bound": 12126,
+     "access": []
+    },
+    {
+     "item_id": "1",
+     "kind": "conversation",
+     "source": {
+      "key": "20951a29bd8fb0725c4ef0ff5c994d64f58bc835167d43d6405452278527b77d",
+      "kind": "conversation",
+      "revision": "1"
+     },
+     "trust": "actor",
+     "decision": "selected",
+     "reason": "in_budget",
+     "byte_bound": 224,
+     "access": []
+    },
+    {
+     "item_id": "2",
+     "kind": "conversation",
+     "source": {
+      "key": "50212c3cb14bedb6d4030839e707771a07b8b6a7bf0b8d2faf865e57668ea306",
+      "kind": "conversation",
+      "revision": "1"
+     },
+     "trust": "actor",
+     "decision": "selected",
+     "reason": "in_budget",
+     "byte_bound": 8421,
+     "access": []
+    },
+    {
+     "item_id": "3",
+     "kind": "conversation",
+     "source": {
+      "key": "6866a0ba706e65b48a36386e18551a6778ac6060617026a802ede516db712152",
+      "kind": "conversation",
+      "revision": "1"
+     },
+     "trust": "actor",
+     "decision": "selected",
+     "reason": "in_budget",
+     "byte_bound": 221,
+     "access": []
+    },
+    {
+     "item_id": "4",
+     "kind": "tool",
+     "source": {
+      "key": "fe64eb57e12a63b61964c115ad5f8ca0eabc022ad320aefc0549ff26dce41c35",
+      "kind": "tool",
+      "revision": "1"
+     },
+     "trust": "observation",
+     "decision": "selected",
+     "reason": "in_budget",
+     "byte_bound": 1107,
+     "access": []
+    },
+    {
+     "item_id": "5",
+     "kind": "tool",
+     "source": {
+      "key": "9b644c35dd40f53cc6aad31c7fe5bbca453d9ba6d7ad30e5a7c8588f73ce80ec",
+      "kind": "tool",
+      "revision": "1"
+     },
+     "trust": "observation",
+     "decision": "selected",
+     "reason": "in_budget",
+     "byte_bound": 949,
+     "access": []
+    },
+    {
+     "item_id": "6",
+     "kind": "tool",
+     "source": {
+      "key": "b812b751afc53484ecce830cc85c5e3a4d75cb2cafdb01b3883ee7c5ac18ea27",
+      "kind": "tool",
+      "revision": "1"
+     },
+     "trust": "observation",
+     "decision": "selected",
+     "reason": "in_budget",
+     "byte_bound": 2583,
+     "access": []
+    },
+    {
+     "item_id": "7",
+     "kind": "tool",
+     "source": {
+      "key": "2324645b9ba9d9fc05eba1246b49fe2858392a2c7860f01311a3f6a6a5c48cd9",
+      "kind": "tool",
+      "revision": "1"
+     },
+     "trust": "observation",
+     "decision": "selected",
+     "reason": "in_budget",
+     "byte_bound": 483,
+     "access": []
+    },
+    {
+     "item_id": "8",
+     "kind": "tool",
+     "source": {
+      "key": "d2506d8bb8c7b4b5d878f87bf7b68fe3e7fd8a2758b14a326009bd6c52236e89",
+      "kind": "tool",
+      "revision": "1"
+     },
+     "trust": "observation",
+     "decision": "selected",
+     "reason": "in_budget",
+     "byte_bound": 2742,
+     "access": []
+    },
+    {
+     "item_id": "9",
+     "kind": "tool",
+     "source": {
+      "key": "846161fa4e3e01f778c0f41ba5add23d0fa043bde127792e95f3efdbc71cc9a8",
+      "kind": "tool",
+      "revision": "1"
+     },
+     "trust": "observation",
+     "decision": "selected",
+     "reason": "in_budget",
+     "byte_bound": 411,
+     "access": []
+    },
+    {
+     "item_id": "10",
+     "kind": "tool",
+     "source": {
+      "key": "46069adde6348d2af48fbd03b63559e5fa7c95430fccedf9141c39605b31aeef",
+      "kind": "tool",
+      "revision": "1"
+     },
+     "trust": "observation",
+     "decision": "selected",
+     "reason": "in_budget",
+     "byte_bound": 1148,
+     "access": []
+    },
+    {
+     "item_id": "11",
+     "kind": "tool",
+     "source": {
+      "key": "efe6883bb68f443f876293ee52347e86cf9faff9583847e261e6b37c69fc85e3",
+      "kind": "tool",
+      "revision": "1"
+     },
+     "trust": "observation",
+     "decision": "selected",
+     "reason": "in_budget",
+     "byte_bound": 550,
+     "access": []
+    },
+    {
+     "item_id": "12",
+     "kind": "tool",
+     "source": {
+      "key": "753e74a199ac7dc1f3dbc171566e5a67c3c6f3f7795505fd34d67b608675b60b",
+      "kind": "tool",
+      "revision": "1"
+     },
+     "trust": "observation",
+     "decision": "selected",
+     "reason": "in_budget",
+     "byte_bound": 843,
+     "access": []
+    },
+    {
+     "item_id": "13",
+     "kind": "tool",
+     "source": {
+      "key": "cc22a89238c4d7aa1c30dc90d7b5dc65b96f381fee33116d562ed13a2041ba83",
+      "kind": "tool",
+      "revision": "1"
+     },
+     "trust": "observation",
+     "decision": "selected",
+     "reason": "in_budget",
+     "byte_bound": 860,
+     "access": []
+    },
+    {
+     "item_id": "14",
+     "kind": "tool",
+     "source": {
+      "key": "f509580755942113511085cb34b21db90e9b1ec03ffe39c4a78d82dc52ffa3f1",
+      "kind": "tool",
+      "revision": "1"
+     },
+     "trust": "observation",
+     "decision": "selected",
+     "reason": "in_budget",
+     "byte_bound": 668,
+     "access": []
+    },
+    {
+     "item_id": "15",
+     "kind": "tool",
+     "source": {
+      "key": "a5acd8f5177915c565d89920feb81b715acbd69ef3c02092cc13e86cc5bc9044",
+      "kind": "tool",
+      "revision": "1"
+     },
+     "trust": "observation",
+     "decision": "selected",
+     "reason": "in_budget",
+     "byte_bound": 937,
+     "access": []
+    },
+    {
+     "item_id": "16",
+     "kind": "tool",
+     "source": {
+      "key": "9127b8af9b4a5feead33dd51c19f2af044791022a61aca39dc368f1264afb97b",
+      "kind": "tool",
+      "revision": "1"
+     },
+     "trust": "observation",
+     "decision": "selected",
+     "reason": "in_budget",
+     "byte_bound": 1063,
+     "access": []
+    },
+    {
+     "item_id": "17",
+     "kind": "tool",
+     "source": {
+      "key": "fb69f5fdbd0403c641bdeea6382746bb69619bf410794536a3c302e9df22e5be",
+      "kind": "tool",
+      "revision": "1"
+     },
+     "trust": "observation",
+     "decision": "selected",
+     "reason": "in_budget",
+     "byte_bound": 833,
+     "access": []
+    },
+    {
+     "item_id": "18",
+     "kind": "tool",
+     "source": {
+      "key": "78f029f2d1f625c84fa20feb73d55ed8e38baae49b097c33e26b1559afee6cb9",
+      "kind": "tool",
+      "revision": "1"
+     },
+     "trust": "observation",
+     "decision": "selected",
+     "reason": "in_budget",
+     "byte_bound": 833,
+     "access": []
+    },
+    {
+     "item_id": "19",
+     "kind": "tool",
+     "source": {
+      "key": "82095eb0ac083cbc53980d4d6ef3afb77656c0906e2e5decc125f5dc5ae8996c",
+      "kind": "tool",
+      "revision": "1"
+     },
+     "trust": "observation",
+     "decision": "selected",
+     "reason": "in_budget",
+     "byte_bound": 731,
+     "access": []
+    },
+    {
+     "item_id": "20",
+     "kind": "tool",
+     "source": {
+      "key": "5b5efd231235cafb301736e478a72390a71ca21867fb16b71e755607de289dfd",
+      "kind": "tool",
+      "revision": "1"
+     },
+     "trust": "observation",
+     "decision": "selected",
+     "reason": "in_budget",
+     "byte_bound": 953,
+     "access": []
+    },
+    {
+     "item_id": "21",
+     "kind": "tool",
+     "source": {
+      "key": "651518da51683851e4464863ddfeae5e831952ea14b33342547b2e49048ee70d",
+      "kind": "tool",
+      "revision": "1"
+     },
+     "trust": "observation",
+     "decision": "selected",
+     "reason": "in_budget",
+     "byte_bound": 301,
+     "access": []
+    },
+    {
+     "item_id": "22",
+     "kind": "tool",
+     "source": {
+      "key": "8857fc10108c667ff02db9ad0f881d4c231e536a9d9d89f7c9703d82e1615ba3",
+      "kind": "tool",
+      "revision": "1"
+     },
+     "trust": "observation",
+     "decision": "selected",
+     "reason": "in_budget",
+     "byte_bound": 239,
+     "access": []
+    },
+    {
+     "item_id": "23",
+     "kind": "conversation",
+     "source": {
+      "key": "378a4a6e08bd620291060c508c0b57e164d134a348c7f36f72290e8dc8e8b508",
+      "kind": "conversation",
+      "revision": "1"
+     },
+     "trust": "actor",
+     "decision": "selected",
+     "reason": "in_budget",
+     "byte_bound": 462,
+     "access": []
+    },
+    {
+     "item_id": "24",
+     "kind": "conversation",
+     "source": {
+      "key": "1e656b76100cf094b133715bb5bd4f002b5482bb6e00c8968513d0b406ccf9d8",
+      "kind": "conversation",
+      "revision": "1"
+     },
+     "trust": "observation",
+     "decision": "selected",
+     "reason": "in_budget",
+     "byte_bound": 1217,
+     "access": []
+    },
+    {
+     "item_id": "25",
+     "kind": "conversation",
+     "source": {
+      "key": "95276313fac0faaf07caa164a1545a992f83a00188bbd1561eb401c68a06d741",
+      "kind": "conversation",
+      "revision": "1"
+     },
+     "trust": "actor",
+     "decision": "selected",
+     "reason": "required",
+     "byte_bound": 122,
+     "access": []
+    }
+   ]
+  },
+  {
+   "toolAssembly": null,
+   "skillAssembly": null,
+   "id": "89f94742-eef0-536b-a49e-1703ff9a8b86",
+   "step_id": "42dd249b-a3b3-579b-97aa-8e4b9fb0d400",
+   "label": "external",
+   "track": "tool",
+   "phase": "research",
+   "status": "completed",
+   "started_at": "2026-12-07T06:53:24.055000Z",
+   "duration_ms": 11,
+   "ordinal": 3,
+   "tokens": null,
+   "error_code": null,
+   "snapshot_ref": null,
+   "policy_digest": null,
+   "prompt_generation": null,
+   "semantic_version": null,
+   "security_blocked_count": 0,
+   "redacted_count": 0,
+   "funnel": [],
+   "source_breakdown": [],
+   "decisions": []
+  },
+  {
+   "toolAssembly": null,
+   "skillAssembly": null,
+   "id": "94cf91ab-7dd3-5d1a-b45a-c4a4cb837215",
+   "step_id": "94cf91ab-7dd3-5d1a-b45a-c4a4cb837215",
+   "label": "ctx_history",
+   "track": "input",
+   "phase": "context",
+   "status": "completed",
+   "started_at": "2026-12-07T06:53:24.077815Z",
+   "duration_ms": 32,
+   "ordinal": 29,
+   "tokens": null,
+   "error_code": null,
+   "snapshot_ref": null,
+   "policy_digest": null,
+   "prompt_generation": null,
+   "semantic_version": null,
+   "security_blocked_count": 0,
+   "redacted_count": 0,
+   "funnel": [],
+   "source_breakdown": [],
+   "decisions": []
+  },
+  {
+   "toolAssembly": null,
+   "skillAssembly": null,
+   "id": "1aa0344c-f085-5d3a-9262-b24534cdc69b",
+   "step_id": "1aa0344c-f085-5d3a-9262-b24534cdc69b",
+   "label": "模型调用",
+   "track": "model",
+   "phase": "answer",
+   "status": "completed",
+   "started_at": "2026-12-07T06:53:24.711671Z",
+   "duration_ms": 6104,
+   "ordinal": 30,
+   "tokens": 14566,
+   "error_code": null,
+   "snapshot_ref": null,
+   "policy_digest": null,
+   "prompt_generation": null,
+   "semantic_version": null,
+   "security_blocked_count": 0,
+   "redacted_count": 0,
+   "funnel": [],
+   "source_breakdown": [],
+   "decisions": []
+  },
+  {
+   "toolAssembly": {
+    "authorized_count": 0,
+    "exposed_count": 0,
+    "deferred_count": 0,
+    "excluded_count": 0,
+    "permission_filtered_count": 0,
+    "declaration_bytes": 2,
+    "declaration_tokens": 1,
+    "tool_search_active": false,
+    "tool_search_mode": "auto",
+    "deferred_universe_count": 0,
+    "activated_deferred_count": 0,
+    "full_declaration_tokens": 0,
+    "saved_declaration_tokens": 0,
+    "token_saving_ratio": 0,
+    "prefix_digest": "",
+    "exposed": [],
+    "deferred": [],
+    "excluded": []
+   },
+   "skillAssembly": {
+    "generation": 3,
+    "sync_source": "local_gen_cache",
+    "trigger_mode": "none",
+    "eligible": [
+     "builtin:anomaly_attribution",
+     "builtin:executive_dashboard_and_report"
+    ],
+    "excluded": [],
+    "activated": [],
+    "read_refs": [],
+    "unlocked_tools": [],
+    "completion_retried": false,
+    "l1_tokens": 198,
+    "l2_tokens": 0,
+    "l3_tokens": 0,
+    "total_skill_tokens": 198
+   },
+   "id": "context:7885df43-2232-5145-9ed6-15b8ffc5af32",
+   "step_id": "1aa0344c-f085-5d3a-9262-b24534cdc69b",
+   "label": "上下文安全与编译",
+   "track": "input",
+   "phase": "context",
+   "status": "compiled",
+   "started_at": "2026-12-07T06:53:25.235726Z",
+   "duration_ms": 23,
+   "ordinal": 30,
+   "tokens": 50312,
+   "error_code": null,
+   "snapshot_ref": "csnp_7885df43223251459ed615b8ffc5af32",
+   "policy_digest": "36a2f2b5022689a05f80f8efcc8a0d158dca6a6c60f9bf972803ce7d9a077152",
+   "prompt_generation": 3,
+   "semantic_version": null,
+   "security_blocked_count": 0,
+   "redacted_count": 0,
+   "funnel": [
+    {
+     "stage": "candidate",
+     "count": 30
+    },
+    {
+     "stage": "filtered",
+     "count": 30
+    },
+    {
+     "stage": "ranked",
+     "count": 30
+    },
+    {
+     "stage": "compacted",
+     "count": 30
+    },
+    {
+     "stage": "window",
+     "count": 30
+    }
+   ],
+   "source_breakdown": [
+    {
+     "source": "instruction",
+     "candidate_tokens": 11007,
+     "selected_tokens": 11007
+    },
+    {
+     "source": "organization",
+     "candidate_tokens": 224,
+     "selected_tokens": 224
+    },
+    {
+     "source": "metric",
+     "candidate_tokens": 8421,
+     "selected_tokens": 8421
+    },
+    {
+     "source": "conversation",
+     "candidate_tokens": 10667,
+     "selected_tokens": 10667
+    },
+    {
+     "source": "tool",
+     "candidate_tokens": 19848,
+     "selected_tokens": 19848
+    }
+   ],
+   "decisions": [
+    {
+     "item_id": "0",
+     "kind": "instruction",
+     "source": {
+      "key": "a21ca17f1263c2adfcfa3faac06cce8f518a34e54236b6a777cda11fa8a1873e",
+      "kind": "instruction",
+      "revision": "1"
+     },
+     "trust": "managed",
+     "decision": "selected",
+     "reason": "required",
+     "byte_bound": 11007,
+     "access": []
+    },
+    {
+     "item_id": "1",
+     "kind": "organization",
+     "source": {
+      "key": "987788a93c6d12d4e88562984581d963b4808e230abb70f3a150826b6e623e50",
+      "kind": "organization",
+      "revision": "1"
+     },
+     "trust": "observation",
+     "decision": "selected",
+     "reason": "required",
+     "byte_bound": 224,
+     "access": []
+    },
+    {
+     "item_id": "2",
+     "kind": "metric",
+     "source": {
+      "key": "50212c3cb14bedb6d4030839e707771a07b8b6a7bf0b8d2faf865e57668ea306",
+      "kind": "metric",
+      "revision": "1"
+     },
+     "trust": "dictionary",
+     "decision": "selected",
+     "reason": "required",
+     "byte_bound": 8421,
+     "access": []
+    },
+    {
+     "item_id": "3",
+     "kind": "conversation",
+     "source": {
+      "key": "20951a29bd8fb0725c4ef0ff5c994d64f58bc835167d43d6405452278527b77d",
+      "kind": "conversation",
+      "revision": "1"
+     },
+     "trust": "actor",
+     "decision": "selected",
+     "reason": "in_budget",
+     "byte_bound": 224,
+     "access": []
+    },
+    {
+     "item_id": "4",
+     "kind": "conversation",
+     "source": {
+      "key": "50212c3cb14bedb6d4030839e707771a07b8b6a7bf0b8d2faf865e57668ea306",
+      "kind": "conversation",
+      "revision": "1"
+     },
+     "trust": "actor",
+     "decision": "selected",
+     "reason": "in_budget",
+     "byte_bound": 8421,
+     "access": []
+    },
+    {
+     "item_id": "5",
+     "kind": "conversation",
+     "source": {
+      "key": "6866a0ba706e65b48a36386e18551a6778ac6060617026a802ede516db712152",
+      "kind": "conversation",
+      "revision": "1"
+     },
+     "trust": "actor",
+     "decision": "selected",
+     "reason": "in_budget",
+     "byte_bound": 221,
+     "access": []
+    },
+    {
+     "item_id": "6",
+     "kind": "tool",
+     "source": {
+      "key": "6a7b23ba316677638f6f9cbc6b2da2a68d06b0ec40379047a948da6c70f49635",
+      "kind": "tool",
+      "revision": "1"
+     },
+     "trust": "observation",
+     "decision": "selected",
+     "reason": "in_budget",
+     "byte_bound": 1107,
+     "access": []
+    },
+    {
+     "item_id": "7",
+     "kind": "tool",
+     "source": {
+      "key": "0529b65ce39d1719a9494faefbc457dd6342082db18952dd8e5ab6e479887911",
+      "kind": "tool",
+      "revision": "1"
+     },
+     "trust": "observation",
+     "decision": "selected",
+     "reason": "in_budget",
+     "byte_bound": 949,
+     "access": []
+    },
+    {
+     "item_id": "8",
+     "kind": "tool",
+     "source": {
+      "key": "88968584197374819c98ba485f39606e0c235a2eaea0e8433448ebb2ee3c27a6",
+      "kind": "tool",
+      "revision": "1"
+     },
+     "trust": "observation",
+     "decision": "selected",
+     "reason": "in_budget",
+     "byte_bound": 2583,
+     "access": []
+    },
+    {
+     "item_id": "9",
+     "kind": "tool",
+     "source": {
+      "key": "0350c616c050e9b1150ad7e5655f26d7f16ef21c58129b4735148021564f187f",
+      "kind": "tool",
+      "revision": "1"
+     },
+     "trust": "observation",
+     "decision": "selected",
+     "reason": "in_budget",
+     "byte_bound": 483,
+     "access": []
+    },
+    {
+     "item_id": "10",
+     "kind": "tool",
+     "source": {
+      "key": "a5c6131f6a5ece8a4e00b475d6ee024f893e38c3eaedb91a7094d4d8593a7637",
+      "kind": "tool",
+      "revision": "1"
+     },
+     "trust": "observation",
+     "decision": "selected",
+     "reason": "in_budget",
+     "byte_bound": 2742,
+     "access": []
+    },
+    {
+     "item_id": "11",
+     "kind": "tool",
+     "source": {
+      "key": "5d240500eec7025fe106d491d73b196546ffb9c15627c23794dd5d2a07be99a4",
+      "kind": "tool",
+      "revision": "1"
+     },
+     "trust": "observation",
+     "decision": "selected",
+     "reason": "in_budget",
+     "byte_bound": 411,
+     "access": []
+    },
+    {
+     "item_id": "12",
+     "kind": "tool",
+     "source": {
+      "key": "56e9da461952c88db3385985d86857539183a8b4e0f0ae7c8bd8c11ecdd94d56",
+      "kind": "tool",
+      "revision": "1"
+     },
+     "trust": "observation",
+     "decision": "selected",
+     "reason": "in_budget",
+     "byte_bound": 1148,
+     "access": []
+    },
+    {
+     "item_id": "13",
+     "kind": "tool",
+     "source": {
+      "key": "973b1a07e95db5c3b15f2376b86f7bc60f65d79a25aad2b2b5f6f88b30e9b8c6",
+      "kind": "tool",
+      "revision": "1"
+     },
+     "trust": "observation",
+     "decision": "selected",
+     "reason": "in_budget",
+     "byte_bound": 550,
+     "access": []
+    },
+    {
+     "item_id": "14",
+     "kind": "tool",
+     "source": {
+      "key": "1bf0df916b17f38c9fdb2673b93502ea11a46a4d034c6025694e781d12106823",
+      "kind": "tool",
+      "revision": "1"
+     },
+     "trust": "observation",
+     "decision": "selected",
+     "reason": "in_budget",
+     "byte_bound": 843,
+     "access": []
+    },
+    {
+     "item_id": "15",
+     "kind": "tool",
+     "source": {
+      "key": "aced455c22912bdce9ee4c9153fa99cdb44b6f8dbfce3aa0e4e8a5c054d26854",
+      "kind": "tool",
+      "revision": "1"
+     },
+     "trust": "observation",
+     "decision": "selected",
+     "reason": "in_budget",
+     "byte_bound": 860,
+     "access": []
+    },
+    {
+     "item_id": "16",
+     "kind": "tool",
+     "source": {
+      "key": "b54c176e43a7268eef770fa6b21941106ec2ed842ec12d487b2f34b4874a273a",
+      "kind": "tool",
+      "revision": "1"
+     },
+     "trust": "observation",
+     "decision": "selected",
+     "reason": "in_budget",
+     "byte_bound": 668,
+     "access": []
+    },
+    {
+     "item_id": "17",
+     "kind": "tool",
+     "source": {
+      "key": "f38a80741fa07bc6efe314042998b9b60288a805a2cd05e4d599d5cfdd500c0f",
+      "kind": "tool",
+      "revision": "1"
+     },
+     "trust": "observation",
+     "decision": "selected",
+     "reason": "in_budget",
+     "byte_bound": 937,
+     "access": []
+    },
+    {
+     "item_id": "18",
+     "kind": "tool",
+     "source": {
+      "key": "9127b8af9b4a5feead33dd51c19f2af044791022a61aca39dc368f1264afb97b",
+      "kind": "tool",
+      "revision": "1"
+     },
+     "trust": "observation",
+     "decision": "selected",
+     "reason": "in_budget",
+     "byte_bound": 1063,
+     "access": []
+    },
+    {
+     "item_id": "19",
+     "kind": "tool",
+     "source": {
+      "key": "6d226ce27f92cc380bfdaccb449a1a14d86df7e7c2926c1bb9021a7330adecc4",
+      "kind": "tool",
+      "revision": "1"
+     },
+     "trust": "observation",
+     "decision": "selected",
+     "reason": "in_budget",
+     "byte_bound": 833,
+     "access": []
+    },
+    {
+     "item_id": "20",
+     "kind": "tool",
+     "source": {
+      "key": "beab4b4d65a31d804efbeb31d9e892289bd077b7c8bcce386ca166c7949d1c29",
+      "kind": "tool",
+      "revision": "1"
+     },
+     "trust": "observation",
+     "decision": "selected",
+     "reason": "in_budget",
+     "byte_bound": 833,
+     "access": []
+    },
+    {
+     "item_id": "21",
+     "kind": "tool",
+     "source": {
+      "key": "b3390d960eb7cc2230aaf918ded5ff507460a99d4f14c987a33388ec697c9b9f",
+      "kind": "tool",
+      "revision": "1"
+     },
+     "trust": "observation",
+     "decision": "selected",
+     "reason": "in_budget",
+     "byte_bound": 731,
+     "access": []
+    },
+    {
+     "item_id": "22",
+     "kind": "tool",
+     "source": {
+      "key": "ec5e06b4a4aa6651916a18c7454f3607fd207795a1811ed015713d92052f24df",
+      "kind": "tool",
+      "revision": "1"
+     },
+     "trust": "observation",
+     "decision": "selected",
+     "reason": "in_budget",
+     "byte_bound": 953,
+     "access": []
+    },
+    {
+     "item_id": "23",
+     "kind": "tool",
+     "source": {
+      "key": "f3979bbc2487d33d2dc4dd8b50b7bd6f76f00c36e5cf666d8ff8f159a07f3777",
+      "kind": "tool",
+      "revision": "1"
+     },
+     "trust": "observation",
+     "decision": "selected",
+     "reason": "in_budget",
+     "byte_bound": 301,
+     "access": []
+    },
+    {
+     "item_id": "24",
+     "kind": "tool",
+     "source": {
+      "key": "4c0b49ccd7137b013579a3e4a6260c528924f3bdf826692e71b147dee2b8f536",
+      "kind": "tool",
+      "revision": "1"
+     },
+     "trust": "observation",
+     "decision": "selected",
+     "reason": "in_budget",
+     "byte_bound": 239,
+     "access": []
+    },
+    {
+     "item_id": "25",
+     "kind": "conversation",
+     "source": {
+      "key": "378a4a6e08bd620291060c508c0b57e164d134a348c7f36f72290e8dc8e8b508",
+      "kind": "conversation",
+      "revision": "1"
+     },
+     "trust": "actor",
+     "decision": "selected",
+     "reason": "in_budget",
+     "byte_bound": 462,
+     "access": []
+    },
+    {
+     "item_id": "26",
+     "kind": "conversation",
+     "source": {
+      "key": "7c89690bf4f11f889668baf3394a6e9f4275bfe814e1867baa919bebcd08bb14",
+      "kind": "conversation",
+      "revision": "1"
+     },
+     "trust": "observation",
+     "decision": "selected",
+     "reason": "in_budget",
+     "byte_bound": 1217,
+     "access": []
+    },
+    {
+     "item_id": "27",
+     "kind": "conversation",
+     "source": {
+      "key": "95276313fac0faaf07caa164a1545a992f83a00188bbd1561eb401c68a06d741",
+      "kind": "conversation",
+      "revision": "1"
+     },
+     "trust": "actor",
+     "decision": "selected",
+     "reason": "required",
+     "byte_bound": 122,
+     "access": []
+    },
+    {
+     "item_id": "28",
+     "kind": "tool",
+     "source": {
+      "key": "6b6c7e3c0f721c1bb41f9d5ddbce8101d4b864930ea5cc1675abf7cccca3b6ec",
+      "kind": "tool",
+      "revision": "1"
+     },
+     "trust": "observation",
+     "decision": "selected",
+     "reason": "required",
+     "byte_bound": 1375,
+     "access": []
+    },
+    {
+     "item_id": "29",
+     "kind": "tool",
+     "source": {
+      "key": "5c9ec23f2f408f56d7ab179e7d1709912328708fcc792454158571b0c8d854e6",
+      "kind": "tool",
+      "revision": "1"
+     },
+     "trust": "observation",
+     "decision": "selected",
+     "reason": "required",
+     "byte_bound": 239,
+     "access": []
+    }
+   ]
+  }
+ ],
+ "langfuse_url": "http://127.0.0.1:8104/project/5c072d5e-d8cd-42d6-99b4-5be71613fc14/traces/805b8ed0342467360095ef584c159753",
+ "langfuse_reason": null,
+ "budget_method": "utf8_upper_bound"
+}

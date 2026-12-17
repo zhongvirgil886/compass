@@ -1,0 +1,32 @@
+{
+ "request_id": "dc5e101b-8dd2-4d45-97e0-6bddb36f61bb",
+ "accepted": {
+  "status": 202,
+  "headers": {
+   "x-compass-trace-id": "805b8ed0342467360095ef584c159753",
+   "x-compass-trace-sampled": "1",
+   "x-compass-view-revision": "33e02ebc844fbc27d3ff280d760d8f31cf8e01ca9fc6ddc443c2892fe880987c"
+  },
+  "body": {
+   "sessionId": "f2ed3691-65d5-4eee-96a6-defde90ab84b",
+   "runId": "c6fb3db9-ab5b-4ec1-b889-ef509e2b598b",
+   "streamUrl": "/v1/analysis/runs/c6fb3db9-ab5b-4ec1-b889-ef509e2b598b/events",
+   "session": {
+    "sessionId": "f2ed3691-65d5-4eee-96a6-defde90ab84b",
+    "title": "帮我翻一下 2025 年 11 月 17 号那周的支付记录，找出失败最多的那天，",
+    "titleStatus": "pending",
+    "sessionType": "chat",
+    "iconKey": "chat",
+    "version": 2,
+    "updatedAt": "2026-12-07T06:52:11.714892+00:00",
+    "latestRunId": "c6fb3db9-ab5b-4ec1-b889-ef509e2b598b",
+    "executionStatus": "created"
+   }
+  }
+ },
+ "run_id": "c6fb3db9-ab5b-4ec1-b889-ef509e2b598b",
+ "status": "completed",
+ "reason": null,
+ "created_at": "2026-12-07 06:52:11.700582+00:00",
+ "finished_at": "2026-12-07 06:53:31.912757+00:00"
+}

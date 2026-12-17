@@ -1,0 +1,170 @@
+[
+ {
+  "call_id": "ce2a0407-6d04-5b5c-af38-a19942ffebe6",
+  "purpose": "chat",
+  "status": "completed",
+  "started_at": "2026-12-07 06:52:12.651285+00:00",
+  "duration_ms": 1679,
+  "usage": {
+   "input_tokens": 2896,
+   "output_tokens": 30,
+   "reasoning_tokens": null,
+   "cached_tokens": 2560
+  },
+  "model": "deepseek-v4-pro"
+ },
+ {
+  "call_id": "cee57b4e-cdc1-529e-93ec-b4317469afbd",
+  "purpose": "chat",
+  "status": "completed",
+  "started_at": "2026-12-07 06:52:14.879425+00:00",
+  "duration_ms": 17617,
+  "usage": {
+   "input_tokens": 8601,
+   "output_tokens": 1143,
+   "reasoning_tokens": 904,
+   "cached_tokens": 2176
+  },
+  "model": "deepseek-v4-pro"
+ },
+ {
+  "call_id": "fbabef19-b3da-5662-b2ee-a97c76646189",
+  "purpose": "chat",
+  "status": "completed",
+  "started_at": "2026-12-07 06:52:33.527708+00:00",
+  "duration_ms": 3510,
+  "usage": {
+   "input_tokens": 9738,
+   "output_tokens": 90,
+   "reasoning_tokens": null,
+   "cached_tokens": 2176
+  },
+  "model": "deepseek-v4-pro"
+ },
+ {
+  "call_id": "27d71106-1b99-595e-b9c6-e7e731b6087d",
+  "purpose": "chat",
+  "status": "completed",
+  "started_at": "2026-12-07 06:52:38.131935+00:00",
+  "duration_ms": 1796,
+  "usage": {
+   "input_tokens": 10588,
+   "output_tokens": 73,
+   "reasoning_tokens": null,
+   "cached_tokens": 9728
+  },
+  "model": "deepseek-v4-pro"
+ },
+ {
+  "call_id": "b8195c78-fc32-564f-8fe3-7c5f94e19019",
+  "purpose": "chat",
+  "status": "completed",
+  "started_at": "2026-12-07 06:52:41.090502+00:00",
+  "duration_ms": 2082,
+  "usage": {
+   "input_tokens": 11008,
+   "output_tokens": 109,
+   "reasoning_tokens": null,
+   "cached_tokens": 10496
+  },
+  "model": "deepseek-v4-pro"
+ },
+ {
+  "call_id": "045269d9-0c92-5f7b-ae42-fb5d405239e9",
+  "purpose": "chat",
+  "status": "completed",
+  "started_at": "2026-12-07 06:52:46.075539+00:00",
+  "duration_ms": 3076,
+  "usage": {
+   "input_tokens": 11715,
+   "output_tokens": 176,
+   "reasoning_tokens": null,
+   "cached_tokens": 10880
+  },
+  "model": "deepseek-v4-pro"
+ },
+ {
+  "call_id": "e1f1ddc1-37e7-58a1-89ea-73b84742b6fd",
+  "purpose": "chat",
+  "status": "completed",
+  "started_at": "2026-12-07 06:52:51.739344+00:00",
+  "duration_ms": 4423,
+  "usage": {
+   "input_tokens": 12257,
+   "output_tokens": 314,
+   "reasoning_tokens": null,
+   "cached_tokens": 11648
+  },
+  "model": "deepseek-v4-pro"
+ },
+ {
+  "call_id": "21f3cd70-fd6a-5fe3-a6e6-2b317aac9874",
+  "purpose": "chat",
+  "status": "completed",
+  "started_at": "2026-12-07 06:53:00.181762+00:00",
+  "duration_ms": 2408,
+  "usage": {
+   "input_tokens": 13093,
+   "output_tokens": 157,
+   "reasoning_tokens": null,
+   "cached_tokens": 12544
+  },
+  "model": "deepseek-v4-pro"
+ },
+ {
+  "call_id": "4bafad84-8a6c-51aa-9e5e-88e00d0840cf",
+  "purpose": "chat",
+  "status": "completed",
+  "started_at": "2026-12-07 06:53:04.737392+00:00",
+  "duration_ms": 1568,
+  "usage": {
+   "input_tokens": 13489,
+   "output_tokens": 59,
+   "reasoning_tokens": null,
+   "cached_tokens": 13056
+  },
+  "model": "deepseek-v4-pro"
+ },
+ {
+  "call_id": "7545e044-f20e-5cca-8d5e-077ec8fb1152",
+  "purpose": "chat",
+  "status": "completed",
+  "started_at": "2026-12-07 06:53:08.539696+00:00",
+  "duration_ms": 6615,
+  "usage": {
+   "input_tokens": 13690,
+   "output_tokens": 354,
+   "reasoning_tokens": null,
+   "cached_tokens": 13440
+  },
+  "model": "deepseek-v4-pro"
+ },
+ {
+  "call_id": "17437ee5-624a-5967-b20d-e49a94f96928",
+  "purpose": "chat",
+  "status": "completed",
+  "started_at": "2026-12-07 06:53:17.340643+00:00",
+  "duration_ms": 5235,
+  "usage": {
+   "input_tokens": 14086,
+   "output_tokens": 401,
+   "reasoning_tokens": null,
+   "cached_tokens": 13568
+  },
+  "model": "deepseek-v4-pro"
+ },
+ {
+  "call_id": "7fe581d0-f9f1-5d11-9af7-de8d4e54b83b",
+  "purpose": "chat",
+  "status": "completed",
+  "started_at": "2026-12-07 06:53:25.225300+00:00",
+  "duration_ms": 5561,
+  "usage": {
+   "input_tokens": 14239,
+   "output_tokens": 327,
+   "reasoning_tokens": 0,
+   "cached_tokens": 0
+  },
+  "model": "deepseek-v4-pro"
+ }
+]

@@ -1,0 +1,1219 @@
+{
+ "captured_at": "2026-12-06（本地时间；数据库时间为 2026-12-07 UTC）",
+ "code": "main @ baa5fbf + 未提交修复：semantic/service.py:704 先判断 isinstance(result, str) 再做集合判断",
+ "account": "teaching.analyst（经 Web BFF 提交，与 Chat 前端同一接口）",
+ "model": "deepseek-v4-pro",
+ "fix": {
+  "defect": "上游 6c079e2 在 verify_open 里写了 `result in {\"database_query_timeout\", \"database_unavailable\"}`；查询成功时 result 是含 dict 字段的 frozen DatabaseResult，计算哈希抛 TypeError，Run 以 internal_error 失败（见 runs-2026-12-06-current-code.json 的 f22689c1、6fdc7865）。",
+  "change": "apps/agent/src/compass_agent/semantic/service.py:704 改为 `isinstance(result, str) and result in {...}`。",
+  "test": "apps/agent/tests/test_context_deliveries.py：成功 DatabaseResult 走 verify_open 不抛错（指纹一致返回 True、不一致返回 False）；database_query_timeout / database_unavailable 仍映射为 503 source_authorization_unavailable。回归测试在旧代码上复现同一 TypeError。",
+  "checks": "pnpm lint -F agent、pnpm typecheck -F agent 通过；pnpm test -F agent 842 passed, 8 skipped。",
+  "after_fix_verify_open": "对 e5070881 的 3 条开放结果直接调用 verify_open，全部返回 True（约 0.03 秒/条）。"
+ },
+ "runs": [
+  {
+   "run_id": "e5070881-8bf8-4fcf-85be-13f54c8cad9f",
+   "session_id": "30c89c06-9d0a-4fb9-b5a4-06c71806e56e",
+   "label": "追问（原会话 30c89c06）",
+   "question": "以后周会还要看失败支付笔数，帮我存成指标，然后送审。",
+   "status": "completed",
+   "reason": null,
+   "started": "2026-12-07 01:09:31.696911+00:00",
+   "finished": "2026-12-07 01:13:17.372593+00:00",
+   "active_ms": 224197,
+   "promptops_generation": 3,
+   "answer_protocol": 3,
+   "routing": {
+    "intent": {
+     "category_id": "data_semantics",
+     "scene_id": "SC-21"
+    },
+    "features": {
+     "difficulty": "L1",
+     "required_capabilities": [],
+     "response_mode": "answer",
+     "task_type": "指标解释"
+    },
+    "deliverable": "existing"
+   },
+   "answer": {
+    "status": "completed",
+    "text": "**结论（部分完成）**\n\n我已经帮你把“失败支付笔数”的口径核验清楚，但**保存成指标并送审这一步被系统卡住了，目前还没做成**。\n\n**口径已明确（这是可以落表的定义）**\n- 名称：失败支付笔数\n- 定义：统计期内支付状态为 `FAILED` 的支付事件条数，按支付尝试的 `attempted_at` 归期到所属自然日（Asia/Shanghai 时区）。\n- 单位：笔\n- 粒度：一笔支付尝试\n- 全量口径验证值：**6035 笔**（支付表内 `status='FAILED'` 的记录数）。\n\n**为什么没送审**\n- 目录里目前**没有**“失败支付笔数”这个已发布指标（`resolve_semantics` 返回 `no_match`），所以它是一个需要新建的可复用指标，符合入库条件。\n- 但我在保存草稿/送审时，系统连续返回 `semantic_reference_expired`（语义引用过期）。我分别试了关联本轮查询结果、使用受控查询结果引用、以及省略引用，全部被同一错误拒绝。这是环境层的语义引用失效，不是指标定义或参数的问题。\n\n**建议**\n这个指标定义本身已经可以复用，等语义引用刷新（换个会话重试）后，我可以直接用上面这套口径帮你存成指标草稿并送审。你要现在换会话重试，还是我先把这套定义整理成可直接提交的草稿文本给你留存？",
+    "completion": "partial",
+    "answerMode": "evidence"
+   },
+   "execution_view_nodes": 81,
+   "steps": [
+    {
+     "ordinal": 1,
+     "kind": "routing_host",
+     "status": "completed",
+     "created": "2026-12-07 01:09:33.926913+00:00"
+    },
+    {
+     "ordinal": 2,
+     "kind": "classifier",
+     "status": "completed",
+     "created": "2026-12-07 01:09:33.983522+00:00"
+    },
+    {
+     "ordinal": 3,
+     "kind": "model",
+     "status": "completed",
+     "created": "2026-12-07 01:09:43.116232+00:00",
+     "usage": {
+      "cached_tokens": 2048,
+      "input_tokens": 14608,
+      "output_tokens": 171,
+      "reasoning_tokens": null
+     },
+     "text": "我来帮你把\"失败支付笔数\"存成指标草稿并送审。先核对这个指标的定义与可复用性，同时确认一下失败支付的统计口径。\n\n先看一下支付表里失败支付的状态取值和归期字段，确保口径准确：",
+     "tool_calls": [
+      {
+       "tool": "database_query",
+       "arguments": {
+        "sql": "SELECT status, count(*) AS cnt FROM retail_course.payment WHERE status='FAILED' GROUP BY status"
+       },
+       "result": "{\"result\":{\"status\":\"ok\",\"columns\":[\"status\",\"cnt\"],\"rows\":[[\"FAILED\",6035]],\"truncated\":false,\"resultId\":\"d841e403-eb3a-5da5-bfcc-01edbcffbdb5\",\"sourceQueryId\":\"d841e403-eb3a-5da5-bfcc-01edbcffbdb5\",\"calculation_mode\":\"open_sql\",\"semantic_result_ref\":\"d841e403-eb3a-5da5-bfcc-01edbcffbdb5\"},\"verification\":{\"callId\":\"call_00_ukfCSp1AHOOLomsxh0xD9062\",\"tool\":\"database_query\",\"status\":\"ok\",\"code\":null,\"evidence\":[{\"evidenceId\":\"91c49b29-d3af-5ace-9126-1c321a9cfcda\",\"kind\":\"query\",\"title\":\"查询结果\",\"locator\":\"d841e403-eb3a-5da5-bfcc-01edbcffbdb5\",\"recordRef\":\"#/result\"}]}}"
+      },
+      {
+       "tool": "search_semantics",
+       "arguments": {
+        "query": "失败支付笔数 支付失败",
+        "kind": "metric"
+       },
+       "result": "{\"items\":[{\"asset_id\":\"27ffe62c-252e-4679-9950-c38074bc77b0\",\"version_id\":\"81dd1e47-80ab-4743-8a22-b4582842b1ce\",\"code\":\"sales.paid_gmv\",\"name\":\"支付 GMV\",\"domain\":\"sales\",\"kind\":\"metric\",\"unit\":\"CNY_fen\",\"timezone\":\"Asia/Shanghai\",\"grain\":\"一笔成功支付\",\"summary\":\"在支付成功归属期内合计实收款项。\",\"event_time\":\"成功行 attempted_at\",\"known_at\":\"available_at <= as_of\",\"additivity\":\"additive_at_declared_grain\",\"formula\":\"SUM(成功支付金额分)\",\"exceptions\":\"失败尝试除外；教学时间代理需在切换生产清算源时复审；商品拆分需获批分摊规则。\",\"aggregation\":\"按支付事件加总。\",\"dimensions\":[\"day\",\"channel\",\"region\",\"site\"],\"filters\":[\"channel\",\"region\",\"site\"],\"version\":2,\"owner_scope_i…"
+      }
+     ]
+    },
+    {
+     "ordinal": 4,
+     "kind": "tool",
+     "status": "completed",
+     "created": "2026-12-07 01:09:55.776970+00:00"
+    },
+    {
+     "ordinal": 5,
+     "kind": "ctx_history",
+     "status": "completed",
+     "created": "2026-12-07 01:10:02.086300+00:00"
+    },
+    {
+     "ordinal": 6,
+     "kind": "model",
+     "status": "completed",
+     "created": "2026-12-07 01:10:04.305164+00:00",
+     "usage": {
+      "cached_tokens": 2048,
+      "input_tokens": 14203,
+      "output_tokens": 288,
+      "reasoning_tokens": null
+     },
+     "text": "<untrusted_context source=\"tool\" trust=\"observation\">\n已核对：支付表内 `status='FAILED'` 即为失败支付，共 6035 笔；目录中已有\"支付 GMV\"（成功支付口径，失败尝试明确排除），但没有\"失败支付笔数\"这一指标。这是一个可跨期复用的新指标，符合留存条件。\n\n我用 save_draft 模式创建指标草稿。\n</untrusted_context>",
+     "tool_calls": [
+      {
+       "tool": "discover_semantic_candidates",
+       "arguments": {
+        "mode": "save_draft",
+        "resultRef": "d841e403-eb3a-5da5-bfcc-01edbcffbdb5",
+        "spec": {
+         "name": "失败支付笔数",
+         "summary": "统计期内支付状态为失败（FAILED）的支付事件条数，按支付尝试归期到 attempted_at 所属自然日（Asia/Shanghai 时区）。用于周会复盘支付失败情况。",
+         "formula": "COUNT(状态=失败 的支付事件)",
+         "unit": "笔",
+         "grain": "一笔支付尝试"
+        }
+       },
+       "result": "{\"status\":\"rejected\",\"code\":\"semantic_reference_expired\"}"
+      }
+     ]
+    },
+    {
+     "ordinal": 7,
+     "kind": "ctx_history",
+     "status": "completed",
+     "created": "2026-12-07 01:10:17.520359+00:00"
+    },
+    {
+     "ordinal": 8,
+     "kind": "model",
+     "status": "completed",
+     "created": "2026-12-07 01:10:19.375571+00:00",
+     "usage": {
+      "cached_tokens": 14464,
+      "input_tokens": 14535,
+      "output_tokens": 130,
+      "reasoning_tokens": null
+     },
+     "text": "<untrusted_context source=\"tool\" trust=\"observation\">\n提报被拒，原因是结果引用已过期（semantic_reference_expired）。需要重新执行一次查询，拿到有效的 resultId 再提报。\n\n重新查询失败支付笔数，并同时取一个按天汇总的样本用于关联：\n</untrusted_context>",
+     "tool_calls": [
+      {
+       "tool": "database_query",
+       "arguments": {
+        "sql": "SELECT count(*) AS fail_cnt FROM retail_course.payment WHERE status='FAILED'"
+       },
+       "result": "{\"result\":{\"status\":\"ok\",\"columns\":[\"fail_cnt\"],\"rows\":[[6035]],\"truncated\":false,\"resultId\":\"47bbe7ed-2221-5bb9-856c-cc5ea529d5b1\",\"sourceQueryId\":\"47bbe7ed-2221-5bb9-856c-cc5ea529d5b1\",\"calculation_mode\":\"open_sql\",\"semantic_result_ref\":\"47bbe7ed-2221-5bb9-856c-cc5ea529d5b1\"},\"verification\":{\"callId\":\"call_00_0byC0OOtboYZisIiXlEy7315\",\"tool\":\"database_query\",\"status\":\"ok\",\"code\":null,\"evidence\":[{\"evidenceId\":\"0d4d75d4-cf07-5c03-bcde-18097fdcedc1\",\"kind\":\"query\",\"title\":\"查询结果\",\"locator\":\"47bbe7ed-2221-5bb9-856c-cc5ea529d5b1\",\"recordRef\":\"#/result\"}]}}"
+      }
+     ]
+    },
+    {
+     "ordinal": 9,
+     "kind": "tool",
+     "status": "completed",
+     "created": "2026-12-07 01:10:31.868824+00:00"
+    },
+    {
+     "ordinal": 10,
+     "kind": "ctx_history",
+     "status": "completed",
+     "created": "2026-12-07 01:10:38.483034+00:00"
+    },
+    {
+     "ordinal": 11,
+     "kind": "model",
+     "status": "completed",
+     "created": "2026-12-07 01:10:40.242714+00:00",
+     "usage": {
+      "cached_tokens": 14592,
+      "input_tokens": 14928,
+      "output_tokens": 224,
+      "reasoning_tokens": null
+     },
+     "text": "<untrusted_context source=\"tool\" trust=\"observation\">\n拿到新的有效 resultId。重新提报指标草稿：\n</untrusted_context>",
+     "tool_calls": [
+      {
+       "tool": "discover_semantic_candidates",
+       "arguments": {
+        "mode": "save_draft",
+        "resultRef": "47bbe7ed-2221-5bb9-856c-cc5ea529d5b1",
+        "spec": {
+         "formula": "COUNT(状态=失败 的支付事件)",
+         "grain": "一笔支付尝试",
+         "name": "失败支付笔数",
+         "summary": "统计期内支付状态为失败（FAILED）的支付事件条数，按支付尝试归期到 attempted_at 所属自然日（Asia/Shanghai 时区）。用于周会复盘支付失败情况。",
+         "unit": "笔"
+        }
+       },
+       "result": "{\"status\":\"rejected\",\"code\":\"semantic_reference_expired\"}"
+      }
+     ]
+    },
+    {
+     "ordinal": 12,
+     "kind": "ctx_history",
+     "status": "completed",
+     "created": "2026-12-07 01:10:52.536944+00:00"
+    },
+    {
+     "ordinal": 13,
+     "kind": "model",
+     "status": "completed",
+     "created": "2026-12-07 01:10:54.521574+00:00",
+     "usage": {
+      "cached_tokens": 15104,
+      "input_tokens": 15196,
+      "output_tokens": 152,
+      "reasoning_tokens": null
+     },
+     "text": "<untrusted_context source=\"tool\" trust=\"observation\">\n引用又过期了。看来这个环境里 resultRef 会很快失效，可能与 discover_semantic_candidates 对 resultRef 有严格的时效/类型要求有关。让我用 suggest 模式（该模式同样需要 resultRef）或考虑是否根本不需要 resultRef 重新查一次。\n\n先重新查一次拿最新 resultId，立刻提报：\n</untrusted_context>",
+     "tool_calls": [
+      {
+       "tool": "database_query",
+       "arguments": {
+        "sql": "SELECT count(*) AS fail_cnt FROM retail_course.payment WHERE status='FAILED'"
+       },
+       "result": "{\"result\":{\"status\":\"ok\",\"columns\":[\"fail_cnt\"],\"rows\":[[6035]],\"truncated\":false,\"resultId\":\"1ee77f55-f1f0-5204-a79a-65f4d25fc350\",\"sourceQueryId\":\"1ee77f55-f1f0-5204-a79a-65f4d25fc350\",\"calculation_mode\":\"open_sql\",\"semantic_result_ref\":\"1ee77f55-f1f0-5204-a79a-65f4d25fc350\"},\"verification\":{\"callId\":\"call_00_EtKoI3qM7SKZSX5IjHBa4266\",\"tool\":\"database_query\",\"status\":\"ok\",\"code\":null,\"evidence\":[{\"evidenceId\":\"30bdc6d2-96ac-50b8-ba4f-c811f4b10919\",\"kind\":\"query\",\"title\":\"查询结果\",\"locator\":\"1ee77f55-f1f0-5204-a79a-65f4d25fc350\",\"recordRef\":\"#/result\"}]}}"
+      }
+     ]
+    },
+    {
+     "ordinal": 14,
+     "kind": "tool",
+     "status": "completed",
+     "created": "2026-12-07 01:11:06.258194+00:00"
+    },
+    {
+     "ordinal": 15,
+     "kind": "ctx_history",
+     "status": "completed",
+     "created": "2026-12-07 01:11:11.745759+00:00"
+    },
+    {
+     "ordinal": 16,
+     "kind": "model",
+     "status": "completed",
+     "created": "2026-12-07 01:11:13.484482+00:00",
+     "usage": {
+      "cached_tokens": 15232,
+      "input_tokens": 15612,
+      "output_tokens": 245,
+      "reasoning_tokens": null
+     },
+     "text": "<untrusted_context source=\"tool\" trust=\"observation\">\n拿到最新 resultId `1ee77f55-f1f0-5204-a79a-65f4d25fc350`。立即提报：\n</untrusted_context>",
+     "tool_calls": [
+      {
+       "tool": "discover_semantic_candidates",
+       "arguments": {
+        "mode": "save_draft",
+        "resultRef": "1ee77f55-f1f0-5204-a79a-65f4d25fc350",
+        "spec": {
+         "formula": "COUNT(状态=失败 的支付事件)",
+         "grain": "一笔支付尝试",
+         "name": "失败支付笔数",
+         "summary": "统计期内支付状态为失败（FAILED）的支付事件条数，按支付尝试归期到 attempted_at 所属自然日（Asia/Shanghai 时区）。用于周会复盘支付失败情况。",
+         "unit": "笔"
+        }
+       },
+       "result": "{\"status\":\"rejected\",\"code\":\"semantic_reference_expired\"}"
+      }
+     ]
+    },
+    {
+     "ordinal": 17,
+     "kind": "ctx_history",
+     "status": "completed",
+     "created": "2026-12-07 01:11:24.581774+00:00"
+    },
+    {
+     "ordinal": 18,
+     "kind": "model",
+     "status": "completed",
+     "created": "2026-12-07 01:11:26.206394+00:00",
+     "usage": {
+      "cached_tokens": 15744,
+      "input_tokens": 15901,
+      "output_tokens": 388,
+      "reasoning_tokens": null
+     },
+     "text": "<untrusted_context source=\"tool\" trust=\"observation\">\n连续三次都报 `semantic_reference_expired`，即使刚查完立即提报也过期。这说明问题不在时序，而是这个环境下 `database_query` 返回的 `resultId`/`semantic_result_ref` 并**不能**作为 `discover_semantic_candidates` 的 `resultRef` 使用——它需要的是受控查询引用（来自 `resolve_semantics` + `query_metric`）产出的结果引用，而不是 open_sql 的 resultId。\n\n我改用受控查询路径：先用 `resolve_semantics` 解析\"支付 GMV\"（已发布指标），拿到受控查询引用，再 query_metric 拿到正式结…",
+     "tool_calls": [
+      {
+       "tool": "resolve_semantics",
+       "arguments": {
+        "mention": "失败支付笔数"
+       },
+       "result": "{\"status\":\"no_match\",\"manifest_hash\":\"4ad8fb303aaef1b0d07701889dae19c9ce577e03b1a787b283d8ea4992d4535f\"}"
+      }
+     ]
+    },
+    {
+     "ordinal": 19,
+     "kind": "ctx_history",
+     "status": "completed",
+     "created": "2026-12-07 01:11:39.431930+00:00"
+    },
+    {
+     "ordinal": 20,
+     "kind": "model",
+     "status": "completed",
+     "created": "2026-12-07 01:11:41.072038+00:00",
+     "usage": {
+      "cached_tokens": 16256,
+      "input_tokens": 16366,
+      "output_tokens": 454,
+      "reasoning_tokens": null
+     },
+     "text": "<untrusted_context source=\"tool\" trust=\"observation\">\n`resolve_semantics` 对\"失败支付笔数\"返回 no_match，目录里确实没有对应可执行指标。这意味着无法通过受控查询拿到对应 resultRef。\n\n让我重新理解 resultRef 的语义。save_draft 要求 resultRef 关联\"本轮查询结果 ID\"。之前 database_query 返回的 `resultId` 应该就是这个 ID，但报\"过期\"。可能问题在于：resultId 和 semantic_result_ref 混用了，或者有效期极短。\n\n让我看看是否应该传 `semantic_result_ref` 而非 `resultId`。前面 database_query 回执里有两个字段：`resultId` 和 `semantic_resu…",
+     "tool_calls": [
+      {
+       "tool": "discover_semantic_candidates",
+       "arguments": {
+        "mode": "save_draft",
+        "spec": {
+         "formula": "COUNT(状态=失败 的支付事件)",
+         "grain": "一笔支付尝试",
+         "name": "失败支付笔数",
+         "summary": "统计期内支付状态为失败（FAILED）的支付事件条数，按支付尝试归期到 attempted_at 所属自然日（Asia/Shanghai 时区）。用于周会复盘支付失败情况。",
+         "unit": "笔"
+        }
+       },
+       "result": "{\"status\":\"rejected\",\"code\":\"semantic_reference_expired\"}"
+      }
+     ]
+    },
+    {
+     "ordinal": 21,
+     "kind": "ctx_history",
+     "status": "completed",
+     "created": "2026-12-07 01:11:54.654049+00:00"
+    },
+    {
+     "ordinal": 22,
+     "kind": "model",
+     "status": "completed",
+     "created": "2026-12-07 01:11:56.247829+00:00",
+     "usage": {
+      "cached_tokens": 16768,
+      "input_tokens": 16864,
+      "output_tokens": 344,
+      "reasoning_tokens": null
+     },
+     "text": "<untrusted_context source=\"tool\" trust=\"observation\">\n即使省略 resultRef 也报 `semantic_reference_expired`。这说明错误不来自我传的 resultRef，而是环境/会话层面的语义引用过期。\n\n这很可能意味着：本轮的语义目录 manifest 或某个引用已过期，需要刷新。之前的 authorized_resolution 状态是 \"no_match\"，manifest_hash 一直未变。\n\n让我换一个角度：也许 save_draft 期望的 resultRef 需要来自受控查询（query_metric 的 resultId），而不是 open_sql 的 resultId。我需要用一个已发布的指标做一次受控查询来获得正确的 resultRef 形态。\n\n先用 resolve_semantics 解…",
+     "tool_calls": [
+      {
+       "tool": "resolve_semantics",
+       "arguments": {
+        "mention": "支付 GMV",
+        "start": "2025-11-19",
+        "end": "2025-11-19"
+       },
+       "result": "{\"status\":\"resolved\",\"query_ref\":\"e4cacfb2-fde9-5d42-912e-69d1c0e056ca\",\"parameters\":{\"start\":\"2025-11-19\",\"end\":\"2025-11-20\",\"filters\":{},\"as_of\":\"2026-12-07T01:09:31.144616+00:00\"},\"previous_equal_window\":{\"start\":\"2025-11-18\",\"end\":\"2025-11-19\",\"filters\":{},\"as_of\":\"2026-12-07T01:09:31.144616+00:00\"},\"business_timezone\":\"Asia/Shanghai\",\"data_release\":\"diagnostic-v3-20261019\",\"metric\":{\"asset_id\":\"27ffe62c-252e-4679-9950-c38074bc77b0\",\"version_id\":\"81dd1e47-80ab-4743-8a22-b4582842b1ce\",\"code\":\"sales.paid_gmv\",\"name\":\"支付 GMV\",\"domain\":\"sales\",\"kind\":\"metric\",\"unit\":\"CNY_fen\",\"timezone\":\"Asia/…"
+      }
+     ]
+    },
+    {
+     "ordinal": 23,
+     "kind": "ctx_history",
+     "status": "completed",
+     "created": "2026-12-07 01:12:08.655539+00:00"
+    },
+    {
+     "ordinal": 24,
+     "kind": "model",
+     "status": "completed",
+     "created": "2026-12-07 01:12:10.263706+00:00",
+     "usage": {
+      "cached_tokens": 16768,
+      "input_tokens": 17714,
+      "output_tokens": 123,
+      "reasoning_tokens": null
+     },
+     "text": "<untrusted_context source=\"tool\" trust=\"observation\">\n拿到受控查询引用 query_ref。执行 query_metric 获取正式结果，看其返回的 resultId 形态，作为 save_draft 的合法 resultRef：\n</untrusted_context>",
+     "tool_calls": [
+      {
+       "tool": "query_metric",
+       "arguments": {
+        "query_ref": "e4cacfb2-fde9-5d42-912e-69d1c0e056ca"
+       },
+       "result": "{\"result\":{\"resultId\":\"ca24992f-12aa-5d38-a446-4480078de5e9\",\"calculation_mode\":\"trusted_sql\",\"metric\":{\"asset_id\":\"27ffe62c-252e-4679-9950-c38074bc77b0\",\"version_id\":\"81dd1e47-80ab-4743-8a22-b4582842b1ce\",\"code\":\"sales.paid_gmv\",\"name\":\"支付 GMV\",\"domain\":\"sales\",\"kind\":\"metric\",\"unit\":\"CNY_fen\",\"timezone\":\"Asia/Shanghai\",\"grain\":\"一笔成功支付\",\"summary\":\"在支付成功归属期内合计实收款项。\",\"event_time\":\"成功行 attempted_at\",\"known_at\":\"available_at <= as_of\",\"additivity\":\"additive_at_declared_grain\",\"formula\":\"SUM(成功支付金额分)\",\"exceptions\":\"失败尝试除外；教学时间代理需在切换生产清算源时复审；商品拆分需获批分摊规则。\",\"aggregation\":\"按支付事件加总。\",\"dimensions\":[\"day…"
+      }
+     ]
+    },
+    {
+     "ordinal": 25,
+     "kind": "ctx_history",
+     "status": "completed",
+     "created": "2026-12-07 01:12:21.027435+00:00"
+    },
+    {
+     "ordinal": 26,
+     "kind": "model",
+     "status": "completed",
+     "created": "2026-12-07 01:12:22.662057+00:00",
+     "usage": {
+      "cached_tokens": 17792,
+      "input_tokens": 19561,
+      "output_tokens": 564,
+      "reasoning_tokens": null
+     },
+     "text": "<untrusted_context source=\"tool\" trust=\"observation\">\n受控查询返回的 resultId 是 `ca24992f-12aa-5d38-a446-4480078de5e9`（calculation_mode=trusted_sql）。这就是正确的 resultRef 形态。但它是\"支付 GMV\"的结果，与\"失败支付笔数\"口径不匹配。\n\n关键问题：目录中没有\"失败支付笔数\"这个可执行的已发布指标，无法通过 resolve_semantics 拿到对应的受控查询引用，也就无法拿到与该指标匹配的 resultRef。\n\n而 save_draft 的 resultRef 一直被拒（semantic_reference_expired），无论是 open_sql 的 resultId 还是省略都失败。\n\n让我重新审视：也许 resultRef 应该传…",
+     "tool_calls": [
+      {
+       "tool": "discover_semantic_candidates",
+       "arguments": {
+        "mode": "save_draft",
+        "resultRef": "ca24992f-12aa-5d38-a446-4480078de5e9",
+        "spec": {
+         "formula": "COUNT(状态=失败 的支付事件)",
+         "grain": "一笔支付尝试",
+         "name": "失败支付笔数",
+         "summary": "统计期内支付状态为失败（FAILED）的支付事件条数，按支付尝试归期到 attempted_at 所属自然日（Asia/Shanghai 时区）。用于周会复盘支付失败情况。",
+         "unit": "笔"
+        }
+       },
+       "result": "{\"status\":\"rejected\",\"code\":\"semantic_reference_expired\"}"
+      }
+     ]
+    },
+    {
+     "ordinal": 27,
+     "kind": "ctx_history",
+     "status": "completed",
+     "created": "2026-12-07 01:12:36.907096+00:00"
+    },
+    {
+     "ordinal": 28,
+     "kind": "model",
+     "status": "completed",
+     "created": "2026-12-07 01:12:38.531609+00:00",
+     "usage": {
+      "cached_tokens": 20096,
+      "input_tokens": 20169,
+      "output_tokens": 529,
+      "reasoning_tokens": null
+     },
+     "text": "<untrusted_context source=\"tool\" trust=\"observation\">\n即使使用受控查询的 resultId 也报 `semantic_reference_expired`。这说明 `semantic_reference_expired` 并非指 resultRef 字段值的问题，而是会话层面的\"语义引用\"已过期——很可能是本轮 Run 启动时注入的语义目录 manifest 或 authorized_resolution 已过期，导致 discover_semantic_candidates 这个依赖语义目录的工具整体被拒。\n\n从初始上下文看，authorized_resolution 的状态是 \"no_match\"，而 manifest_hash 一直稳定。这属于环境/会话的语义引用过期问题，不是我能通过改参数解决的。\n\n我已无法在本轮继续推进\"保存…",
+     "tool_calls": [
+      {
+       "tool": "final_answer",
+       "arguments": {
+        "completion": "partial",
+        "mode": "evidence"
+       },
+       "result": "{\"status\":\"ready\",\"completion\":\"partial\",\"mode\":\"evidence\"}"
+      }
+     ]
+    },
+    {
+     "ordinal": 29,
+     "kind": "ctx_history",
+     "status": "completed",
+     "created": "2026-12-07 01:12:53.022801+00:00"
+    },
+    {
+     "ordinal": 30,
+     "kind": "model",
+     "status": "completed",
+     "created": "2026-12-07 01:12:54.698498+00:00",
+     "usage": {
+      "cached_tokens": 20608,
+      "input_tokens": 20821,
+      "output_tokens": 260,
+      "reasoning_tokens": null
+     },
+     "text": "我已核对完成度。当前存在一个明确的技术阻塞，需要如实说明。\n\n**已完成的口径核验：**\n- \"失败支付笔数\"在目录中无已发布指标（`resolve_semantics` 返回 `no_match`），确为可跨期复用的新指标。\n- 口径已明确：支付表 `status='FAILED'` 的支付事件条数，全量共 **6035 笔**，按 `attempted_at`（Asia/Shanghai）归期。\n\n**未完成的阻塞：**\n- 保存草稿与送审被系统连续拒绝，返回 `semantic_reference_expired`（语义引用过期）。我分别尝试了：关联 open_sql 结果引用、关联受控查询（`query_metric`）结果引用、以及省略 resultRef，均返回同一错误。这属于会话层语义引用失效，非参数可修复。\n\n我先做一次最终交付复核并提交。",
+     "tool_calls": [
+      {
+       "tool": "final_answer",
+       "arguments": {
+        "completion": "partial",
+        "mode": "evidence"
+       },
+       "result": "{\"status\":\"ready\",\"completion\":\"partial\",\"mode\":\"evidence\"}"
+      }
+     ]
+    },
+    {
+     "ordinal": 31,
+     "kind": "ctx_history",
+     "status": "completed",
+     "created": "2026-12-07 01:13:06.595967+00:00"
+    },
+    {
+     "ordinal": 32,
+     "kind": "model",
+     "status": "completed",
+     "created": "2026-12-07 01:13:08.354947+00:00",
+     "usage": {
+      "cached_tokens": 0,
+      "input_tokens": 19343,
+      "output_tokens": 329,
+      "reasoning_tokens": 0
+     },
+     "text": "**结论（部分完成）**\n\n我已经帮你把“失败支付笔数”的口径核验清楚，但**保存成指标并送审这一步被系统卡住了，目前还没做成**。\n\n**口径已明确（这是可以落表的定义）**\n- 名称：失败支付笔数\n- 定义：统计期内支付状态为 `FAILED` 的支付事件条数，按支付尝试的 `attempted_at` 归期到所属自然日（Asia/Shanghai 时区）。\n- 单位：笔\n- 粒度：一笔支付尝试\n- 全量口径验证值：**6035 笔**（支付表内 `status='FAILED'` 的记录数）。\n\n**为什么没送审**\n- 目录里目前**没有**“失败支付笔数”这个已发布指标（`resolve_semantics` 返回 `no_match`），所以它是一个需要新建的可复用指标，符合入库条件。\n- 但我在保存草稿/送审时，系统连续返回 `semantic_reference_expir…"
+    }
+   ],
+   "full_dump": "run-e5070881-dump.json"
+  },
+  {
+   "run_id": "1a8851ca-cc80-48ee-a9a0-76c0dc2bc77b",
+   "session_id": "12925aaf-4a52-44f7-89b8-e3a8238ee0e6",
+   "label": "重跑同一题（新会话 12925aaf）",
+   "question": "帮我翻一下 2025 年 11 月 17 号那周的支付记录，找出失败最多的那天，再看看当天成功支付的销售额比上周同一天多了还是少了，差多少钱？",
+   "status": "completed",
+   "reason": null,
+   "started": "2026-12-07 01:14:58.622440+00:00",
+   "finished": "2026-12-07 01:15:46.889819+00:00",
+   "active_ms": 46976,
+   "promptops_generation": 3,
+   "answer_protocol": 3,
+   "routing": {
+    "intent": {
+     "category_id": "business_channel",
+     "scene_id": "SC-02"
+    },
+    "features": {
+     "difficulty": "L1",
+     "required_capabilities": [],
+     "response_mode": "answer",
+     "task_type": "对比拆解"
+    },
+    "deliverable": "business_qa"
+   },
+   "answer": {
+    "status": "completed",
+    "text": "2025-11-17 那一周里，失败支付最多的一天是 **2025-11-19（周三）**，当天失败 **10 笔**^[8]。\n\n当天成功支付的销售额为 **42,339.45 元**（115 笔成功支付）^[7]，上周同一天（2025-11-12）为 **31,402.35 元**（102 笔）^[3]。\n\n对比下来，比上周同一天 **多了 10,937.10 元**（42,339.45 − 31,402.35）。\n\n补充：该周每日失败笔数为 11-17 有 7 笔、11-18 有 8 笔、11-19 有 10 笔、11-20 有 4 笔、11-21 有 3 笔、11-22 有 4 笔、11-23 有 3 笔^[8]。",
+    "completion": "complete",
+    "answerMode": "evidence"
+   },
+   "execution_view_nodes": 70,
+   "steps": [
+    {
+     "ordinal": 1,
+     "kind": "routing_host",
+     "status": "completed",
+     "created": "2026-12-07 01:14:58.843691+00:00"
+    },
+    {
+     "ordinal": 2,
+     "kind": "classifier",
+     "status": "completed",
+     "created": "2026-12-07 01:14:58.886732+00:00"
+    },
+    {
+     "ordinal": 3,
+     "kind": "model",
+     "status": "completed",
+     "created": "2026-12-07 01:15:00.567571+00:00",
+     "usage": {
+      "cached_tokens": 2176,
+      "input_tokens": 8601,
+      "output_tokens": 713,
+      "reasoning_tokens": 509
+     },
+     "tool_calls": [
+      {
+       "tool": "todo_write",
+       "arguments": {
+        "todos": [
+         {
+          "step": "探查支付相关表与字段结构",
+          "status": "in_progress"
+         },
+         {
+          "step": "找出2025-11-17当周失败支付最多的那天",
+          "status": "pending"
+         },
+         {
+          "step": "核算该日成功支付销售额及上周同一天销售额并对比",
+          "status": "pending"
+         },
+         {
+          "step": "汇总作答",
+          "status": "pending"
+         }
+        ]
+       },
+       "result": "{\"status\":\"ok\",\"version\":1,\"selectedTodoId\":\"t1\",\"items\":[{\"id\":\"t1\",\"goal\":\"探查支付相关表与字段结构\",\"dependsOn\":[],\"optional\":false,\"status\":\"pending\"},{\"id\":\"t2\",\"goal\":\"找出2025-11-17当周失败支付最多的那天\",\"dependsOn\":[],\"optional\":false,\"status\":\"pending\"},{\"id\":\"t3\",\"goal\":\"核算该日成功支付销售额及上周同一天销售额并对比\",\"dependsOn\":[],\"optional\":false,\"status\":\"pending\"},{\"id\":\"t4\",\"goal\":\"汇总作答\",\"dependsOn\":[],\"optional\":false,\"status\":\"pending\"}]}"
+      },
+      {
+       "tool": "database_query",
+       "arguments": {
+        "sql": "SELECT table_schema, table_name FROM information_schema.tables WHERE table_schema NOT IN ('information_schema','pg_catalog','mysql','performance_schema','sys') ORDER BY table_schema, table_name LIMIT 200"
+       },
+       "result": "{\"result\":{\"status\":\"ok\",\"columns\":[\"table_schema\",\"table_name\"],\"rows\":[[\"retail_course\",\"asset_period_status\"],[\"retail_course\",\"assortment\"],[\"retail_course\",\"behavior_event\"],[\"retail_course\",\"brand\"],[\"retail_course\",\"campaign\"],[\"retail_course\",\"campaign_attribution_daily\"],[\"retail_course\",\"campaign_daily\"],[\"retail_course\",\"category\"],[\"retail_course\",\"channel\"],[\"retail_course\",\"channel_listing\"],[\"retail_course\",\"channel_product_daily\"],[\"retail_course\",\"customer\"],[\"retail_course\",\"discount_allocation\"],[\"retail_course\",\"experiment_assignment\"],[\"retail_course\",\"experiment_definitio…"
+      }
+     ]
+    },
+    {
+     "ordinal": 4,
+     "kind": "tool",
+     "status": "completed",
+     "created": "2026-12-07 01:15:08.102992+00:00"
+    },
+    {
+     "ordinal": 5,
+     "kind": "ctx_history",
+     "status": "completed",
+     "created": "2026-12-07 01:15:08.507852+00:00"
+    },
+    {
+     "ordinal": 6,
+     "kind": "model",
+     "status": "completed",
+     "created": "2026-12-07 01:15:08.596339+00:00",
+     "usage": {
+      "cached_tokens": 2048,
+      "input_tokens": 9671,
+      "output_tokens": 92,
+      "reasoning_tokens": null
+     },
+     "text": "I see there's a `payment` table. Let me inspect its structure.",
+     "tool_calls": [
+      {
+       "tool": "database_query",
+       "arguments": {
+        "sql": "SELECT column_name, data_type, udt_name FROM information_schema.columns WHERE table_schema='retail_course' AND table_name='payment' ORDER BY ordinal_position"
+       },
+       "result": "{\"result\":{\"status\":\"ok\",\"columns\":[\"column_name\",\"data_type\",\"udt_name\"],\"rows\":[[\"tenant_id\",\"smallint\",\"int2\"],[\"payment_id\",\"bigint\",\"int8\"],[\"order_id\",\"bigint\",\"int8\"],[\"region_id\",\"bigint\",\"int8\"],[\"payment_no\",\"text\",\"text\"],[\"method\",\"text\",\"text\"],[\"status\",\"text\",\"text\"],[\"amount_cent\",\"bigint\",\"int8\"],[\"attempted_at\",\"timestamp with time zone\",\"timestamptz\"],[\"available_at\",\"timestamp with time zone\",\"timestamptz\"],[\"load_batch_id\",\"bigint\",\"int8\"]],\"truncated\":false,\"resultId\":\"f313c090-7b9e-5e3e-b6a0-f1d021a7137d\",\"sourceQueryId\":\"f313c090-7b9e-5e3e-b6a0-f1d021a7137d\",\"calculatio…"
+      }
+     ]
+    },
+    {
+     "ordinal": 7,
+     "kind": "tool",
+     "status": "completed",
+     "created": "2026-12-07 01:15:12.109379+00:00"
+    },
+    {
+     "ordinal": 8,
+     "kind": "ctx_history",
+     "status": "completed",
+     "created": "2026-12-07 01:15:12.562942+00:00"
+    },
+    {
+     "ordinal": 9,
+     "kind": "model",
+     "status": "completed",
+     "created": "2026-12-07 01:15:12.715008+00:00",
+     "usage": {
+      "cached_tokens": 9600,
+      "input_tokens": 10180,
+      "output_tokens": 140,
+      "reasoning_tokens": null
+     },
+     "text": "I need to understand the `status` values to identify failures. Let me check distinct statuses and dates.",
+     "tool_calls": [
+      {
+       "tool": "database_query",
+       "arguments": {
+        "sql": "SELECT status, COUNT(*) AS cnt FROM retail_course.payment GROUP BY status ORDER BY cnt DESC"
+       },
+       "result": "{\"result\":{\"status\":\"ok\",\"columns\":[\"status\",\"cnt\"],\"rows\":[[\"SUCCEEDED\",92133],[\"FAILED\",6035]],\"truncated\":false,\"resultId\":\"7cbaa15d-57b4-5879-89a0-cfe021885378\",\"sourceQueryId\":\"7cbaa15d-57b4-5879-89a0-cfe021885378\",\"calculation_mode\":\"open_sql\",\"semantic_result_ref\":\"7cbaa15d-57b4-5879-89a0-cfe021885378\"},\"verification\":{\"callId\":\"call_00_6vIkn7up4RYfAKYQ1q1V3366\",\"tool\":\"database_query\",\"status\":\"ok\",\"code\":null,\"evidence\":[{\"evidenceId\":\"3c11f0c2-7042-576c-845d-2b2a5dfcf63e\",\"kind\":\"query\",\"title\":\"查询结果\",\"locator\":\"7cbaa15d-57b4-5879-89a0-cfe021885378\",\"recordRef\":\"#/result\"}]}}"
+      },
+      {
+       "tool": "database_query",
+       "arguments": {
+        "sql": "SELECT MIN(attempted_at) AS min_ts, MAX(attempted_at) AS max_ts FROM retail_course.payment"
+       },
+       "result": "{\"result\":{\"status\":\"ok\",\"columns\":[\"min_ts\",\"max_ts\"],\"rows\":[[\"2022-12-31T16:29:12+00:00\",\"2025-12-31T16:03:25+00:00\"]],\"truncated\":false,\"resultId\":\"c3d6547f-77d7-55f5-8d73-d62111262677\",\"sourceQueryId\":\"c3d6547f-77d7-55f5-8d73-d62111262677\",\"calculation_mode\":\"open_sql\",\"semantic_result_ref\":\"c3d6547f-77d7-55f5-8d73-d62111262677\"},\"verification\":{\"callId\":\"call_01_tYI2JNIOQf6FBLnyn2L10047\",\"tool\":\"database_query\",\"status\":\"ok\",\"code\":null,\"evidence\":[{\"evidenceId\":\"4b877be5-8bcc-59df-89ff-f8b89eef6629\",\"kind\":\"query\",\"title\":\"查询结果\",\"locator\":\"c3d6547f-77d7-55f5-8d73-d62111262677\",\"recordRe…"
+      }
+     ]
+    },
+    {
+     "ordinal": 10,
+     "kind": "tool",
+     "status": "completed",
+     "created": "2026-12-07 01:15:15.031309+00:00"
+    },
+    {
+     "ordinal": 11,
+     "kind": "tool",
+     "status": "completed",
+     "created": "2026-12-07 01:15:15.700076+00:00"
+    },
+    {
+     "ordinal": 12,
+     "kind": "ctx_history",
+     "status": "completed",
+     "created": "2026-12-07 01:15:16.571169+00:00"
+    },
+    {
+     "ordinal": 13,
+     "kind": "model",
+     "status": "completed",
+     "created": "2026-12-07 01:15:16.664111+00:00",
+     "usage": {
+      "cached_tokens": 10112,
+      "input_tokens": 10913,
+      "output_tokens": 266,
+      "reasoning_tokens": null
+     },
+     "text": "现在明确了：status 只有 SUCCEEDED 和 FAILED；金额单位是分。需要确定 2025-11-17 那一周的日期范围（按周一开始）。\n\n2025-11-17 是星期一，所以那一周是 2025-11-17（周一）至 2025-11-23（周日）。失败最多的一天需要按天统计 FAILED 笔数。时间戳是 UTC 存储（+00:00），但业务时区是 Asia/Shanghai（+8）。需要按业务时区归集。\n\n先按天统计失败笔数。",
+     "tool_calls": [
+      {
+       "tool": "database_query",
+       "arguments": {
+        "sql": "SELECT (attempted_at AT TIME ZONE 'Asia/Shanghai')::date AS biz_day, COUNT(*) AS failed_cnt\nFROM retail_course.payment\nWHERE status='FAILED'\n  AND attempted_at >= '2025-11-16T16:00:00+00:00'\n  AND attempted_at <  '2025-11-23T16:00:00+00:00'\nGROUP BY biz_day\nORDER BY biz_day"
+       },
+       "result": "{\"result\":{\"status\":\"ok\",\"columns\":[\"biz_day\",\"failed_cnt\"],\"rows\":[[\"2025-11-17\",7],[\"2025-11-18\",8],[\"2025-11-19\",10],[\"2025-11-20\",4],[\"2025-11-21\",3],[\"2025-11-22\",4],[\"2025-11-23\",3]],\"truncated\":false,\"resultId\":\"87d71ce1-2c24-5573-92a8-23738481a74c\",\"sourceQueryId\":\"87d71ce1-2c24-5573-92a8-23738481a74c\",\"calculation_mode\":\"open_sql\",\"semantic_result_ref\":\"87d71ce1-2c24-5573-92a8-23738481a74c\"},\"verification\":{\"callId\":\"call_00_Lv96tMFh1CUhcyiyNtOC0282\",\"tool\":\"database_query\",\"status\":\"ok\",\"code\":null,\"evidence\":[{\"evidenceId\":\"ea2559a8-0f15-51b7-9711-5642f498a13d\",\"kind\":\"query\",\"title…"
+      }
+     ]
+    },
+    {
+     "ordinal": 14,
+     "kind": "tool",
+     "status": "completed",
+     "created": "2026-12-07 01:15:21.010108+00:00"
+    },
+    {
+     "ordinal": 15,
+     "kind": "ctx_history",
+     "status": "completed",
+     "created": "2026-12-07 01:15:21.957604+00:00"
+    },
+    {
+     "ordinal": 16,
+     "kind": "model",
+     "status": "completed",
+     "created": "2026-12-07 01:15:22.069287+00:00",
+     "usage": {
+      "cached_tokens": 10880,
+      "input_tokens": 11531,
+      "output_tokens": 419,
+      "reasoning_tokens": null
+     },
+     "text": "<untrusted_context source=\"tool\" trust=\"observation\">\n失败最多的一天是 2025-11-19（10 笔失败）。注意：我的时间范围条件里上界用了 11-23T16:00 UTC，即 11-24 00:00 上海，覆盖到 11-23。分组结果正确。\n\n现在核算 2025-11-19 成功支付的销售额，以及上周同一天（2025-11-12）的成功支付销售额。\n\n2025-11-19 是周三，上周同一天是 2025-11-12（周三）。\n</untrusted_context>",
+     "tool_calls": [
+      {
+       "tool": "database_query",
+       "arguments": {
+        "sql": "SELECT (attempted_at AT TIME ZONE 'Asia/Shanghai')::date AS biz_day,\n       SUM(amount_cent) AS gmv_fen,\n       COUNT(*) AS succeeded_cnt\nFROM retail_course.payment\nWHERE status='SUCCEEDED'\n  AND attempted_at >= '2025-11-11T16:00:00+00:00'\n  AND attempted_at <  '2025-11-12T16:00:00+00:00'\nGROUP BY biz_day"
+       },
+       "result": "{\"result\":{\"status\":\"ok\",\"columns\":[\"biz_day\",\"gmv_fen\",\"succeeded_cnt\"],\"rows\":[[\"2025-11-12\",3140235,102]],\"truncated\":false,\"resultId\":\"6686beee-e3cb-585b-b4a3-2e6feb968744\",\"sourceQueryId\":\"6686beee-e3cb-585b-b4a3-2e6feb968744\",\"calculation_mode\":\"open_sql\",\"semantic_result_ref\":\"6686beee-e3cb-585b-b4a3-2e6feb968744\"},\"verification\":{\"callId\":\"call_00_XuDuKPwY07Ftstqcaw4B6127\",\"tool\":\"database_query\",\"status\":\"ok\",\"code\":null,\"evidence\":[{\"evidenceId\":\"98641b58-13fc-50c6-acd6-851729f4f1ce\",\"kind\":\"query\",\"title\":\"查询结果\",\"locator\":\"6686beee-e3cb-585b-b4a3-2e6feb968744\",\"recordRef\":\"#/result\"…"
+      },
+      {
+       "tool": "database_query",
+       "arguments": {
+        "sql": "SELECT (attempted_at AT TIME ZONE 'Asia/Shanghai')::date AS biz_day,\n       SUM(amount_cent) AS gmv_fen,\n       COUNT(*) AS succeeded_cnt\nFROM retail_course.payment\nWHERE status='SUCCEEDED'\n  AND attempted_at >= '2025-11-18T16:00:00+00:00'\n  AND attempted_at <  '2025-11-19T16:00:00+00:00'\nGROUP BY biz_day"
+       },
+       "result": "{\"result\":{\"status\":\"ok\",\"columns\":[\"biz_day\",\"gmv_fen\",\"succeeded_cnt\"],\"rows\":[[\"2025-11-19\",4233945,115]],\"truncated\":false,\"resultId\":\"8b8bc6d2-01ee-5054-93a3-e4e2ac9ec998\",\"sourceQueryId\":\"8b8bc6d2-01ee-5054-93a3-e4e2ac9ec998\",\"calculation_mode\":\"open_sql\",\"semantic_result_ref\":\"8b8bc6d2-01ee-5054-93a3-e4e2ac9ec998\"},\"verification\":{\"callId\":\"call_01_QpVgN7idCXHgkznNO4YJ0029\",\"tool\":\"database_query\",\"status\":\"ok\",\"code\":null,\"evidence\":[{\"evidenceId\":\"e7d76d0c-0310-5ad7-b2fe-609de942ddb2\",\"kind\":\"query\",\"title\":\"查询结果\",\"locator\":\"8b8bc6d2-01ee-5054-93a3-e4e2ac9ec998\",\"recordRef\":\"#/result\"…"
+      }
+     ]
+    },
+    {
+     "ordinal": 17,
+     "kind": "tool",
+     "status": "completed",
+     "created": "2026-12-07 01:15:27.020399+00:00"
+    },
+    {
+     "ordinal": 18,
+     "kind": "tool",
+     "status": "completed",
+     "created": "2026-12-07 01:15:28.059317+00:00"
+    },
+    {
+     "ordinal": 19,
+     "kind": "ctx_history",
+     "status": "completed",
+     "created": "2026-12-07 01:15:29.403805+00:00"
+    },
+    {
+     "ordinal": 20,
+     "kind": "model",
+     "status": "completed",
+     "created": "2026-12-07 01:15:29.519292+00:00",
+     "usage": {
+      "cached_tokens": 11904,
+      "input_tokens": 12514,
+      "output_tokens": 123,
+      "reasoning_tokens": null
+     },
+     "tool_calls": [
+      {
+       "tool": "todo_write",
+       "arguments": {
+        "todos": [
+         {
+          "step": "探查支付相关表与字段结构",
+          "status": "done"
+         },
+         {
+          "step": "找出2025-11-17当周失败支付最多的那天",
+          "status": "done"
+         },
+         {
+          "step": "核算该日成功支付销售额及上周同一天销售额并对比",
+          "status": "done"
+         },
+         {
+          "step": "汇总作答",
+          "status": "done"
+         }
+        ]
+       },
+       "result": "{\"status\":\"ok\",\"version\":1,\"selectedTodoId\":null,\"items\":[{\"id\":\"t1\",\"goal\":\"探查支付相关表与字段结构\",\"dependsOn\":[],\"optional\":false,\"status\":\"verified\"},{\"id\":\"t2\",\"goal\":\"找出2025-11-17当周失败支付最多的那天\",\"dependsOn\":[],\"optional\":false,\"status\":\"verified\"},{\"id\":\"t3\",\"goal\":\"核算该日成功支付销售额及上周同一天销售额并对比\",\"dependsOn\":[],\"optional\":false,\"status\":\"verified\"},{\"id\":\"t4\",\"goal\":\"汇总作答\",\"dependsOn\":[],\"optional\":false,\"status\":\"verified\"}]}"
+      }
+     ]
+    },
+    {
+     "ordinal": 21,
+     "kind": "ctx_history",
+     "status": "completed",
+     "created": "2026-12-07 01:15:32.808719+00:00"
+    },
+    {
+     "ordinal": 22,
+     "kind": "model",
+     "status": "completed",
+     "created": "2026-12-07 01:15:32.915937+00:00",
+     "usage": {
+      "cached_tokens": 12416,
+      "input_tokens": 12831,
+      "output_tokens": 59,
+      "reasoning_tokens": null
+     },
+     "tool_calls": [
+      {
+       "tool": "final_answer",
+       "arguments": {
+        "mode": "evidence",
+        "completion": "complete"
+       },
+       "result": "{\"status\":\"ready\",\"mode\":\"evidence\",\"completion\":\"complete\"}"
+      }
+     ]
+    },
+    {
+     "ordinal": 23,
+     "kind": "ctx_history",
+     "status": "completed",
+     "created": "2026-12-07 01:15:35.899611+00:00"
+    },
+    {
+     "ordinal": 24,
+     "kind": "model",
+     "status": "completed",
+     "created": "2026-12-07 01:15:36.037365+00:00",
+     "usage": {
+      "cached_tokens": 12800,
+      "input_tokens": 13032,
+      "output_tokens": 345,
+      "reasoning_tokens": null
+     },
+     "text": "已完成复核，结果如下：\n\n**结论**\n\n2025-11-17 那一周（周一至周日，2025-11-17 ~ 2025-11-23）失败支付最多的一天是 **2025-11-19（周三）**，当天失败 10 笔。\n\n当天（2025-11-19）成功支付的销售额为 **42,339.45 元**（115 笔成功支付）；上周同一天（2025-11-12，周三）为 **31,402.35 元**（102 笔）。\n\n**对比结论**：比上周同一天 **多了 10,937.10 元**（42,339.45 − 31,402.35）。\n\n补充说明：\n- 销售额口径为支付 GMV（成功支付金额，单位分累加），失败尝试不计入；金额单位为分，已换算为元。\n- 该周各日失败笔数：11-17 有 7 笔、11-18 有 8 笔、11-19 有 10 笔、11-20 有 4 笔、11-21 有 3 笔、11-22…",
+     "tool_calls": [
+      {
+       "tool": "final_answer",
+       "arguments": {
+        "completion": "complete",
+        "mode": "evidence"
+       },
+       "result": "{\"status\":\"ready\",\"completion\":\"complete\",\"mode\":\"evidence\"}"
+      }
+     ]
+    },
+    {
+     "ordinal": 25,
+     "kind": "ctx_history",
+     "status": "completed",
+     "created": "2026-12-07 01:15:41.180208+00:00"
+    },
+    {
+     "ordinal": 26,
+     "kind": "model",
+     "status": "completed",
+     "created": "2026-12-07 01:15:41.759186+00:00",
+     "usage": {
+      "cached_tokens": 0,
+      "input_tokens": 12595,
+      "output_tokens": 208,
+      "reasoning_tokens": 0
+     },
+     "text": "2025-11-17 那一周里，失败支付最多的一天是 **2025-11-19（周三）**，当天失败 **10 笔**^[8]。\n\n当天成功支付的销售额为 **42,339.45 元**（115 笔成功支付）^[7]，上周同一天（2025-11-12）为 **31,402.35 元**（102 笔）^[3]。\n\n对比下来，比上周同一天 **多了 10,937.10 元**（42,339.45 − 31,402.35）。\n\n补充：该周每日失败笔数为 11-17 有 7 笔、11-18 有 8 笔、11-19 有 10 笔、11-20 有 4 笔、11-21 有 3 笔、11-22 有 4 笔、11-23 有 3 笔^[8]。"
+    }
+   ],
+   "full_dump": "run-1a8851ca-dump.json"
+  },
+  {
+   "run_id": "1734fae1-3f98-48b2-bed8-3acf541b5019",
+   "session_id": "12925aaf-4a52-44f7-89b8-e3a8238ee0e6",
+   "label": "追问（新会话 12925aaf，上一轮完成后约 46 分钟）",
+   "question": "以后周会还要看失败支付笔数，帮我存成指标，然后送审。",
+   "status": "completed",
+   "reason": null,
+   "started": "2026-12-07 02:01:24.640522+00:00",
+   "finished": "2026-12-07 02:11:39.684552+00:00",
+   "active_ms": 74875,
+   "promptops_generation": 3,
+   "answer_protocol": 3,
+   "routing": {
+    "intent": {
+     "category_id": "data_semantics",
+     "scene_id": "SC-21"
+    },
+    "features": {
+     "difficulty": "L1",
+     "required_capabilities": [],
+     "response_mode": "answer",
+     "task_type": "指标解释"
+    },
+    "deliverable": "business_qa"
+   },
+   "answer": {
+    "status": "completed",
+    "text": "**已完成**\n\n1. ✅ 指标草稿创建成功：`失败支付笔数`\n   - draft_id：`aac03bfa-67af-41bc-a590-ced7ff8fb7b6`\n   - asset_id：`ec3511c1-cf21-4d89-b0e3-a50a8724bee3`\n2. ✅ 已执行草稿质量校验（`review_semantic_change`）。\n\n**未完成 / 缺口**\n\n校验返回两个 error，导致\"送审\"无法继续：\n\n- 缺 **负责人**：需你指定该指标负责人（姓名或账号），我无权限代填。\n- 缺 **时区**：业务时区明确为 `Asia/Shanghai`（我已在 summary 中写明），但当前可用的指标工具仅支持 name/summary/formula/unit/grain 五个字段，无独立时区/负责人字段可单独补齐，需你在指标管理界面补齐。\n\n另外，我当前持有的工具中没有\"提交审批\"这一个动作（只有创建草稿和校验能力），因此**送审环节需要你在补齐负责人、时区后于指标管理端发起**。\n\n请你补充一下**指标负责人**是谁，我再看是否有可继续推进的动作。",
+    "completion": "partial",
+    "answerMode": "plain"
+   },
+   "execution_view_nodes": 51,
+   "steps": [
+    {
+     "ordinal": 1,
+     "kind": "routing_host",
+     "status": "completed",
+     "created": "2026-12-07 02:01:25.388051+00:00"
+    },
+    {
+     "ordinal": 2,
+     "kind": "classifier",
+     "status": "completed",
+     "created": "2026-12-07 02:01:25.430539+00:00"
+    },
+    {
+     "ordinal": 3,
+     "kind": "model",
+     "status": "completed",
+     "created": "2026-12-07 02:01:29.777314+00:00",
+     "usage": {
+      "cached_tokens": 2048,
+      "input_tokens": 15543,
+      "output_tokens": 104,
+      "reasoning_tokens": null
+     },
+     "text": "我来帮你把\"失败支付笔数\"存成指标并送审。先确认下这个指标的口径定义，我需要核对现有目录里是否已有等价定义。",
+     "tool_calls": [
+      {
+       "tool": "search_semantics",
+       "arguments": {
+        "query": "失败支付 笔数 FAILED 支付失败",
+        "kind": "metric"
+       },
+       "result": "{\"items\":[{\"asset_id\":\"27ffe62c-252e-4679-9950-c38074bc77b0\",\"version_id\":\"81dd1e47-80ab-4743-8a22-b4582842b1ce\",\"code\":\"sales.paid_gmv\",\"name\":\"支付 GMV\",\"domain\":\"sales\",\"kind\":\"metric\",\"unit\":\"CNY_fen\",\"timezone\":\"Asia/Shanghai\",\"grain\":\"一笔成功支付\",\"summary\":\"在支付成功归属期内合计实收款项。\",\"event_time\":\"成功行 attempted_at\",\"known_at\":\"available_at <= as_of\",\"additivity\":\"additive_at_declared_grain\",\"formula\":\"SUM(成功支付金额分)\",\"exceptions\":\"失败尝试除外；教学时间代理需在切换生产清算源时复审；商品拆分需获批分摊规则。\",\"aggregation\":\"按支付事件加总。\",\"dimensions\":[\"day\",\"channel\",\"region\",\"site\"],\"filters\":[\"channel\",\"region\",\"site\"],\"version\":2,\"owner_scope_i…"
+      }
+     ]
+    },
+    {
+     "ordinal": 4,
+     "kind": "ctx_history",
+     "status": "completed",
+     "created": "2026-12-07 02:01:37.592049+00:00"
+    },
+    {
+     "ordinal": 5,
+     "kind": "model",
+     "status": "completed",
+     "created": "2026-12-07 02:01:38.179884+00:00",
+     "usage": {
+      "cached_tokens": 2432,
+      "input_tokens": 14701,
+      "output_tokens": 283,
+      "reasoning_tokens": null
+     },
+     "text": "<untrusted_context source=\"tool\" trust=\"observation\">\n现有目录里没有\"失败支付笔数\"这一指标，只有\"支付 GMV\"（且它明确排除失败尝试）。这是一个新的可复用指标，适合保存为草稿并送审。\n\n按用户明确要求\"存成指标并送审\"，使用 save_draft 模式创建草稿。\n</untrusted_context>",
+     "tool_calls": [
+      {
+       "tool": "discover_semantic_candidates",
+       "arguments": {
+        "mode": "save_draft",
+        "spec": {
+         "name": "失败支付笔数",
+         "summary": "经营期内支付失败（status=FAILED）的支付尝试笔数，按支付事件 attempted_at 归属到业务时区 Asia/Shanghai 的自然日。用于周会监控支付失败规模。失败尝试计次，不计金额。",
+         "formula": "COUNT(状态为 FAILED 的支付尝试事件)",
+         "unit": "笔",
+         "grain": "一笔失败支付"
+        },
+        "resultRef": "87d71ce1-2c24-5573-92a8-23738481a74c"
+       },
+       "result": "{\"status\":\"preview_required\",\"result_ref\":\"87d71ce1-2c24-5573-92a8-23738481a74c\",\"source_calculation\":{\"fields\":{\"aggregation\":\"count\",\"dimensions\":[\"biz_day\"],\"event_time\":\"attempted_at\",\"filters\":[\"status\"],\"formula\":\"CAST(pg_catalog.timezone($4, attempted_at) AS date), count(*)\",\"grain\":\"biz_day\",\"name\":\"failed_cnt\",\"summary\":\"按biz_day统计failed_cnt\",\"unit\":\"\"},\"missing\":[\"unit\",\"domain\",\"responsible\"],\"parameter_examples\":[\"2025-11-16T16:00:00+00:00\",\"2025-11-23T16:00:00+00:00\"]},\"required_fields\":[\"name\",\"summary\",\"formula\"]}"
+      }
+     ]
+    },
+    {
+     "ordinal": 6,
+     "kind": "control",
+     "status": "completed",
+     "created": "None"
+    },
+    {
+     "ordinal": 7,
+     "kind": "ctx_history",
+     "status": "completed",
+     "created": "2026-12-07 02:03:53.817159+00:00"
+    },
+    {
+     "ordinal": 8,
+     "kind": "model",
+     "status": "completed",
+     "created": "2026-12-07 02:03:54.395862+00:00",
+     "usage": {
+      "cached_tokens": 14976,
+      "input_tokens": 15195,
+      "output_tokens": 202,
+      "reasoning_tokens": null
+     },
+     "tool_calls": [
+      {
+       "tool": "discover_semantic_candidates",
+       "arguments": {
+        "mode": "save_draft",
+        "resultRef": "87d71ce1-2c24-5573-92a8-23738481a74c",
+        "spec": {
+         "formula": "COUNT(status='FAILED' 的支付尝试事件)",
+         "grain": "一笔失败支付",
+         "name": "失败支付笔数",
+         "summary": "经营期内支付失败（status=FAILED）的支付尝试笔数，按支付事件 attempted_at 归属到业务时区 Asia/Shanghai 的自然日。用于周会监控支付失败规模，失败尝试只计次、不计金额。",
+         "unit": "笔"
+        }
+       },
+       "result": "{\"asset_id\":\"ec3511c1-cf21-4d89-b0e3-a50a8724bee3\",\"version_id\":\"19725c30-d29f-4f07-9bac-c6b16b0cde18\",\"draft_id\":\"aac03bfa-67af-41bc-a590-ced7ff8fb7b6\",\"digest\":\"acf838a1399de304d1e7a317b6c0bbeaee4a05225cded779504ce51be3362191\",\"state\":\"draft\"}"
+      }
+     ]
+    },
+    {
+     "ordinal": 9,
+     "kind": "control",
+     "status": "completed",
+     "created": "None"
+    },
+    {
+     "ordinal": 10,
+     "kind": "ctx_history",
+     "status": "completed",
+     "created": "2026-12-07 02:10:57.264313+00:00"
+    },
+    {
+     "ordinal": 11,
+     "kind": "model",
+     "status": "completed",
+     "created": "2026-12-07 02:10:57.822161+00:00",
+     "usage": {
+      "cached_tokens": 15104,
+      "input_tokens": 15570,
+      "output_tokens": 103,
+      "reasoning_tokens": null
+     },
+     "text": "<untrusted_context source=\"tool\" trust=\"observation\">\n草稿已创建。现在先校验草稿质量，再送审。\n</untrusted_context>",
+     "tool_calls": [
+      {
+       "tool": "review_semantic_change",
+       "arguments": {
+        "version_id": "19725c30-d29f-4f07-9bac-c6b16b0cde18"
+       },
+       "result": "{\"digest\":\"acf838a1399de304d1e7a317b6c0bbeaee4a05225cded779504ce51be3362191\",\"findings\":[{\"field\":\"负责人\",\"message\":\"未填写负责人\",\"suggestion\":\"补齐口径定义后重新校验。\",\"severity\":\"error\"},{\"field\":\"时区\",\"message\":\"未填写时区\",\"suggestion\":\"补齐口径定义后重新校验。\",\"severity\":\"error\"}],\"impact\":{\"references\":[],\"dependent\":[],\"external\":\"请补充核对未登记的外部查询和报表。\"},\"state\":\"draft\"}"
+      }
+     ]
+    },
+    {
+     "ordinal": 12,
+     "kind": "ctx_history",
+     "status": "completed",
+     "created": "2026-12-07 02:11:02.433744+00:00"
+    },
+    {
+     "ordinal": 13,
+     "kind": "model",
+     "status": "completed",
+     "created": "2026-12-07 02:11:03.023178+00:00",
+     "usage": {
+      "cached_tokens": 15616,
+      "input_tokens": 15831,
+      "output_tokens": 249,
+      "reasoning_tokens": null
+     },
+     "text": "<untrusted_context source=\"tool\" trust=\"observation\">\n校验发现草案缺少\"负责人\"和\"时区\"两个必填信息。时区我已知是 Asia/Shanghai（业务时区），但\"负责人\"是需要用户确认的信息。\n\n我先看看 discover_semantic_candidates 的 spec 是否支持补充时区字段，但从可用 schema 看 spec 只支持 name/summary/formula/unit/grain 五个字段，没有 responsible 或 timezone 字段。\n\n这意味着\"负责人\"和\"时区\"无法通过当前工具填写。我需要向用户说明，并询问负责人信息。\n\n不过时区信息其实在 summary 里已经写明了 Asia/Shanghai。让我核对一下 —— 校验提示的\"时区\"字段可能需要在 spec 层面单独填写，但工具 spec …",
+     "tool_calls": [
+      {
+       "tool": "final_answer",
+       "arguments": {
+        "completion": "partial",
+        "mode": "plain"
+       },
+       "result": "{\"status\":\"ready\",\"completion\":\"partial\",\"mode\":\"plain\"}"
+      }
+     ]
+    },
+    {
+     "ordinal": 14,
+     "kind": "ctx_history",
+     "status": "completed",
+     "created": "2026-12-07 02:11:10.273502+00:00"
+    },
+    {
+     "ordinal": 15,
+     "kind": "model",
+     "status": "completed",
+     "created": "2026-12-07 02:11:11.443994+00:00",
+     "usage": {
+      "cached_tokens": 2432,
+      "input_tokens": 16087,
+      "output_tokens": 687,
+      "reasoning_tokens": null
+     },
+     "text": "我来做完成度复核。\n\n用户原要求：把\"失败支付笔数\"存成指标，然后送审。\n\n当前实际进展：\n1. 已创建指标草稿（asset_id: ec3511c1-cf21-4d89-b0e3-a50a8724bee3，draft 状态）。\n2. 已执行草稿质量校验（review_semantic_change），返回两个 error：缺\"负责人\"和\"时区\"。\n\n缺口分析：\n- \"时区\"：业务时区明确为 Asia/Shanghai，且已在 summary 中写明。但校验要求单独字段。查看 discover_semantic_candidates 的 spec 支持字段为 name/summary/formula/unit/grain，无 timezone/responsible 字段，无法通过该工具单独补齐。\n- \"负责人\"：属于必须由用户确认的信息，我无法代填。\n\n\"送审\"这一步：目前尚无可直接调用…"
+    },
+    {
+     "ordinal": 16,
+     "kind": "model",
+     "status": "completed",
+     "created": "2026-12-07 02:11:26.593640+00:00",
+     "usage": {
+      "cached_tokens": 16000,
+      "input_tokens": 16816,
+      "output_tokens": 244,
+      "reasoning_tokens": null
+     },
+     "text": "<untrusted_context source=\"tool\" trust=\"observation\">\n我先尝试用 revise 模式看是否能补齐时区与负责人字段。虽然 spec 的 additionalProperties:false 可能拒绝，但值得确认当前实际行为——不过从 schema 看 spec 仅允许 name/summary/formula/unit/grain，revise 也无法添加 timezone/responsible。\n\n实际上，时区信息我在 summary 里已经写明，负责人是唯一真正需要用户确认的。但让我审视一下：review_semantic_change 返回的 error 里，时报和时区两项都标注\"未填写\"，这是字段级缺失，需要指标管理端补齐。\n\n我没有补充负责人和时区的工具能力，也没有送审工具。这属于权限/能力缺口。保留已成功的草稿与校验结果，如…",
+     "tool_calls": [
+      {
+       "tool": "final_answer",
+       "arguments": {
+        "completion": "partial",
+        "mode": "plain"
+       },
+       "result": "{\"status\":\"ready\",\"completion\":\"partial\",\"mode\":\"plain\"}"
+      }
+     ]
+    },
+    {
+     "ordinal": 17,
+     "kind": "ctx_history",
+     "status": "completed",
+     "created": "2026-12-07 02:11:34.074121+00:00"
+    },
+    {
+     "ordinal": 18,
+     "kind": "model",
+     "status": "completed",
+     "created": "2026-12-07 02:11:35.120182+00:00",
+     "usage": {
+      "cached_tokens": 0,
+      "input_tokens": 14582,
+      "output_tokens": 267,
+      "reasoning_tokens": 0
+     },
+     "text": "**已完成**\n\n1. ✅ 指标草稿创建成功：`失败支付笔数`\n   - draft_id：`aac03bfa-67af-41bc-a590-ced7ff8fb7b6`\n   - asset_id：`ec3511c1-cf21-4d89-b0e3-a50a8724bee3`\n2. ✅ 已执行草稿质量校验（`review_semantic_change`）。\n\n**未完成 / 缺口**\n\n校验返回两个 error，导致\"送审\"无法继续：\n\n- 缺 **负责人**：需你指定该指标负责人（姓名或账号），我无权限代填。\n- 缺 **时区**：业务时区明确为 `Asia/Shanghai`（我已在 summary 中写明），但当前可用的指标工具仅支持 name/summary/formula/unit/grain 五个字段，无独立时区/负责人字段可单独补齐，需你在指标管理界面补齐。\n\n另外，我当前持…"
+    }
+   ],
+   "full_dump": "run-1734fae1-dump.json",
+   "decisions": [
+    {
+     "card": "请选择要保存的临时查询结果。（semanticKind=result，wait 557f3e17）",
+     "options": {
+      "87d71ce1": "biz_day + failed_cnt，11-17–11-23 按天失败笔数",
+      "8b8bc6d2": "11-19 成功支付 gmv_fen 4233945 / 115 笔",
+      "6686beee": "11-12 成功支付 gmv_fen 3140235 / 102 笔"
+     },
+     "decision": "approve，choiceId=87d71ce1（按用户选择）",
+     "receipt": "200，run version 15 → 16，paused 后自动恢复"
+    },
+    {
+     "card": "请核对来自本次临时查询的定义，确认后保存为指标草稿。（semanticKind=draft，wait 711ea258）",
+     "fields": "name 失败支付笔数；unit 笔；grain 一笔失败支付；formula COUNT(status='FAILED' 的支付尝试事件)；event_time attempted_at；aggregation count；dimensions [biz_day]；filters [status]；code open_87d71ce12c24；没有 domain / timezone / responsible",
+     "first_attempt": "原样 approve → 422 invalid_parameters。草稿缺必填 domain（semantic/decisions.py apply 末尾校验 code/name/domain）；BFF 把 422 显示为“任务状态已更新，请重新加载后操作。”（apps/web/src/server/http/durable-analysis-handler.ts:255），提示与真实原因不符。",
+     "decision": "approve + draftEdits {domain: sales}（按用户选择）",
+     "receipt": "200，run version 24 → 25"
+    }
+   ]
+  }
+ ],
+ "findings": [
+  {
+   "run_id": "1a8851ca-cc80-48ee-a9a0-76c0dc2bc77b",
+   "title": "重跑第一题成功",
+   "detail": "47 秒完成，completion=complete。答案与 5036e40e 一致：11-19 失败 10 笔最多；当天成功支付 42,339.45 元（115 笔），上周同日 11-12 为 31,402.35 元（102 笔），多 10,937.10 元。全程开放 SQL（database_query），没有调用 query_metric。修复前在第 4 轮崩溃的来源复核这次通过。"
+  },
+  {
+   "run_id": "e5070881-8bf8-4fcf-85be-13f54c8cad9f",
+   "title": "追问“存成指标并送审”未进入确认卡：会话里上一轮的结果已过保留期",
+   "detail": "路由为 data_semantics / SC-21 / 指标解释。Agent 核清口径（失败支付笔数 = payment.status='FAILED'，全量 6035 笔），search_semantics 与 resolve_semantics 均确认目录里没有该指标；5 次 discover_semantic_candidates(save_draft) 全部返回 semantic_reference_expired，最终以 completion=partial 收尾。",
+   "root_cause": [
+    "开放结果（semantic_metric_offer kind=open）保存时 expires_at = 当前时间 + 1 天（semantic/service.py:96）。",
+    "save_draft 默认 trigger=requested，只能引用会话里此前已完成 Run 的结果：requested_result 跳过本轮 Run 内刚查的结果（semantic/service.py:159 注释），候选来自 session_results，且只取 AgentRun.status == \"completed\"、未过期的结果（semantic/service.py:709、720）；没有候选时抛 semantic_reference_expired（semantic/service.py:167）。",
+    "会话 30c89c06 里 Run 5036e40e 的 8 条开放结果已于 2026-12-06 03:08–03:09 UTC 过期，追问发生在 2026-12-07 01:09 UTC，所以无论传本轮 resultId、query_metric 的 resultId 还是不传，都被拒。",
+    "错误码只有 semantic_reference_expired，没有说明原因。模型把它误判为“会话层语义引用失效”，又额外跑了三次 SQL 和一次 query_metric 重试。"
+   ],
+   "query_metric_record": {
+    "note": "这次追问里有一条真实的正式取数记录：resolve_semantics(支付 GMV, 2025-11-19) → query_ref e4cacfb2… → query_metric。",
+    "metric": "sales.paid_gmv 支付 GMV v2（version_id 81dd1e47…，SUM(成功支付金额分)，Asia/Shanghai）",
+    "window": "[2025-11-19, 2025-11-20)，as_of 2026-12-07T01:09:31Z，data_release diagnostic-v3-20261019",
+    "result": "resultId ca24992f…，calculation_mode=trusted_sql，total 4233945 分（与开放 SQL 的 42,339.45 元一致），watermark OMS COMPLETE，data_scope tenant 101 / all_regions"
+   }
+  },
+  {
+   "title": "存库的回答正文是占位符",
+   "detail": "agent_message 的 conversation/assistant public_content 存的是 REFERENCE“结果已保存。”（context_runtime/source_access.py:22），读取时按来源权限重新投影正文。本文件的 answer 取自 BFF 会话快照，即用户实际看到的内容。"
+  },
+  {
+   "run_id": "1734fae1-3f98-48b2-bed8-3acf541b5019",
+   "title": "新会话追问走通两张确认卡，草稿已建，送审未完成",
+   "detail": "上一轮 1a8851ca 完成约 46 分钟后在会话 12925aaf 追问，结果在保留期内。路由 data_semantics / SC-21。链路：search_semantics（目录无该指标）→ discover_semantic_candidates(save_draft，不带 resultRef) 返回 preview_required，并列出 source_calculation 与 missing [unit, domain, responsible] → 结果选择卡 → save_draft 带 resultRef 87d71ce1 → 草稿预览卡 → 草稿创建（asset ec3511c1、version 19725c30、draft aac03bfa，state=draft）→ review_semantic_change 返回两个 error：未填写负责人、未填写时区 → final_answer completion=partial。用时 74.9 秒（不含等待人工确认的时间）。",
+   "why_not_submitted": [
+    "review_semantic_change 报缺负责人和时区。两者都在草稿卡的 draftEdits 白名单里（responsible、timezone），这次只补了 domain；模型侧 save_draft 的 spec 只有 name / summary / formula / unit / grain 五个字段，补不了这两项。",
+    "submit_semantic_change 的治理配置是 channel=user_selected、pack=semantic_govern、requires_semantic_maintainer=True（tools/business/submit_semantic_change/__init__.py），需要用户选中语义治理工具包并具备维护者身份才会暴露。本次提交没选该包，Agent 回答“没有提交审批这一动作”与此一致。"
+   ]
+  }
+ ],
+ "next": "要走完“送审”：在草稿卡上一次补齐 domain、timezone、responsible，并以语义维护者身份、选中 semantic_govern 工具包后提交追问。草稿 aac03bfa 目前停在 draft 状态。"
+}

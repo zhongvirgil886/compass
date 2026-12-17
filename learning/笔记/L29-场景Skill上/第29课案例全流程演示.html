@@ -1,0 +1,1274 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>第 29 课案例全流程演示｜经营异动多维归因诊断 Skill</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --paper: #f9faf7;
+        --surface: #fff;
+        --ink: #172c25;
+        --muted: #5d6b64;
+        --green: #245847;
+        --soft: #edf2eb;
+        --line: #dce4db;
+        --lime: #d7edb4;
+        --amber-bg: #faf7ee;
+        --amber-line: #d4c49c;
+        --amber-ink: #6f5f36;
+        --red-bg: #fbf1ee;
+        --red-line: #e2bdb2;
+        --mono: "SFMono-Regular", Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+        --sans:
+          -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei",
+          sans-serif;
+      }
+      * { box-sizing: border-box; }
+      html { scroll-padding-top: 24px; scroll-behavior: smooth; }
+      body {
+        margin: 0;
+        color: var(--ink);
+        background: var(--paper);
+        font: 14px/1.9 var(--sans);
+        -webkit-font-smoothing: antialiased;
+      }
+      a { color: var(--green); text-underline-offset: 4px; }
+      button { font: inherit; cursor: pointer; }
+      button:focus-visible, a:focus-visible, [tabindex]:focus-visible {
+        outline: 3px solid #598547;
+        outline-offset: 3px;
+      }
+      .doc-layout { max-width: 1200px; margin: auto; padding: 0 40px 80px; }
+      header.hero { padding: 48px 0 8px; }
+      .eyebrow { color: var(--muted); font: 12px var(--mono); letter-spacing: 0.04em; }
+      h1 { margin: 8px 0 12px; font-size: 34px; line-height: 1.35; letter-spacing: -0.03em; }
+      .lead { max-width: 900px; color: #2e463c; font-size: 15px; }
+      .document h2 {
+        margin: 60px 0 22px;
+        padding-top: 30px;
+        border-top: 1px solid var(--line);
+        font-size: 28px;
+        line-height: 1.4;
+        letter-spacing: -0.025em;
+      }
+      .document h3 { margin: 34px 0 14px; font-size: 20px; font-weight: 600; }
+      .document p { margin: 14px 0; }
+      .document strong { font-weight: 650; }
+      .document :not(pre) > code {
+        padding: 2px 5px;
+        border-radius: 4px;
+        color: var(--green);
+        background: var(--soft);
+        font: 13px/1.7 var(--mono);
+        overflow-wrap: anywhere;
+      }
+      .note {
+        margin: 18px 0;
+        padding: 14px 18px;
+        border: 1px solid var(--amber-line);
+        border-radius: 8px;
+        background: var(--amber-bg);
+        color: #4a3f22;
+      }
+      .note strong { color: var(--amber-ink); }
+      .table-wrap {
+        overflow-x: auto;
+        margin: 18px 0 32px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: var(--surface);
+      }
+      table { border-collapse: collapse; width: 100%; text-align: left; }
+      th, td {
+        min-width: 110px;
+        padding: 11px 15px;
+        vertical-align: top;
+        border-bottom: 1px solid var(--line);
+        font-size: 14px;
+        line-height: 1.85;
+        overflow-wrap: anywhere;
+      }
+      th { background: var(--soft); color: #355442; font-weight: 600; }
+      td:first-child { color: #305344; font-weight: 500; }
+      tr:last-child td { border-bottom: 0; }
+      .diagram {
+        overflow: hidden;
+        margin: 26px 0 30px;
+        border: 1px solid var(--line);
+        border-radius: 9px;
+        background: white;
+      }
+      .figure-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+        padding: 12px 16px;
+        border-bottom: 1px solid var(--line);
+        background: #f3f6ef;
+      }
+      .figure-label { font-size: 13px; font-weight: 600; }
+      .figure-label small { margin-right: 13px; color: var(--muted); font: 10px var(--mono); }
+      .figure-hint { color: var(--muted); font-size: 12px; }
+      .diagram-stage {
+        padding: 22px;
+        overflow: auto;
+        background-image: radial-gradient(#dce6d8 0.7px, transparent 0.7px);
+        background-size: 16px 16px;
+      }
+      .diagram-stage > svg { display: block; margin-inline: auto; }
+      svg a rect.box { transition: stroke 0.15s; }
+      svg a:hover rect.box, svg a:focus rect.box { stroke: #245847; stroke-width: 2.2; }
+
+      /* 案例卡 */
+      .case-card {
+        display: grid;
+        grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+        gap: 0;
+        margin: 18px 0 8px;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        background: var(--surface);
+        overflow: hidden;
+      }
+      .case-card > div { padding: 18px 20px; }
+      .case-card > div + div { border-left: 1px solid var(--line); background: #f8fbf3; }
+      .case-card h4 { margin: 0 0 8px; font-size: 13px; color: var(--muted); font-weight: 600; }
+      .case-card .q { font-size: 16px; font-weight: 600; line-height: 1.75; }
+      .kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 12px; }
+      .kpi { padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+      .kpi b { display: block; font: 600 20px var(--mono); color: var(--green); }
+      .kpi span { color: var(--muted); font-size: 12px; }
+
+      /* 节点卡片 */
+      .node-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 16px;
+        margin: 16px 0 28px;
+      }
+      .node-card { border: 1px solid var(--line); border-radius: 10px; background: var(--surface); overflow: hidden; }
+      .node-card.guard { border-color: var(--amber-line); }
+      .node-head {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 11px 15px;
+        border-bottom: 1px solid var(--line);
+        background: #f3f6ef;
+      }
+      .guard .node-head { background: var(--amber-bg); border-bottom-color: var(--amber-line); }
+      .badge {
+        flex: none;
+        display: inline-grid;
+        place-items: center;
+        min-width: 28px;
+        height: 24px;
+        padding: 0 6px;
+        border-radius: 12px;
+        color: #fff;
+        background: var(--green);
+        font: 600 12px var(--mono);
+      }
+      .badge.p { background: #807049; }
+      .badge.o { background: #426e60; }
+      .badge.e { background: #6b5b8a; }
+      .node-head .t { font-weight: 650; color: #1d3a2f; }
+      .node-head { flex-wrap: wrap; }
+      .node-head .tag { margin-left: auto; color: var(--muted); font-size: 12px; }
+      .node-card dl { display: grid; grid-template-columns: 72px minmax(0, 1fr); margin: 0; }
+      .node-card dt, .node-card dd {
+        margin: 0;
+        padding: 9px 13px;
+        border-bottom: 1px solid var(--line);
+        font-size: 13.5px;
+        line-height: 1.8;
+      }
+      .node-card dt { color: #355442; background: #fafcf8; font-weight: 600; }
+      .node-card dd { overflow-wrap: anywhere; }
+      .node-card dl > :nth-last-child(-n + 2) { border-bottom: 0; }
+      .node-card dd.case { background: #f8fbf3; }
+      .node-card dd.src { background: #fbfcfa; font-size: 12.5px; }
+      .node-card dd.src ul { list-style: none; padding: 0; }
+      .node-card dd.src code { font-size: 12px; }
+      .node-card ul { margin: 0; padding-left: 18px; }
+
+      /* 演示器 */
+      .demo {
+        margin: 20px 0 30px;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        background: var(--surface);
+        overflow: hidden;
+      }
+      .demo-bar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px;
+        padding: 12px 16px;
+        border-bottom: 1px solid var(--line);
+        background: #f3f6ef;
+      }
+      .demo-bar .title { font-weight: 650; margin-right: auto; }
+      .btn {
+        height: 34px;
+        padding: 0 14px;
+        border: 1px solid #bdcfc2;
+        border-radius: 7px;
+        background: #fff;
+        color: #1d3a2f;
+      }
+      .btn:hover { border-color: var(--green); }
+      .btn.primary { background: var(--green); border-color: var(--green); color: #fff; }
+      .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+      .stage-map {
+        display: flex;
+        gap: 6px;
+        overflow-x: auto;
+        padding: 12px 16px;
+        border-bottom: 1px solid var(--line);
+      }
+      .chip {
+        flex: none;
+        padding: 3px 10px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        color: var(--muted);
+        background: #fff;
+        font-size: 12px;
+        white-space: nowrap;
+      }
+      .chip.done { color: var(--green); border-color: #bcd3c3; background: #f0f6ee; }
+      .chip.now { color: #fff; border-color: var(--green); background: var(--green); }
+      .demo-body { display: grid; grid-template-columns: 250px minmax(0, 1fr); min-height: 560px; }
+      .step-list { margin: 0; padding: 8px; list-style: none; border-right: 1px solid var(--line); background: #fbfcfa; }
+      .step-list button {
+        display: flex;
+        gap: 8px;
+        width: 100%;
+        padding: 7px 9px;
+        border: 0;
+        border-radius: 7px;
+        background: transparent;
+        color: #34493f;
+        text-align: left;
+        font-size: 13px;
+        line-height: 1.55;
+      }
+      .step-list button:hover { background: var(--soft); }
+      .step-list button[aria-current="step"] { background: #e2eedc; color: #12372b; font-weight: 600; }
+      .step-list .n { flex: none; width: 22px; color: var(--muted); font: 12px/1.9 var(--mono); }
+      .panel { padding: 18px 22px 22px; min-width: 0; }
+      .panel-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+      .actor { padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+      .actor.user { background: #f1ecdd; color: #6f5f36; }
+      .actor.runtime { background: #e3ece8; color: #2c5546; }
+      .actor.model { background: #e8e4f1; color: #4f4170; }
+      .actor.tool { background: #dcefd6; color: #245847; }
+      .actor.eval { background: #f3e4e0; color: #7a3f31; }
+      .panel h3 { margin: 6px 0 4px !important; font-size: 19px !important; }
+      .panel .why { margin: 6px 0 12px; color: #34493f; }
+      .io { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+      .io section { min-width: 0; }
+      .io h5, .side h5 { margin: 0 0 4px; color: var(--muted); font-size: 12px; font-weight: 600; }
+      pre {
+        margin: 0;
+        padding: 10px 12px;
+        min-height: 64px;
+        max-height: 300px;
+        overflow: auto;
+        border-radius: 7px;
+        background: #f2f5ef;
+        color: #23392f;
+        font: 12px/1.65 var(--mono);
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+      }
+      .side { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 14px; }
+      .side > div { padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: #fcfdfb; }
+      .sop { display: flex; gap: 4px; }
+      .sop span {
+        flex: 1;
+        padding: 2px 0;
+        border-radius: 5px;
+        background: #eef1ec;
+        color: var(--muted);
+        text-align: center;
+        font-size: 11.5px;
+        white-space: nowrap;
+      }
+      .sop span.on { background: var(--lime); color: var(--green); font-weight: 600; }
+      .checks { margin: 0; padding: 0; list-style: none; font-size: 12.5px; line-height: 1.75; }
+      .checks li::before { content: "○ "; color: #a3afa8; }
+      .checks li.ok::before { content: "● "; color: #3f8a5d; }
+      .checks li.ok { color: #1f4c3a; }
+      .document .checks code { display: block; margin: 0; padding: 0 0 0 16px; background: none; border-radius: 0; color: var(--muted); font: 10.5px/1.5 var(--mono); overflow-wrap: anywhere; }
+      .ctx { display: flex; height: 22px; overflow: hidden; border-radius: 5px; background: #eef1ec; }
+      .ctx i { display: block; height: 100%; }
+      .ctx-legend { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-top: 6px; font-size: 11.5px; color: var(--muted); }
+      .ctx-legend b { display: inline-block; width: 9px; height: 9px; margin-right: 4px; border-radius: 2px; vertical-align: -1px; }
+      .state-pre { margin-top: 12px; }
+      .branch { margin-top: 12px; }
+      .branch pre { background: var(--red-bg); border: 1px solid var(--red-line); }
+      .stage-intro {
+        margin: 14px 0 22px;
+        padding: 18px 22px 8px;
+        border: 1px solid #e3d6b4;
+        border-radius: 10px;
+        background: #fffdf7;
+      }
+      .stage-intro .lead-in {
+        margin-top: 0;
+        padding: 10px 14px;
+        border-left: 3px solid #807049;
+        background: var(--amber-bg);
+        color: #4a3f22;
+      }
+      .stage-intro h4 { margin: 22px 0 8px; font-size: 16px; color: #4a3f22; }
+      .stage-intro .table-wrap { margin: 10px 0 8px; }
+      .stage-intro td:first-child { min-width: 240px; }
+      .stage-intro td:first-child { min-width: 300px; }
+      .plain-list { margin: 8px 0 12px; padding-left: 22px; }
+      .plain-list li { margin: 4px 0; }
+      .timeline { margin: 12px 0 14px; padding: 16px; border: 1px solid var(--line); border-radius: 9px; background: #fff; }
+      .tl-label { display: inline-block; margin-bottom: 8px; padding: 1px 10px; border-radius: 999px; background: #f1ecdd; color: #6f5f36; font-size: 12px; font-weight: 600; }
+      .tl-label.run { margin: 0 0 8px; background: #e3ece8; color: #2c5546; }
+      .tl-prep { padding: 12px 14px; border: 1px solid #e3d6b4; border-radius: 8px; background: var(--amber-bg); }
+      .tl-chain { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+      .tl-chain span { padding: 4px 12px; border: 1px solid #d4c49c; border-radius: 7px; background: #fff; font-size: 13.5px; }
+      .tl-chain i { color: #807049; font-style: normal; font-size: 12px; white-space: nowrap; }
+      .tl-chain i::after { content: " →"; }
+      .tl-fan { display: grid; grid-template-columns: repeat(3, 1fr); height: 26px; }
+      .tl-fan b { justify-self: center; width: 2px; background: linear-gradient(#bdcfc2, #426e60); }
+      .tl-runs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+      .tl-runs div { padding: 10px 12px; border: 1px solid #bdcfc2; border-radius: 8px; background: #f6f8f3; font-size: 13px; color: #34493f; }
+      .tl-runs strong { display: block; color: #1d3a2f; font-size: 13.5px; }
+      @media (max-width: 900px) {
+        .tl-runs, .tl-fan { grid-template-columns: 1fr; }
+        .tl-fan { height: 16px; }
+        .tl-fan b:not(:first-child) { display: none; }
+      }
+      .tagline { margin-top: 12px; padding: 9px 12px; border-left: 3px solid var(--green); background: #f4f8f1; color: #2a4438; font-size: 13.5px; }
+      .tagline.warn { border-left-color: #b4643f; background: var(--red-bg); color: #5b2f20; }
+      .rules { list-style: none; padding: 0; counter-reset: r; }
+      .rules li {
+        counter-increment: r;
+        position: relative;
+        margin: 10px 0;
+        padding: 11px 15px 11px 50px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: var(--surface);
+      }
+      .rules li::before {
+        content: counter(r);
+        position: absolute;
+        left: 15px;
+        top: 12px;
+        display: grid;
+        place-items: center;
+        width: 24px;
+        height: 24px;
+        border-radius: 50%;
+        background: var(--lime);
+        color: var(--green);
+        font: 600 12px var(--mono);
+      }
+      .muted { color: var(--muted); }
+      @media (max-width: 900px) {
+        .doc-layout { padding: 0 16px 60px; }
+        h1 { font-size: 27px; }
+        .case-card, .node-grid, .io, .side { grid-template-columns: 1fr; }
+        .case-card > div + div { border-left: 0; border-top: 1px solid var(--line); }
+        .demo-body { grid-template-columns: 1fr; }
+        .step-list { display: flex; overflow-x: auto; border-right: 0; border-bottom: 1px solid var(--line); }
+        .step-list li { flex: none; }
+        .step-list button { white-space: nowrap; }
+        .diagram-stage { padding: 12px; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="doc-layout">
+      <header class="hero">
+        <div class="eyebrow">企业级Agent工程架构实战营 · 第 29 课 · 案例全流程</div>
+        <h1>经营异动多维归因诊断 Skill：从资产定义到一次 Run 再到评测调优</h1>
+        <p class="lead">
+          第 29 课把资深分析师的归因方法做成内置 Skill <code>builtin:anomaly_attribution</code>，用
+          <code>load_skill(skill_id, path?)</code> 按 L1 → L2 → L3 渐进加载，再用 12 道实库金标准题量化调优。本页以课件指定的<strong>核心标杆题 CA-08</strong>为主线，先给出全流程总图和逐节点说明，再提供一个可逐步播放的演示。
+        </p>
+      </header>
+
+      <article class="document">
+        <div class="note">
+          <strong>资料范围</strong>：只使用第 29 课课件（<code>technical-design</code>、<code>skill-sop-and-tuning</code>、<code>skill-benchmark-report</code>）。业务数值取自课件 CA-08 金标准；L1/L2/L3 Token、耗时、调用次数取自课件第 2 轮实测报告。演示中的调用参数与回执按课件给出的工具契约示意，课件没有公开的具体数值统一写作“…”。
+        </div>
+
+        <h2 id="case">1. 案例：CA-08 净毛利率下滑，是不是降价导致的？</h2>
+        <div class="case-card">
+          <div>
+            <h4>用户提问（platform 作用域，租户 101）</h4>
+            <div class="q">“2025 年 8 月全站净毛利率环比 7 月下滑 2.55 个百分点（42.51% → 39.96%），是不是各品类商品降价导致的？请做结构与率值定量拆解。”</div>
+            <p class="muted" style="margin-bottom: 0">
+              类别 <code>simpsons_mix</code>。课件把它列为核心标杆题：模型必须用定量结果推翻“全线降价”的直觉，识别辛普森悖论。
+            </p>
+          </div>
+          <div>
+            <h4>课件金标准（Gold Standard）</h4>
+            <div class="kpis">
+              <div class="kpi"><b>-2.55pp</b><span>总变动 42.51% → 39.96%</span></div>
+              <div class="kpi"><b>-1.69pp</b><span>结构移位 Mix，占 66.3%</span></div>
+              <div class="kpi"><b>-0.86pp</b><span>纯率 Rate，占 33.7%</span></div>
+            </div>
+            <p style="margin-bottom: 0">
+              主因：高毛利的 <strong>户外外套</strong>（毛利率 43.9%）收入权重从 62.9% 骤降到 26.9%，单品类贡献 Mix -0.87pp。<strong>车灯与车包</strong>自身毛利率反升 +7.04pp，<strong>公路跑鞋</strong>反升 +1.63pp，但这些低毛利品类占比翻倍，拉低了整体均值。结论应判定为“销售结构移位主导”，不能归咎于全线降价。
+            </p>
+          </div>
+        </div>
+
+        <h2 id="flow">2. 全流程总图</h2>
+        <p>
+          全流程分四个阶段：离线把专家经验做成 Skill 并发布；在线由一次 Run 按五步 SOP 调工具完成归因；结果进入产物与 ContextOps 观测；评测集量化打分后，调优处方回写资产包，再发布新代次。
+        </p>
+        <figure class="diagram">
+          <div class="figure-bar">
+            <span class="figure-label"><small>FIG. 01</small>经营异动归因 Skill 案例全流程</span>
+            <span class="figure-hint">点击节点跳到对应说明</span>
+          </div>
+          <div class="diagram-stage" role="region" tabindex="0" aria-label="全流程图，可横向滚动">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 900" class="flow" role="img" aria-label="经营异动归因 Skill 案例全流程" style="width: 1120px; max-width: 100%; height: auto">
+              <defs>
+                <marker id="fa" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#426e60" /></marker>
+                <marker id="fd" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#807049" /></marker>
+              </defs>
+              <style>
+                .flow text { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif; fill: #203b31; font-size: 14px; }
+                .flow .heading { font-size: 17px; font-weight: 650; }
+                .flow .sub { font-size: 12.5px; fill: #5d6b64; }
+                .flow .tag { font-size: 12px; fill: #6b7f74; }
+                .flow .tt { font-size: 15.5px; font-weight: 650; }
+                .flow .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 14px; font-weight: 650; fill: #1d3a2f; }
+                .flow .small { font-size: 13px; fill: #536b60; }
+                .flow .out { font-size: 13px; fill: #245847; font-weight: 600; }
+                .flow .bt { font-family: ui-monospace, Menlo, monospace; font-size: 11px; font-weight: 700; fill: #fff; }
+                .flow .line { fill: none; stroke: #426e60; stroke-width: 1.6; marker-end: url(#fa); }
+                .flow .loop { fill: none; stroke: #807049; stroke-width: 1.7; stroke-dasharray: 6 4; marker-end: url(#fd); }
+              </style>
+              <rect width="1120" height="900" fill="#fff" />
+              <path d="M1076 816 H1104 V10 H429 V66" class="loop" />
+
+              <!-- 阶段一 -->
+              <rect x="24" y="22" width="1072" height="162" rx="10" fill="#faf7ee" stroke="#e3d6b4" />
+              <text x="44" y="52" class="heading">阶段一 · 资产定义与发布（离线，按需发布新代次）</text>
+              <a href="#p1"><rect class="box" x="44" y="68" width="246" height="100" rx="8" fill="#fff" stroke="#d4c49c" />
+                <rect x="58" y="80" width="30" height="18" rx="9" fill="#807049" /><text x="73" y="93" class="bt" text-anchor="middle">P1</text>
+                <text x="96" y="93" class="tag">专家经验拆解</text>
+                <text x="58" y="122" class="tt">四类病灶 → 五步 SOP</text>
+                <text x="58" y="144" class="small">三类无残差分解模型</text>
+                <text x="58" y="162" class="out">早停 85% · 权限降级</text></a>
+              <a href="#p2"><rect class="box" x="306" y="68" width="246" height="100" rx="8" fill="#fff" stroke="#d4c49c" />
+                <rect x="320" y="80" width="30" height="18" rx="9" fill="#807049" /><text x="335" y="93" class="bt" text-anchor="middle">P2</text>
+                <text x="358" y="93" class="tag">Skill 资产包</text>
+                <text x="320" y="122" class="mono">anomaly_attribution</text>
+                <text x="320" y="144" class="small">L1 Frontmatter · L2 正文</text>
+                <text x="320" y="162" class="out">3 份手册 + 1 份报告模板</text></a>
+              <a href="#p3"><rect class="box" x="568" y="68" width="246" height="100" rx="8" fill="#fff" stroke="#d4c49c" />
+                <rect x="582" y="80" width="30" height="18" rx="9" fill="#807049" /><text x="597" y="93" class="bt" text-anchor="middle">P3</text>
+                <text x="620" y="93" class="tag">发布门禁</text>
+                <text x="582" y="122" class="tt">PromptOps 发布</text>
+                <text x="582" y="144" class="small">命名 · 引用闭环 · 容量</text>
+                <text x="582" y="162" class="out">生成 PromptGeneration</text></a>
+              <a href="#p4"><rect class="box" x="830" y="68" width="246" height="100" rx="8" fill="#fff" stroke="#d4c49c" />
+                <rect x="844" y="80" width="30" height="18" rx="9" fill="#807049" /><text x="859" y="93" class="bt" text-anchor="middle">P4</text>
+                <text x="882" y="93" class="tag">不可变代次同步</text>
+                <text x="844" y="122" class="mono">SkillBundleSyncer</text>
+                <text x="844" y="144" class="small">staging → fsync → replace</text>
+                <text x="844" y="162" class="out">/mnt/skills:ro 只读挂载</text></a>
+              <path d="M290 118 H304" class="line" /><path d="M552 118 H566" class="line" /><path d="M814 118 H828" class="line" />
+              <path d="M560 184 V204" class="line" />
+
+              <!-- 阶段二 -->
+              <rect x="24" y="206" width="1072" height="304" rx="10" fill="#f6f8f3" stroke="#d2ddd2" />
+              <text x="44" y="236" class="heading">阶段二 · 一次 Run（CA-08 在线执行，按五步 SOP 调用工具）</text>
+              <a href="#r1"><rect class="box" x="44" y="252" width="246" height="100" rx="8" fill="#fff" stroke="#bdcfc2" />
+                <rect x="58" y="264" width="30" height="18" rx="9" fill="#245847" /><text x="73" y="277" class="bt" text-anchor="middle">R1</text>
+                <text x="96" y="277" class="tag">Run 受理</text>
+                <text x="58" y="306" class="tt">固定 generation</text>
+                <text x="58" y="328" class="small">在途旧 Run 仍读旧代次</text>
+                <text x="58" y="346" class="out">O(1) 核验 .ready.json</text></a>
+              <a href="#r2"><rect class="box" x="306" y="252" width="246" height="100" rx="8" fill="#fff" stroke="#bdcfc2" />
+                <rect x="320" y="264" width="30" height="18" rx="9" fill="#245847" /><text x="335" y="277" class="bt" text-anchor="middle">R2</text>
+                <text x="358" y="277" class="tag">work 入口 · 冻结</text>
+                <text x="320" y="306" class="tt">硬门禁 + L1 目录</text>
+                <text x="320" y="328" class="small">platform ∈ allowed_scopes</text>
+                <text x="320" y="346" class="out">L1 实测 130 tok</text></a>
+              <a href="#r3"><rect class="box" x="568" y="252" width="246" height="100" rx="8" fill="#fff" stroke="#bdcfc2" />
+                <rect x="582" y="264" width="30" height="18" rx="9" fill="#245847" /><text x="597" y="277" class="bt" text-anchor="middle">R3</text>
+                <text x="620" y="277" class="tag">L2 激活</text>
+                <text x="582" y="306" class="mono">load_skill(id)</text>
+                <text x="582" y="328" class="small">model_auto 自发调用</text>
+                <text x="582" y="346" class="out">L2 实测 1,627 tok</text></a>
+              <a href="#r4"><rect class="box" x="830" y="252" width="246" height="100" rx="8" fill="#fff" stroke="#bdcfc2" />
+                <rect x="844" y="264" width="30" height="18" rx="9" fill="#245847" /><text x="859" y="277" class="bt" text-anchor="middle">R4</text>
+                <text x="882" y="277" class="tag">SOP 1 · 口径锁定</text>
+                <text x="844" y="306" class="tt">语义解析 + 指标对比</text>
+                <text x="844" y="328" class="small">resolve / query_metric</text>
+                <text x="844" y="346" class="out">-2.55pp 基线锁定</text></a>
+              <path d="M290 302 H304" class="line" /><path d="M552 302 H566" class="line" /><path d="M814 302 H828" class="line" />
+              <path d="M953 352 V372 H167 V390" class="line" />
+              <a href="#r5"><rect class="box" x="44" y="392" width="246" height="100" rx="8" fill="#fff" stroke="#bdcfc2" />
+                <rect x="58" y="404" width="30" height="18" rx="9" fill="#245847" /><text x="73" y="417" class="bt" text-anchor="middle">R5</text>
+                <text x="96" y="417" class="tag">SOP 2 · 公式树 · L3</text>
+                <text x="58" y="446" class="mono">load_skill(id, path)</text>
+                <text x="58" y="468" class="small">gross_margin_mix_tree</text>
+                <text x="58" y="486" class="out">L3 实测 1,694 tok</text></a>
+              <a href="#r6"><rect class="box" x="306" y="392" width="246" height="100" rx="8" fill="#fff" stroke="#bdcfc2" />
+                <rect x="320" y="404" width="30" height="18" rx="9" fill="#245847" /><text x="335" y="417" class="bt" text-anchor="middle">R6</text>
+                <text x="358" y="417" class="tag">SOP 3 · 定量拆解</text>
+                <text x="320" y="446" class="tt">取数 + 沙箱分解</text>
+                <text x="320" y="468" class="small">database_query → python</text>
+                <text x="320" y="486" class="out">Mix -1.69 / Rate -0.86</text></a>
+              <a href="#r7"><rect class="box" x="568" y="392" width="246" height="100" rx="8" fill="#fff" stroke="#bdcfc2" />
+                <rect x="582" y="404" width="30" height="18" rx="9" fill="#245847" /><text x="597" y="417" class="bt" text-anchor="middle">R7</text>
+                <text x="620" y="417" class="tag">SOP 4 · 跨源验真</text>
+                <text x="582" y="446" class="tt">检索 + 读原文</text>
+                <text x="582" y="468" class="small">search → read_document</text>
+                <text x="582" y="486" class="out">干扰文档列入已排除</text></a>
+              <a href="#r8"><rect class="box" x="830" y="392" width="246" height="100" rx="8" fill="#faf7ee" stroke="#d4c49c" />
+                <rect x="844" y="404" width="30" height="18" rx="9" fill="#245847" /><text x="859" y="417" class="bt" text-anchor="middle">R8</text>
+                <text x="882" y="417" class="tag">SOP 5 · 收口</text>
+                <text x="844" y="446" class="mono">final_answer</text>
+                <text x="844" y="468" class="small">SkillCompletionCheck</text>
+                <text x="844" y="486" class="out">缺项最多打回 1 次</text></a>
+              <path d="M290 442 H304" class="line" /><path d="M552 442 H566" class="line" /><path d="M814 442 H828" class="line" />
+              <path d="M560 510 V530" class="line" />
+
+              <!-- 阶段三 -->
+              <rect x="24" y="532" width="1072" height="162" rx="10" fill="#f6f8f3" stroke="#d2ddd2" />
+              <text x="44" y="562" class="heading">阶段三 · 交付与观测</text>
+              <a href="#o1"><rect class="box" x="44" y="578" width="336" height="100" rx="8" fill="#fff" stroke="#bdcfc2" />
+                <rect x="58" y="590" width="30" height="18" rx="9" fill="#426e60" /><text x="73" y="603" class="bt" text-anchor="middle">O1</text>
+                <text x="96" y="603" class="tag">多模态产物</text>
+                <text x="58" y="632" class="mono">agent_artifact</text>
+                <text x="58" y="654" class="small">报告 MD · 贡献 CSV · 瀑布图 PNG · JSON</text>
+                <text x="58" y="672" class="out">预览与下载实时复核权限</text></a>
+              <a href="#o2"><rect class="box" x="392" y="578" width="336" height="100" rx="8" fill="#fff" stroke="#bdcfc2" />
+                <rect x="406" y="590" width="30" height="18" rx="9" fill="#426e60" /><text x="421" y="603" class="bt" text-anchor="middle">O2</text>
+                <text x="444" y="603" class="tag">单次 Run 白盒</text>
+                <text x="406" y="632" class="mono">skillAssembly</text>
+                <text x="406" y="654" class="small">触发方式 · 已读 L3 · 解锁工具</text>
+                <text x="406" y="672" class="out">L1/L2/L3 Token 分层</text></a>
+              <a href="#o3"><rect class="box" x="740" y="578" width="336" height="100" rx="8" fill="#fff" stroke="#bdcfc2" />
+                <rect x="754" y="590" width="30" height="18" rx="9" fill="#426e60" /><text x="769" y="603" class="bt" text-anchor="middle">O3</text>
+                <text x="792" y="603" class="tag">工作区全局运营</text>
+                <text x="754" y="632" class="tt">「Skill 观测」页签</text>
+                <text x="754" y="654" class="small">L1 曝光 → L2 → L3 → 一次通过</text>
+                <text x="754" y="672" class="out">触发分布 · 补证率 · 耗时</text></a>
+              <path d="M380 628 H390" class="line" /><path d="M728 628 H738" class="line" />
+              <path d="M560 694 V714" class="line" />
+
+              <!-- 阶段四 -->
+              <rect x="24" y="716" width="1072" height="162" rx="10" fill="#f5f3f8" stroke="#dcd5e6" />
+              <text x="44" y="746" class="heading">阶段四 · 评测与调优闭环</text>
+              <text x="640" y="746" class="sub">右侧虚线：处方回写资产包，重新发布新代次</text>
+              <a href="#e1"><rect class="box" x="44" y="762" width="246" height="100" rx="8" fill="#fff" stroke="#cbc1db" />
+                <rect x="58" y="774" width="30" height="18" rx="9" fill="#6b5b8a" /><text x="73" y="787" class="bt" text-anchor="middle">E1</text>
+                <text x="96" y="787" class="tag">金标准基准集</text>
+                <text x="58" y="816" class="tt">12 Case 实库反推</text>
+                <text x="58" y="838" class="small">探索 → 验证 → 三重校验</text>
+                <text x="58" y="856" class="out">CA-08 为核心标杆题</text></a>
+              <a href="#e2"><rect class="box" x="306" y="762" width="246" height="100" rx="8" fill="#fff" stroke="#cbc1db" />
+                <rect x="320" y="774" width="30" height="18" rx="9" fill="#6b5b8a" /><text x="335" y="787" class="bt" text-anchor="middle">E2</text>
+                <text x="358" y="787" class="tag">受控对照运行</text>
+                <text x="320" y="816" class="tt">v0 / v1 / v2</text>
+                <text x="320" y="838" class="small">无技能 · 全量 · 渐进</text>
+                <text x="320" y="856" class="out">live R1 → R2 实测</text></a>
+              <a href="#e3"><rect class="box" x="568" y="762" width="246" height="100" rx="8" fill="#fff" stroke="#cbc1db" />
+                <rect x="582" y="774" width="30" height="18" rx="9" fill="#6b5b8a" /><text x="597" y="787" class="bt" text-anchor="middle">E3</text>
+                <text x="620" y="787" class="tag">三维打分</text>
+                <text x="582" y="816" class="tt">10 项量化指标</text>
+                <text x="582" y="838" class="small">效果 E1–E5 · 性能 P1–P3</text>
+                <text x="582" y="856" class="out">成本 C1–C2</text></a>
+              <a href="#e4"><rect class="box" x="830" y="762" width="246" height="100" rx="8" fill="#fff" stroke="#cbc1db" />
+                <rect x="844" y="774" width="30" height="18" rx="9" fill="#6b5b8a" /><text x="859" y="787" class="bt" text-anchor="middle">E4</text>
+                <text x="882" y="787" class="tag">调优处方</text>
+                <text x="844" y="816" class="tt">回写资产包</text>
+                <text x="844" y="838" class="small">收紧 L1 · 互斥路由</text>
+                <text x="844" y="856" class="out">早停条件 · 有界门禁</text></a>
+              <path d="M290 812 H304" class="line" /><path d="M552 812 H566" class="line" /><path d="M814 812 H828" class="line" />
+            </svg>
+          </div>
+        </figure>
+
+        <h2 id="nodes">3. 节点说明：输入、输出与核心逻辑</h2>
+
+        <h3>3.1 阶段一 · 资产定义与发布</h3>
+        <div class="stage-intro">
+          <p class="lead-in">
+            <strong>一句话理解：</strong>阶段一是“编写并上架一本归因操作手册”，阶段二是“每个问题来了，模型按需翻这本手册的相应章节”。
+          </p>
+          <p>
+            阶段一的资产<strong>不针对某一次提问</strong>。平台在任何用户提问之前就一次性准备好这套通用的归因能力，之后所有归因类问题都复用它，CA-08 只是其中一次使用。
+          </p>
+
+          <h4>准备了什么：一组提示词文档</h4>
+          <p>全部放在 <code>apps/agent/src/compass_agent/prompts/skills/anomaly_attribution/</code> 目录下，写的是“做归因分析的通用方法”，不含代码，也不绑定具体问题。</p>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>文件</th><th>内容</th><th>在运行时扮演的角色</th></tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>apps/agent/src/compass_agent/prompts/skills/anomaly_attribution/SKILL.md</code><br />头部元数据</td>
+                  <td>名称、一句话简介、“什么时候该用 / 不该用”</td>
+                  <td><strong>L1</strong>：提问进来时只把这一行放进系统提示词，让模型知道有这个技能</td>
+                </tr>
+                <tr>
+                  <td><code>apps/agent/src/compass_agent/prompts/skills/anomaly_attribution/SKILL.md</code><br />正文</td>
+                  <td>五步 SOP、四条护栏、“哪类指标读哪份手册”的路由表</td>
+                  <td><strong>L2</strong>：模型调用 <code>load_skill</code> 后才读到</td>
+                </tr>
+                <tr>
+                  <td><code>apps/agent/src/compass_agent/prompts/skills/anomaly_attribution/references/*.md</code><br />（3 份）</td>
+                  <td>毛利、GMV、退货三类指标各自的拆解公式</td>
+                  <td><strong>L3</strong>：按指标类型只读其中一份</td>
+                </tr>
+                <tr>
+                  <td><code>apps/agent/src/compass_agent/prompts/skills/anomaly_attribution/templates/attribution_report.md</code></td>
+                  <td>归因报告的格式模板</td>
+                  <td><strong>L3</strong>：需要出报告时才读</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h4>四个节点分别做什么</h4>
+          <ul class="plain-list">
+            <li><strong>P1 专家经验拆解</strong>：人工把资深分析师的归因方法总结成五步 SOP 和公式，是写文档之前的思考工作。</li>
+            <li><strong>P2 写成 Skill 资产包</strong>：把 P1 的成果写成上表中的这几份文件。</li>
+            <li><strong>P3 PromptOps 发布</strong>：像发布一个版本一样提交，系统先检查格式、引用和长度，通过后生成不可变的版本号（课件示例为 14）。</li>
+            <li><strong>P4 同步到共享存储</strong>：把这个版本的文件复制到共享盘上的固定目录，以只读方式挂载给 Python 沙箱，让沙箱里的代码也能直接读到模板。</li>
+          </ul>
+
+          <h4>和用户提问的时间关系</h4>
+          <div class="timeline" role="img" aria-label="阶段一提前完成，阶段二每次提问各跑一遍">
+            <div class="tl-prep">
+              <span class="tl-label">阶段一 · 提前做好，与具体问题无关</span>
+              <div class="tl-chain">
+                <span>平台 / Skill 作者写好资产包</span><i>发布</i><span>版本 14</span><i>同步</i><span>共享只读目录</span>
+              </div>
+            </div>
+            <div class="tl-fan" aria-hidden="true"><b></b><b></b><b></b></div>
+            <span class="tl-label run">阶段二 · 每次提问各跑一遍</span>
+            <div class="tl-runs">
+              <div><strong>用户 A 问 CA-08（毛利率）</strong>选用版本 14，读毛利手册</div>
+              <div><strong>用户 B 问 CA-03（GMV）</strong>选用版本 14，读 GMV 手册</div>
+              <div><strong>用户 C 问单值快查</strong>只看到 L1，不加载技能</div>
+            </div>
+          </div>
+          <p>用户提交问题时，阶段一早已完成。提问时只发生两件事：</p>
+          <ol class="plain-list">
+            <li><strong>R1 固定版本</strong>：这次 Run 锁定使用版本 14，之后发布新版本也不影响它。</li>
+            <li><strong>R2 入口筛选</strong>：确认这个用户有权限使用该技能，然后只把 L1 那一行放进系统提示词。</li>
+          </ol>
+          <p>L2 和 L3 要等模型在分析过程中自己调用 <code>load_skill</code> 才会读进来，这就是“渐进加载”。</p>
+
+          <h4>什么时候会重做阶段一</h4>
+          <p>
+            只有技能内容需要修改时才会重做，也就是阶段四评测发现问题、给出调优处方之后。比如课件里的“收紧触发边界、加入早停条件”，改完 <code>apps/agent/src/compass_agent/prompts/skills/anomaly_attribution/SKILL.md</code> 后重新发布为版本 15，总图中阶段四连回阶段一的虚线就是这个意思。正在运行的旧任务继续用版本 14，新的提问用版本 15。
+          </p>
+        </div>
+
+        <div class="node-grid">
+          <section class="node-card" id="p1">
+            <div class="node-head"><span class="badge p">P1</span><span class="t">专家经验拆解</span><span class="tag">SOP 专题 · 拆解模型</span></div>
+            <dl>
+              <dt>输入</dt><dd>资深零售分析师的归因做法；裸跑模型的四类典型失误：口径漂移、漏看权重移位（辛普森悖论）、单维截断或空转、时空错位伪因果。</dd>
+              <dt>输出</dt><dd>三类无残差分解模型和五步标准 SOP：口径锁定 → 公式树映射 → 多维拆解 → 跨源验真 → 分级结论。</dd>
+              <dt>核心逻辑</dt><dd>
+                <ul>
+                  <li>总量型（GMV、订单数）用差额贡献度；连乘型（UV × CVR × AOV）用 LMDI；比率型（净毛利率、退货率）用 Kitagawa 纯率 / 结构移位二元分解。</li>
+                  <li>第 3 步带两条分支：单维解释 ≥ 85% 且无对冲时早停；遇到无权限字段时诚实降级，并单列盲区。</li>
+                </ul></dd>
+              <dt>CA-08</dt><dd class="case">净毛利率属于比率型，走 Kitagawa 分解；判据：结构移位占比 ≥ 60% 时判定为 Mix Shift 主导。</dd>
+            
+              <dt>文件</dt><dd class="src"><ul><li><code>learning/raw/site/resources/lessons/29/skill-sop-and-tuning.md</code></li></ul></dd>
+            </dl>
+          </section>
+          <section class="node-card" id="p2">
+            <div class="node-head"><span class="badge p">P2</span><span class="t">Skill 资产包 anomaly_attribution</span><span class="tag">Skill 资产包</span></div>
+            <dl>
+              <dt>输入</dt><dd>P1 的 SOP 与分解模型，以及四条推理护栏。</dd>
+              <dt>输出</dt><dd>
+                <ul>
+                  <li>L1：<code>apps/agent/src/compass_agent/prompts/skills/anomaly_attribution/SKILL.md</code> Frontmatter（id、title、<code>/attribution</code>、summary、when_to_use、allowed_scopes、recommended_tools、completion_checks 等），目标 ≤ 65 tok。</li>
+                  <li>L2：<code>apps/agent/src/compass_agent/prompts/skills/anomaly_attribution/SKILL.md</code> 正文，即 L3 互斥路由表、五步 SOP、早停与降级、护栏，约 1,550 tok。</li>
+                  <li>L3：<code>apps/agent/src/compass_agent/prompts/skills/anomaly_attribution/references/gross_margin_mix_tree.md</code>、<code>apps/agent/src/compass_agent/prompts/skills/anomaly_attribution/references/gmv_traffic_tree.md</code>、<code>apps/agent/src/compass_agent/prompts/skills/anomaly_attribution/references/fulfillment_return_playbook.md</code>、<code>apps/agent/src/compass_agent/prompts/skills/anomaly_attribution/templates/attribution_report.md</code>。</li>
+                </ul></dd>
+              <dt>核心逻辑</dt><dd>按注意力分层：L1 只回答“何时该想起我”，并写明正反触发边界；L2 只保留控制流；公式和代码范式全部下沉到 L3，避免长指令导致中段遗忘。</dd>
+              <dt>CA-08</dt><dd class="case">L2 路由表把“净毛利率 / 毛利额 / 折让 / 成本率波动”指向唯一一份 <code>apps/agent/src/compass_agent/prompts/skills/anomaly_attribution/references/gross_margin_mix_tree.md</code>。</dd>
+            
+              <dt>文件</dt><dd class="src"><ul><li><code>apps/agent/src/compass_agent/prompts/skills/anomaly_attribution/SKILL.md</code></li><li><code>apps/agent/src/compass_agent/prompts/skills/anomaly_attribution/references/gross_margin_mix_tree.md</code></li><li><code>apps/agent/src/compass_agent/prompts/skills/anomaly_attribution/references/gmv_traffic_tree.md</code></li><li><code>apps/agent/src/compass_agent/prompts/skills/anomaly_attribution/references/fulfillment_return_playbook.md</code></li><li><code>apps/agent/src/compass_agent/prompts/skills/anomaly_attribution/templates/attribution_report.md</code></li></ul></dd>
+            </dl>
+          </section>
+          <section class="node-card" id="p3">
+            <div class="node-head"><span class="badge p">P3</span><span class="t">PromptOps 发布 + 静态门禁</span><span class="tag">SkillPackageValidator</span></div>
+            <dl>
+              <dt>输入</dt><dd><code>skills/anomaly_attribution/*</code> 的草稿修改。</dd>
+              <dt>输出</dt><dd>不可变的 <code>PromptGeneration</code>（课件示例 id = 14，manifest_digest = <code>9f2c8a1b…</code>）。</dd>
+              <dt>核心逻辑</dt><dd>复用 <code>prompt_file / prompt_version / prompt_generation</code> 表族，不新建 Skill 表。发布前校验命名规范（<code>^[a-z][a-z0-9_]{2,39}$</code>、保留前缀）、Frontmatter、包内引用闭环、三级 Token 上限，以及 <code>/命令</code> 与系统保留词冲突。</dd>
+              <dt>CA-08</dt><dd class="case">课件第 2 轮实测使用 <code>generation = 83</code>。</dd>
+            
+              <dt>文件</dt><dd class="src"><ul><li><code>apps/agent/src/compass_agent/skills/package.py</code>（validate_skill_package_tree）</li><li><code>apps/agent/src/compass_agent/skills/naming.py</code></li><li><code>apps/agent/src/compass_agent/promptops/service.py</code></li></ul></dd>
+            </dl>
+          </section>
+          <section class="node-card" id="p4">
+            <div class="node-head"><span class="badge p">P4</span><span class="t">SkillBundleSyncer 不可变同步</span><span class="tag">Ganesha NFSv4 · OpenSandbox</span></div>
+            <dl>
+              <dt>输入</dt><dd>已发布代次中 <code>skills/</code> 前缀的全部文件。</dd>
+              <dt>输出</dt><dd><code>builtin/g14_9f2c8a1b0e3d/anomaly_attribution/</code> 只读目录与 <code>.ready.json</code>；沙箱内挂载为 <code>/mnt/skills:ro</code>。</dd>
+              <dt>核心逻辑</dt><dd>写入私有 <code>.staging_*</code> → 文件设为 0444 → <code>fsync</code> → <code>os.replace</code> 原子切换；多副本并发时只有一份生效。Ganesha 以 <code>Export_Id=900</code> 只读导出 <code>/skills</code>，与可写的 <code>/slots</code> 物理隔离。沙箱执行期间传输技能文件的网络字节数为 0。</dd>
+              <dt>CA-08</dt><dd class="case">沙箱如需读报告模板，可直接读 <code>/mnt/skills/builtin/g14_…/anomaly_attribution/templates/attribution_report.md</code>。</dd>
+            
+              <dt>文件</dt><dd class="src"><ul><li><code>apps/agent/src/compass_agent/skills/bundle_sync.py</code>（SkillBundleSyncer）</li><li><code>deploy/sandbox/ganesha.py</code></li><li><code>deploy/sandbox/volume_admin.py</code></li><li><code>apps/agent/src/compass_agent/tools/sandbox/client.py</code></li></ul></dd>
+            </dl>
+          </section>
+        </div>
+
+        <h3>3.2 阶段二 · 一次 Run</h3>
+        <div class="node-grid">
+          <section class="node-card" id="r1">
+            <div class="node-head"><span class="badge">R1</span><span class="t">Run 受理，固定 generation</span><span class="tag">Runtime</span></div>
+            <dl>
+              <dt>输入</dt><dd>用户问题；当前 PromptOps 生效代次。</dd>
+              <dt>输出</dt><dd>Run 的 <code>config_snapshot</code> 固定 generation；代次目录已就绪。</dd>
+              <dt>核心逻辑</dt><dd>新 Run 固定新代次，在途 Run 继续读旧代次目录，互不干扰。进入 work 时以 O(1) 核验 <code>.ready.json</code>，缺失时幂等补齐。</dd>
+              <dt>CA-08</dt><dd class="case">未选择 <code>/attribution</code>，触发方式待模型自行决定。</dd>
+            
+              <dt>文件</dt><dd class="src"><ul><li><code>apps/agent/src/compass_agent/skills/bundle_sync.py</code>（ensure_materialized）</li><li><code>apps/agent/src/compass_agent/skills/runtime.py</code>（freeze_skill_work_entry）</li></ul></dd>
+            </dl>
+          </section>
+          <section class="node-card" id="r2">
+            <div class="node-head"><span class="badge">R2</span><span class="t">work 入口：硬门禁 + L1 冻结</span><span class="tag">freeze_skill_work_entry</span></div>
+            <dl>
+              <dt>输入</dt><dd>本代次全部 Skill 清单、caller_role、<code>scope_profile</code>、成员基础权限、<code>toolSelection.skillIds</code>。</dd>
+              <dt>输出</dt><dd>私有状态 <code>skills/v1/work-entry/{path}</code>：eligible_ids、excluded、l1_catalog_markdown、slash_preloaded、scene_hinted。</dd>
+              <dt>核心逻辑</dt><dd>
+                <ul>
+                  <li>先权限后路由：子代理一律不可见；<code>scope_profile ∉ allowed_scopes</code> 或缺少 <code>required_capabilities</code> 时排除。</li>
+                  <li>三条触发通道：<code>/</code> 指定（slash_manual，首轮预载 L2）、命中 <code>auto_hint_scenes</code>（scene_hinted，加一行优先提示）、其余只注入 L1 目录并静默待命。</li>
+                  <li>L1 只在这里生成一次，同一轮次首条 system 消息字节保持不变，以命中 Prefix Cache。</li>
+                </ul></dd>
+              <dt>CA-08</dt><dd class="case"><code>platform</code> 在 allowed_scopes 内，Skill 进入 L1。实测 L1 为 130 tok，触发方式为 <code>model_auto</code>。</dd>
+            
+              <dt>文件</dt><dd class="src"><ul><li><code>apps/agent/src/compass_agent/skills/runtime.py</code>（resolve_eligible_skills、freeze_skill_work_entry）</li></ul></dd>
+            </dl>
+          </section>
+          <section class="node-card" id="r3">
+            <div class="node-head"><span class="badge">R3</span><span class="t">load_skill(skill_id)：L2 激活</span><span class="tag">单工具 · 省略 path</span></div>
+            <dl>
+              <dt>输入</dt><dd><code>{"skill_id": "anomaly_attribution"}</code>，短名或 <code>builtin:</code> 全名均可。</dd>
+              <dt>输出</dt><dd><code>status=activated</code>、<code>body</code>（L2 正文）、<code>availableFiles</code>、<code>sandboxMountPath</code>、<code>recommendedTools</code>、<code>nextAction</code>。</dd>
+              <dt>核心逻辑</dt><dd>先归一化 ID（<code>market: / tenant: / user:</code> 为预留命名空间，返回 <code>skill_namespace_unsupported</code>），再校验是否在冻结名单内（<code>skill_not_available</code>）以及单 Run 激活数是否已达 2 个（<code>skill_activation_limit</code>）。已激活再调返回 <code>already_active</code>。正文以 Tool Result 追加到尾部，不回改 <code>messages[0]</code>。</dd>
+              <dt>CA-08</dt><dd class="case">问题里出现“下滑……是不是……请做拆解”，命中 L1 的 when_to_use，模型自发激活。实测 L2 为 1,627 tok。</dd>
+            
+              <dt>文件</dt><dd class="src"><ul><li><code>apps/agent/src/compass_agent/tools/builtin/load_skill/__init__.py</code></li><li><code>apps/agent/src/compass_agent/skills/runtime.py</code>（execute_load_skill_sync）</li></ul></dd>
+            </dl>
+          </section>
+          <section class="node-card" id="r4">
+            <div class="node-head"><span class="badge">R4</span><span class="t">SOP 1：口径锁定与基线复算</span><span class="tag">resolve_semantics · query_metric</span></div>
+            <dl>
+              <dt>输入</dt><dd>指标“净毛利率”，期间 2025-08，对照 2025-07。</dd>
+              <dt>输出</dt><dd>正式口径（会计确认期）、当期值、基期值、变动 pp。</dd>
+              <dt>核心逻辑</dt><dd>护栏 1：未实查复算前，不得沿用口头涨跌幅。基数与提问有出入时，结论首段要先交代实测口径值。</dd>
+              <dt>CA-08</dt><dd class="case">42.51% → 39.96%，-2.55pp，与提问一致。满足必检项 <code>metric_baseline_locked</code>。</dd>
+            
+              <dt>文件</dt><dd class="src"><ul><li><code>apps/agent/src/compass_agent/tools/business/resolve_semantics/__init__.py</code></li><li><code>apps/agent/src/compass_agent/tools/business/query_metric/__init__.py</code></li></ul></dd>
+            </dl>
+          </section>
+          <section class="node-card" id="r5">
+            <div class="node-head"><span class="badge">R5</span><span class="t">SOP 2：load_skill(skill_id, path) 读 L3</span><span class="tag">单工具 · 传入 path</span></div>
+            <dl>
+              <dt>输入</dt><dd><code>path="references/gross_margin_mix_tree.md"</code></dd>
+              <dt>输出</dt><dd><code>status=loaded</code> + <code>content</code>：价-本-折让-品类结构拆解算式、Kitagawa 二元分解与辛普森悖论判据。</dd>
+              <dt>核心逻辑</dt><dd>白名单正则加包内存在性校验，越界时返回 <code>invalid_skill_path</code> 和候选路径；记入 <code>read_refs</code>，同 Run 重复读取返回 <code>already_loaded_in_run</code>。L2 声明“单次任务只读一份匹配手册”，防止模型把三份手册全部读一遍。</dd>
+              <dt>CA-08</dt><dd class="case">实测只读了这一份 L3（1,694 tok），没有越界读取 GMV 或履约手册。</dd>
+            
+              <dt>文件</dt><dd class="src"><ul><li><code>apps/agent/src/compass_agent/tools/builtin/load_skill/__init__.py</code></li><li><code>apps/agent/src/compass_agent/skills/runtime.py</code>（execute_load_skill_sync）</li><li><code>apps/agent/src/compass_agent/prompts/skills/anomaly_attribution/references/gross_margin_mix_tree.md</code></li></ul></dd>
+            </dl>
+          </section>
+          <section class="node-card" id="r6">
+            <div class="node-head"><span class="badge">R6</span><span class="t">SOP 3：多维取数与效应分离</span><span class="tag">database_query · python_analysis</span></div>
+            <dl>
+              <dt>输入</dt><dd>品类 × 月（07 / 08）的收入与成本明细；沙箱代码按 L3 算式计算。</dd>
+              <dt>输出</dt><dd>Rate / Mix 分解结果，贡献度 CSV 与瀑布图 PNG 写入 <code>artifacts_dir</code>。</dd>
+              <dt>核心逻辑</dt><dd>
+                <ul>
+                  <li>正式聚合优先用 <code>query_metric</code>，细粒度交叉表用 <code>database_query</code>；<code>python_analysis</code> 只能基于已授权的 <code>source_query_id</code>。</li>
+                  <li>护栏 2：比率型指标没算分母权重变化前，不得断定子品类自身恶化。</li>
+                  <li>本题存在结构背离，不满足早停条件，需要完整完成分解。</li>
+                </ul></dd>
+              <dt>CA-08</dt><dd class="case">Mix -1.69pp（66.3%）、Rate -0.86pp（33.7%）；户外外套权重 62.9% → 26.9%，贡献 Mix -0.87pp；车灯与车包 +7.04pp、公路跑鞋 +1.63pp 自身毛利率反升。满足必检项 <code>multidimensional_or_mix_decomposed</code>。</dd>
+            
+              <dt>文件</dt><dd class="src"><ul><li><code>apps/agent/src/compass_agent/tools/builtin/database_query/__init__.py</code></li><li><code>apps/agent/src/compass_agent/tools/builtin/python_analysis/__init__.py</code></li><li><code>deploy/sandbox/runner.py</code></li></ul></dd>
+            </dl>
+          </section>
+          <section class="node-card" id="r7">
+            <div class="node-head"><span class="badge">R7</span><span class="t">SOP 4：跨源非结构化验真</span><span class="tag">search_documents · read_document</span></div>
+            <dl>
+              <dt>输入</dt><dd>异常时段前后的调价、活动、供应链、仓配公告检索词。</dd>
+              <dt>输出</dt><dd>候选事件原文，以及“主因证据 / 已排除干扰项”的归类。</dd>
+              <dt>核心逻辑</dt><dd>护栏 3：同时校验事件生效时间窗与受影响的区域、品类、渠道，必须与 R6 定位的异常单元一致才能定性为主因；时间相近但范围不符的事件列入“已排除伪相关”。</dd>
+              <dt>CA-08</dt><dd class="case">课件把 CA-08 列为含干扰文档的题（E4 统计范围）。数据已显示子品类毛利率不降反升，降价类文档即使命中也只能列为已排除项。满足必检项 <code>cross_source_document_checked</code>。</dd>
+            
+              <dt>文件</dt><dd class="src"><ul><li><code>apps/agent/src/compass_agent/tools/business/search_documents/__init__.py</code></li><li><code>apps/agent/src/compass_agent/tools/business/read_document/__init__.py</code></li></ul></dd>
+            </dl>
+          </section>
+          <section class="node-card guard" id="r8">
+            <div class="node-head"><span class="badge">R8</span><span class="t">final_answer + SkillCompletionCheck</span><span class="tag">有界完成度核验</span></div>
+            <dl>
+              <dt>输入</dt><dd>本 Run 已完成的工具回执；激活 Skill 声明的 <code>completion_checks</code>。</dd>
+              <dt>输出</dt><dd>通过后进入流式回答与产物落盘；缺项时返回 <code>skill_completion_incomplete</code> 和缺项清单。</dd>
+              <dt>核心逻辑</dt><dd>三项必检：口径基线（有语义或查询回执）、多维或结构拆解（有 python_analysis，或查询 ≥ 2 次，或有权限受限回执）、文档核查（可见工具含 search_documents 时必须调用过）。缺项时置 <code>completion_retried=true</code>，只打回一次；已补证过或步数触底时直接放行。</dd>
+              <dt>CA-08</dt><dd class="case">按 SOP 路径，三项全部满足，一次通过，输出“已证实主因 / 次因 / 已排除 / 待核实”的分级结论。</dd>
+            
+              <dt>文件</dt><dd class="src"><ul><li><code>apps/agent/src/compass_agent/tools/builtin/final_answer/__init__.py</code></li><li><code>apps/agent/src/compass_agent/skills/completion.py</code>（guard_final_answer_skill_completion）</li></ul></dd>
+            </dl>
+          </section>
+        </div>
+
+        <h3>3.3 阶段三 · 交付与观测</h3>
+        <div class="node-grid">
+          <section class="node-card" id="o1">
+            <div class="node-head"><span class="badge o">O1</span><span class="t">多模态产物 agent_artifact</span><span class="tag">采集与展示</span></div>
+            <dl>
+              <dt>输入</dt><dd>沙箱 <code>executions/&lt;id&gt;/artifacts/</code> 下的文件。</dd>
+              <dt>输出</dt><dd><code>attribution-report.md</code>、<code>contribution-breakdown.csv</code>、<code>attribution-waterfall.png</code>、<code>attribution-summary.json</code>，在前端显示为产物卡片组。</dd>
+              <dt>核心逻辑</dt><dd>采集约束为 <code>O_NOFOLLOW</code>、<code>S_ISREG</code>、<code>st_nlink == 1</code>，每步最多 4 个文件（图像 ≤ 512 KiB、文本 ≤ 256 KiB、合计 ≤ 1.2 MiB）。入库时在 <code>scope</code> 中记录 skill_id、skill_generation、artifact_role、title；预览和下载复用 <code>require_run_sources</code> 实时复核，撤权后返回 403。</dd>
+              <dt>CA-08</dt><dd class="case">期望产出完整报告、CSV 与瀑布图。课件第 2 轮报告指出，模型尚未主动调用 <code>python_analysis</code> 落盘产物，E5 = 0%。</dd>
+            
+              <dt>文件</dt><dd class="src"><ul><li><code>deploy/sandbox/collector.py</code></li><li><code>apps/agent/src/compass_agent/tools/artifacts.py</code></li><li><code>apps/web/src/components/skill-artifact-group.tsx</code></li></ul></dd>
+            </dl>
+          </section>
+          <section class="node-card" id="o2">
+            <div class="node-head"><span class="badge o">O2</span><span class="t">单步 skillAssembly</span><span class="tag">ContextOps 节点详情</span></div>
+            <dl>
+              <dt>输入</dt><dd>每步的 work-entry 与 activated 私有状态。</dd>
+              <dt>输出</dt><dd><code>context_decision_summary</code> 新增三列 <code>skill_trigger_mode</code>、<code>active_skill_ids</code>、<code>skill_tokens</code>，完整明细存入 <code>decisions_json.skillAssembly</code>。</dd>
+              <dt>核心逻辑</dt><dd>节点详情展示候选与排除原因、触发模式、绑定代次与读取源、已读 L3、联动解锁的工具，以及 L1/L2/L3 字节与 Token 占比。</dd>
+              <dt>CA-08</dt><dd class="case"><code>model_auto</code>；skill_tokens = 3,451（130 + 1,627 + 1,694）。</dd>
+            
+              <dt>文件</dt><dd class="src"><ul><li><code>apps/agent/src/compass_agent/skills/runtime.py</code>（build_skill_assembly_trace）</li><li><code>apps/agent/src/compass_agent/context_ops/recorder.py</code></li><li><code>apps/agent/src/compass_agent/context_ops/entities.py</code></li></ul></dd>
+            </dl>
+          </section>
+          <section class="node-card" id="o3">
+            <div class="node-head"><span class="badge o">O3</span><span class="t">「Skill 观测」页签</span><span class="tag">skills_overview</span></div>
+            <dl>
+              <dt>输入</dt><dd>时间窗内各 Run 的摘要列。</dd>
+              <dt>输出</dt><dd>激活次数、触发方式占比、四阶漏斗（L1 曝光 → L2 激活 → L3 深读 → 一次通过）、平均耗时 / Token / 补证率对比表、异常 Run 回放入口。</dd>
+              <dt>核心逻辑</dt><dd>用三列汇总加复合索引做毫秒级无正文聚合，不解密上下文快照。</dd>
+              <dt>CA-08</dt><dd class="case">本题进入 L3 深读层；终态为 run_timeout，不计入“一次通过”。</dd>
+            
+              <dt>文件</dt><dd class="src"><ul><li><code>apps/agent/src/compass_agent/context_ops/analytics.py</code>（skills_overview）</li><li><code>apps/web/src/features/contextops/panels.tsx</code></li></ul></dd>
+            </dl>
+          </section>
+        </div>
+
+        <h3>3.4 阶段四 · 评测与调优闭环</h3>
+        <div class="node-grid">
+          <section class="node-card" id="e1">
+            <div class="node-head"><span class="badge e">E1</span><span class="t">12 Case 实库反推金标准</span><span class="tag">金标准数据集</span></div>
+            <dl>
+              <dt>输入</dt><dd>零售数据包 <code>diagnostic-v3-20261019</code>（tenant 101）。</dd>
+              <dt>输出</dt><dd>5 个梯度共 12 题：反例 2、单因 2、多因对冲 3、结构移位 3、伪相关与受限 2。</dd>
+              <dt>核心逻辑</dt><dd>按“探索假设 → 多路径 SQL 与 Python 交叉验证 → 三重校验锁定金标准 → 反向定义提问”构建；数据先于题目确定，不凭空编造剧情。</dd>
+              <dt>CA-08</dt><dd class="case">核心标杆题：要求算出 Rate -0.86 / Mix -1.69（66.3%），并指出低毛利品类自身毛利率反升、但权重扩大拉低了大盘。</dd>
+            
+              <dt>文件</dt><dd class="src"><ul><li><code>apps/agent/tests/skill_eval/dataset.json</code></li></ul></dd>
+            </dl>
+          </section>
+          <section class="node-card" id="e2">
+            <div class="node-head"><span class="badge e">E2</span><span class="t">v0 / v1 / v2 对照与在线实测</span><span class="tag">对照与在线实测</span></div>
+            <dl>
+              <dt>输入</dt><dd>同一模型、温度 0、相同数据与文档版本。</dd>
+              <dt>输出</dt><dd>三组单变量对照结果；在线两轮实测 R1（2026-12-01）与 R2（2026-12-02，gen = 83）。</dd>
+              <dt>核心逻辑</dt><dd>v0 无技能暴露漏判；v1 把约 6,200 tok 规则一次性塞入，导致简单题白耗 Token、长文遗忘、单因题空转；v2 采用 L1 正反边界 + L2 主干早停 + L3 互斥单读 + 单次门禁。</dd>
+              <dt>CA-08</dt><dd class="case">R1：failed（run_timeout，301 s）。R2：failed（run_timeout，484 s），工具 19 / 预算 8，输入 208,031 tok，缓存命中 88.5%，L3 命中正确手册。</dd>
+            
+              <dt>文件</dt><dd class="src"><ul><li><code>apps/agent/tests/skill_eval/harness.py</code></li><li><code>apps/agent/tests/skill_eval/live.py</code></li><li><code>apps/agent/tests/skill_eval/runner.py</code></li></ul></dd>
+            </dl>
+          </section>
+          <section class="node-card" id="e3">
+            <div class="node-head"><span class="badge e">E3</span><span class="t">三维 10 项指标</span><span class="tag">评分器</span></div>
+            <dl>
+              <dt>输入</dt><dd>每题的轨迹、终答、产物与 Token 账。</dd>
+              <dt>输出</dt><dd>效果 E1 触发 F1、E2 SOP 合规、E3 根因与结构召回、E4 伪相关排除、E5 产物与文数一致；性能 P1 耗时、P2 轮数与步数、P3 冗余率；成本 C1 Skill Token 占比、C2 缓存命中与成本。</dd>
+              <dt>核心逻辑</dt><dd>全部指标离线确定性复算，避免凭主观印象评判 Skill 优劣。</dd>
+              <dt>CA-08</dt><dd class="case">计入 E3（辛普森识别）和 E4（干扰文档排除）。R2 全集结果：E1 = 1.0000，C2 = 82.64%，C1 = 1.04%（较 v1 降 45.0%），P2 均值 19.6 次。</dd>
+            
+              <dt>文件</dt><dd class="src"><ul><li><code>apps/agent/tests/skill_eval/metrics.py</code></li></ul></dd>
+            </dl>
+          </section>
+          <section class="node-card" id="e4">
+            <div class="node-head"><span class="badge e">E4</span><span class="t">调优处方回写资产包</span><span class="tag">退化信号 → 处方</span></div>
+            <dl>
+              <dt>输入</dt><dd>ContextOps 观测到的退化信号与失败轨迹。</dd>
+              <dt>输出</dt><dd>修订后的 <code>apps/agent/src/compass_agent/prompts/skills/anomaly_attribution/SKILL.md</code> 或 L3 文件，经 PromptOps 发布新代次（回到 P3）。</dd>
+              <dt>核心逻辑</dt><dd>
+                <ul>
+                  <li>简单题出现 L2 激活 → 收紧 when_to_use 的反向边界。</li>
+                  <li>三份手册全读 → 写明“指标族 → 唯一手册”。</li>
+                  <li>漏做文档验真 → 公式下沉 L3，并启用单次门禁。</li>
+                  <li>单因题空转 → 加入 85% 早停条件。</li>
+                </ul></dd>
+              <dt>CA-08</dt><dd class="case">课件给出的下一轮重点：复杂题 15–19 次查询触及 600 s 上限，需要压缩工具步数；L2 要写明触发 <code>python_analysis</code> 产出图表的条件，以拉升 E5。</dd>
+            
+              <dt>文件</dt><dd class="src"><ul><li><code>apps/agent/src/compass_agent/prompts/skills/anomaly_attribution/SKILL.md</code></li><li><code>apps/agent/src/compass_agent/prompts/skills/anomaly_attribution/references/</code></li></ul></dd>
+            </dl>
+          </section>
+        </div>
+
+        <h2 id="demo">4. 交互演示：逐步回放 CA-08 的一次 Run</h2>
+        <p>
+          点击“下一步”或按键盘 ← → 逐步播放。每一步展示执行者、调用参数、回执、私有状态变化，以及 SOP 进度、完成度必检项和上下文窗口的增长情况。最后一步可以切换到“漏做验真”的分支，查看门禁如何打回。
+        </p>
+
+        <div class="demo" id="demo-root">
+          <div class="demo-bar">
+            <span class="title">CA-08 · 2025-08 净毛利率下滑归因</span>
+            <button class="btn" type="button" id="prev">← 上一步</button>
+            <button class="btn primary" type="button" id="next">下一步 →</button>
+            <button class="btn" type="button" id="play">▶ 自动播放</button>
+          </div>
+          <div class="stage-map" id="stage-map" aria-label="阶段进度"></div>
+          <div class="demo-body">
+            <ol class="step-list" id="step-list"></ol>
+            <div class="panel" aria-live="polite">
+              <div class="panel-head">
+                <span class="actor" id="actor"></span>
+                <span class="muted" id="counter"></span>
+              </div>
+              <h3 id="step-title"></h3>
+              <p class="why" id="step-why"></p>
+              <div class="io">
+                <section><h5 id="call-label">调用 / 输入</h5><pre id="call"></pre></section>
+                <section><h5>回执 / 输出</h5><pre id="result"></pre></section>
+              </div>
+              <div class="state-pre"><h5 class="muted" style="margin: 0 0 4px; font-size: 12px">私有状态与记录变化</h5><pre id="state"></pre></div>
+              <div class="tagline" id="point"></div>
+              <div class="branch" id="branch" hidden>
+                <button class="btn" type="button" id="branch-btn">切换分支：如果模型跳过 SOP 4 直接提交</button>
+                <pre id="branch-pre" hidden></pre>
+              </div>
+              <div class="side">
+                <div><h5>五步 SOP 进度</h5><div class="sop" id="sop"></div></div>
+                <div><h5>SkillCompletionCheck 必检项</h5><ul class="checks" id="checks"></ul></div>
+                <div>
+                  <h5>上下文窗口（追加，不回改）</h5>
+                  <div class="ctx" id="ctx"></div>
+                  <div class="ctx-legend">
+                    <span><b style="background: #9fb9aa"></b>system + L1</span>
+                    <span><b style="background: #245847"></b>L2</span>
+                    <span><b style="background: #807049"></b>L3</span>
+                    <span><b style="background: #c9d8c4"></b>工具回执</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <h2 id="takeaways">5. 这个案例要带走的结论</h2>
+        <ol class="rules">
+          <li><strong>Skill 只决定“怎么做”，工具负责“做”。</strong>L1 决定何时想起它，L2 给出五步顺序和护栏，L3 提供算式。查询、计算、检索都由业务工具完成，权限由 Runtime 复核。</li>
+          <li><strong>一个工具管两级加载。</strong><code>load_skill</code> 省略 path 激活 L2，传入 path 读 L3，同路径去重；省掉 <code>read_skill_reference</code> 工具槽位，也不回改系统消息。</li>
+          <li><strong>状态冻结加单调增长。</strong><code>work-entry</code> 在入口冻结一次，<code>activated</code> 只增不减（上限 2），<code>completion_retried</code> 只能单向置 true，跨副本接管后仍能精确恢复。</li>
+          <li><strong>门禁有界。</strong>完成度核验只打回一次，权限拒绝视为已排查，步数触底时放行，避免把 Run 拖进死循环。</li>
+          <li><strong>用实测数据驱动调优。</strong>CA-08 在 R2 已能精准触发、精准选读 L3，失败原因集中在工具步数过多（19 次，预算 8）导致超时。下一轮应压缩查询步数，并明确产物触发条件。</li>
+        </ol>
+
+        <h2 id="sources">6. 课件出处</h2>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>内容</th><th>课件位置</th></tr></thead>
+            <tbody>
+              <tr><td>架构、私有状态、代次同步、四维触发、load_skill 与完成度核验代码、产物采集、ContextOps</td><td><code>learning/raw/site/resources/lessons/29/technical-design.md</code>、<code>learning/raw/site/resources/lessons/29/technical-design.html</code></td></tr>
+              <tr><td>四类病灶、三类分解模型、五步 SOP、技能包分层、SKILL.md 规范、12 Case 金标准、10 项指标、调优处方</td><td><code>learning/raw/site/resources/lessons/29/skill-sop-and-tuning.md</code>、<code>learning/raw/site/resources/lessons/29/skill-sop-and-tuning.html</code></td></tr>
+              <tr><td>R1 / R2 指标、逐题终态、L3 路由矩阵、L1/L2/L3 Token</td><td><code>learning/raw/site/resources/lessons/29/skill-benchmark-report.md</code>、<code>learning/raw/site/resources/lessons/29/skill-benchmark-report.html</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </article>
+    </div>
+
+    <script>
+      const T = { l1: 130, l2: 1627, l3: 1694 };
+      const STAGES = ["受理", "work 入口", "L2 激活", "SOP 1", "SOP 2 · L3", "SOP 3", "SOP 4", "SOP 5 收口", "产物与观测", "评测判分"];
+      const CHECKS = [["口径基线已锁定", "metric_baseline_locked"], ["多维 / 结构已拆解", "multidimensional_or_mix_decomposed"], ["跨源文档已核查", "cross_source_document_checked"]];
+
+      const STEPS = [
+        {
+          stage: 0, actor: "user", label: "用户提问",
+          title: "用户在分析 Chat 中提出 CA-08 问题",
+          why: "platform 作用域成员提问。这次没有用 / 选择技能胶囊，是否加载 Skill 交给模型判断。",
+          callLabel: "输入",
+          call: "POST /runs\n{\n  \"question\": \"2025 年 8 月全站净毛利率环比 7 月下滑 2.55 个百分点（42.51%→39.96%），是不是各品类商品降价导致的？请做结构与率值定量拆解。\",\n  \"constraints\": { \"toolSelection\": { \"skillIds\": [] } }\n}",
+          result: "Run 已受理，进入 identify 阶段",
+          state: "（尚无 Skill 状态）",
+          point: "用户的直觉是“降价”。这道题考察模型能否用定量结果推翻直觉。",
+          sop: 0, checks: [0, 0, 0], ctx: { l1: false, l2: false, l3: false, tools: 0 }
+        },
+        {
+          stage: 0, actor: "runtime", label: "固定代次",
+          title: "Run 受理：固定 PromptOps generation 并核验代次目录",
+          why: "Run 固定一个不可变代次；发布新版本不影响在途 Run。",
+          call: "SkillBundleSyncer.ensure_materialized(tx, generation=14)",
+          result: "命中内存缓存 + .ready.json 校验通过\n→ /var/lib/compass/skills/builtin/g14_9f2c8a1b0e3d/\n   anomaly_attribution/SKILL.md\n   anomaly_attribution/references/*.md（3 份）\n   anomaly_attribution/templates/attribution_report.md",
+          state: "agent_run.config_snapshot.generation = 14\n（课件示例代次；第 2 轮实测为 gen = 83）",
+          point: "缺少 .ready.json 时会幂等补物化：staging → fsync → os.replace，多副本并发只生效一份。",
+          sop: 0, checks: [0, 0, 0], ctx: { l1: false, l2: false, l3: false, tools: 0 }
+        },
+        {
+          stage: 1, actor: "runtime", label: "硬门禁 + L1",
+          title: "identify → work 入口：硬门禁裁剪并冻结 L1 目录",
+          why: "先判断谁能看见这个 Skill，再决定怎么触发。L1 写进系统提示词后，本轮不再改写。",
+          call: "resolve_eligible_skills(\n  scope_profile=\"platform\", caller_role=\"model\",\n  capability_grants={database_read, …},\n  requested_skill_ids=()\n)",
+          result: "## 可用内置场景技能（<available_skills>）\n- `anomaly_attribution`（全限定 `builtin:anomaly_attribution` · 经营异动多维归因诊断）：针对 GMV、净毛利率、转化率、退货率等核心经营指标异常波动……触发边界：用户询问核心经营指标同环比异常上涨/下滑的根本原因……时挂载；简单单值查询、口径释义或闲聊切勿挂载。",
+          state: "save_private skills/v1/work-entry/root\n{\n  \"generation\": 14,\n  \"eligible_ids\": [\"builtin:anomaly_attribution\"],\n  \"excluded\": [],\n  \"slash_preloaded\": [],\n  \"scene_hinted\": [],\n  \"l1_catalog_markdown\": \"## 可用内置场景技能…\"\n}",
+          point: "这一步只占 L1 约 130 tok（实测）。之后所有 load_skill 调用都只认这份冻结名单。",
+          sop: 0, checks: [0, 0, 0], ctx: { l1: true, l2: false, l3: false, tools: 0 }
+        },
+        {
+          stage: 2, actor: "model", label: "load_skill · L2",
+          title: "模型自发调用 load_skill，激活 L2 主干规程",
+          why: "问题包含“下滑 + 是不是……导致 + 请拆解”，命中 L1 的 when_to_use。模型选择先读规程再动手。",
+          call: "load_skill({\n  \"skill_id\": \"anomaly_attribution\"\n})",
+          result: "{\n  \"status\": \"activated\",\n  \"skillId\": \"builtin:anomaly_attribution\",\n  \"slug\": \"anomaly_attribution\",\n  \"title\": \"经营异动多维归因诊断\",\n  \"generation\": 14,\n  \"body\": \"# 经营异动多维归因诊断规程（v2）\\n## 1. 使命与适用边界 …\\n## 2. L3 分支手册按需路由表 …\\n## 3. 五步标准执行 SOP …\\n## 4. 四条硬性推理护栏 …\",\n  \"availableFiles\": [\n    \"references/gross_margin_mix_tree.md\",\n    \"references/gmv_traffic_tree.md\",\n    \"references/fulfillment_return_playbook.md\",\n    \"templates/attribution_report.md\"\n  ],\n  \"sandboxMountPath\": \"/mnt/skills/builtin/g14_9f2c8a1b0e3d/anomaly_attribution\",\n  \"recommendedTools\": [\"resolve_semantics\", \"query_metric\", \"database_query\", \"python_analysis\", \"search_documents\", \"read_document\"],\n  \"nextAction\": \"请先执行第 1 步锁定指标口径，随后调用 load_skill(skill_id, path='references/...') 读取唯一匹配的参考手册。\"\n}",
+          state: "save_private skills/v1/activated/root\n{\n  \"activated\": [\"builtin:anomaly_attribution\"],\n  \"read_refs\": {},\n  \"completion_retried\": false\n}\nskill_trigger_mode = model_auto",
+          point: "L2 作为工具回执追加在上下文尾部（实测 1,627 tok），首条 system 消息字节不变，Prefix Cache 继续命中。",
+          sop: 0, checks: [0, 0, 0], ctx: { l1: true, l2: true, l3: false, tools: 0 }
+        },
+        {
+          stage: 3, actor: "tool", label: "resolve_semantics",
+          title: "SOP 1：解析“净毛利率”的正式口径",
+          why: "护栏 1：未经语义或数据库实查复算前，禁止沿用口头涨跌幅。",
+          call: "resolve_semantics({\n  \"mention\": \"净毛利率\",\n  \"start\": \"2025-08-01\", \"end\": \"2025-08-31\"\n})",
+          result: "受控查询引用 query_ref = …\n指标定义：会计确认口径（按妥投与退货受理确认收入/成本分录）\n单位：%",
+          state: "（工具回执记入 public_view，供完成度核验读取）",
+          point: "先固定指标版本和口径，避免用含税下单额等错误口径计算。",
+          sop: 1, checks: [0, 0, 0], ctx: { l1: true, l2: true, l3: false, tools: 1 }
+        },
+        {
+          stage: 3, actor: "tool", label: "query_metric",
+          title: "SOP 1：复算当期与基期，锁定变动量",
+          why: "确认提问里的 -2.55pp 是否与实测一致。",
+          call: "query_metric({\n  \"query_ref\": \"…\",\n  \"compare_to\": \"previous\"\n})",
+          result: "2025-07 净毛利率 42.51%\n2025-08 净毛利率 39.96%\n变动 -2.55pp（与提问一致）",
+          state: "必检项 metric_baseline_locked ✓",
+          point: "基线锁定后，后续所有拆解都以 -2.55pp 为总量，分项之和必须零残差。",
+          sop: 1, checks: [1, 0, 0], ctx: { l1: true, l2: true, l3: false, tools: 2 }
+        },
+        {
+          stage: 4, actor: "model", label: "load_skill · L3",
+          title: "SOP 2：按路由表只读一份毛利分解手册",
+          why: "L2 路由表规定“净毛利率 / 毛利额 / 折让 / 成本率 → gross_margin_mix_tree.md”，单次任务只读这一份。",
+          call: "load_skill({\n  \"skill_id\": \"anomaly_attribution\",\n  \"path\": \"references/gross_margin_mix_tree.md\"\n})",
+          result: "{\n  \"status\": \"loaded\",\n  \"skillId\": \"builtin:anomaly_attribution\",\n  \"path\": \"references/gross_margin_mix_tree.md\",\n  \"content\": \"价-本-折让-品类结构拆解算式；\\nKitagawa：ΔM = Σ w̄ᵢ(mᵢ,t − mᵢ,0)  [Rate]\\n          + Σ (wᵢ,t − wᵢ,0)(m̄ᵢ − M̄)  [Mix]\\n辛普森悖论判据：子维度率值不降而整体下降，或 Mix 占比 ≥ 60% → 判定结构移位主导 …\"\n}",
+          state: "skills/v1/activated/root\n  read_refs: {\"builtin:anomaly_attribution\": [\"references/gross_margin_mix_tree.md\"]}",
+          point: "同一 Run 再次读取这份手册会返回 already_loaded_in_run；路径越界会返回 invalid_skill_path 和候选路径。实测 L3 为 1,694 tok。",
+          sop: 2, checks: [1, 0, 0], ctx: { l1: true, l2: true, l3: true, tools: 2 }
+        },
+        {
+          stage: 5, actor: "tool", label: "database_query",
+          title: "SOP 3：一次取齐“品类 × 月”的收入与成本",
+          why: "Kitagawa 需要每个品类在 07、08 两期的收入权重 w 与自身毛利率 m。",
+          call: "database_query({\n  \"sql\": \"WITH rev AS (… 按品类、月汇总确认收入 …),\\n           cost AS (… 按品类、月汇总销售成本 …)\\n      SELECT ym, category, rev, cost, rev - cost AS gp\\n      FROM rev FULL JOIN cost USING (ym, category)\\n      WHERE ym IN ('2025-07','2025-08')\"\n})",
+          result: "sourceQueryId = …（已授权行集）\ncolumns: ym, category, rev, cost, gp\nrows: 07/08 × 各品类（户外外套、车灯与车包、公路跑鞋 …）",
+          state: "查询回执登记为本 Run 的授权输入，python_analysis 只能引用它",
+          point: "细粒度交叉表用 database_query；数据在当前用户获准的只读连接上执行，并受 RLS 约束。",
+          sop: 3, checks: [1, 0, 0], ctx: { l1: true, l2: true, l3: true, tools: 3 }
+        },
+        {
+          stage: 5, actor: "tool", label: "python_analysis",
+          title: "SOP 3：沙箱内完成 Rate / Mix 无残差分解并产出文件",
+          why: "护栏 2：比率型指标没算分母权重变化前，不得断定子品类自身恶化。本题存在结构背离，不满足早停条件。",
+          call: "python_analysis({\n  \"source_query_id\": \"…\",\n  \"code\": \"# 按 L3 Kitagawa 算式计算各品类 rate_pp / mix_pp\\n# 写 artifacts_dir/contribution-breakdown.csv\\n# 保存 chart_path / attribution-waterfall.png\"\n})",
+          result: "{\n  \"delta_pp\": -2.55,\n  \"rate_effect_pp\": -0.86, \"rate_share\": \"33.7%\",\n  \"mix_effect_pp\": -1.69,  \"mix_share\": \"66.3%\",\n  \"top_mix_driver\": {\n    \"category\": \"户外外套\", \"margin\": \"43.9%\",\n    \"weight\": \"62.9% → 26.9%\", \"mix_pp\": -0.87\n  },\n  \"rate_rising\": {\"车灯与车包\": \"+7.04pp\", \"公路跑鞋\": \"+1.63pp\"},\n  \"verdict\": \"Mix Shift 主导（Mix 占比 66.3% ≥ 60%）\"\n}\nartifacts: contribution-breakdown.csv, attribution-waterfall.png",
+          state: "必检项 multidimensional_or_mix_decomposed ✓\n沙箱 /mnt/skills 只读，/workspace 可写",
+          point: "关键反转：低毛利品类自身毛利率反升，但占比翻倍拉低了大盘。“全线降价”的直觉被定量推翻。",
+          sop: 3, checks: [1, 1, 0], ctx: { l1: true, l2: true, l3: true, tools: 4 }
+        },
+        {
+          stage: 6, actor: "tool", label: "search_documents",
+          title: "SOP 4：检索同期调价、活动与供应公告",
+          why: "要为户外外套权重骤降找业务机制，同时排查“降价”类文档是否构成伪相关。",
+          call: "search_documents({\n  \"query\": \"2025 年 8 月 调价 促销 户外外套\"\n})",
+          result: "命中候选段落 ref = …（标题、发布时间、适用范围）\n参考：课件 CA-03 金标准指出，8 月户外外套回落对应\nPRICE_2025_SOFTSHELL 干预队列观察窗于 2025-08-01 成熟结束",
+          state: "必检项 cross_source_document_checked ✓（判定依据：search_documents 回执成功）",
+          point: "检索命中只是候选，下一步必须读原文，核对时间窗和影响范围。",
+          sop: 4, checks: [1, 1, 1], ctx: { l1: true, l2: true, l3: true, tools: 5 }
+        },
+        {
+          stage: 6, actor: "tool", label: "read_document",
+          title: "SOP 4：读原文，按护栏 3 做时空双重校验",
+          why: "事件生效时间窗和受影响的品类、渠道都要与 SOP 3 定位的异常单元一致，才能定性为主因。",
+          call: "read_document({\n  \"ref\": \"…\",\n  \"offset\": 0\n})",
+          result: "核对结论：\n· 与户外外套权重骤降在时间和品类上吻合的事件 → 作为结构移位的业务机制证据\n· 时间或范围不匹配的降价 / 活动文档 → 列入“已排除伪相关干扰假设”",
+          state: "必检项不变；门禁只检查是否调用过 search_documents，原文核对质量由护栏 3 与评测 E4 约束",
+          point: "课件把 CA-08 列为含干扰文档的题，E4 要求 100% 排除时空不匹配的干扰项。",
+          sop: 4, checks: [1, 1, 1], ctx: { l1: true, l2: true, l3: true, tools: 6 }
+        },
+        {
+          stage: 7, actor: "runtime", label: "final_answer + 门禁",
+          title: "SOP 5：final_answer 前过 SkillCompletionCheck",
+          why: "Runtime 读取激活 Skill 的 completion_checks，对照已完成的工具回执逐项核验。",
+          call: "final_answer({ \"mode\": \"evidence\", \"completion\": \"complete\" })",
+          result: "SkillCompletionCheck：3/3 通过 → 放行\n\n分级结论：\n【已证实主因】品类结构移位：Mix -1.69pp（66.3%），户外外套权重 62.9%→26.9%\n【次要因子】纯率效应 -0.86pp（33.7%）\n【已排除】“全线降价”：车灯与车包 +7.04pp、公路跑鞋 +1.63pp 自身毛利率反升；时空不匹配的文档\n【待核实与建议】高毛利品类占比回落的经营动作复盘，绑定责任域与复盘指标",
+          state: "completion_retried 保持 false（未触发补证）",
+          point: "护栏 4：正文引用的每一处金额、百分点和占比，必须与本轮工具回执和交付产物完全一致。",
+          branch: "如果模型在第 6 步后直接调用 final_answer（跳过 SOP 4）：\n\nActionableToolError {\n  \"code\": \"skill_completion_incomplete\",\n  \"category\": \"switch_tool\",\n  \"message\": \"提交最终归因报告前缺少必检分析步骤。\",\n  \"candidates\": [\"cross_source_document_checked\"],\n  \"next_action\": \"请先补齐以下必检步骤（仅提示一次）：尚未调用 search_documents 核查同期大促、调价或供应链公告（排除伪相关干扰）\"\n}\n\n状态：completion_retried = true（单向置位）\n→ 模型补调 search_documents / read_document 后再次提交；第二次不再核验，直接放行。",
+          sop: 5, checks: [1, 1, 1], ctx: { l1: true, l2: true, l3: true, tools: 7 }
+        },
+        {
+          stage: 8, actor: "runtime", label: "产物与观测",
+          title: "产物落库 agent_artifact，观测写入 ContextOps",
+          why: "沙箱回收后产物仍可查；撤权后再次下载返回 403。",
+          call: "collector.collect_named_artifacts(exec_dir_fd)\nrecorder: receipt[\"skillAssembly\"] → context_decision_summary",
+          result: "agent_artifact.scope = {\n  \"origin\": \"skill\",\n  \"skill_id\": \"builtin:anomaly_attribution\",\n  \"skill_generation\": 14,\n  \"artifact_role\": \"attribution_report\",\n  \"title\": \"全站 2025-08 净毛利率异动归因诊断报告\"\n}\n文件：attribution-report.md · contribution-breakdown.csv · attribution-waterfall.png · attribution-summary.json",
+          state: "context_decision_summary：\n  skill_trigger_mode = \"model_auto\"\n  active_skill_ids   = [\"builtin:anomaly_attribution\"]\n  skill_tokens       = 3451   # 130 + 1627 + 1694（第 2 轮实测）\ndecisions_json.skillAssembly.read_refs = [\"anomaly_attribution:references/gross_margin_mix_tree.md\"]",
+          point: "第 2 轮实测中，模型普遍没有主动调用 python_analysis 落盘产物（E5 = 0%），这是 SOP 期望与实测的主要差距之一。",
+          sop: 5, checks: [1, 1, 1], ctx: { l1: true, l2: true, l3: true, tools: 7 }
+        },
+        {
+          stage: 9, actor: "eval", label: "评测判分",
+          title: "评测判分：SOP 期望路径与第 2 轮实测对照",
+          why: "评测器离线复算 10 项指标。CA-08 计入 E3 结构召回与 E4 伪相关排除。",
+          callLabel: "SOP 期望",
+          call: "触发：model_auto ✓\nL3：只读 gross_margin_mix_tree.md ✓\n结论：Rate -0.86 / Mix -1.69（66.3%）\n识别低毛利品类率值反升 + 权重扩大\n产出报告、CSV、瀑布图\n工具步数控制在预算内",
+          result: "第 2 轮实测（2026-12-02，gen = 83）：\n终态        failed · run_timeout · 484 s\n工具 / 预算  19 / 8\n输入 Token  208,031，缓存命中 88.5%\nSkill Token 3,451（130 / 1,627 / 1,694）\nL3 路由     ✓ 命中 gross_margin_mix_tree.md\n\n第 1 轮：failed · run_timeout · 301 s",
+          state: "课件给出的下一轮处方：\n· 复杂题 15–19 次查询触及 600 s 上限 → 压缩工具步数（目标 6–10 次）\n· 模型调用层补齐 model_failed 指数退避重试\n· L2 明确触发 python_analysis 产出图表的条件，拉升 E5",
+          point: "触发和 L3 路由已经到位，瓶颈在执行效率。修订资产包后经 PromptOps 发布新代次，回到阶段一形成闭环。",
+          warn: true,
+          sop: 5, checks: [1, 1, 1], ctx: { l1: true, l2: true, l3: true, tools: 7 }
+        }
+      ];
+
+      const $ = (id) => document.getElementById(id);
+      const actorName = { user: "用户", runtime: "Runtime", model: "模型 · load_skill", tool: "业务 / 沙箱工具", eval: "评测器" };
+      let idx = 0;
+      let timer = null;
+
+      const list = $("step-list");
+      STEPS.forEach((s, i) => {
+        const li = document.createElement("li");
+        const b = document.createElement("button");
+        b.type = "button";
+        b.innerHTML = '<span class="n">' + String(i + 1).padStart(2, "0") + "</span><span></span>";
+        b.lastChild.textContent = s.label;
+        b.addEventListener("click", () => { stop(); go(i); });
+        li.appendChild(b);
+        list.appendChild(li);
+      });
+
+      function render() {
+        const s = STEPS[idx];
+        [...list.querySelectorAll("button")].forEach((b, i) => {
+          if (i === idx) b.setAttribute("aria-current", "step");
+          else b.removeAttribute("aria-current");
+        });
+        const map = $("stage-map");
+        map.innerHTML = "";
+        STAGES.forEach((name, i) => {
+          const c = document.createElement("span");
+          c.className = "chip" + (i < s.stage ? " done" : i === s.stage ? " now" : "");
+          c.textContent = name;
+          map.appendChild(c);
+        });
+        const a = $("actor");
+        a.className = "actor " + s.actor;
+        a.textContent = actorName[s.actor];
+        $("counter").textContent = "第 " + (idx + 1) + " / " + STEPS.length + " 步";
+        $("step-title").textContent = s.title;
+        $("step-why").textContent = s.why;
+        $("call-label").textContent = s.callLabel || "调用 / 输入";
+        $("call").textContent = s.call;
+        $("result").textContent = s.result;
+        $("state").textContent = s.state;
+        const p = $("point");
+        p.textContent = s.point;
+        p.className = "tagline" + (s.warn ? " warn" : "");
+        const br = $("branch");
+        br.hidden = !s.branch;
+        $("branch-pre").hidden = true;
+        $("branch-btn").textContent = "切换分支：如果模型跳过 SOP 4 直接提交";
+        if (s.branch) $("branch-pre").textContent = s.branch;
+
+        const sop = $("sop");
+        sop.innerHTML = "";
+        ["口径", "公式树", "拆解", "验真", "结论"].forEach((n, i) => {
+          const e = document.createElement("span");
+          e.textContent = n;
+          if (i < s.sop) e.className = "on";
+          sop.appendChild(e);
+        });
+        const ck = $("checks");
+        ck.innerHTML = "";
+        CHECKS.forEach((n, i) => {
+          const li = document.createElement("li");
+          li.textContent = n[0];
+          const code = document.createElement("code");
+          code.textContent = n[1];
+          li.appendChild(code);
+          if (s.checks[i]) li.className = "ok";
+          ck.appendChild(li);
+        });
+        const ctx = $("ctx");
+        ctx.innerHTML = "";
+        const parts = [];
+        if (s.ctx.l1) parts.push(["#9fb9aa", 18, "system + L1 130 tok"]);
+        if (s.ctx.l2) parts.push(["#245847", 22, "L2 1,627 tok"]);
+        if (s.ctx.l3) parts.push(["#807049", 22, "L3 1,694 tok"]);
+        for (let t = 0; t < s.ctx.tools; t++) parts.push(["#c9d8c4", 5, "工具回执"]);
+        parts.forEach(([color, w, label], i) => {
+          const seg = document.createElement("i");
+          seg.style.background = color;
+          seg.style.width = w + "%";
+          seg.title = label;
+          if (i > 0) seg.style.borderLeft = "1px solid #fff";
+          ctx.appendChild(seg);
+        });
+
+        $("prev").disabled = idx === 0;
+        $("next").disabled = idx === STEPS.length - 1;
+      }
+
+      function go(i) { idx = Math.max(0, Math.min(STEPS.length - 1, i)); render(); }
+      function stop() { if (timer) { clearInterval(timer); timer = null; $("play").textContent = "▶ 自动播放"; } }
+      $("prev").addEventListener("click", () => { stop(); go(idx - 1); });
+      $("next").addEventListener("click", () => { stop(); go(idx + 1); });
+      $("play").addEventListener("click", () => {
+        if (timer) return stop();
+        if (idx === STEPS.length - 1) go(0);
+        $("play").textContent = "❚❚ 暂停";
+        timer = setInterval(() => { if (idx >= STEPS.length - 1) stop(); else go(idx + 1); }, 3200);
+      });
+      $("branch-btn").addEventListener("click", () => {
+        const pre = $("branch-pre");
+        pre.hidden = !pre.hidden;
+        $("branch-btn").textContent = pre.hidden ? "切换分支：如果模型跳过 SOP 4 直接提交" : "收起分支";
+      });
+      document.addEventListener("keydown", (e) => {
+        if (e.target.closest && e.target.closest("input, textarea")) return;
+        const demo = $("demo-root").getBoundingClientRect();
+        if (demo.bottom < 0 || demo.top > innerHeight) return;
+        if (e.key === "ArrowRight") { stop(); go(idx + 1); }
+        if (e.key === "ArrowLeft") { stop(); go(idx - 1); }
+      });
+      render();
+    </script>
+  </body>
+</html>

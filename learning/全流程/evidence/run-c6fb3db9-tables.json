@@ -1,0 +1,19 @@
+{
+ "run_id": "c6fb3db9-ab5b-4ec1-b889-ef509e2b598b",
+ "source": "Agent 库只读：含 run_id 列的表按本 Run 计数",
+ "counts": {
+  "agent_attempt": 30,
+  "agent_checkpoint": 30,
+  "agent_command": 21,
+  "agent_message": 223,
+  "agent_outbox": 93,
+  "agent_run_job": 1,
+  "agent_step": 30,
+  "agent_tool_binding": 28,
+  "context_decision_summary": 12,
+  "context_security_event": 92,
+  "context_snapshot": 12,
+  "model_call": 12,
+  "semantic_metric_offer": 8
+ }
+}

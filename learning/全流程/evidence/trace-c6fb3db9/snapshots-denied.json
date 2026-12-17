@@ -1,0 +1,72 @@
+{
+ "csnp_234a877a828e5be3b1f3575b7e2d4f2e": {
+  "status": 403,
+  "body": {
+   "error": {
+    "code": "snapshot_expired_or_revoked",
+    "message": "模型调用暂时失败。",
+    "requestId": "c86be9d2-972f-4480-b215-69a09142a069"
+   }
+  }
+ },
+ "csnp_272c7f301b945411aea4630469aa0caf": {
+  "status": 403,
+  "body": {
+   "error": {
+    "code": "snapshot_expired_or_revoked",
+    "message": "模型调用暂时失败。",
+    "requestId": "0d992be8-f97b-4ce6-9e86-8516a192b390"
+   }
+  }
+ },
+ "csnp_29a3eaae4a1e5985bc3d2930ac69514a": {
+  "status": 403,
+  "body": {
+   "error": {
+    "code": "snapshot_expired_or_revoked",
+    "message": "模型调用暂时失败。",
+    "requestId": "a6dea4c6-dc4d-4691-9c98-c1960f23aee2"
+   }
+  }
+ },
+ "csnp_2a523eed89e050ca8b15171bece0dc77": {
+  "status": 403,
+  "body": {
+   "error": {
+    "code": "snapshot_expired_or_revoked",
+    "message": "模型调用暂时失败。",
+    "requestId": "4f8d0021-faf9-48ec-8883-af7f63bd72b7"
+   }
+  }
+ },
+ "csnp_55281a0d2bc75a9e97617315e0d10115": {
+  "status": 403,
+  "body": {
+   "error": {
+    "code": "snapshot_expired_or_revoked",
+    "message": "模型调用暂时失败。",
+    "requestId": "f8a6b738-7003-4238-b396-8ace5cb03573"
+   }
+  }
+ },
+ "csnp_590c71b30e8556ceb8073bfc730ca322": {
+  "status": 403,
+  "body": {
+   "error": {
+    "code": "snapshot_expired_or_revoked",
+    "message": "模型调用暂时失败。",
+    "requestId": "1cb85373-94f2-4dcc-a5b3-679376fe3308"
+   }
+  }
+ },
+ "csnp_7885df43223251459ed615b8ffc5af32": {
+  "status": 403,
+  "body": {
+   "error": {
+    "code": "snapshot_expired_or_revoked",
+    "message": "模型调用暂时失败。",
+    "requestId": "e7b2fb45-1c9e-4ae8-92d0-d2a78692a579"
+   }
+  }
+ }
+}

@@ -1,0 +1,85 @@
+{
+ "captured_at": "2026-12-07T06:07:17+00:00",
+ "source": "只读查询 WEB_DATABASE_URL 的 web.semantic_* 与 web.tenant_member（当前库状态）",
+ "term": {
+  "code": "term.sales_amount",
+  "version_id": "35708792-b0ad-476e-ba00-21e25fb25baf",
+  "usage_scope": {
+   "kind": "tenant",
+   "department": null
+  }
+ },
+ "pin_partitions": {
+  "98c5acfa-1e42-4b99-809f-0c7dc7e9e097": "platform",
+  "bd4b8f08-c0cc-45e5-a08b-9620dd40f4f5": "tenant"
+ },
+ "denotes": [
+  {
+   "target": "finance.recognized_revenue",
+   "relation_scope": {
+    "kind": "department",
+    "department": "finance"
+   }
+  },
+  {
+   "target": "sales.net_gmv",
+   "relation_scope": {
+    "kind": "tenant",
+    "department": null
+   }
+  },
+  {
+   "target": "sales.paid_gmv",
+   "relation_scope": {
+    "kind": "department",
+    "department": "sales"
+   }
+  }
+ ],
+ "actor": {
+  "role": "member",
+  "status": "active",
+  "departments": [
+   {
+    "department": "sales",
+    "valid_from": "2026-12-05 01:52:49.756128+00:00",
+    "revoked_at": null
+   }
+  ]
+ },
+ "targets": {
+  "finance.recognized_revenue": {
+   "usage_scopes": [
+    {
+     "kind": "department",
+     "department": "finance"
+    }
+   ],
+   "grants": []
+  },
+  "sales.net_gmv": {
+   "usage_scopes": [
+    {
+     "kind": "tenant",
+     "department": null
+    }
+   ],
+   "grants": []
+  },
+  "sales.paid_gmv": {
+   "usage_scopes": [
+    {
+     "kind": "department",
+     "department": "sales"
+    }
+   ],
+   "grants": [
+    {
+     "to_actor": true,
+     "department": null,
+     "active": true
+    }
+   ]
+  }
+ }
+}

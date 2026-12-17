@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="no-js">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>实录 · 原会话追问 · 常规案例 · 支付失败峰值日对比</title>
+<style>
+/* 全流程笔记共享样式。基础部分沿用第 22 课 03 页（技术方案 HTML 阅读版），新增部分在文末。由 _build/build.py 引用，手改无需重新生成。 */
+
+:root {
+  color-scheme: light;
+  --paper: #f9faf7;
+  --surface: #fff;
+  --ink: #172c25;
+  --muted: #5d6b64;
+  --green: #245847;
+  --soft: #edf2eb;
+  --line: #dce4db;
+  --gold-bg: #faf7ee;
+  --gold-line: #d4c49c;
+  --mono: "SFMono-Regular", Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+* { box-sizing: border-box; }
+html { scroll-padding-top: 84px; scroll-behavior: smooth; }
+body { margin: 0; color: var(--ink); background: var(--paper); font: 14px/1.9 var(--sans); -webkit-font-smoothing: antialiased; }
+a { color: var(--green); text-underline-offset: 4px; }
+code, pre { font-family: var(--mono); }
+code { font-size: 12.5px; padding: 1px 6px; border-radius: 4px; background: var(--soft); color: #1d4a3b; overflow-wrap: anywhere; }
+:focus-visible { outline: 3px solid #598547; outline-offset: 3px; }
+.topbar { position: sticky; top: 0; z-index: 20; height: 64px; background: rgba(249,250,247,.97); border-bottom: 1px solid var(--line); }
+.topbar-inner { max-width: 1240px; height: 100%; margin: auto; padding: 0 32px; display: flex; align-items: center; gap: 20px; }
+.brand { font-size: 18px; font-weight: 650; color: var(--ink); text-decoration: none; }
+.brand span { margin-left: 14px; padding-left: 14px; border-left: 1px solid var(--line); color: var(--muted); font: 10px/1.3 var(--mono); }
+.toc { margin-left: auto; display: flex; gap: 18px; font-size: 13px; flex-wrap: wrap; }
+.toc a { color: var(--muted); text-decoration: none; }
+.toc a:hover { color: var(--green); }
+main { max-width: 1240px; margin: auto; padding: 0 32px 120px; }
+.hero { padding: 56px 0 8px; }
+.eyebrow { display: flex; align-items: center; gap: 12px; margin-bottom: 22px; color: var(--green); font: 11px/1.5 var(--mono); letter-spacing: .06em; }
+.eyebrow::before { content: ""; width: 25px; height: 2px; background: var(--green); }
+h1 { margin: 0 0 20px; font-size: clamp(28px, 3.2vw, 44px); line-height: 1.25; letter-spacing: -.03em; }
+h1 span { display: block; margin-top: 12px; font-size: clamp(18px, 2vw, 24px); font-weight: 450; color: var(--green); letter-spacing: -.01em; }
+.lead { max-width: 920px; font-size: 16px; line-height: 1.95; }
+h2 { margin: 72px 0 14px; padding-top: 28px; border-top: 1px solid var(--line); font-size: 28px; line-height: 1.35; letter-spacing: -.02em; }
+h3 { margin: 32px 0 10px; font-size: 18px; }
+p { margin: 0 0 14px; max-width: 980px; }
+.callout { margin: 20px 0; padding: 18px 22px; border: 1px solid var(--line); border-left: 4px solid var(--green); border-radius: 8px; background: var(--surface); }
+.callout.gold { border-left-color: #b39a5c; background: var(--gold-bg); }
+.callout p:last-child { margin-bottom: 0; }
+.ev { display: inline-block; padding: 0 8px; border-radius: 10px; font-size: 11.5px; line-height: 20px; font-weight: 600; white-space: nowrap; vertical-align: 1px; }
+.ev-real { background: #dcefd0; color: #2c5a1e; }
+.ev-code { background: #dfe9f0; color: #22465c; }
+.ev-demo { background: #f3e8cf; color: #6d531a; }
+.table-wrap { margin: 18px 0; overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+table { width: 100%; border-collapse: collapse; font-size: 13.5px; line-height: 1.8; }
+th { text-align: left; padding: 12px 16px; background: #eef3ec; font-weight: 650; }
+td { padding: 12px 16px; border-top: 1px solid var(--line); vertical-align: top; }
+td:first-child { white-space: nowrap; font-weight: 600; }
+td code { white-space: normal; overflow-wrap: anywhere; }
+figure { margin: 24px 0; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); overflow: hidden; }
+.figure-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 18px; border-bottom: 1px solid var(--line); font-weight: 650; }
+.figure-bar small { margin-right: 10px; color: var(--green); font: 11px var(--mono); letter-spacing: .06em; }
+.figure-bar .hint { font-weight: 400; color: var(--muted); font-size: 12px; }
+.stage { overflow-x: auto; padding: 8px; }
+.stage svg { display: block; margin: auto; min-width: 960px; }
+figcaption { padding: 10px 18px 14px; color: var(--muted); font-size: 13px; border-top: 1px solid var(--line); }
+/* SVG */
+.flow text { font-family: var(--sans); fill: #203b31; font-size: 14px; }
+.flow .heading { font-size: 17px; font-weight: 650; }
+.flow .lane { font-size: 14px; font-weight: 650; fill: #2c4a3e; }
+.flow .small { font-size: 12.5px; fill: #536b60; }
+.flow .code { font-family: var(--mono); font-size: 12px; fill: #1d4a3b; }
+.flow .node-title { font-size: 15px; font-weight: 650; }
+.flow .badge { font: 600 11.5px var(--mono); fill: #fff; }
+.flow .gold { font-size: 13px; fill: #6d5a2a; }
+.flow .line { fill: none; stroke: #426e60; stroke-width: 1.6; marker-end: url(#ar); }
+.flow .thin { fill: none; stroke: #7d8f99; stroke-width: 1.2; stroke-dasharray: 4 3; marker-end: url(#ar2); }
+.flow .node-link rect:first-child { transition: stroke .15s, stroke-width .15s; }
+.flow .node-link:hover rect:first-child, .flow .node-link:focus rect:first-child { stroke: #245847; stroke-width: 2.2; }
+/* node cards */
+.nodes { display: grid; gap: 18px; margin-top: 18px; }
+.node { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); overflow: hidden; }
+.node:target { border-color: var(--green); box-shadow: 0 0 0 3px #d7edb4; }
+.node-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; padding: 14px 20px; border-bottom: 1px solid var(--line); background: #fbfcfa; }
+.node-num { display: inline-flex; align-items: center; justify-content: center; min-width: 34px; height: 22px; border-radius: 11px; color: #fff; font: 600 12px var(--mono); }
+.node-title { font-size: 16px; font-weight: 650; }
+.node-title code { font-size: 14px; }
+.fam { font-size: 12px; color: var(--muted); }
+.node-head .ev { margin-left: auto; }
+.node-head .ev + .ev { margin-left: 0; }
+.node-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr) minmax(0, 1fr); }
+.cell { padding: 14px 20px 16px; min-width: 0; }
+.cell + .cell { border-left: 1px solid var(--line); }
+.cell h4 { margin: 0 0 6px; font-size: 12px; letter-spacing: .08em; color: var(--green); }
+.cell ul, .cell ol { margin: 0; padding-left: 18px; }
+.cell li { margin: 2px 0; }
+pre { margin: 6px 0 0; padding: 10px 12px; border-radius: 8px; background: #f3f6f1; border: 1px solid #e3ebe1; font-size: 12px; line-height: 1.65; white-space: pre-wrap; word-break: break-word; color: #1f3a30; }
+.node-foot { display: flex; flex-wrap: wrap; gap: 6px 22px; padding: 10px 20px; border-top: 1px dashed var(--line); font-size: 12.5px; color: var(--muted); }
+.node-foot b { color: var(--ink); font-weight: 600; }
+.why { margin-top: 10px; padding: 8px 12px; border-radius: 8px; background: #f1f6ee; font-size: 13px; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin: 18px 0; }
+.panel { padding: 16px 20px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+.panel h3 { margin-top: 0; }
+.panel ul { margin: 0; padding-left: 18px; }
+details.q { margin: 10px 0; padding: 12px 18px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+details.q summary { font-weight: 600; }
+details.q div { margin-top: 8px; color: #2a4238; }
+/* sub-flow */
+.subflow-wrap { border-top: 1px solid var(--line); background: #fcfdfb; }
+.subflow-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 10px 20px 0; font-size: 12.5px; color: var(--muted); }
+.subflow-bar b { color: var(--green); font-size: 12px; letter-spacing: .08em; }
+.sf-all { margin-left: auto; padding: 2px 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--green); font: 12.5px var(--sans); cursor: pointer; }
+.sf-all:hover { border-color: var(--green); }
+.subflow { display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px 4px; padding: 12px 20px 14px; }
+.sf-step { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; min-width: 128px; max-width: 190px; padding: 7px 12px 8px; border: 1px solid #bdcfc2; border-radius: 9px; background: var(--surface); color: var(--ink); font: 13px/1.45 var(--sans); text-align: left; cursor: pointer; transition: border-color .15s, box-shadow .15s, background .15s; }
+.sf-step:hover { border-color: var(--green); }
+.sf-step[aria-expanded="true"] { border-color: var(--green); background: #eef5ea; box-shadow: 0 0 0 2px #d7edb4; }
+.sf-step.skipped { border-style: dashed; border-color: #b9a26a; background: var(--gold-bg); }
+.sf-step.skipped .sf-o { color: #6d531a; }
+.sf-num { font: 600 11px var(--mono); color: var(--green); }
+.sf-t { font-weight: 650; }
+.sf-o { font-size: 12px; color: var(--muted); }
+.sf-arrow { align-self: center; color: #7d998c; font-size: 15px; padding: 0 2px; }
+.subs { display: grid; gap: 10px; padding: 0 20px; }
+.subs:has(details[open]) { padding-bottom: 16px; }
+details.sub { border: 1px solid var(--line); border-radius: 10px; background: var(--surface); overflow: hidden; }
+details.sub:not([open]) { display: none; }
+.no-js details.sub:not([open]) { display: block; }
+details.sub[open] { border-color: #a9c29d; }
+details.sub summary { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 9px 16px; background: #f4f8f1; font-weight: 650; cursor: pointer; }
+details.sub summary .ev { margin-left: auto; }
+details.sub summary .ev + .ev { margin-left: 0; }
+details.sub .cell .table-wrap { margin: 8px 0 0; }
+details.sub .cell table, .node > .node-body .cell table { font-size: 12.5px; }
+details.sub .cell th, details.sub .cell td, .node > .node-body .cell th, .node > .node-body .cell td { padding: 6px 10px; }
+.node > .node-body .cell .table-wrap { margin: 8px 0 0; }
+details.sub .cell td:first-child, .node > .node-body .cell td:first-child { white-space: normal; }
+table.msgs td:first-child { font-weight: 400; }
+table.msgs td:last-child, table.msgs th:last-child { text-align: right; white-space: nowrap; }
+@media (max-width: 1200px) {
+  .node-body { grid-template-columns: 1fr; }
+  .cell + .cell { border-left: 0; border-top: 1px solid var(--line); }
+}
+@media (max-width: 900px) {
+  .sf-step { min-width: 0; max-width: none; flex: 1 1 100%; }
+  .sf-arrow { display: none; }
+  .subflow-bar span { display: none; }
+  .node-body { grid-template-columns: 1fr; }
+  .cell + .cell { border-left: 0; border-top: 1px solid var(--line); }
+  .two { grid-template-columns: 1fr; }
+  .toc { display: none; }
+  main, .topbar-inner { padding-left: 18px; padding-right: 18px; }
+  td:first-child { white-space: normal; }
+}
+
+/* ---------- 全流程新增 ---------- */
+.ev-infer { background: #ece6f3; color: #4c3a66; }
+.ev-pend { background: #eef0ee; color: #5d6b64; font-weight: 500; }
+.ev-skip { background: #fff; color: #6d531a; border: 1px dashed #b9a26a; line-height: 18px; }
+.crumbs { max-width: 1240px; margin: auto; padding: 14px 32px 0; font-size: 13px; color: var(--muted); display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.crumbs a { color: var(--green); text-decoration: none; }
+.crumbs a:hover { text-decoration: underline; }
+.crumbs .sep { color: #a3b1a9; }
+.crumbs [aria-current] { color: var(--ink); font-weight: 600; }
+.level { display: inline-block; white-space: nowrap; margin-left: 6px; padding: 0 8px; border: 1px solid var(--line); border-radius: 10px; font: 11px/18px var(--mono); color: var(--muted); background: var(--surface); }
+.generic { margin: 22px 0; padding: 16px 22px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+.generic h3 { margin: 0 0 8px; font-size: 15px; color: var(--green); letter-spacing: .02em; }
+.generic p:last-child { margin-bottom: 0; }
+.generic .meta { display: flex; flex-wrap: wrap; gap: 6px 20px; margin-top: 8px; font-size: 12.5px; color: var(--muted); }
+.generic .meta b { color: var(--ink); font-weight: 600; }
+.case-banner { display: flex; flex-wrap: wrap; gap: 8px 24px; margin: 18px 0 0; padding: 12px 18px; border: 1px solid #c9d8c6; border-radius: 10px; background: #f3f8f0; font-size: 13px; }
+.case-banner b { color: var(--green); }
+.node-enter { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; padding: 3px 14px; border: 1px solid var(--green); border-radius: 14px; background: var(--green); color: #fff; font-size: 12.5px; font-weight: 600; text-decoration: none; }
+.node-enter:hover { background: #1b4537; }
+.node-enter.later { background: var(--surface); color: var(--muted); border: 1px dashed #b7c4bc; font-weight: 500; }
+.node-foot .node-enter { margin-top: -2px; }
+.node.compact .node-sum { padding: 12px 20px 14px; }
+.node.compact .node-sum p { margin: 0 0 6px; }
+.node.compact .node-sum p:last-child { margin-bottom: 0; }
+.pager { display: grid; grid-template-columns: 1fr auto 1fr; gap: 14px; margin: 64px 0 0; padding-top: 22px; border-top: 1px solid var(--line); font-size: 14px; }
+.pager a, .pager span.off { display: block; padding: 12px 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); text-decoration: none; color: var(--ink); }
+.pager a:hover { border-color: var(--green); }
+.pager small { display: block; color: var(--muted); font-size: 12px; }
+.pager .up { text-align: center; }
+.pager .next { text-align: right; }
+.pager span.off { color: #9aa8a0; border-style: dashed; background: transparent; }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr)); gap: 18px; margin: 18px 0; }
+.card { display: flex; flex-direction: column; gap: 8px; padding: 18px 22px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--ink); text-decoration: none; }
+a.card:hover { border-color: var(--green); box-shadow: 0 0 0 3px #e3efda; }
+.card .kicker { font: 11px var(--mono); letter-spacing: .06em; color: var(--green); }
+.card h3 { margin: 0; font-size: 19px; }
+.card ul { margin: 0; padding-left: 18px; font-size: 13.5px; }
+.card .go { margin-top: auto; color: var(--green); font-weight: 600; font-size: 13.5px; }
+.card.todo { border-style: dashed; background: transparent; color: var(--muted); }
+.legend { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; font-size: 13px; }
+.topics { display: grid; gap: 12px; margin: 14px 0; }
+.topic { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; padding: 12px 18px; border: 1px solid var(--gold-line); border-left: 4px solid #b39a5c; border-radius: 8px; background: var(--gold-bg); }
+.topic b { font-size: 14.5px; }
+.topic span { color: #5b5136; font-size: 13px; }
+.flow .status { font: 600 11px var(--sans); }
+.flow .glabel { font-size: 12.5px; font-weight: 650; fill: #48614f; letter-spacing: .02em; }
+.flow .elabel { font-size: 12px; fill: #4a5f55; }
+.flow .dash { fill: none; stroke: #8a7a52; stroke-width: 1.5; stroke-dasharray: 6 4; marker-end: url(#ar3); }
+.flow .back { fill: none; stroke: #8b5e3c; stroke-width: 1.4; stroke-dasharray: 3 4; marker-end: url(#ar4); }
+.flow a.node-link:focus { outline: none; }
+.flow a.node-link:focus-visible rect.box { stroke: #245847; stroke-width: 3; }
+@media (max-width: 900px) {
+  .crumbs { padding-left: 18px; padding-right: 18px; }
+  .pager { grid-template-columns: 1fr; }
+  .pager .next, .pager .up { text-align: left; }
+}
+.from { margin-top: 36px; font-size: 13px; color: var(--muted); }
+@media (max-width: 900px) {
+  .brand span { display: none; }
+  .brand { font-size: 16px; white-space: nowrap; }
+  .topbar { height: 52px; }
+  html { scroll-padding-top: 64px; }
+  .case-banner { gap: 4px 16px; }
+  .node-head .ev { margin-left: 0; }
+  h2 { font-size: 23px; margin-top: 56px; }
+}
+.ev-raw { background: #e8eef7; color: #2d4a73; }
+.node-foot .refs { flex-basis: 100%; }
+table.matrix td { white-space: normal; font-size: 12.5px; min-width: 96px; }
+table.matrix td:first-child { white-space: nowrap; }
+.node-extra { padding: 6px 20px 16px; border-top: 1px solid var(--line); }
+.node-extra > h4, .node-extra h4 { margin: 14px 0 6px; font-size: 13px; color: var(--green); letter-spacing: .04em; }
+.node-extra figure { margin: 14px 0; }
+.banner-note { margin: 18px 0; padding: 14px 20px; border: 1px solid #d9b46a; border-left: 4px solid #b0812a; border-radius: 8px; background: #fdf6e7; font-size: 14px; }
+
+/* 全链路实录表 */
+table.realchain { font-size: 13px; }
+table.realchain td { vertical-align: top; }
+table.realchain td:nth-child(1), table.realchain td:nth-child(2) { white-space: nowrap; }
+table.realchain td { overflow-wrap: anywhere; }
+table.realchain details pre { white-space: pre-wrap; word-break: break-all; max-width: 420px; font-size: 12px; }
+table.realchain small { color: var(--muted, #6b6b6b); }
+.final-text pre { white-space: pre-wrap; }
+
+/* 内容较多的节点：输入、核心逻辑、输出上下堆叠 */
+.node.wide > .node-body { grid-template-columns: 1fr; }
+.node.wide > .node-body > .cell + .cell { border-left: 0; border-top: 1px solid var(--line); }
+table.excerpt td { vertical-align: top; }
+table.excerpt td:nth-child(4) { min-width: 380px; }
+table.excerpt td ul { margin: 0; padding-left: 16px; }
+table.excerpt td:nth-child(5), table.excerpt td:nth-child(1) { white-space: nowrap; }
+
+/* 阶段 3 · 3.2 步骤表与首包条目表 */
+table.steps td, table.pack-items td { vertical-align: top; }
+table.steps td:nth-child(1), table.pack-items td:nth-child(1), table.pack-items td:nth-child(2), table.pack-items td:nth-child(5) { white-space: nowrap; }
+table.steps td:nth-child(2) { min-width: 8em; font-weight: 600; }
+table.steps td:nth-child(3) { min-width: 300px; }
+table.steps td ul { margin: 0; padding-left: 1.1em; }
+table.pack-items td:nth-child(7) { min-width: 320px; }
+.node-body h4[id], .node-body h4 { margin-top: 1.1em; }
+
+/* 从上下文到 SQL · 每一轮 database_query */
+table.rounds { font-size: 13px; table-layout: fixed; width: 100%; }
+table.rounds td { vertical-align: top; overflow-wrap: anywhere; }
+table.rounds th:nth-child(1), table.rounds td:nth-child(1) { width: 7em; white-space: nowrap; }
+table.rounds th:nth-child(2) { width: 32%; }
+table.rounds th:nth-child(3) { width: 36%; }
+table.rounds td pre { white-space: pre-wrap; word-break: break-word; margin: 0 0 6px; font-size: 12px; }
+
+/* key-value 表：不横向滚动。宽屏固定列宽、全部可换行；窄屏每行竖排 */
+table.kv { font-size: 13px; table-layout: fixed; width: 100%; }
+table.kv th, table.kv td, table.kv td:first-child, table.kv td code { white-space: normal; overflow-wrap: anywhere; }
+table.kv td { vertical-align: top; }
+table.kv-io th:nth-child(1) { width: 22%; }
+table.kv-io th:nth-child(2) { width: 46%; }
+table.kv-cand th:nth-child(1) { width: 8%; }
+table.kv-cand th:nth-child(7) { width: 24%; }
+table.kv-calls th:nth-child(1) { width: 14%; }
+table.kv-calls th:nth-child(2) { width: 40%; }
+table.kv-calls th:nth-child(3) { width: 18%; }
+table.kv-calls td small { color: var(--muted, #6b6b6b); font-weight: 400; }
+}
+.node.wide .cell pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12px; }
+
+/* 所有表格：容器宽度不够时每行竖排，单元格上方显示列名（data-label 由 flow.js 补上），不再左右滑动 */
+.table-wrap { container-type: inline-size; }
+@container (max-width: 720px) {
+  table, tbody, tr, td { display: block; width: auto !important; min-width: 0 !important; }
+  table { table-layout: auto; }
+  thead { display: none; }
+  tr { padding: 10px 14px; border-top: 1px solid var(--line); }
+  tr:first-child { border-top: 0; }
+  td { padding: 2px 0; border-top: 0; white-space: normal !important; overflow-wrap: anywhere; }
+  td[data-label]::before { content: attr(data-label); display: block; font-size: 11px; font-weight: 600; color: var(--green); }
+  td:first-child { font-weight: 600; }
+  td:first-child::before { display: none !important; }
+  table.realchain details pre { max-width: none; }
+}
+
+/* 长路径、长标识没有空格时也能断行 */
+main { overflow-wrap: break-word; }
+.cell { overflow-wrap: anywhere; }
+
+</style>
+</head>
+<body>
+<header class="topbar"><div class="topbar-inner">
+  <a class="brand" href="../../index.html">Compass 全流程<span>CASE 01 · 常规案例</span></a>
+  <nav class="toc" aria-label="本页目录"><a href="#source">概况</a><a href="#chain">逐步实录</a><a href="#answer">最终回答</a></nav>
+</div></header>
+<nav class="crumbs" aria-label="路径"><a href="../../index.html">全流程</a><span class="sep">›</span><a href="index.html">常规案例 · 支付失败峰值日对比</a><span class="sep">›</span><span aria-current="page">实录 · 原会话追问</span></nav>
+<main id="top">
+<section class="hero"><div class="eyebrow">CASE 01 · 常规案例 · 全链路实录<span class="level">L1 实录</span></div><h1>Run e5070881 逐步实录（原会话追问，部分完成）<span>每一行都从数据库导出的记录生成，按发生顺序排列</span></h1><p class="lead">这一页回答“这个 Run 实际上调用了什么”：谁调用了谁、模型每一轮看到了哪些消息、调了哪个工具、拿回了什么。各阶段页里的讲解如果和本页不一致，以本页为准。</p></section>
+<div class="case-banner"><span><b>账号</b> 销售部教学账号（租户 101 远山零售）</span><span><b>Run</b> e5070881 · 以后周会还要看失败支付笔数，帮我…</span><span><b>模型</b> deepseek-v4-pro</span><span><b>代码</b> baa5fbf + verify_open 修复（运行时为未提交改动，现已提交为 d6b45ee）</span><span><b>注意</b> 旧会话的追问，不是案例 Run c6fb3db9；它追问的是旧 Run 5036e40e 那一轮</span></div>
+<h2 id="source">数据来源与概况</h2><div class="callout"><p><span class="ev ev-real">实测</span> 本页由 <code>_build/realchain.py</code> 从数据库导出的证据逐条生成，不含手写的事实。证据：<a href="../../evidence/run-e5070881-dump.json">run-e5070881-dump.json</a>（步骤与模型上下文）、<a href="../../evidence/run-e5070881-private-all.json">run-e5070881-private-all.json</a>（全部 258 条私有消息按各自用途解密）、<a href="../../evidence/run-e5070881-meta.json">run-e5070881-meta.json</a>（工具绑定 28 个、确认卡 0 张）。代码 baa5fbf + verify_open 修复（运行时为未提交改动，现已提交为 d6b45ee），会话 30c89c06（与案例 Run 同一会话）。结果引用的归属见 <a href="../../evidence/followup-db-facts.json">followup-db-facts.json</a>。</p></div><p>Run 状态 <code>completed</code>。共 32 个步骤：routing_host 1、classifier 1、model 14、tool 3、ctx_history 13。主循环模型调用 14 次，另有意图分类 1 次。模型发起的工具调用：<code>database_query</code> 3、<code>discover_semantic_candidates</code> 5、<code>final_answer</code> 2、<code>query_metric</code> 1、<code>resolve_semantics</code> 2、<code>search_semantics</code> 1。语义工具调用：<code>search_semantics</code> 1、<code>discover_semantic_candidates</code> 5、<code>resolve_semantics</code> 2、<code>query_metric</code> 1。没有确认卡（agent_wait 为 0）。</p><p>Run 从创建到结束 226.2 秒，各步骤自身耗时合计约 100.8 秒。相邻步骤之间超过 5 秒的空档：步骤 2→3 6.1 秒、步骤 3→4 5.6 秒、步骤 4→5 6.2 秒、步骤 6→7 5.5 秒、步骤 8→9 6.3 秒、步骤 9→10 6.5 秒、步骤 11→12 6.2 秒、步骤 13→14 5.7 秒、步骤 14→15 5.4 秒、步骤 16→17 5.3 秒、步骤 18→19 5.4 秒、步骤 20→21 5.2 秒、步骤 22→23 5.3 秒、步骤 24→25 5.6 秒、步骤 26→27 5.5 秒、步骤 28→29 5.5 秒、步骤 30→31 5.6 秒。证据里没有记录这些空档在做什么，原因<span class="ev ev-infer">未查明</span>，不据此推断模型或数据库慢。</p><p><span class="ev ev-real">实测</span> 会话历史（消息 16–36）来自两次 Run：16–34 是案例 Run 5036e40e 的提问、工具观察与回答；35–36 是 2026-12-06 16:03 UTC 失败的 Run f22689c1（提问与本问同文，36 为其“执行状态：failed”）。5 次存草稿都返回 semantic_reference_expired：前 4 次带的引用都是本 Run 自己的结果（3 个 database_query 的 open 结果、1 个 query_metric 的 result），第 5 次没带引用。这次 Run 留下了唯一一条 resolve → query_metric 的真实记录。</p><p><span class="ev ev-infer">推断</span> 按源码 session_results（service.py:708-724 @5e6c490），存草稿只认本会话里已完成 Run 的未过期 open 结果：本 Run 当时还没完成，它自己的结果不算；上一轮 5036e40e 的结果已过 1 天保留期。所以没有可用结果。</p>
+<h2 id="chain">逐步实录</h2><div class="table-wrap"><table class="realchain"><thead><tr><th>#</th><th>时间 UTC</th><th>阶段</th><th>发生了什么</th><th>输入</th><th>输出</th><th>证据</th></tr></thead><tbody><tr id="r1"><td>1</td><td>01:09:31.1<br><small>+0.0s</small></td><td><a href="1-受理与调度.html">1 受理与调度</a></td><td>Web BFF 提交问题，Agent 建 Run</td><td>会话 30c89c06；问题“以后周会还要看失败支付笔数，帮我存成指标，然后送审。”</td><td>agent_run 一行；会话消息：用户问题、助手占位</td><td><small>agent_run.created_at；conversation messages 1、2</small></td></tr><tr id="r2"><td>2</td><td>01:09:31.1<br><small>+0.0s</small></td><td><a href="1-受理与调度.html">1 受理与调度</a></td><td>Run 快照固定运行配置</td><td>受理时写入 agent_run.config_snapshot.contextRuntime</td><td>语义发布清单 pins 2 个（manifest 4ad8fb30…）；PromptOps 第 3 代；answerProtocol 3；completionReview=1</td><td><small>dump context</small></td></tr><tr id="r3"><td>3</td><td>01:09:31.1<br><small>+0.0s</small></td><td><a href="1-受理与调度.html">1 受理与调度</a></td><td>调度：queued</td><td>phase=scheduling</td><td>status=ready，claimCount=0，“任务已接收，等待执行。”</td><td><small>private-all ordinal 3</small></td></tr><tr id="r4"><td>4</td><td>01:09:31.6<br><small>+0.6s</small></td><td><a href="1-受理与调度.html">1 受理与调度</a></td><td>调度：claimed</td><td>phase=scheduling</td><td>status=leased，claimCount=1，“任务开始执行。”</td><td><small>private-all ordinal 4</small></td></tr><tr id="r5"><td>5</td><td>01:09:33.9→09:37.0<br><small>+2.8s</small></td><td><a href="2-意图识别与路由.html">2 意图识别与路由</a></td><td>步骤 1 · routing_host 路由宿主</td><td>问题原文；selection mode=fixed</td><td>intent data_semantics / SC-21；task_type 指标解释；deliverable existing；选模 deepseek-v4-pro（user_fixed_main_model）</td><td><small>dump steps ordinal 1</small></td></tr><tr id="r6"><td>6</td><td>01:09:33.9→09:37.0<br><small>+2.8s</small></td><td><a href="2-意图识别与路由.html">2 意图识别与路由</a></td><td>步骤 2 · classifier 意图分类（模型调用，受 Schema 约束）</td><td>分类提示词 + 问题；输入 3313 tokens（缓存 2560）</td><td>返回 { &quot;scene_id&quot;: &quot;SC-21&quot;, &quot;deliverable&quot;: &quot;existing&quot;, &quot;required_tools&quot;: [ &quot;discover_semantic_candidates&quot;, &quot;review_semantic_change&quot; ] }；输出 48 tokens；1345 ms</td><td><small>dump steps ordinal 2</small></td></tr><tr id="r7"><td>7</td><td></td><td><a href="2-意图识别与路由.html">2 意图识别与路由</a></td><td>路由结果推给前端</td><td>—</td><td>scene SC-21，模型 deepseek-v4-pro，toolsEnabled=True</td><td><small>private-all ordinal 6</small></td></tr><tr id="r8"><td>8</td><td></td><td><a href="3-上下文装配.html">3 上下文装配</a></td><td>装载工具目录</td><td>—</td><td>本 Run 绑定工具 28 个，其中语义工具 6 个（discover_semantic_candidates、get_metric_definition、query_metric、resolve_semantics、review_semantic_change、search_semantics）；MCP 工具 8 个</td><td><small>private-all ordinal 7；meta tool_bindings</small></td></tr><tr id="r9"><td>9</td><td></td><td><a href="3-上下文装配.html">3 上下文装配</a></td><td>技能目录入口</td><td>—</td><td>可用技能 2 个：anomaly_attribution、executive_dashboard_and_report</td><td><small>private-all ordinal 11</small></td></tr><tr id="r10"><td>10</td><td></td><td><a href="3-上下文装配.html">3 上下文装配</a></td><td>system 通道：规则与场景 SOP（消息 13）</td><td>PromptOps 固定代次的提示词 + 场景 SOP</td><td>4993 字符，3 个二级标题</td><td><small>private-all ordinal 13</small></td></tr><tr id="r11"><td>11</td><td></td><td><a href="3-上下文装配.html">3 上下文装配</a></td><td>user 通道：组织信息（消息 14）</td><td>—</td><td>{&quot;source&quot;:&quot;runOrganization&quot;,&quot;tenantName&quot;:&quot;远山零售&quot;,&quot;workspaceName&quot;:&quot;经营总部&quot;}</td><td><small>private-all ordinal 14</small></td></tr><tr id="r12"><td>12</td><td></td><td><a href="3-上下文装配.html">3 上下文装配</a></td><td>user 通道：语义上下文（消息 15）。服务端调用 Web 语义接口生成，不是模型的工具调用，没有步骤记录</td><td>Agent 用问题请求 Web /api/internal/semantic/context（context_runtime/model_step.py）</td><td>authorized_resolution：status=no_match；items 17 项（metric 1，term 16；相关候选 1，默认术语 16）</td><td><small>private-all ordinal 15</small></td></tr><tr id="r13"><td>13</td><td></td><td><a href="3-上下文装配.html">3 上下文装配</a></td><td>会话历史（消息 16–36，引用 21 条）</td><td>同会话之前各轮 Run 的提问、工具观察、执行状态与回答；其中消息 35 与本问同文、是同一条消息，在历史位置也被引用</td><td>帮我翻一下 2025 年 11 月 17 号那周的支付记录，找出失败最多的那天，再看看当天成功支付的销售额比上周同一天多了还是少了，差多少钱？</td><td><small>private-all ordinal 16–36</small></td></tr><tr id="r14"><td>14</td><td></td><td><a href="3-上下文装配.html">3 上下文装配</a></td><td>user 通道：本 Run 的问题（消息 35）</td><td>—</td><td>以后周会还要看失败支付笔数，帮我存成指标，然后送审。</td><td><small>private-all ordinal 35</small></td></tr><tr id="r15"><td>15</td><td>01:09:43.1→09:50.1<br><small>+12.0s</small></td><td><a href="4-模型工具循环.html">4 模型–工具循环</a></td><td>步骤 3 · 模型调用 1</td><td>消息 13–36，共 25 条引用；35 被引用两次</td><td>database_query：SELECT status, count(*) AS cnt FROM retail_course.payment WHERE statu…；<code>search_semantics</code> {&quot;query&quot;: &quot;失败支付笔数 支付失败&quot;, &quot;kind&quot;: &quot;metric&quot;}<br><small>附带说明：我来帮你把&quot;失败支付笔数&quot;存成指标草稿并送审。先核对这个指标的定义与可复用性，同时确认一下失败支付的统计口径。 先看一下支付表里失败支付的状态取值和归期字段，确保口径准确：</small><br><small>输入 14608 tokens（缓存命中 2048）· 输出 171 · 上游调用 01:09:46.92 开始，3223 ms · finish=tool_calls</small></td><td><small>dump steps ordinal 3；receipt.inputMessageRefs</small></td></tr><tr id="r16"><td>16</td><td></td><td><a href="4-模型工具循环.html">4 模型–工具循环</a></td><td>工具结果：<code>search_semantics</code>（模型调用 1 发起，无独立工具步骤）</td><td>—</td><td>{&quot;items&quot;:[{&quot;asset_id&quot;:&quot;27ffe62c-252e-4679-9950-c38074bc77b0&quot;,&quot;version_id&quot;:&quot;81dd1e47-80ab-4743-8a22-b4582842b1ce&quot;,&quot;code&quot;:&quot;sales.paid_gmv&quot;,&quot;name&quot;:&quot;支付 GMV&quot;,&quot;domain&quot;:&quot;sales&quot;,&quot;kind&quot;:&quot;metric&quot;,&quot;unit&quot;:&quot;CNY_fen&quot;,&quot;timezone&quot;:&quot;Asia…</td><td><small>private-all ordinal 75（tool 消息）</small></td></tr><tr id="r17"><td>17</td><td>01:09:55.7→09:55.8<br><small>+24.6s</small></td><td><a href="4-模型工具循环.html">4 模型–工具循环</a></td><td>步骤 4 · 工具 database_query（模型调用 1 发起）</td><td><details><summary>SELECT status, count(*) AS cnt FROM retail_course.payment W…</summary><pre>SELECT status, count(*) AS cnt FROM retail_course.payment WHERE status=&#x27;FAILED&#x27; GROUP BY status</pre></details></td><td>返回 1 行（columns [&#x27;status&#x27;, &#x27;cnt&#x27;]）；前 1 行 [[&quot;FAILED&quot;, 6035]]<br><small>耗时 39 ms · effect=read_only · approval=none</small></td><td><small>dump steps ordinal 4；timeline ordinal 43、45</small></td></tr><tr id="r18"><td>18</td><td>01:10:02.0→10:02.1<br><small>+30.9s</small></td><td><a href="4-模型工具循环.html">4 模型–工具循环</a></td><td>步骤 5 · ctx_history 写入历史</td><td>上一轮的调用（database_query、search_semantics）</td><td>写入 3 条消息，下一次模型调用会引用</td><td><small>dump steps ordinal 5</small></td></tr><tr id="r19"><td>19</td><td>01:10:04.3→10:11.9<br><small>+33.2s</small></td><td><a href="4-模型工具循环.html">4 模型–工具循环</a></td><td>步骤 6 · 模型调用 2</td><td>消息 13–16、34–36、56–75，共 28 条引用；新增 56–72（之前各轮 Run 的工具调用改写成原生 assistant/tool 消息）、73–75（本 Run 新增）；移除 17–33（被上面的原生消息替换）；35 被引用两次</td><td><code>discover_semantic_candidates</code> {&quot;mode&quot;: &quot;save_draft&quot;, &quot;resultRef&quot;: &quot;d841e403-eb3a-5da5-bfcc-01edbcffbdb5&quot;, &quot;spec&quot;: {&quot;name&quot;: &quot;失败支付笔数&quot;, &quot;summary&quot;: &quot;统计期内支付状态为失败（FAILED）的支付事件条数，按支付尝试归期到 attempte…<br><small>附带说明：&lt;untrusted_context source=&quot;tool&quot; trust=&quot;observation&quot;&gt; 已核对：支付表内 `status=&#x27;FAILED&#x27;` 即为失败支付，共 6035 笔；目录中已有&quot;支付 GMV&quot;（成功支付口径，失…</small><br><small>输入 14203 tokens（缓存命中 2048）· 输出 288 · 上游调用 01:10:08.05 开始，3929 ms · finish=tool_calls</small></td><td><small>dump steps ordinal 6；receipt.inputMessageRefs</small></td></tr><tr id="r20"><td>20</td><td></td><td><a href="4-模型工具循环.html">4 模型–工具循环</a></td><td>工具结果：<code>discover_semantic_candidates</code>（模型调用 2 发起，无独立工具步骤）</td><td>—</td><td>{&quot;status&quot;:&quot;rejected&quot;,&quot;code&quot;:&quot;semantic_reference_expired&quot;}</td><td><small>private-all ordinal 86（tool 消息）</small></td></tr><tr id="r21"><td>21</td><td>01:10:17.5→10:17.5<br><small>+46.4s</small></td><td><a href="4-模型工具循环.html">4 模型–工具循环</a></td><td>步骤 7 · ctx_history 写入历史</td><td>上一轮的调用（discover_semantic_candidates）</td><td>写入 2 条消息，下一次模型调用会引用</td><td><small>dump steps ordinal 7</small></td></tr><tr id="r22"><td>22</td><td>01:10:19.3→10:25.5<br><small>+48.2s</small></td><td><a href="4-模型工具循环.html">4 模型–工具循环</a></td><td>步骤 8 · 模型调用 3</td><td>消息 13–16、34–36、56–75、85–86，共 30 条引用；新增 85–86；35 被引用两次</td><td>database_query：SELECT count(*) AS fail_cnt FROM retail_course.payment WHERE status=&#x27;…<br><small>附带说明：&lt;untrusted_context source=&quot;tool&quot; trust=&quot;observation&quot;&gt; 提报被拒，原因是结果引用已过期（semantic_reference_expired）。需要重新执行一次查询，拿到有效的 resu…</small><br><small>输入 14535 tokens（缓存命中 14464）· 输出 130 · 上游调用 01:10:23.40 开始，2167 ms · finish=tool_calls</small></td><td><small>dump steps ordinal 8；receipt.inputMessageRefs</small></td></tr><tr id="r23"><td>23</td><td>01:10:31.8→10:31.9<br><small>+60.7s</small></td><td><a href="4-模型工具循环.html">4 模型–工具循环</a></td><td>步骤 9 · 工具 database_query（模型调用 3 发起）</td><td><details><summary>SELECT count(*) AS fail_cnt FROM retail_course.payment WHER…</summary><pre>SELECT count(*) AS fail_cnt FROM retail_course.payment WHERE status=&#x27;FAILED&#x27;</pre></details></td><td>返回 1 行（columns [&#x27;fail_cnt&#x27;]）；前 1 行 [[6035]]<br><small>耗时 28 ms · effect=read_only · approval=none</small></td><td><small>dump steps ordinal 9；timeline ordinal 94、96</small></td></tr><tr id="r24"><td>24</td><td>01:10:38.4→10:38.5<br><small>+67.3s</small></td><td><a href="4-模型工具循环.html">4 模型–工具循环</a></td><td>步骤 10 · ctx_history 写入历史</td><td>上一轮的调用（database_query）</td><td>写入 2 条消息，下一次模型调用会引用</td><td><small>dump steps ordinal 10</small></td></tr><tr id="r25"><td>25</td><td>01:10:40.2→10:46.3<br><small>+69.1s</small></td><td><a href="4-模型工具循环.html">4 模型–工具循环</a></td><td>步骤 11 · 模型调用 4</td><td>消息 13–16、34–36、56–75、85–86、102–103，共 32 条引用；新增 102–103；35 被引用两次</td><td><code>discover_semantic_candidates</code> {&quot;mode&quot;: &quot;save_draft&quot;, &quot;resultRef&quot;: &quot;47bbe7ed-2221-5bb9-856c-cc5ea529d5b1&quot;, &quot;spec&quot;: {&quot;formula&quot;: &quot;COUNT(状态=失败 的支付事件)&quot;, &quot;grain&quot;: &quot;一笔支付尝试&quot;, &quot;name&quot;: &quot;失败支付笔数&quot;, &quot;sum…<br><small>附带说明：&lt;untrusted_context source=&quot;tool&quot; trust=&quot;observation&quot;&gt; 拿到新的有效 resultId。重新提报指标草稿： &lt;/untrusted_context&gt;</small><br><small>输入 14928 tokens（缓存命中 14592）· 输出 224 · 上游调用 01:10:43.94 开始，2420 ms · finish=tool_calls</small></td><td><small>dump steps ordinal 11；receipt.inputMessageRefs</small></td></tr><tr id="r26"><td>26</td><td></td><td><a href="4-模型工具循环.html">4 模型–工具循环</a></td><td>工具结果：<code>discover_semantic_candidates</code>（模型调用 4 发起，无独立工具步骤）</td><td>—</td><td>{&quot;status&quot;:&quot;rejected&quot;,&quot;code&quot;:&quot;semantic_reference_expired&quot;}</td><td><small>private-all ordinal 114（tool 消息）</small></td></tr><tr id="r27"><td>27</td><td>01:10:52.5→10:52.5<br><small>+81.4s</small></td><td><a href="4-模型工具循环.html">4 模型–工具循环</a></td><td>步骤 12 · ctx_history 写入历史</td><td>上一轮的调用（discover_semantic_candidates）</td><td>写入 2 条消息，下一次模型调用会引用</td><td><small>dump steps ordinal 12</small></td></tr><tr id="r28"><td>28</td><td>01:10:54.5→11:00.5<br><small>+83.4s</small></td><td><a href="4-模型工具循环.html">4 模型–工具循环</a></td><td>步骤 13 · 模型调用 5</td><td>消息 13–16、34–36、56–75、85–86、102–103、113–114，共 34 条引用；新增 113–114；35 被引用两次</td><td>database_query：SELECT count(*) AS fail_cnt FROM retail_course.payment WHERE status=&#x27;…<br><small>附带说明：&lt;untrusted_context source=&quot;tool&quot; trust=&quot;observation&quot;&gt; 引用又过期了。看来这个环境里 resultRef 会很快失效，可能与 discover_semantic_candidates 对…</small><br><small>输入 15196 tokens（缓存命中 15104）· 输出 152 · 上游调用 01:10:58.51 开始，2004 ms · finish=tool_calls</small></td><td><small>dump steps ordinal 13；receipt.inputMessageRefs</small></td></tr><tr id="r29"><td>29</td><td>01:11:06.2→11:06.3<br><small>+95.1s</small></td><td><a href="4-模型工具循环.html">4 模型–工具循环</a></td><td>步骤 14 · 工具 database_query（模型调用 5 发起）</td><td><details><summary>SELECT count(*) AS fail_cnt FROM retail_course.payment WHER…</summary><pre>SELECT count(*) AS fail_cnt FROM retail_course.payment WHERE status=&#x27;FAILED&#x27;</pre></details></td><td>返回 1 行（columns [&#x27;fail_cnt&#x27;]）；前 1 行 [[6035]]<br><small>耗时 21 ms · effect=read_only · approval=none</small></td><td><small>dump steps ordinal 14；timeline ordinal 122、124</small></td></tr><tr id="r30"><td>30</td><td>01:11:11.7→11:11.7<br><small>+100.6s</small></td><td><a href="4-模型工具循环.html">4 模型–工具循环</a></td><td>步骤 15 · ctx_history 写入历史</td><td>上一轮的调用（database_query）</td><td>写入 2 条消息，下一次模型调用会引用</td><td><small>dump steps ordinal 15</small></td></tr><tr id="r31"><td>31</td><td>01:11:13.4→11:19.3<br><small>+102.3s</small></td><td><a href="4-模型工具循环.html">4 模型–工具循环</a></td><td>步骤 16 · 模型调用 6</td><td>消息 13–16、34–36、56–75、85–86、102–103、113–114、130–131，共 36 条引用；新增 130–131；35 被引用两次</td><td><code>discover_semantic_candidates</code> {&quot;mode&quot;: &quot;save_draft&quot;, &quot;resultRef&quot;: &quot;1ee77f55-f1f0-5204-a79a-65f4d25fc350&quot;, &quot;spec&quot;: {&quot;formula&quot;: &quot;COUNT(状态=失败 的支付事件)&quot;, &quot;grain&quot;: &quot;一笔支付尝试&quot;, &quot;name&quot;: &quot;失败支付笔数&quot;, &quot;sum…<br><small>附带说明：&lt;untrusted_context source=&quot;tool&quot; trust=&quot;observation&quot;&gt; 拿到最新 resultId `1ee77f55-f1f0-5204-a79a-65f4d25fc350`。立即提报： &lt;/untr…</small><br><small>输入 15612 tokens（缓存命中 15232）· 输出 245 · 上游调用 01:11:16.83 开始，2468 ms · finish=tool_calls</small></td><td><small>dump steps ordinal 16；receipt.inputMessageRefs</small></td></tr><tr id="r32"><td>32</td><td></td><td><a href="4-模型工具循环.html">4 模型–工具循环</a></td><td>工具结果：<code>discover_semantic_candidates</code>（模型调用 6 发起，无独立工具步骤）</td><td>—</td><td>{&quot;status&quot;:&quot;rejected&quot;,&quot;code&quot;:&quot;semantic_reference_expired&quot;}</td><td><small>private-all ordinal 142（tool 消息）</small></td></tr><tr id="r33"><td>33</td><td>01:11:24.5→11:24.6<br><small>+113.4s</small></td><td><a href="4-模型工具循环.html">4 模型–工具循环</a></td><td>步骤 17 · ctx_history 写入历史</td><td>上一轮的调用（discover_semantic_candidates）</td><td>写入 2 条消息，下一次模型调用会引用</td><td><small>dump steps ordinal 17</small></td></tr><tr id="r34"><td>34</td><td>01:11:26.2→11:34.0<br><small>+115.1s</small></td><td><a href="4-模型工具循环.html">4 模型–工具循环</a></td><td>步骤 18 · 模型调用 7</td><td>消息 13–16、34–36、56–75、85–86、102–103、113–114、130–131、141–142，共 38 条引用；新增 141–142；35 被引用两次</td><td><code>resolve_semantics</code> {&quot;mention&quot;: &quot;失败支付笔数&quot;}<br><small>附带说明：&lt;untrusted_context source=&quot;tool&quot; trust=&quot;observation&quot;&gt; 连续三次都报 `semantic_reference_expired`，即使刚查完立即提报也过期。这说明问题不在时序，而是这个环境…</small><br><small>输入 15901 tokens（缓存命中 15744）· 输出 388 · 上游调用 01:11:29.38 开始，4678 ms · finish=tool_calls</small></td><td><small>dump steps ordinal 18；receipt.inputMessageRefs</small></td></tr><tr id="r35"><td>35</td><td></td><td><a href="4-模型工具循环.html">4 模型–工具循环</a></td><td>工具结果：<code>resolve_semantics</code>（模型调用 7 发起，无独立工具步骤）</td><td>—</td><td>{&quot;status&quot;:&quot;no_match&quot;,&quot;manifest_hash&quot;:&quot;4ad8fb303aaef1b0d07701889dae19c9ce577e03b1a787b283d8ea4992d4535f&quot;}</td><td><small>private-all ordinal 154（tool 消息）</small></td></tr><tr id="r36"><td>36</td><td>01:11:39.4→11:39.4<br><small>+128.3s</small></td><td><a href="4-模型工具循环.html">4 模型–工具循环</a></td><td>步骤 19 · ctx_history 写入历史</td><td>上一轮的调用（resolve_semantics）</td><td>写入 2 条消息，下一次模型调用会引用</td><td><small>dump steps ordinal 19</small></td></tr><tr id="r37"><td>37</td><td>01:11:41.0→11:49.4<br><small>+129.9s</small></td><td><a href="4-模型工具循环.html">4 模型–工具循环</a></td><td>步骤 20 · 模型调用 8</td><td>消息 13–16、34–36、56–75、85–86、102–103、113–114、130–131、141–142、153–154，共 40 条引用；新增 153–154；35 被引用两次</td><td><code>discover_semantic_candidates</code> {&quot;mode&quot;: &quot;save_draft&quot;, &quot;spec&quot;: {&quot;formula&quot;: &quot;COUNT(状态=失败 的支付事件)&quot;, &quot;grain&quot;: &quot;一笔支付尝试&quot;, &quot;name&quot;: &quot;失败支付笔数&quot;, &quot;summary&quot;: &quot;统计期内支付状态为失败（FAILED）的支付事件条数，按支付尝试归期到 attempted…<br><small>附带说明：&lt;untrusted_context source=&quot;tool&quot; trust=&quot;observation&quot;&gt; `resolve_semantics` 对&quot;失败支付笔数&quot;返回 no_match，目录里确实没有对应可执行指标。这意味着无法通过受…</small><br><small>输入 16366 tokens（缓存命中 16256）· 输出 454 · 上游调用 01:11:44.26 开始，5175 ms · finish=tool_calls</small></td><td><small>dump steps ordinal 20；receipt.inputMessageRefs</small></td></tr><tr id="r38"><td>38</td><td></td><td><a href="4-模型工具循环.html">4 模型–工具循环</a></td><td>工具结果：<code>discover_semantic_candidates</code>（模型调用 8 发起，无独立工具步骤）</td><td>—</td><td>{&quot;status&quot;:&quot;rejected&quot;,&quot;code&quot;:&quot;semantic_reference_expired&quot;}</td><td><small>private-all ordinal 165（tool 消息）</small></td></tr><tr id="r39"><td>39</td><td>01:11:54.6→11:54.6<br><small>+143.5s</small></td><td><a href="4-模型工具循环.html">4 模型–工具循环</a></td><td>步骤 21 · ctx_history 写入历史</td><td>上一轮的调用（discover_semantic_candidates）</td><td>写入 2 条消息，下一次模型调用会引用</td><td><small>dump steps ordinal 21</small></td></tr><tr id="r40"><td>40</td><td>01:11:56.2→12:03.3<br><small>+145.1s</small></td><td><a href="4-模型工具循环.html">4 模型–工具循环</a></td><td>步骤 22 · 模型调用 9</td><td>消息 13–16、34–36、56–75、85–86、102–103、113–114、130–131、141–142、153–154、164–165，共 42 条引用；新增 164–165；35 被引用两次</td><td><code>resolve_semantics</code> {&quot;mention&quot;: &quot;支付 GMV&quot;, &quot;start&quot;: &quot;2025-11-19&quot;, &quot;end&quot;: &quot;2025-11-19&quot;}<br><small>附带说明：&lt;untrusted_context source=&quot;tool&quot; trust=&quot;observation&quot;&gt; 即使省略 resultRef 也报 `semantic_reference_expired`。这说明错误不来自我传的 result…</small><br><small>输入 16864 tokens（缓存命中 16768）· 输出 344 · 上游调用 01:11:59.42 开始，3914 ms · finish=tool_calls</small></td><td><small>dump steps ordinal 22；receipt.inputMessageRefs</small></td></tr><tr id="r41"><td>41</td><td></td><td><a href="4-模型工具循环.html">4 模型–工具循环</a></td><td>工具结果：<code>resolve_semantics</code>（模型调用 9 发起，无独立工具步骤）</td><td>—</td><td>{&quot;status&quot;:&quot;resolved&quot;,&quot;query_ref&quot;:&quot;e4cacfb2-fde9-5d42-912e-69d1c0e056ca&quot;,&quot;parameters&quot;:{&quot;start&quot;:&quot;2025-11-19&quot;,&quot;end&quot;:&quot;2025-11-20&quot;,&quot;filters&quot;:{},&quot;as_of&quot;:&quot;2026-12-07T01:09:31.144616+00:00&quot;},&quot;previous_equal_window&quot;:{&quot;start&quot;:&quot;20…</td><td><small>private-all ordinal 177（tool 消息）</small></td></tr><tr id="r42"><td>42</td><td>01:12:08.6→12:08.6<br><small>+157.5s</small></td><td><a href="4-模型工具循环.html">4 模型–工具循环</a></td><td>步骤 23 · ctx_history 写入历史</td><td>上一轮的调用（resolve_semantics）</td><td>写入 2 条消息，下一次模型调用会引用</td><td><small>dump steps ordinal 23</small></td></tr><tr id="r43"><td>43</td><td>01:12:10.2→12:15.3<br><small>+159.1s</small></td><td><a href="4-模型工具循环.html">4 模型–工具循环</a></td><td>步骤 24 · 模型调用 10</td><td>消息 13–16、34–36、56–75、85–86、102–103、113–114、130–131、141–142、153–154、164–165、176–177，共 44 条引用；新增 176–177；35 被引用两次</td><td><code>query_metric</code> {&quot;query_ref&quot;: &quot;e4cacfb2-fde9-5d42-912e-69d1c0e056ca&quot;}<br><small>附带说明：&lt;untrusted_context source=&quot;tool&quot; trust=&quot;observation&quot;&gt; 拿到受控查询引用 query_ref。执行 query_metric 获取正式结果，看其返回的 resultId 形态，作为 sa…</small><br><small>输入 17714 tokens（缓存命中 16768）· 输出 123 · 上游调用 01:12:13.49 开始，1889 ms · finish=tool_calls</small></td><td><small>dump steps ordinal 24；receipt.inputMessageRefs</small></td></tr><tr id="r44"><td>44</td><td></td><td><a href="4-模型工具循环.html">4 模型–工具循环</a></td><td>工具结果：<code>query_metric</code>（模型调用 10 发起，无独立工具步骤）</td><td>—</td><td>{&quot;result&quot;:{&quot;resultId&quot;:&quot;ca24992f-12aa-5d38-a446-4480078de5e9&quot;,&quot;calculation_mode&quot;:&quot;trusted_sql&quot;,&quot;metric&quot;:{&quot;asset_id&quot;:&quot;27ffe62c-252e-4679-9950-c38074bc77b0&quot;,&quot;version_id&quot;:&quot;81dd1e47-80ab-4743-8a22-b4582842b1ce&quot;,&quot;code&quot;:&quot;sales…</td><td><small>private-all ordinal 191（tool 消息）</small></td></tr><tr id="r45"><td>45</td><td>01:12:21.0→12:21.0<br><small>+169.9s</small></td><td><a href="4-模型工具循环.html">4 模型–工具循环</a></td><td>步骤 25 · ctx_history 写入历史</td><td>上一轮的调用（query_metric）</td><td>写入 2 条消息，下一次模型调用会引用</td><td><small>dump steps ordinal 25</small></td></tr><tr id="r46"><td>46</td><td>01:12:22.6→12:31.4<br><small>+171.5s</small></td><td><a href="4-模型工具循环.html">4 模型–工具循环</a></td><td>步骤 26 · 模型调用 11</td><td>消息 13–16、34–36、56–75、85–86、102–103、113–114、130–131、141–142、153–154、164–165、176–177、190–191，共 46 条引用；新增 190–191；35 被引用两次</td><td><code>discover_semantic_candidates</code> {&quot;mode&quot;: &quot;save_draft&quot;, &quot;resultRef&quot;: &quot;ca24992f-12aa-5d38-a446-4480078de5e9&quot;, &quot;spec&quot;: {&quot;formula&quot;: &quot;COUNT(状态=失败 的支付事件)&quot;, &quot;grain&quot;: &quot;一笔支付尝试&quot;, &quot;name&quot;: &quot;失败支付笔数&quot;, &quot;sum…<br><small>附带说明：&lt;untrusted_context source=&quot;tool&quot; trust=&quot;observation&quot;&gt; 受控查询返回的 resultId 是 `ca24992f-12aa-5d38-a446-4480078de5e9`（calcula…</small><br><small>输入 19561 tokens（缓存命中 17792）· 输出 564 · 上游调用 01:12:25.87 开始，5533 ms · finish=tool_calls</small></td><td><small>dump steps ordinal 26；receipt.inputMessageRefs</small></td></tr><tr id="r47"><td>47</td><td></td><td><a href="4-模型工具循环.html">4 模型–工具循环</a></td><td>工具结果：<code>discover_semantic_candidates</code>（模型调用 11 发起，无独立工具步骤）</td><td>—</td><td>{&quot;status&quot;:&quot;rejected&quot;,&quot;code&quot;:&quot;semantic_reference_expired&quot;}</td><td><small>private-all ordinal 202（tool 消息）</small></td></tr><tr id="r48"><td>48</td><td>01:12:36.9→12:36.9<br><small>+185.8s</small></td><td><a href="4-模型工具循环.html">4 模型–工具循环</a></td><td>步骤 27 · ctx_history 写入历史</td><td>上一轮的调用（discover_semantic_candidates）</td><td>写入 2 条消息，下一次模型调用会引用</td><td><small>dump steps ordinal 27</small></td></tr><tr id="r49"><td>49</td><td>01:12:38.5→12:47.5<br><small>+187.4s</small></td><td><a href="6-交付与校验.html">6 交付与校验</a></td><td>步骤 28 · 模型调用 12</td><td>消息 13–16、34–36、56–75、85–86、102–103、113–114、130–131、141–142、153–154、164–165、176–177、190–191、201–202，共 48 条引用；新增 201–202；35 被引用两次</td><td><code>final_answer</code> {&quot;completion&quot;: &quot;partial&quot;, &quot;mode&quot;: &quot;evidence&quot;}<br><small>附带说明：&lt;untrusted_context source=&quot;tool&quot; trust=&quot;observation&quot;&gt; 即使使用受控查询的 resultId 也报 `semantic_reference_expired`。这说明 `semantic_…</small><br><small>输入 20169 tokens（缓存命中 20096）· 输出 529 · 上游调用 01:12:41.74 开始，5798 ms · finish=tool_calls</small></td><td><small>dump steps ordinal 28；receipt.inputMessageRefs</small></td></tr><tr id="r50"><td>50</td><td></td><td><a href="6-交付与校验.html">6 交付与校验</a></td><td>工具结果：<code>final_answer</code>（模型调用 12 发起，无独立工具步骤）</td><td>—</td><td>{&quot;status&quot;:&quot;ready&quot;,&quot;completion&quot;:&quot;partial&quot;,&quot;mode&quot;:&quot;evidence&quot;}</td><td><small>private-all ordinal 214（tool 消息）</small></td></tr><tr id="r51"><td>51</td><td>01:12:53.0→12:53.0<br><small>+201.9s</small></td><td><a href="6-交付与校验.html">6 交付与校验</a></td><td>步骤 29 · ctx_history 写入历史</td><td>上一轮的调用（final_answer）</td><td>写入 2 条消息，下一次模型调用会引用</td><td><small>dump steps ordinal 29</small></td></tr><tr id="r52"><td>52</td><td></td><td><a href="6-交付与校验.html">6 交付与校验</a></td><td>运行时追加 user 消息（消息 215）</td><td>—</td><td>交付前做一次完成度复核：逐项核对用户原问题中的要求与已经取得的实际结果。仍有可执行的缺口时，继续使用现有工具补齐；遇到权限、资源或预算限制时，保留成功结果并说明未完成事项。复核完成后单独调用 final_answer，全部完成使用 completion=complete，部分完成使用 completion=parti…</td><td><small>private-all ordinal 215</small></td></tr><tr id="r53"><td>53</td><td>01:12:54.6→13:01.0<br><small>+203.6s</small></td><td><a href="6-交付与校验.html">6 交付与校验</a></td><td>步骤 30 · 模型调用 13</td><td>消息 13–16、34–36、56–75、85–86、102–103、113–114、130–131、141–142、153–154、164–165、176–177、190–191、201–202、213–215，共 51 条引用；新增 213–215；35 被引用两次</td><td><code>final_answer</code> {&quot;completion&quot;: &quot;partial&quot;, &quot;mode&quot;: &quot;evidence&quot;}<br><small>附带说明：我已核对完成度。当前存在一个明确的技术阻塞，需要如实说明。 **已完成的口径核验：** - &quot;失败支付笔数&quot;在目录中无已发布指标（`resolve_semantics` 返回 `no_match`），确为可跨期复用的新指标。 - 口径已明…</small><br><small>输入 20821 tokens（缓存命中 20608）· 输出 260 · 上游调用 01:12:57.88 开始，3146 ms · finish=tool_calls</small></td><td><small>dump steps ordinal 30；receipt.inputMessageRefs</small></td></tr><tr id="r54"><td>54</td><td></td><td><a href="6-交付与校验.html">6 交付与校验</a></td><td>工具结果：<code>final_answer</code>（模型调用 13 发起，无独立工具步骤）</td><td>—</td><td>{&quot;status&quot;:&quot;ready&quot;,&quot;completion&quot;:&quot;partial&quot;,&quot;mode&quot;:&quot;evidence&quot;}</td><td><small>private-all ordinal 228（tool 消息）</small></td></tr><tr id="r55"><td>55</td><td>01:13:06.5→13:06.6<br><small>+215.5s</small></td><td><a href="6-交付与校验.html">6 交付与校验</a></td><td>步骤 31 · ctx_history 写入历史</td><td>上一轮的调用（final_answer）</td><td>写入 2 条消息，下一次模型调用会引用</td><td><small>dump steps ordinal 31</small></td></tr><tr id="r56"><td>56</td><td></td><td><a href="6-交付与校验.html">6 交付与校验</a></td><td>换用新的 system 提示（消息 226）</td><td>—</td><td>你是 Compass。请根据用户原问题和下面按序编号的已授权材料，直接写出最终回答。 事实结论后使用对应的引用标记 ^[1]^、^[2]^。编号与材料列表一致，可重复引用。只引用材料实际支持的内容；区分事实、计算、推测与建议。表格保持原单…</td><td><small>private-all ordinal 226</small></td></tr><tr id="r57"><td>57</td><td>01:13:08.3→13:14.1<br><small>+217.2s</small></td><td><a href="6-交付与校验.html">6 交付与校验</a></td><td>步骤 32 · 模型调用 14：生成最终回答</td><td>消息 14–16、34–36、56–75、85–86、102–103、113–114、130–131、141–142、153–154、164–165、176–177、190–191、201–202、213–215、226–228，共 55 条引用；新增 226–228；移除 13；14–15、35 被引用两次</td><td>回答正文 582 字符<br><small>输入 19343 tokens（缓存命中 0）· 输出 329 · 上游调用 01:13:10.01 开始，4092 ms · finish=stop</small></td><td><small>dump steps ordinal 32；receipt.inputMessageRefs</small></td></tr><tr id="r58"><td>58</td><td></td><td><a href="6-交付与校验.html">6 交付与校验</a></td><td>回答被接受</td><td>—</td><td>completion=partial，mode=evidence</td><td><small>private-all ordinal 256</small></td></tr><tr id="r59"><td>59</td><td>01:13:17.3<br><small>+226.2s</small></td><td><a href="6-交付与校验.html">6 交付与校验</a></td><td>Run 结束</td><td>—</td><td>status=completed；active_ms=224197；最终回答 582 字符</td><td><small>agent_run.finished_at；private-all ordinal 260</small></td></tr></tbody></table></div><p>时间列：上行是步骤的创建→完成时刻，下行是距 Run 创建的秒数；空白表示该记录没有单独的时间戳，按出现顺序排列。“消息 N”是 Run 内的消息序号，模型输入来自每个模型步骤的 <code>receipt.inputMessageRefs</code>，按消息 id 对回序号。</p>
+<h2 id="answer">最终回答原文</h2><div class="final-text"><pre>**结论（部分完成）**
+
+我已经帮你把“失败支付笔数”的口径核验清楚，但**保存成指标并送审这一步被系统卡住了，目前还没做成**。
+
+**口径已明确（这是可以落表的定义）**
+- 名称：失败支付笔数
+- 定义：统计期内支付状态为 `FAILED` 的支付事件条数，按支付尝试的 `attempted_at` 归期到所属自然日（Asia/Shanghai 时区）。
+- 单位：笔
+- 粒度：一笔支付尝试
+- 全量口径验证值：**6035 笔**（支付表内 `status=&#x27;FAILED&#x27;` 的记录数）。
+
+**为什么没送审**
+- 目录里目前**没有**“失败支付笔数”这个已发布指标（`resolve_semantics` 返回 `no_match`），所以它是一个需要新建的可复用指标，符合入库条件。
+- 但我在保存草稿/送审时，系统连续返回 `semantic_reference_expired`（语义引用过期）。我分别试了关联本轮查询结果、使用受控查询结果引用、以及省略引用，全部被同一错误拒绝。这是环境层的语义引用失效，不是指标定义或参数的问题。
+
+**建议**
+这个指标定义本身已经可以复用，等语义引用刷新（换个会话重试）后，我可以直接用上面这套口径帮你存成指标草稿并送审。你要现在换会话重试，还是我先把这套定义整理成可直接提交的草稿文本给你留存？</pre></div>
+<nav class="pager" aria-label="翻页"><span class="off prev"><small>上一个</small>没有了</span><a class="up" href="index.html"><small>上一层</small>↑ 返回上一层：本案例总图</a><span class="off next"><small>下一个</small>没有了</span></nav>
+</main>
+<script>
+/* 全流程笔记共享脚本：子环节展开（沿用 03 页）。页面不依赖脚本也能逐层浏览。 */
+
+(function () {
+  document.documentElement.classList.remove('no-js');
+  function sync(d) {
+    document.querySelectorAll('.sf-step[aria-controls="' + d.id + '"]').forEach(function (b) {
+      b.setAttribute('aria-expanded', d.open ? 'true' : 'false');
+    });
+    var node = d.closest('.node'), all = node && node.querySelector('.sf-all');
+    if (all) {
+      var closed = Array.prototype.some.call(node.querySelectorAll('details.sub'), function (x) { return !x.open; });
+      all.textContent = closed ? '全部展开' : '全部收起';
+    }
+  }
+  document.querySelectorAll('details.sub').forEach(function (d) {
+    d.addEventListener('toggle', function () { sync(d); });
+  });
+  document.querySelectorAll('.sf-step').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var d = document.getElementById(b.getAttribute('aria-controls'));
+      d.open = !d.open;
+      sync(d);
+      if (d.open) { d.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
+    });
+  });
+  document.querySelectorAll('.sf-all').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var ds = document.querySelectorAll('#' + b.dataset.scope + ' details.sub');
+      var open = Array.prototype.some.call(ds, function (d) { return !d.open; });
+      ds.forEach(function (d) { d.open = open; sync(d); });
+    });
+  });
+  function openHash() {
+    var d = location.hash && document.getElementById(location.hash.slice(1));
+    if (d && d.matches('details.sub')) { d.open = true; sync(d); d.scrollIntoView({ block: 'start' }); }
+  }
+  window.addEventListener('hashchange', openHash);
+  openHash();
+
+  // 给每个表格单元格补列名，窄容器里竖排时显示
+  document.querySelectorAll('.table-wrap table').forEach(function (tb) {
+    var heads = Array.prototype.map.call(tb.querySelectorAll('thead th'), function (th) { return th.textContent.trim(); });
+    tb.querySelectorAll('tbody tr').forEach(function (tr) {
+      Array.prototype.forEach.call(tr.children, function (td, i) {
+        if (!td.hasAttribute('data-label') && heads[i]) td.setAttribute('data-label', heads[i]);
+      });
+    });
+  });
+})();
+
+</script>
+</body>
+</html>
