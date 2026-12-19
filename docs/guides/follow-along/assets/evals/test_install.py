@@ -36,16 +36,16 @@ class PortableInstall(unittest.TestCase):
         moved = self.root / "学员 新位置"
         self.work.rename(moved)
         config = moved / ".agents"
+        self.assertTrue((config / "skills/compass-prepare/references/lessons.json").is_file())
         self.assertEqual(len(list((config / "skills").glob("*/SKILL.md"))), 4)
         self.assertEqual(len(list((config / "prompts").glob("[0-9]*.md"))), 17)
+        self.assertFalse(list(config.rglob("evals")))
         self.assertFalse(any(p.is_symlink() for p in config.rglob("*")))
         for doc in config.rglob("*.md"):
             for ref in re.findall(r"\]\(([^)]+)\)", doc.read_text(encoding="utf-8")):
                 if "://" not in ref and not ref.startswith("#"):
                     target = (doc.parent / ref.split("#")[0]).resolve()
-                    self.assertTrue(
-                        target.is_relative_to(config) and target.exists(), ref
-                    )
+                    self.assertTrue(target.is_relative_to(config) and target.exists(), ref)
         tool = config / "skills/compass-prepare/scripts/lesson.py"
         result = subprocess.check_output(
             [sys.executable, "-B", tool, "inspect", "--root", moved, "--lesson", "11"],

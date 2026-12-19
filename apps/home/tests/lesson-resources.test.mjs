@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { mkdtemp, mkdir, readFile, writeFile, rm } from "node:fs/promises";
+import { copyFile, mkdtemp, mkdir, readFile, writeFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -9,14 +9,34 @@ import { prepareLessonResources } from "../scripts/lesson-resources.mjs";
 const app = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const lessons = JSON.parse(await readFile(path.join(app, "src/lib/lesson-resources.json"), "utf8"));
 
-test("course resources list lessons 7–9 and 11–35 in order", () => {
+test("course resources list lessons 7–37 in order", () => {
   assert.deepEqual(
     lessons.map((lesson) => lesson.number),
-    [
-      7, 8, 9, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31,
-      32, 33, 34, 35,
-    ],
+    Array.from({ length: 31 }, (_, index) => index + 7),
   );
+});
+
+test("lesson 10 preserves the interactive manual and its shared downloads", async (t) => {
+  const lesson = lessons.find(({ number }) => number === 10);
+  assert.deepEqual(
+    lesson.artifacts.map(({ id }) => id),
+    ["follow-along"],
+  );
+  const [manual] = lesson.artifacts;
+  const root = await mkdtemp(path.join(tmpdir(), "compass-manual-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const fixture = path.join(root, "apps/home");
+  await mkdir(path.join(fixture, "src/lib"), { recursive: true });
+  await mkdir(path.join(fixture, "public/follow-along"), { recursive: true });
+  await writeFile(path.join(fixture, "src/lib/lesson-resources.json"), JSON.stringify([lesson]));
+  await copyFile(path.join(app, "public/follow-along/index.html"), path.join(root, manual.source));
+  await prepareLessonResources(fixture, 10);
+  const html = await readFile(path.join(fixture, "public", manual.href), "utf8");
+  assert.match(html, /href="#setup"/);
+  assert.doesNotMatch(html, /home-reader-overrides/);
+  for (const target of ["lessons/index.html", "library/index.html", "compass-follow-along.zip"]) {
+    assert.ok(html.includes(`href="../../../follow-along/${target}"`), target);
+  }
 });
 
 test("lesson 33 supplies offline designs, prototype styling and both original diagrams", async () => {
@@ -78,6 +98,105 @@ test("lesson 35 opens the technical design first and includes a standalone Memor
   }
 });
 
+async function publishEvalOpsLesson(t, lesson) {
+  const root = await mkdtemp(path.join(tmpdir(), "compass-evalops-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const fixture = path.join(root, "apps/home");
+  await mkdir(path.join(fixture, "src/lib"), { recursive: true });
+  await writeFile(path.join(fixture, "src/lib/lesson-resources.json"), JSON.stringify([lesson]));
+  const inputs = [...lesson.artifacts, ...(lesson.assets ?? [])];
+  for (const source of inputs.flatMap((item) => [
+    item.source,
+    ...(item.markdown ? [item.markdown.source] : []),
+    ...(item.inlineAssets ?? []),
+  ])) {
+    const target = path.join(root, source);
+    await mkdir(path.dirname(target), { recursive: true });
+    await copyFile(path.resolve(app, "../..", source), target);
+  }
+  await prepareLessonResources(fixture, lesson.number);
+  const read = (item) => readFile(path.join(fixture, "public", item.href), "utf8");
+  return { root, fixture, read };
+}
+
+test("lesson 36 distributes three offline EvalOps pages and preserves the prototype script order", async (t) => {
+  const lesson = lessons.find((item) => item.number === 36);
+  assert.deepEqual(
+    lesson.artifacts.map((item) => item.id),
+    ["technical-design", "features", "ui-prototype"],
+  );
+  const [design, features, prototype] = lesson.artifacts;
+  const { root, fixture, read } = await publishEvalOpsLesson(t, lesson);
+  for (const item of lesson.artifacts) {
+    const html = await read(item);
+    assert.doesNotMatch(html, /<script\b[^>]*\bsrc=|<link\b[^>]*\brel="stylesheet"/i);
+    if (item === prototype) {
+      assert.match(html, /src="data:image\/svg\+xml;base64,/);
+      assert.match(html, /\.app-shell\s*\{/);
+      const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((match) => match[1]);
+      assert.equal(scripts.length, 4);
+      for (const [index, name] of [
+        "feature-fields.js",
+        "field-catalog.js",
+        "run-review.js",
+        "evalops.js",
+      ].entries()) {
+        assert.equal(
+          scripts[index],
+          await readFile(path.join(root, path.dirname(prototype.source), name), "utf8"),
+        );
+      }
+    } else {
+      assert.match(html, /class="lesson-controls"/);
+      assert.equal(
+        await read(item.markdown),
+        await readFile(path.join(root, item.markdown.source), "utf8"),
+      );
+    }
+  }
+  assert.match(await read(design), /data-factory="benchmark"/);
+  assert.match(await read(features), /id="tab-P0"/);
+  assert.match(await read(lesson.assets[0]), /<svg\b/);
+  await rm(path.join(root, prototype.inlineAssets[0]));
+  await assert.rejects(prepareLessonResources(fixture, 36), /Missing lesson resource/);
+});
+
+test("lesson 37 distributes the design, AI guide with prompts and offline gold review prototype", async (t) => {
+  const lesson = lessons.find((item) => item.number === 37);
+  assert.deepEqual(
+    lesson.artifacts.map((item) => item.id),
+    ["technical-design", "ai-dataset-guide", "ui-prototype"],
+  );
+  assert.equal(lesson.guide.id, "practice-guide");
+  assert.equal(lesson.guide.href, "/follow-along/library/references-eval-datasets.html");
+  const [design, guide, prototype] = lesson.artifacts;
+  const { root, read } = await publishEvalOpsLesson(t, lesson);
+  for (const item of lesson.artifacts) {
+    const html = await read(item);
+    assert.doesNotMatch(html, /<script\b[^>]*\bsrc=|<link\b[^>]*\brel="stylesheet"/i);
+    if (item !== prototype) {
+      assert.match(html, /class="lesson-controls"/);
+      assert.equal(
+        await read(item.markdown),
+        await readFile(path.join(root, item.markdown.source), "utf8"),
+      );
+    }
+  }
+  assert.match(await read(design), /从经营问题到可复用的评测集/);
+  const appendix = (await read(guide)).split("开发对话中的关键 Prompt 原文</h2>")[1];
+  assert.equal(appendix.match(/class="code-block prompt"/g)?.length, 18);
+  const demo = await read(prototype);
+  assert.match(demo, /src="data:image\/svg\+xml;base64,/);
+  assert.match(demo, /id="gold-sheet"/);
+  assert.match(demo, /drawOfflineRing/);
+  const scripts = [...demo.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((match) => match[1]);
+  const inputs = prototype.inlineAssets.filter((name) => name.endsWith(".js"));
+  assert.equal(scripts.length, inputs.length);
+  for (const [i, name] of inputs.entries()) {
+    assert.equal(scripts[i], await readFile(path.join(root, name), "utf8"));
+  }
+});
+
 for (const lesson of lessons) {
   test(`lesson ${lesson.number} editions exist and are included in cache inputs`, async () => {
     const turbo = JSON.parse(await readFile(path.join(app, "turbo.json"), "utf8"));
@@ -90,6 +209,10 @@ for (const lesson of lessons) {
       );
       for (const task of ["build", "test"])
         assert.ok(turbo.tasks[task].inputs.includes(`$TURBO_ROOT$/${artifact.source}`));
+      for (const source of artifact.inlineAssets ?? []) {
+        for (const task of ["build", "test"])
+          assert.ok(turbo.tasks[task].inputs.includes(`$TURBO_ROOT$/${source}`));
+      }
       if (artifact.markdown) {
         const { source, href } = artifact.markdown;
         assert.match(await readFile(path.resolve(app, "../..", source), "utf8"), /^# /);
