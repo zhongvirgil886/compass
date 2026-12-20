@@ -107,25 +107,24 @@ export async function handleSets(
           if (!q.memberId) await attachAnswers(ctx, target.head, target.rows, data.detail.members);
           if (q.memberId) {
             const m = target.rows.find((r) => r.membership_id === q.memberId);
-            if (!m || m.partition === "test" || !visible(ctx, m)) reject("not_found");
+            if (!m || !visible(ctx, m)) reject("not_found");
             data.review = await review(ctx, target.head, m);
           }
           if (target.head.status !== "frozen" && q.memberId) {
-            // 抽屉只返回当前题的复核资料。没有建议的手工题保留独立作答。
-            const unlockedId =
-              data.review?.submitted || data.review?.proposal ? q.memberId : undefined;
+            // 抽屉只返回当前题的完整资料。
             data.detail.members = data.detail.members.map((m) =>
-              m.memberId === unlockedId
+              m.memberId === q.memberId
                 ? m
                 : {
                     ...m,
+                    environment: undefined,
+                    script: undefined,
                     features: {},
                     note: "",
                     stratum: "",
                     answerType: undefined,
                   },
             );
-            data.detail.plan = {};
             data.detail.gaps = [];
           }
         }

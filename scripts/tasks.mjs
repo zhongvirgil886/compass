@@ -19,6 +19,7 @@ const runtimeTasks = new Set([
   "db:provision",
   "db:apply-sql",
   "db:manage",
+  "evalops:v4:migrate",
   "test:integration",
   "test:setup",
   "test:e2e",

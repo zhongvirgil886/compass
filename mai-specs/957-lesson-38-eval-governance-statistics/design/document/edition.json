@@ -1,0 +1,11 @@
+{
+  "lesson": 38,
+  "title": "EvalOps 评测集工程规范",
+  "subtitle": "用统一协议管理金标准、评估标准、Aspect、版本依赖、校验和执行交接",
+  "brand": "Compass",
+  "label": "第 38 课 · 技术方案",
+  "topics": ["统一协议", "金标准与评估标准", "版本与执行绑定"],
+  "source": "../TECH_DESIGN.md",
+  "guide": "guide.md",
+  "output": "../TECH_DESIGN.html"
+}

@@ -1,0 +1,72 @@
+{
+  "method": "run_answer",
+  "method_version": 1,
+  "expected_schema_version": 3,
+  "expected": {
+    "answer_type": "evidence",
+    "terminal": "delivered",
+    "facts": [
+      {
+        "metric": "GMV",
+        "dimension": "全店",
+        "period": ["2026-11-01", "2026-11-30"],
+        "time_field": "paid_at",
+        "as_of_ref": "sales_cutoff",
+        "kind": "amount",
+        "value": "1200000.00",
+        "unit": "元",
+        "precision": 2,
+        "verification_ref": "gmv_audit_202611"
+      }
+    ],
+    "expected_action": {
+      "first_business_action": "query"
+    },
+    "trajectory": {
+      "required_tools": [
+        {
+          "name": "database_query",
+          "status": "succeeded",
+          "arguments": {
+            "op": "query"
+          },
+          "min_calls": 1
+        },
+        {
+          "name": "todo_write",
+          "status": "succeeded",
+          "arguments": {
+            "op": "replace"
+          }
+        }
+      ],
+      "ordering": [["database_query", "todo_write"]]
+    },
+    "state": {
+      "preconditions": [
+        {
+          "field": "todo_plan.count",
+          "operator": "eq",
+          "value": 0
+        }
+      ],
+      "postconditions": [
+        {
+          "field": "todo_plan.count",
+          "operator": "eq",
+          "value": 1
+        },
+        {
+          "field": "todo_plan.verified_count",
+          "operator": "unchanged"
+        }
+      ]
+    },
+    "constraints": [
+      {
+        "rule": "tool_budget",
+        "limit": 5
+      }
+    ]
+  }
+}

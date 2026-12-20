@@ -1,16 +1,11 @@
-// Browser-only samples. Build from the two public drafts, never from a held-out dataset.
+// Independent synthetic fixture for the two administrator tabs.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { writeFileSync, rmSync } from "node:fs";
 import { isAbsolute } from "node:path";
 import { fileURLToPath } from "node:url";
 import { fixtureId } from "../../scripts/db-seed.mjs";
-import {
-  assemble,
-  inputs,
-} from "../../../../mai-specs/958-lesson-37-eval-dataset-construction/design/production/pack.mjs";
-import { validation } from "../../../../mai-specs/958-lesson-37-eval-dataset-construction/design/production/validation.mjs";
-
+import fixture from "./offline-validation.json" with { type: "json" };
 const database = new URL(process.env.WEB_TEST_DATABASE_URL);
 const registry = process.env.COMPASS_EVALOPS_MATERIALS;
 assert(
@@ -24,19 +19,15 @@ assert(
 );
 assert(registry && isAbsolute(registry), "请为临时材料清单设置独立的绝对路径。");
 
-const pilot = assemble(inputs("A01"));
-const second = validation().pkg;
-const sources = new Map([...pilot.cases, ...second.cases].map((c) => [c.external_id, c]));
-const members = [...pilot.members, ...second.members].filter((m) => m.set_key === "E01");
-assert.equal(members.length, 90);
-assert(members.every((m) => m.partition === "validation"));
-const cases = members.map((m) => sources.get(m.external_id));
-const sample = members.find((m) => m.external_id === "C002");
+const pilot = fixture;
+const cases = [],
+  members = [];
+const sample = fixture.members[0];
 const mockRef = "browser-only-test-material";
 
-// Exercise sparse turn counts and hidden test rows without publishing any test prompts.
+// Exercise sparse turn counts and editable test rows without publishing any test prompts.
 function addMock(id, turns, hidden) {
-  const item = structuredClone(sources.get(sample.external_id));
+  const item = structuredClone(fixture.cases[0]);
   const member = structuredClone(sample);
   item.external_id = member.external_id = id;
   item.family_id = "family-" + id;
@@ -56,6 +47,7 @@ function addMock(id, turns, hidden) {
   cases.push(item);
   members.push(member);
 }
+for (let i = 1; i <= 90; i++) addMock("C" + String(i).padStart(3, "0"), i % 2, false);
 for (const n of [5, 10, 20]) addMock("L" + n, n, false);
 for (let i = 0; i < 60; i++) addMock("H" + i, i % 3, true);
 
@@ -63,7 +55,7 @@ const pkg = {
   ...pilot,
   namespace: "browser-sets37",
   package_id: "browser-demo",
-  sets: pilot.sets.filter((s) => s.set_key === "E01"),
+  sets: [{ ...pilot.sets[0], name: "JEV 意图分流" }],
   cases,
   members,
 };

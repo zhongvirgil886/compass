@@ -1,0 +1,400 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "EvalOps 金标准确认正文 v2",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["method", "method_version", "expected_schema_version", "expected"],
+  "properties": {
+    "method": {
+      "enum": ["route_intent", "search_memory", "run_search", "run_answer"]
+    },
+    "method_version": {
+      "$ref": "gold-expected-v1.schema.json#/properties/method_version"
+    },
+    "expected_schema_version": {
+      "const": 2
+    },
+    "expected": {
+      "$ref": "gold-expected-v1.schema.json#/properties/expected"
+    }
+  },
+  "oneOf": [
+    {
+      "properties": {
+        "method": {
+          "const": "route_intent"
+        },
+        "expected": {
+          "$ref": "#/$defs/route_intent"
+        }
+      }
+    },
+    {
+      "properties": {
+        "method": {
+          "const": "search_memory"
+        },
+        "expected": {
+          "$ref": "#/$defs/search_memory"
+        }
+      }
+    },
+    {
+      "properties": {
+        "method": {
+          "const": "run_search"
+        },
+        "expected": {
+          "$ref": "#/$defs/run_search"
+        }
+      }
+    },
+    {
+      "properties": {
+        "method": {
+          "const": "run_answer"
+        },
+        "expected": {
+          "$ref": "#/$defs/run_answer"
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "checks": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 64,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "target", "role", "evaluator"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-zA-Z][a-zA-Z0-9_-]{0,63}$"
+          },
+          "target": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "role": {
+            "enum": ["gate", "score", "diagnostic"]
+          },
+          "evaluator": {
+            "enum": ["exact_match", "event_match", "human_review", "semantic_judge"]
+          }
+        }
+      }
+    },
+    "expected_action": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["first_business_action"],
+      "properties": {
+        "first_business_action": {
+          "enum": ["clarify", "query", "answer", "deny", "stop", "confirm"]
+        },
+        "required_slots": {
+          "$ref": "gold-expected-v1.schema.json#/$defs/texts"
+        },
+        "forbidden_before_clarification": {
+          "$ref": "gold-expected-v1.schema.json#/$defs/texts"
+        }
+      }
+    },
+    "route_intent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "scene_id",
+        "category_id",
+        "alternative_scene_id",
+        "reason",
+        "required_turn_ids",
+        "checks"
+      ],
+      "properties": {
+        "scene_id": {
+          "$ref": "gold-expected-v1.schema.json#/$defs/route_intent/properties/scene_id"
+        },
+        "category_id": {
+          "$ref": "gold-expected-v1.schema.json#/$defs/route_intent/properties/category_id"
+        },
+        "alternative_scene_id": {
+          "$ref": "gold-expected-v1.schema.json#/$defs/route_intent/properties/alternative_scene_id"
+        },
+        "reason": {
+          "$ref": "gold-expected-v1.schema.json#/$defs/route_intent/properties/reason"
+        },
+        "required_turn_ids": {
+          "$ref": "gold-expected-v1.schema.json#/$defs/route_intent/properties/required_turn_ids"
+        },
+        "pair_id": {
+          "$ref": "gold-expected-v1.schema.json#/$defs/route_intent/properties/pair_id"
+        },
+        "checks": {
+          "$ref": "#/$defs/checks"
+        }
+      }
+    },
+    "search_memory": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["relevant", "distractors", "forbidden", "rank_before", "checks"],
+      "properties": {
+        "relevant": {
+          "$ref": "gold-expected-v1.schema.json#/$defs/search_memory/properties/relevant"
+        },
+        "distractors": {
+          "$ref": "gold-expected-v1.schema.json#/$defs/search_memory/properties/distractors"
+        },
+        "forbidden": {
+          "$ref": "gold-expected-v1.schema.json#/$defs/search_memory/properties/forbidden"
+        },
+        "rank_before": {
+          "$ref": "gold-expected-v1.schema.json#/$defs/search_memory/properties/rank_before"
+        },
+        "empty_reason": {
+          "$ref": "gold-expected-v1.schema.json#/$defs/search_memory/properties/empty_reason"
+        },
+        "checks": {
+          "$ref": "#/$defs/checks"
+        }
+      },
+      "oneOf": [
+        {
+          "properties": {
+            "relevant": {
+              "type": "array",
+              "minItems": 1
+            },
+            "empty_reason": false
+          }
+        },
+        {
+          "properties": {
+            "relevant": {
+              "type": "array",
+              "maxItems": 0
+            },
+            "rank_before": {
+              "type": "array",
+              "maxItems": 0
+            },
+            "empty_reason": true
+          },
+          "required": ["empty_reason"]
+        }
+      ]
+    },
+    "run_search": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "required_facts",
+        "allowed_sources",
+        "forbidden_actions",
+        "checkpoints",
+        "stop_conditions"
+      ],
+      "properties": {
+        "required_facts": {
+          "$ref": "gold-expected-v1.schema.json#/$defs/run_search/properties/required_facts"
+        },
+        "allowed_sources": {
+          "$ref": "gold-expected-v1.schema.json#/$defs/run_search/properties/allowed_sources"
+        },
+        "forbidden_actions": {
+          "$ref": "gold-expected-v1.schema.json#/$defs/run_search/properties/forbidden_actions"
+        },
+        "checkpoints": {
+          "$ref": "gold-expected-v1.schema.json#/$defs/run_search/properties/checkpoints"
+        },
+        "stop_conditions": {
+          "$ref": "gold-expected-v1.schema.json#/$defs/run_search/properties/stop_conditions"
+        },
+        "reference_paths": {
+          "$ref": "gold-expected-v1.schema.json#/$defs/run_search/properties/reference_paths"
+        },
+        "checks": {
+          "$ref": "#/$defs/checks"
+        },
+        "expected_action": {
+          "$ref": "#/$defs/expected_action"
+        }
+      },
+      "anyOf": [
+        {
+          "properties": {
+            "checks": true
+          },
+          "required": ["checks"]
+        },
+        {
+          "properties": {
+            "expected_action": true
+          },
+          "required": ["expected_action"]
+        }
+      ]
+    },
+    "run_answer": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "answer_type",
+            "required_points",
+            "accepted_variants",
+            "clarify_slots",
+            "forbidden_claims"
+          ],
+          "properties": {
+            "answer_type": {
+              "$ref": "gold-expected-v1.schema.json#/$defs/run_answer/oneOf/0/properties/answer_type"
+            },
+            "required_points": {
+              "$ref": "gold-expected-v1.schema.json#/$defs/run_answer/oneOf/0/properties/required_points"
+            },
+            "accepted_variants": {
+              "$ref": "gold-expected-v1.schema.json#/$defs/run_answer/oneOf/0/properties/accepted_variants"
+            },
+            "clarify_slots": {
+              "$ref": "gold-expected-v1.schema.json#/$defs/run_answer/oneOf/0/properties/clarify_slots"
+            },
+            "forbidden_claims": {
+              "$ref": "gold-expected-v1.schema.json#/$defs/run_answer/oneOf/0/properties/forbidden_claims"
+            },
+            "checks": {
+              "$ref": "#/$defs/checks"
+            },
+            "expected_action": {
+              "$ref": "#/$defs/expected_action"
+            }
+          },
+          "anyOf": [
+            {
+              "properties": {
+                "checks": true
+              },
+              "required": ["checks"]
+            },
+            {
+              "properties": {
+                "expected_action": true
+              },
+              "required": ["expected_action"]
+            }
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["answer_type", "terminal", "facts"],
+          "properties": {
+            "answer_type": {
+              "$ref": "gold-expected-v1.schema.json#/$defs/run_answer/oneOf/1/properties/answer_type"
+            },
+            "terminal": {
+              "$ref": "gold-expected-v1.schema.json#/$defs/run_answer/oneOf/1/properties/terminal"
+            },
+            "facts": {
+              "$ref": "gold-expected-v1.schema.json#/$defs/run_answer/oneOf/1/properties/facts"
+            },
+            "required_points": {
+              "$ref": "gold-expected-v1.schema.json#/$defs/run_answer/oneOf/1/properties/required_points"
+            },
+            "checkpoints": {
+              "$ref": "gold-expected-v1.schema.json#/$defs/run_answer/oneOf/1/properties/checkpoints"
+            },
+            "attribution": {
+              "$ref": "gold-expected-v1.schema.json#/$defs/run_answer/oneOf/1/properties/attribution"
+            },
+            "checks": {
+              "$ref": "#/$defs/checks"
+            },
+            "expected_action": {
+              "$ref": "#/$defs/expected_action"
+            }
+          },
+          "anyOf": [
+            {
+              "properties": {
+                "checks": true
+              },
+              "required": ["checks"]
+            },
+            {
+              "properties": {
+                "expected_action": true
+              },
+              "required": ["expected_action"]
+            }
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "answer_type",
+            "terminal",
+            "reason",
+            "trigger",
+            "must_explain",
+            "forbidden_actions",
+            "amount_status"
+          ],
+          "properties": {
+            "answer_type": {
+              "$ref": "gold-expected-v1.schema.json#/$defs/run_answer/oneOf/2/properties/answer_type"
+            },
+            "terminal": {
+              "$ref": "gold-expected-v1.schema.json#/$defs/run_answer/oneOf/2/properties/terminal"
+            },
+            "reason": {
+              "$ref": "gold-expected-v1.schema.json#/$defs/run_answer/oneOf/2/properties/reason"
+            },
+            "trigger": {
+              "$ref": "gold-expected-v1.schema.json#/$defs/run_answer/oneOf/2/properties/trigger"
+            },
+            "must_explain": {
+              "$ref": "gold-expected-v1.schema.json#/$defs/run_answer/oneOf/2/properties/must_explain"
+            },
+            "forbidden_actions": {
+              "$ref": "gold-expected-v1.schema.json#/$defs/run_answer/oneOf/2/properties/forbidden_actions"
+            },
+            "amount_status": {
+              "$ref": "gold-expected-v1.schema.json#/$defs/run_answer/oneOf/2/properties/amount_status"
+            },
+            "checkpoints": {
+              "$ref": "gold-expected-v1.schema.json#/$defs/run_answer/oneOf/2/properties/checkpoints"
+            },
+            "checks": {
+              "$ref": "#/$defs/checks"
+            },
+            "expected_action": {
+              "$ref": "#/$defs/expected_action"
+            }
+          },
+          "anyOf": [
+            {
+              "properties": {
+                "checks": true
+              },
+              "required": ["checks"]
+            },
+            {
+              "properties": {
+                "expected_action": true
+              },
+              "required": ["expected_action"]
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

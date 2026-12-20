@@ -2,7 +2,6 @@ import { OfflinePool } from "./set-config";
 import { useEffect, useState, useRef } from "react";
 import { Columns2, Database, Plus, SlidersHorizontal, X } from "lucide-react";
 import { UiButton } from "@/components/ui/button";
-import { UiPageHeading } from "@/components/ui/page-heading";
 import type { EvalPool, EvalRow } from "@/contracts/evalops";
 import { address, useRead, type Client, type Address } from "./client";
 import {
@@ -152,7 +151,8 @@ export function Pool({
   useEffect(() => {
     if (!changingPage.current || !value) return;
     changingPage.current = false;
-    results.current?.focus();
+    results.current?.focus({ preventScroll: true });
+    results.current?.scrollIntoView({ block: "start" });
   }, [value]);
   const timeZone = value?.timeZone ?? "Asia/Shanghai";
   const filterGroups = groups(value?.options);
@@ -220,33 +220,34 @@ export function Pool({
   const noVersion = /^.+@v\d+$/i.test(query.trim()) && !value?.total;
   return (
     <>
-      <UiPageHeading title="候选样本库">
-        <span className="eval-count" role="status">
-          {value &&
-            (value.total === value.available
-              ? `${value.total} 条`
-              : `命中 ${value.total} / ${value.available} 条`)}
-        </span>
+      <div className="eval-actions" role="group" aria-label="样本操作">
         <OfflinePool client={client} />
-        {checked.length > 0 && (
-          <UiButton variant="quiet" onClick={() => check([])}>
-            取消选择
+        <div className="eval-pick-actions">
+          <UiButton
+            variant="secondary"
+            disabled={!value || checked.length !== 2}
+            title="选择两条样本后进行对比"
+            onClick={() => open({ kind: "compare" })}
+          >
+            <Columns2 size={16} aria-hidden="true" />
+            对比样本{checked.length > 0 && <span>{checked.length}/2</span>}
           </UiButton>
-        )}
-        <UiButton
-          variant="secondary"
-          disabled={!value || checked.length !== 2}
-          title="选择两条样本后进行对比"
-          onClick={() => open({ kind: "compare" })}
-        >
-          <Columns2 size={16} aria-hidden="true" />
-          对比样本{checked.length ? `（${checked.length}/2）` : ""}
-        </UiButton>
+          {checked.length > 0 && (
+            <UiButton
+              variant="secondary"
+              title="取消选择"
+              aria-label="取消选择"
+              onClick={() => check([])}
+            >
+              <X size={16} aria-hidden="true" />
+            </UiButton>
+          )}
+        </div>
         <UiButton ref={importButton} onClick={() => open({ kind: "select" })}>
           <Plus size={16} aria-hidden="true" />
           从运行入库
         </UiButton>
-      </UiPageHeading>
+      </div>
       <div
         className="eval-line eval-searches eval-pool-filters"
         role="search"
@@ -312,6 +313,9 @@ export function Pool({
       ) : !value.total ? (
         <div className="eval-empty">
           <Database size={24} aria-hidden="true" />
+          <span className="sr-only eval-count" role="status">
+            {value.available ? `命中 0 / ${value.available} 条` : "共 0 条"}
+          </span>
           <strong>
             {noVersion ? "未找到该版本" : value.available ? "没有符合条件的样本" : "还没有候选样本"}
           </strong>

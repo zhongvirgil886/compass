@@ -47,22 +47,21 @@ function read(scope: Scope, actor: string) {
   return data;
 }
 const sha = (text: string) => createHash("sha256").update(text).digest("hex");
-function resolveMaterials(scope: Scope, actor: string, refs: string[], display: boolean) {
+function resolveMaterials(scope: Scope, actor: string, refs: string[]) {
   if (refs.length === 0) return [];
   const index = new Map(read(scope, actor).materials.map((item) => [item.ref, item]));
   return [...new Set(refs)].sort().map((ref) => {
     const item = index.get(ref);
-    if (display && item?.testOnly) reject("forbidden", "测试集核验材料仅供内部校验。");
     if (!item || item.revoked || (item.digest && sha(item.text) !== item.digest))
       reject("conflict", "核验资料已变更、撤销或缺失。");
     return { ref, text: item.text };
   });
 }
 export function readMaterials(scope: Scope, actor: string, refs: string[]) {
-  return resolveMaterials(scope, actor, refs, true);
+  return resolveMaterials(scope, actor, refs);
 }
 export function verifyMaterials(scope: Scope, actor: string, refs: string[]): string {
-  return sha(JSON.stringify(resolveMaterials(scope, actor, refs, false)));
+  return sha(JSON.stringify(resolveMaterials(scope, actor, refs)));
 }
 export function specialty(scope: Scope, actor: string, method: string) {
   if (!process.env.COMPASS_EVALOPS_MATERIALS) return null;

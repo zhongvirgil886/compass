@@ -1,0 +1,101 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Compass 通用评估标准 v3",
+  "description": "评分结构沿用 v2，调用方法注册表校验范围及字段可用性。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "method",
+    "semver",
+    "name",
+    "description",
+    "change_note",
+    "baseline",
+    "grader",
+    "scoring",
+    "applicable_methods",
+    "requirements",
+    "evaluation"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 3
+    },
+    "method": {
+      "$ref": "evalops-standard-v2.schema.json#/properties/method"
+    },
+    "semver": {
+      "$ref": "evalops-standard-v2.schema.json#/properties/semver"
+    },
+    "name": {
+      "$ref": "evalops-standard-v2.schema.json#/properties/name"
+    },
+    "description": {
+      "$ref": "evalops-standard-v2.schema.json#/properties/description"
+    },
+    "change_note": {
+      "$ref": "evalops-standard-v2.schema.json#/properties/change_note"
+    },
+    "baseline": {
+      "$ref": "evalops-standard-v2.schema.json#/properties/baseline"
+    },
+    "grader": {
+      "$ref": "evalops-standard-v2.schema.json#/properties/grader"
+    },
+    "scoring": {
+      "$ref": "evalops-standard-v2.schema.json#/properties/scoring"
+    },
+    "sample_pack": {
+      "$ref": "evalops-standard-v2.schema.json#/properties/sample_pack"
+    },
+    "applicable_methods": {
+      "type": "array",
+      "maxItems": 64,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "minItems": 1
+    },
+    "requirements": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["observations", "expected"],
+      "properties": {
+        "observations": {
+          "type": "array",
+          "maxItems": 64,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "expected": {
+          "type": "array",
+          "maxItems": 64,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "evaluation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mode", "missing_policy"],
+      "properties": {
+        "mode": {
+          "enum": ["rule", "human", "llm_judge"]
+        },
+        "missing_policy": {
+          "const": "unjudged"
+        }
+      }
+    }
+  }
+}

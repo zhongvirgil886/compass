@@ -1,0 +1,164 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "EvalOps 离线题包 v3",
+  "description": "沿用 v1 题源和调用协议，可任选 v1、v2、v3 金标准，每个成员按需声明可采集的状态资源。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "namespace",
+    "package_id",
+    "package_revision",
+    "sets",
+    "cases",
+    "members"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 3
+    },
+    "namespace": {
+      "$ref": "offline-package-v1.schema.json#/properties/namespace"
+    },
+    "package_id": {
+      "$ref": "offline-package-v1.schema.json#/properties/package_id"
+    },
+    "package_revision": {
+      "$ref": "offline-package-v1.schema.json#/properties/package_revision"
+    },
+    "sets": {
+      "$ref": "offline-package-v1.schema.json#/properties/sets"
+    },
+    "cases": {
+      "$ref": "offline-package-v1.schema.json#/properties/cases"
+    },
+    "members": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/member"
+      },
+      "uniqueItems": true
+    }
+  },
+  "$defs": {
+    "member": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "set_key",
+        "external_id",
+        "source_revision",
+        "stratum",
+        "partition",
+        "exposure",
+        "environment",
+        "script"
+      ],
+      "properties": {
+        "set_key": {
+          "$ref": "offline-package-v1.schema.json#/$defs/member/properties/set_key"
+        },
+        "external_id": {
+          "$ref": "offline-package-v1.schema.json#/$defs/member/properties/external_id"
+        },
+        "source_revision": {
+          "$ref": "offline-package-v1.schema.json#/$defs/member/properties/source_revision"
+        },
+        "stratum": {
+          "$ref": "offline-package-v1.schema.json#/$defs/member/properties/stratum"
+        },
+        "partition": {
+          "$ref": "offline-package-v1.schema.json#/$defs/member/properties/partition"
+        },
+        "exposure": {
+          "$ref": "offline-package-v1.schema.json#/$defs/member/properties/exposure"
+        },
+        "answer_type": {
+          "$ref": "offline-package-v1.schema.json#/$defs/member/properties/answer_type"
+        },
+        "pair_id": {
+          "$ref": "offline-package-v1.schema.json#/$defs/member/properties/pair_id"
+        },
+        "environment": {
+          "$ref": "#/$defs/environment"
+        },
+        "script": {
+          "$ref": "offline-package-v1.schema.json#/$defs/member/properties/script"
+        },
+        "proposal": {
+          "$ref": "#/$defs/proposal"
+        }
+      }
+    },
+    "proposal": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["payload", "evidence_refs", "checks"],
+      "properties": {
+        "payload": {
+          "oneOf": [
+            {
+              "$ref": "gold-expected-v1.schema.json"
+            },
+            {
+              "$ref": "gold-expected-v2.schema.json"
+            },
+            {
+              "$ref": "gold-expected-v3.schema.json"
+            },
+            {
+              "$ref": "gold-expected-v4.schema.json"
+            }
+          ]
+        },
+        "evidence_refs": {
+          "$ref": "offline-package-v1.schema.json#/$defs/proposal/properties/evidence_refs"
+        },
+        "checks": {
+          "$ref": "offline-package-v1.schema.json#/$defs/proposal/properties/checks"
+        },
+        "proposer_ref": {
+          "$ref": "offline-package-v1.schema.json#/$defs/proposal/properties/proposer_ref"
+        }
+      }
+    },
+    "environment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["fixture_refs"],
+      "properties": {
+        "review_level": {
+          "$ref": "offline-package-v1.schema.json#/$defs/environment/properties/review_level"
+        },
+        "fixture_refs": {
+          "$ref": "offline-package-v1.schema.json#/$defs/environment/properties/fixture_refs"
+        },
+        "scope_ref": {
+          "$ref": "offline-package-v1.schema.json#/$defs/environment/properties/scope_ref"
+        },
+        "timezone": {
+          "$ref": "offline-package-v1.schema.json#/$defs/environment/properties/timezone"
+        },
+        "as_of": {
+          "$ref": "offline-package-v1.schema.json#/$defs/environment/properties/as_of"
+        },
+        "as_of_ref": {
+          "$ref": "offline-package-v1.schema.json#/$defs/environment/properties/as_of_ref"
+        },
+        "snapshots": {
+          "$ref": "offline-package-v1.schema.json#/$defs/environment/properties/snapshots"
+        },
+        "tool_budget": {
+          "$ref": "offline-package-v1.schema.json#/$defs/environment/properties/tool_budget"
+        },
+        "retrieval": {
+          "$ref": "offline-package-v1.schema.json#/$defs/environment/properties/retrieval"
+        },
+        "state_probes": {
+          "$ref": "evalops-expectations.schema.json#/$defs/probes"
+        }
+      }
+    }
+  }
+}

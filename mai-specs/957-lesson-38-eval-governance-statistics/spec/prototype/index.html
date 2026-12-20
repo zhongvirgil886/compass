@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>评估标准 · EvalOps · Compass</title>
+    <link rel="stylesheet" href="../../../_ui/base.css" />
+    <link rel="stylesheet" href="rules.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="rail" aria-label="Compass 主导航示意">
+        <img
+          src="../../../../docs/assets/readme/compass-logo.svg"
+          alt="Compass"
+          width="34"
+          height="34"
+        />
+        <a class="rail-btn" aria-current="page" href="#rules" aria-label="评估标准"
+          ><i data-icon="rules"></i
+        ></a>
+        <div class="rail-spacer"></div>
+        <span class="rail-avatar" id="avatar">产</span>
+      </aside>
+      <nav class="secondary-nav" aria-label="管理与治理导航示意">
+        <div class="secondary-title"><strong>管理与治理</strong><i data-icon="panel"></i></div>
+        <div class="nav-group-label">质量与发布</div>
+        <a class="nav-item" aria-current="page" href="#rules">EvalOps</a>
+        <div class="rail-spacer"></div>
+        <div class="space">
+          <i data-icon="building"></i>华东零售<span id="member">产品人员</span>
+        </div>
+      </nav>
+      <main class="main-area">
+        <div class="top">
+          <div class="breadcrumb">
+            <span>管理与治理 <b>/</b></span> 质量与发布 <b>/</b> <strong>EvalOps</strong>
+          </div>
+          <div class="workspace">
+            <i data-icon="building"></i><span class="tenant">华东零售 / </span>华东区域工作区
+          </div>
+        </div>
+        <div class="content">
+          <div class="eval-header">
+            <nav id="tabs" aria-label="EvalOps 页签" class="tabs">
+              <a href="#rules" class="tab-btn">评估标准</a>
+              <a href="#jobs" class="tab-btn">评测任务</a>
+            </nav>
+            <div id="eval-actions" class="actions"></div>
+          </div>
+          <p class="workbook-link"><a href="../第38课-六套评测集评分标准.xlsx">下载评分标准 Excel</a></p>
+          <div id="page"></div>
+        </div>
+      </main>
+    </div>
+    <footer class="proto-bar" aria-label="原型状态切换栏">
+      <div class="proto-bar-group">
+        <label for="state" class="proto-label">演示状态</label>
+        <select id="state" aria-label="演示状态">
+          <option value="default">评估标准列表</option>
+          <option value="denied">无访问权限</option>
+          <option value="grant">产品授权</option>
+        </select>
+        <select id="role" aria-label="切换访问身份">
+          <option>产品人员</option>
+          <option>平台管理员</option>
+          <option>普通成员</option>
+        </select>
+        <button class="proto-btn" id="reset">重置演示</button>
+      </div>
+      <span class="proto-disclaimer">第 38 课 · 模拟试评 · 不执行任务</span>
+    </footer>
+    <dialog id="sheet" aria-labelledby="sheet-title"></dialog>
+    <script src="standards-data.js"></script>
+    <script src="rules.js"></script>
+    <script src="preview.js"></script>
+    <script src="shell.js"></script>
+  </body>
+</html>

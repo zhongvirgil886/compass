@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from "react";
+import { Button, Radio, Select } from "antd";
 import { ArrowRight } from "lucide-react";
 import type { EvalDetail, EvalPreview, EvalRuns, EvalScenario } from "@/contracts/evalops";
 import { ApiError } from "@/client/request-scope";
-import { UiButton } from "@/components/ui/button";
-import { Modal } from "@/components/ui/dialog";
+import { Modal } from "./evalops-modal";
 import { address, messageFor, useRead, type Address, type Client } from "./client";
 import { formatTime, label, labels, scenes } from "./fields";
 import { FeatureFacts } from "./facts";
@@ -88,18 +88,20 @@ function Preview({
               : "入库失败，已保留本次选择。" + failure.message}
         </p>
       )}
-      <UiButton variant="quiet" onClick={close} disabled={pending}>
+      <Button type="text" onClick={close} disabled={pending}>
         取消
-      </UiButton>
-      <UiButton variant="secondary" onClick={back} disabled={pending}>
+      </Button>
+      <Button onClick={back} disabled={pending}>
         重新选择
-      </UiButton>
+      </Button>
       {stale ? (
-        <UiButton onClick={refresh}>重新预览</UiButton>
+        <Button type="primary" onClick={refresh}>
+          重新预览
+        </Button>
       ) : (
-        <UiButton busy={pending} disabled={!eligible} onClick={confirm}>
+        <Button type="primary" loading={pending} disabled={!eligible} onClick={confirm}>
           {pending ? "正在入库…" : existing ? "查看已有样本" : "确认入库"}
-        </UiButton>
+        </Button>
       )}
     </>
   );
@@ -138,19 +140,20 @@ function Preview({
                   !source.features.scenarios?.length && (
                     <label className="eval-line">
                       业务场景
-                      <select
+                      <Select
                         aria-label="补选业务场景"
-                        value={scenario}
-                        onChange={(e) => select(e.target.value as EvalScenario | "")}
+                        value={scenario || undefined}
+                        onChange={(value) => select(value as EvalScenario | "")}
                         disabled={pending}
-                      >
-                        <option value="">未知，暂不填写</option>
-                        {Object.entries(scenes).map(([value, name]) => (
-                          <option key={value} value={value}>
-                            {name}
-                          </option>
-                        ))}
-                      </select>
+                        placeholder="未知，暂不填写"
+                        options={[
+                          { value: "", label: "未知，暂不填写" },
+                          ...Object.entries(scenes).map(([value, name]) => ({
+                            value,
+                            label: name,
+                          })),
+                        ]}
+                      />
                     </label>
                   )
                 )}
@@ -215,16 +218,17 @@ export function RunPicker(props: Selection) {
       onClose={close}
       footer={
         <>
-          <UiButton variant="quiet" onClick={close}>
+          <Button type="text" onClick={close}>
             取消
-          </UiButton>
-          <UiButton
+          </Button>
+          <Button
+            type="primary"
             disabled={!selected || !!selected.reason || q !== query}
             onClick={() => selected && setPreview(selected.run_id)}
           >
             预览样本
             <ArrowRight size={16} aria-hidden="true" />
-          </UiButton>
+          </Button>
         </>
       }
     >
@@ -236,15 +240,14 @@ export function RunPicker(props: Selection) {
           <Reading error={error} retry={retry} />
         ) : (
           <>
-            <div className="eval-options" role="radiogroup" aria-label="可选择的运行">
+            <Radio.Group
+              className="eval-options"
+              aria-label="可选择的运行"
+              value={selected?.run_id}
+              onChange={(event) => pick(event.target.value)}
+            >
               {value.items.map((r) => (
-                <label key={r.run_id} data-picked={selected?.run_id === r.run_id}>
-                  <input
-                    type="radio"
-                    name="eval-run"
-                    checked={selected?.run_id === r.run_id}
-                    onChange={() => pick(r.run_id)}
-                  />
+                <Radio key={r.run_id} value={r.run_id}>
                   <span>
                     <strong>{r.question ?? "缺少原始问题"}</strong>
                     <small>{r.run_id}</small>
@@ -255,9 +258,9 @@ export function RunPicker(props: Selection) {
                     </small>
                     {r.reason && <span className="eval-alert">{r.reason}</span>}
                   </span>
-                </label>
+                </Radio>
               ))}
-            </div>
+            </Radio.Group>
             {!value.items.length && (
               <p className="eval-empty">
                 {q ? "没有匹配的运行，请调整关键词。" : "当前工作区暂无业务运行。"}
@@ -265,8 +268,7 @@ export function RunPicker(props: Selection) {
             )}
             {(!!cursors.length || !!value.next_cursor) && (
               <div className="eval-line">
-                <UiButton
-                  variant="secondary"
+                <Button
                   disabled={!cursors.length}
                   onClick={() => {
                     pick("");
@@ -274,10 +276,9 @@ export function RunPicker(props: Selection) {
                   }}
                 >
                   上一页
-                </UiButton>
+                </Button>
                 第 {cursors.length + 1} 页
-                <UiButton
-                  variant="secondary"
+                <Button
                   disabled={!value.next_cursor}
                   onClick={() => {
                     pick("");
@@ -285,7 +286,7 @@ export function RunPicker(props: Selection) {
                   }}
                 >
                   下一页
-                </UiButton>
+                </Button>
               </div>
             )}
           </>
@@ -311,11 +312,7 @@ export function Detail({
       placement="right"
       open
       onClose={close}
-      footer={
-        <UiButton variant="secondary" onClick={close}>
-          返回
-        </UiButton>
-      }
+      footer={<Button onClick={close}>返回</Button>}
     >
       <div className="eval-drawer">
         {message && (
@@ -365,11 +362,7 @@ export function Compare({ client, rows, timeZone, close }: Base & { rows: Addres
       placement="right"
       open
       onClose={close}
-      footer={
-        <UiButton variant="secondary" onClick={close}>
-          返回
-        </UiButton>
-      }
+      footer={<Button onClick={close}>返回</Button>}
     >
       <div className="eval-drawer">
         {!a || !b ? (

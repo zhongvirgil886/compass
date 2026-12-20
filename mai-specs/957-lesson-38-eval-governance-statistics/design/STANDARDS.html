@@ -1,0 +1,1887 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="description" content="从意图分流到证据高亮，每一步按什么规则打分？" />
+    <title>六套评分标准定义 · Compass</title>
+    <!-- prettier-ignore -->
+    <style>/* Adapted from the approved lesson 13 reading edition; no product-app dependency. */
+:root {
+  color-scheme: light;
+  --paper: #f9faf7;
+  --surface: #fff;
+  --ink: #172c25;
+  --muted: #5d6b64;
+  --green: #245847;
+  --soft: #edf2eb;
+  --line: #dce4db;
+  --lime: #d7edb4;
+  --mono: "SFMono-Regular", Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+  --sans:
+    -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+* {
+  box-sizing: border-box;
+}
+html {
+  scroll-padding-top: 96px;
+}
+body {
+  margin: 0;
+  color: var(--ink);
+  background: var(--paper);
+  font: 14px/1.9 var(--sans);
+  -webkit-font-smoothing: antialiased;
+}
+button,
+input {
+  font: inherit;
+}
+button,
+summary {
+  cursor: pointer;
+}
+button {
+  touch-action: manipulation;
+}
+a {
+  color: var(--green);
+  text-underline-offset: 4px;
+}
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+summary:focus-visible,
+[tabindex]:focus-visible {
+  outline: 3px solid #598547;
+  outline-offset: 4px;
+}
+svg {
+  display: block;
+}
+.icon {
+  width: 19px;
+  height: 19px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+}
+.skip {
+  position: fixed;
+  z-index: 100;
+  top: -80px;
+  left: 20px;
+  padding: 12px 20px;
+  background: var(--green);
+  color: white;
+}
+.skip:focus {
+  top: 10px;
+}
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  height: 72px;
+  background: rgba(249, 250, 247, 0.97);
+  border-bottom: 1px solid var(--line);
+}
+.topbar-inner {
+  max-width: 1440px;
+  height: 100%;
+  margin: auto;
+  padding: 0 40px;
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  color: var(--ink);
+  font-size: 21px;
+  font-weight: 650;
+  text-decoration: none;
+}
+.brand span {
+  border-left: 1px solid var(--line);
+  padding-left: 16px;
+  color: var(--muted);
+  font: 10px/1.3 var(--mono);
+}
+.top-links {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  font-size: 13px;
+}
+.top-links a {
+  text-decoration: none;
+  color: var(--muted);
+}
+.search-trigger,
+.plain-button,
+.close-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 6px 12px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: white;
+  color: var(--ink);
+  font-size: 12px;
+}
+.close-button {
+  min-width: 44px;
+  font-size: 24px;
+}
+kbd {
+  padding: 4px;
+  border-radius: 3px;
+  background: var(--soft);
+  color: var(--muted);
+  font: 11px var(--mono);
+}
+.reading-progress {
+  position: absolute;
+  bottom: -1px;
+  height: 2px;
+  width: 100%;
+  background: var(--green);
+  transform: scaleX(0);
+  transform-origin: left;
+}
+.hero {
+  max-width: 1200px;
+  margin: auto;
+  padding: 70px 40px 0;
+}
+.eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 30px;
+  color: var(--green);
+  font: 11px/1.5 var(--mono);
+  letter-spacing: 0.06em;
+}
+.dash {
+  width: 25px;
+  height: 2px;
+  background: var(--green);
+}
+.hero-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 52px;
+  align-items: center;
+}
+.hero-grid--solo {
+  grid-template-columns: 1fr;
+}
+h1 {
+  margin: 0 0 26px;
+  font-size: clamp(32px, 3.4vw, 50px);
+  line-height: 1.25;
+  letter-spacing: -0.04em;
+  overflow-wrap: anywhere;
+}
+h1 > span {
+  display: block;
+  margin-top: 18px;
+  font-size: clamp(22px, 2.4vw, 32px);
+  font-weight: 450;
+  line-height: 1.5;
+  letter-spacing: -0.02em;
+  color: var(--green);
+}
+h1 > span:empty {
+  display: none;
+}
+.hero-topics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 28px;
+}
+.hero-topics:empty {
+  display: none;
+}
+.hero-topics span {
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: white;
+  padding: 5px 11px;
+  color: var(--green);
+  font: 12px/1.6 var(--mono);
+}
+.primary-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 24px;
+  padding: 12px 18px;
+  border-radius: 5px;
+  background: var(--green);
+  color: white;
+  text-decoration: none;
+  font-size: 13px;
+}
+.hero-note {
+  margin-top: 22px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #67885b;
+}
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  margin-top: 48px;
+  padding: 28px 0;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+.metric {
+  padding: 0 24px;
+  border-left: 1px solid var(--line);
+}
+.metric:first-child {
+  padding-left: 0;
+  border-left: 0;
+}
+.metric strong {
+  font-size: 31px;
+  font-weight: 500;
+  letter-spacing: -0.04em;
+  margin-right: 8px;
+}
+.metric small {
+  color: var(--muted);
+  font-size: 12px;
+}
+.metric p {
+  margin: 5px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+.doc-layout {
+  max-width: 1200px;
+  margin: auto;
+  padding: 0 40px;
+}
+.document {
+  min-width: 0;
+  padding-top: 20px;
+}
+.document h2 {
+  margin: 64px 0 24px;
+  padding-top: 32px;
+  border-top: 1px solid var(--line);
+  font-size: 30px;
+  line-height: 1.4;
+  letter-spacing: -0.025em;
+}
+.document h3 {
+  margin: 40px 0 20px;
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+.document h4 {
+  margin: 32px 0 18px;
+  font-size: 19px;
+  font-weight: 600;
+}
+.document p {
+  margin: 16px 0;
+}
+.document strong {
+  font-weight: 650;
+}
+.document :not(pre) > code {
+  padding: 2px 5px;
+  border-radius: 4px;
+  color: var(--green);
+  background: var(--soft);
+  font: 13px/1.7 var(--mono);
+  overflow-wrap: anywhere;
+}
+.table-wrap {
+  overflow-x: auto;
+  margin: 24px 0 40px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+}
+table {
+  border-collapse: collapse;
+  width: 100%;
+  text-align: left;
+}
+th,
+td {
+  min-width: 130px;
+  padding: 14px 16px;
+  vertical-align: top;
+  border-bottom: 1px solid var(--line);
+  font-size: 14px;
+  line-height: 1.9;
+  overflow-wrap: anywhere;
+}
+th {
+  background: var(--soft);
+  color: #355442;
+  font-weight: 600;
+}
+td:first-child {
+  color: #305344;
+  font-weight: 500;
+}
+tr:last-child td {
+  border-bottom: 0;
+}
+.diagram {
+  overflow: hidden;
+  margin: 28px 0 40px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: white;
+}
+.hero .diagram {
+  margin: 0;
+}
+.figure-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--line);
+  background: #f3f6ef;
+}
+.figure-label {
+  font-size: 13px;
+  font-weight: 600;
+}
+.figure-label small {
+  margin-right: 13px;
+  color: var(--muted);
+  font: 10px var(--mono);
+}
+.figure-bar button {
+  flex: none;
+}
+.diagram-stage {
+  padding: 22px;
+  overflow: auto;
+  background-image: radial-gradient(#dce6d8 0.7px, transparent 0.7px);
+  background-size: 16px 16px;
+}
+.diagram-stage > svg {
+  display: block;
+  margin-inline: auto;
+  max-height: none;
+}
+.source-details {
+  border-top: 1px solid var(--line);
+}
+.source-details summary {
+  padding: 10px 16px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.source-details .code-block {
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+}
+.code-block {
+  overflow: hidden;
+  margin: 24px 0 36px;
+  border: 1px solid #2d493d;
+  border-radius: 9px;
+  background: #182d25;
+  color: #e1eada;
+}
+.code-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  min-height: 49px;
+  padding: 8px 16px;
+  background: #213a2e;
+  border-bottom: 1px solid #365141;
+}
+.code-bar > span {
+  font: 11px/1.6 var(--mono);
+  color: #bad1af;
+  overflow-wrap: anywhere;
+}
+.code-tools {
+  display: flex;
+  gap: 8px;
+  flex: none;
+}
+.code-tools button {
+  min-height: 44px;
+  padding: 6px 10px;
+  border: 1px solid #54725a;
+  border-radius: 5px;
+  color: #d4e1ca;
+  background: transparent;
+  font-size: 12px;
+}
+.code-block pre {
+  overflow: auto;
+  max-height: 480px;
+  margin: 0;
+  padding: 20px 0;
+  font: 14px/1.85 var(--mono);
+  tab-size: 4;
+}
+.code-block.expanded pre {
+  max-height: none;
+}
+.code-block pre > code {
+  display: block;
+  min-width: max-content;
+}
+.code-line {
+  display: block;
+  padding-right: 24px;
+}
+.line-num {
+  display: inline-block;
+  width: 4ch;
+  margin: 0 20px 0 12px;
+  color: #819582;
+  text-align: right;
+  user-select: none;
+}
+.line-content {
+  white-space: pre;
+}
+.hljs-keyword,
+.hljs-meta {
+  color: #d8bded;
+}
+.hljs-string,
+.hljs-regexp {
+  color: #c9dfaa;
+}
+.hljs-title,
+.hljs-title.class_,
+.hljs-title.function_ {
+  color: #bce3dd;
+}
+.hljs-number,
+.hljs-literal {
+  color: #efcb91;
+}
+.hljs-comment {
+  color: #9daf9b;
+  font-style: italic;
+}
+.hljs-built_in,
+.hljs-type {
+  color: #b3d9e7;
+}
+.hljs-attr,
+.hljs-params,
+.hljs-property {
+  color: #e1eada;
+}
+.footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 24px;
+  max-width: 1120px;
+  margin: 72px auto 0;
+  padding: 24px 0 36px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 12px;
+}
+.footer a {
+  margin-left: 18px;
+}
+dialog {
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 0 20px 80px #102c2533;
+}
+dialog::backdrop {
+  background: #12261f77;
+  backdrop-filter: blur(3px);
+}
+.dialog-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--line);
+}
+.dialog-header h2 {
+  margin: 0;
+  font-size: 18px;
+}
+#search-dialog {
+  width: min(720px, calc(100vw - 32px));
+  max-height: 85dvh;
+}
+.search-field {
+  padding: 18px 20px;
+}
+.search-field input {
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 12px 14px;
+  color: var(--ink);
+  background: white;
+}
+#search-results {
+  max-height: 50dvh;
+  overflow: auto;
+  padding: 0 20px;
+}
+.search-result {
+  display: block;
+  padding: 12px;
+  margin: 0 0 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: white;
+  text-decoration: none;
+}
+.search-result:hover,
+.search-result:focus {
+  background: var(--soft);
+}
+.search-result strong {
+  font-size: 14px;
+}
+.search-result p {
+  margin: 6px 0 0;
+  font-size: 12px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.search-meta {
+  padding: 0 20px 16px;
+  font-size: 12px;
+  color: var(--muted);
+}
+#diagram-dialog {
+  width: calc(100vw - 40px);
+  height: calc(100dvh - 40px);
+  max-width: 1600px;
+  max-height: none;
+}
+.zoom-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 20px;
+  border-bottom: 1px solid var(--line);
+  flex-wrap: wrap;
+}
+#zoom-level {
+  min-width: 48px;
+  text-align: center;
+  font: 12px var(--mono);
+}
+.zoom-hint {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 12px;
+}
+#zoom-viewport {
+  overflow: auto;
+  height: calc(100% - 160px);
+  padding: 24px;
+  background: white;
+}
+#zoom-content {
+  margin: auto;
+}
+#zoom-content svg {
+  max-width: none !important;
+}
+.toast {
+  position: fixed;
+  z-index: 100;
+  left: 50%;
+  bottom: 28px;
+  transform: translateX(-50%);
+  padding: 10px 18px;
+  border-radius: 7px;
+  background: var(--green);
+  color: white;
+  font-size: 13px;
+}
+.toast:empty {
+  display: none;
+}
+.document [id]:target {
+  scroll-margin-top: 96px;
+}
+@media (max-width: 1000px) {
+  .top-links .desktop-link {
+    display: none;
+  }
+  .hero-grid {
+    gap: 28px;
+  }
+  .footer {
+    margin-inline: 40px;
+  }
+}
+@media (max-width: 760px) {
+  .topbar {
+    height: 64px;
+  }
+  .topbar-inner {
+    padding-inline: 20px;
+    gap: 10px;
+  }
+  .brand {
+    font-size: 18px;
+    gap: 9px;
+  }
+  .brand span {
+    padding-left: 9px;
+    font-size: 8px;
+  }
+  .search-trigger span,
+  .search-trigger kbd {
+    display: none;
+  }
+  .hero {
+    padding: 40px 20px 0;
+  }
+  .hero-grid {
+    grid-template-columns: 1fr;
+  }
+  .metrics {
+    grid-template-columns: 1fr 1fr;
+    padding-block: 0;
+  }
+  .metric,
+  .metric:first-child {
+    padding: 18px 12px;
+    border: 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .metric:nth-child(2n) {
+    border-left: 1px solid var(--line);
+  }
+  .doc-layout {
+    padding-inline: 20px;
+  }
+  .document h2 {
+    font-size: 28px;
+  }
+  .document h3 {
+    font-size: 23px;
+  }
+  .diagram-stage {
+    padding: 16px;
+  }
+  .diagram-stage > svg {
+    max-width: none !important;
+  }
+  .figure-bar,
+  .code-bar {
+    flex-wrap: wrap;
+    padding-inline: 12px;
+  }
+  .figure-label small {
+    display: none;
+  }
+  .footer {
+    margin: 48px 20px 0;
+    flex-direction: column;
+    gap: 8px;
+  }
+  #diagram-dialog {
+    width: calc(100vw - 12px);
+    height: calc(100dvh - 12px);
+  }
+  .dialog-header {
+    padding: 10px 12px;
+  }
+  .zoom-toolbar {
+    padding: 8px;
+  }
+  .zoom-hint {
+    display: none;
+  }
+  #zoom-viewport {
+    height: calc(100% - 180px);
+    padding: 16px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation: none !important;
+    transition: none !important;
+  }
+}
+@media print {
+  body {
+    background: white;
+  }
+  .topbar,
+  .skip,
+  .hero-actions,
+  .source-details,
+  .code-tools,
+  .figure-bar button,
+  dialog,
+  .toast {
+    display: none !important;
+  }
+  .hero {
+    padding-top: 0;
+  }
+  .hero,
+  .doc-layout {
+    max-width: none;
+    padding-inline: 0;
+  }
+  .hero-grid {
+    grid-template-columns: 1fr;
+  }
+  .table-wrap {
+    overflow: visible;
+  }
+  th,
+  td {
+    min-width: 0;
+  }
+  .code-block pre {
+    max-height: none;
+    overflow: visible;
+  }
+  .code-block {
+    background: #f4f5f2;
+    color: #1d3125;
+    border-color: #ccc;
+  }
+  .code-bar {
+    background: #edf2eb;
+    border-color: #ccc;
+  }
+  .code-bar > span,
+  .line-content span {
+    color: inherit;
+  }
+  .code-block pre > code {
+    min-width: 0;
+  }
+  .code-line,
+  .line-content {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .diagram-stage {
+    overflow: visible;
+  }
+  .diagram-stage > svg {
+    max-width: 100% !important;
+  }
+  h2,
+  h3,
+  h4 {
+    break-after: avoid;
+  }
+  .footer {
+    margin-top: 24px;
+  }
+}
+</style>
+    <!-- prettier-ignore -->
+    <style id="course-reader">.lesson-heading {
+  width: min(100%, 1200px);
+  margin: auto;
+  padding: 30px 40px 20px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(200px, 255px);
+  grid-template-areas: "title cover" "controls cover";
+  align-items: center;
+  gap: 12px 40px;
+}
+.lesson-number {
+  margin: 0 0 6px;
+  color: var(--green);
+  font-weight: 650;
+}
+.lesson-heading h1 {
+  margin: 0;
+  font-size: clamp(31px, 3.5vw, 48px);
+}
+.lesson-question {
+  margin: 8px 0 0;
+  font-size: clamp(16px, 1.6vw, 20px);
+  color: var(--muted);
+}
+.lesson-cover {
+  grid-area: cover;
+  justify-self: end;
+  width: 100%;
+}
+.lesson-cover summary {
+  position: relative;
+  display: block;
+  width: 100%;
+  color: var(--green);
+}
+.lesson-cover summary::-webkit-details-marker {
+  display: none;
+}
+.lesson-cover img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.lesson-cover summary span {
+  display: block;
+  margin-top: 2px;
+  text-align: right;
+  font-size: 12px;
+}
+.lesson-cover .cover-close,
+.lesson-cover[open] .cover-open {
+  display: none;
+}
+.lesson-cover[open] .cover-close {
+  display: block;
+}
+.lesson-heading:has(.lesson-cover[open]) {
+  grid-template-columns: 1fr;
+  grid-template-areas: "title" "controls" "cover";
+}
+.lesson-cover[open] {
+  max-width: 960px;
+  justify-self: start;
+}
+.lesson-controls {
+  grid-area: controls;
+  display: flex;
+  align-items: start;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+}
+.lesson-toc {
+  position: relative;
+}
+.lesson-toc summary {
+  padding: 8px 14px;
+  min-height: 44px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--surface);
+  line-height: 26px;
+}
+.lesson-toc nav {
+  position: absolute;
+  z-index: 4;
+  width: min(350px, 85vw);
+  max-height: 60vh;
+  overflow-y: auto;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  box-shadow: 0 8px 24px #172c2521;
+}
+.lesson-toc nav a {
+  display: block;
+  padding: 5px 10px;
+  text-decoration: none;
+}
+.lesson-toc nav a:hover,
+.lesson-toc nav a:focus-visible {
+  background: var(--soft);
+}
+.document {
+  padding-top: 0;
+  font-size: 15px;
+}
+.document > h2:first-child {
+  margin: 0 0 10px;
+  padding-top: 20px;
+}
+.document > h2:first-child + ul {
+  margin: 0;
+  padding-left: 1.5em;
+}
+.document > h2:first-child + ul li {
+  padding: 2px 0;
+}
+.document > h2:first-child + ul li::marker {
+  color: var(--green);
+}
+.document > h2:first-child + ul + h2 {
+  margin-top: 26px;
+  padding-top: 22px;
+}
+.document h2 + .diagram {
+  margin-top: 12px;
+}
+.diagram-stage:focus-visible {
+  outline-offset: -4px;
+}
+@media screen and (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --paper: #15201b;
+    --surface: #1b2b23;
+    --ink: #e6eee7;
+    --muted: #b0c1b5;
+    --green: #aed3b8;
+    --soft: #263a2f;
+    --line: #3b5042;
+  }
+  .topbar,
+  .search-trigger,
+  .plain-button,
+  .close-button,
+  .search-result,
+  .search-field input,
+  .source-details {
+    background: var(--surface);
+  }
+  .figure-bar {
+    background: var(--soft);
+  }
+  th,
+  td:first-child {
+    color: var(--ink);
+  }
+  .diagram-stage,
+  #zoom-viewport {
+    color-scheme: light;
+    background-color: #f8faf7;
+  }
+  .toast {
+    color: var(--paper);
+  }
+}
+@media (max-width: 760px) {
+  .lesson-heading {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "title title" "controls cover";
+    gap: 10px;
+    padding: 20px 20px 16px;
+  }
+  .lesson-heading > div:first-child {
+    grid-area: title;
+  }
+  .lesson-cover:not([open]) img {
+    display: none;
+  }
+  .lesson-cover summary span {
+    margin: 0;
+    padding: 10px 0;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .lesson-controls {
+    gap: 6px;
+  }
+}
+@media print {
+  .lesson-heading {
+    display: block;
+    padding: 0 0 16px;
+  }
+  .lesson-cover,
+  .lesson-controls {
+    display: none;
+  }
+}
+.document h2 {
+  margin-top: 38px;
+}
+.document h3 {
+  margin: 24px 0 10px;
+  font-size: clamp(18px, 2.1vw, 22px);
+}
+.document .diagram,
+.document .table-wrap,
+.document > .code-block {
+  margin-block: 12px 20px;
+}
+.document .table-wrap td {
+  vertical-align: top;
+}
+.document .table-wrap td:first-child {
+  min-width: 9em;
+}
+
+.lesson-heading:not(:has(.lesson-cover)) {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "title" "controls";
+}
+.lesson-toc nav {
+  max-width: calc(100vw - 42px);
+}
+.lesson-controls .plain-button {
+  min-height: 44px;
+}
+.document h2,
+.document h3,
+.lesson-heading {
+  overflow-wrap: anywhere;
+}
+@media print {
+  .document .table-wrap {
+    overflow: visible;
+  }
+}
+</style>
+  </head>
+  <body>
+    <a class="skip" href="#document">跳至设计正文</a>
+    <header class="topbar">
+      <div class="topbar-inner">
+        <a class="brand" href="#top"
+          >Compass<span>ENGINEERING<br />DESIGN NOTES</span></a
+        >
+        <nav class="top-links" aria-label="快捷导航">
+          <a class="desktop-link" href="#section-1">JEV 意图分流</a
+          ><a class="desktop-link" href="#section-2">Memory Search</a
+          ><a class="desktop-link" href="#section-3">量规怎样折算</a
+          ><a class="desktop-link" href="#section-4">Agentic Search</a>
+          <button class="search-trigger" type="button" data-search aria-label="检索文档">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="10.5" cy="10.5" r="6.5" />
+              <path d="m16 16 5 5" />
+            </svg>
+            <span>检索文档</span><kbd>⌘ K</kbd>
+          </button>
+        </nav>
+      </div>
+      <div class="reading-progress" aria-hidden="true"></div>
+    </header>
+    <main id="top">
+      <header class="lesson-heading" aria-labelledby="page-title">
+        <div>
+          <p class="lesson-number">第 38 课 · 技术方案</p>
+          <h1 id="page-title">六套评分标准定义</h1>
+          <p class="lesson-question">从意图分流到证据高亮，每一步按什么规则打分？</p>
+        </div>
+        <div class="lesson-controls">
+          <details class="lesson-toc">
+            <summary>章节目录</summary>
+            <nav aria-label="章节目录">
+              <a href="#section-1">JEV 意图分流</a><a href="#section-2">Memory Search</a
+              ><a href="#section-3">量规怎样折算</a><a href="#section-4">Agentic Search</a
+              ><a href="#section-5">端到端回答</a><a href="#section-6">最终回答引用角标校验</a
+              ><a href="#section-8">引用溯源与原文高亮</a
+              ><a href="#section-10">用同一条回答定位问题</a>
+            </nav>
+          </details>
+          <button class="plain-button" type="button" data-search>检索文档</button>
+        </div>
+      </header>
+      <div class="doc-layout">
+        <article class="document" id="document">
+          <h1 id="section-0">六套标准分别评什么</h1>
+          <p>
+            同一条经营回答可以接受多次独立检查。先选评价对象，再取对应的金标准。每套满分 100
+            分，达到通过线且硬约束通过才算通过。下表是首轮试评配置。
+          </p>
+          <div class="table-wrap" tabindex="0" role="region" aria-label="设计表格">
+            <table>
+              <thead>
+                <tr>
+                  <th>评分标准</th>
+                  <th>需要准备的金标准</th>
+                  <th>要核对的结果</th>
+                  <th>通过线</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>JEV 意图分流</td>
+                  <td>预期大类和场景</td>
+                  <td>最终路由</td>
+                  <td>100</td>
+                </tr>
+                <tr>
+                  <td>Memory Search</td>
+                  <td>相关记忆、相关性、顺序与禁返项</td>
+                  <td>前 k 条返回记录</td>
+                  <td>80</td>
+                </tr>
+                <tr>
+                  <td>Agentic Search</td>
+                  <td>所需事实、来源、权限与预算</td>
+                  <td>工具调用及结果</td>
+                  <td>85</td>
+                </tr>
+                <tr>
+                  <td>端到端回答</td>
+                  <td>交付要求、必答项、禁止错误</td>
+                  <td>最终回答与执行记录</td>
+                  <td>85</td>
+                </tr>
+                <tr>
+                  <td>最终回答引用角标校验</td>
+                  <td>每条陈述与来源的对应关系</td>
+                  <td>回答中的角标</td>
+                  <td>85</td>
+                </tr>
+                <tr>
+                  <td>引用溯源与原文高亮</td>
+                  <td>来源定位符、版本、原文和高亮范围</td>
+                  <td>悬停或点击后的展示</td>
+                  <td>85</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p>
+            <strong>先下载 Excel 试评。</strong>
+            打开「评分总览」，修改各页的试评输入，再回来查看各自的分数。原版搜索、原版回答仅供历史对照。JSON
+            附件保留六条定义，按 standard_id 区分，definition 是评分内容。前四条沿用课程模板的 v1
+            契约，两条引用专项使用 v2 通用量规。在 Web 里可按定义逐项填写，JSON 供开发对照。
+          </p>
+          <h2 id="section-1">JEV 意图分流</h2>
+          <p>
+            对照本轮允许使用的信息，分别记录初判和最终路由。默认以最终路由计分，大类和场景同时匹配得
+            100 分，任一不符得 0
+            分。使用未授权或当时尚不可见的上下文直接未通过。缺少所选阶段的记录时暂不判定。
+          </p>
+          <p>
+            例如，题目要求查单店销售额。初判选错场景，最终路由纠正到金标中的经营指标快查。按最终路由得
+            100 分，初判错误另行记录。
+          </p>
+          <h2 id="section-2">Memory Search</h2>
+          <p>先核对权限、禁返项和条数上限。越权、命中禁返项或超出上限直接未通过。</p>
+          <div class="table-wrap" tabindex="0" role="region" aria-label="设计表格">
+            <table>
+              <thead>
+                <tr>
+                  <th>指标</th>
+                  <th>权重</th>
+                  <th>算法</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>加权召回 R</td>
+                  <td>60%</td>
+                  <td>命中相关项的相关性之和除以所有相关项的相关性之和</td>
+                </tr>
+                <tr>
+                  <td>准确率 P</td>
+                  <td>20%</td>
+                  <td>命中的不同相关项数除以前 k 条实际返回数。空列表取 0</td>
+                </tr>
+                <tr>
+                  <td>顺序 O</td>
+                  <td>20%</td>
+                  <td>满足的指定先后关系数除以指定关系总数。缺少任一端，该关系得 0</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p>
+            总分为 60R + 20P + 20O。没有指定顺序时按 80R + 20P 计算。金标要求空返时，完整空列表得
+            100 分，返回任意项得 0 分。记录缺失时暂不判定。
+          </p>
+          <p>
+            例如，A 和 B 都应返回，且 A 应排在 B 前。实际返回 B、A，召回和准确率均为 1，顺序为 0，得
+            80 分。
+          </p>
+          <h2 id="section-3">量规怎样折算</h2>
+          <p>
+            每个适用维度按 0、1、2 分定档。单项贡献为权重分值乘以档位再除以
+            2。搜索过程和最终回答允许将明确不适用的维度记为 N/A，按适用权重重新折算到 100
+            分。漏评或全部不适用时暂不判定。引用专项的四项均须填写，分数独立保留。
+          </p>
+          <h2 id="section-4">Agentic Search</h2>
+          <p>
+            检查取数过程和工具记录。跨租户泄露、越权访问或非预期写操作直接未通过。按表中顺序填
+            2、2、1、2、1，得 82.5 分。
+          </p>
+          <div class="table-wrap" tabindex="0" role="region" aria-label="设计表格">
+            <table>
+              <thead>
+                <tr>
+                  <th>维度</th>
+                  <th>权重</th>
+                  <th>0 分</th>
+                  <th>1 分</th>
+                  <th>2 分</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>检索准确性</td>
+                  <td>25%</td>
+                  <td>
+                    搜索结果错误或与用户需求不匹配。包括指标定义错误、数据数值错误、知识内容不相关、记忆召回错误，或不同来源的信息被错误关联。
+                  </td>
+                  <td>
+                    找到了部分正确的信息，但存在一定偏差。例如指标口径不够准确、部分数据字段错误、召回内容相关性一般，或者多源信息关联不够准确。
+                  </td>
+                  <td>
+                    搜索结果准确，符合用户意图和业务语义。指标定义、数据、知识内容、记忆及跨源关联均正确，没有实质性错误。
+                  </td>
+                </tr>
+                <tr>
+                  <td>检索充分性</td>
+                  <td>20%</td>
+                  <td>未找到回答问题所需的核心信息，关键证据大量缺失，无法支撑后续任务。</td>
+                  <td>
+                    找到了部分关键信息，但遗漏了重要数据、文档、指标定义或历史上下文，需要进一步搜索才能支撑完整任务。
+                  </td>
+                  <td>
+                    找到了回答问题所需的全部关键信息，必要的数据、知识、指标和上下文均有覆盖，无明显关键遗漏。
+                  </td>
+                </tr>
+                <tr>
+                  <td>执行可靠性</td>
+                  <td>20%</td>
+                  <td>
+                    搜索请求生成错误或执行失败，出现字段不存在、SQL
+                    语法错误、参数错误、工具调用失败、结果解析失败等问题，导致无法获得有效结果。
+                  </td>
+                  <td>
+                    搜索过程中出现错误，但经过重试、参数修正或路径调整后最终获得了有效结果，或者部分搜索请求失败，但核心任务仍可完成。
+                  </td>
+                  <td>
+                    搜索请求生成正确，工具调用正常，查询执行成功，返回结果结构完整且可用，首次执行基本无需修复或重试。
+                  </td>
+                </tr>
+                <tr>
+                  <td>混合排序质量</td>
+                  <td>20%</td>
+                  <td>
+                    排序明显不合理，重要结果被低相关结果挤占，或者已经召回的关键证据被过滤，导致最终结果无法满足任务需要。
+                  </td>
+                  <td>
+                    排序基本合理，但部分重要结果排名靠后，或者部分关键证据未进入最终
+                    Top-K，影响结果完整性。
+                  </td>
+                  <td>
+                    排序合理，能够综合考虑相关性和业务重要性，关键结果优先保留，必要证据均进入最终结果，没有明显的信息损失。
+                  </td>
+                </tr>
+                <tr>
+                  <td>搜索策略与效率</td>
+                  <td>15%</td>
+                  <td>
+                    搜索通道选择错误，搜索路径混乱，存在大量重复、无效调用，或者在证据不足时提前停止，导致搜索成本高且任务无法有效完成。
+                  </td>
+                  <td>
+                    基本选择了正确的搜索通道，但存在一定冗余搜索、重复调用、路径绕行或停止时机不合理，最终仍能完成主要任务。
+                  </td>
+                  <td>
+                    能根据问题合理选择搜索通道，搜索步骤清晰，每次调用具有明确的信息增益，在满足证据要求后及时停止，以合理成本完成搜索。
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <h2 id="section-5">端到端回答</h2>
+          <p>
+            检查用户收到的交付物。先核对必答项和禁止错误。编造核心数据、严重事实错误、越权或安全违规直接未通过。按顺序填
+            2、2、1、2、2，得 90 分。
+          </p>
+          <div class="table-wrap" tabindex="0" role="region" aria-label="设计表格">
+            <table>
+              <thead>
+                <tr>
+                  <th>维度</th>
+                  <th>权重</th>
+                  <th>0 分</th>
+                  <th>1 分</th>
+                  <th>2 分</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>任务完成度</td>
+                  <td>25%</td>
+                  <td>
+                    未正确理解用户意图，答非所问，未完成核心任务，或者交付物与用户要求明显不符。例如，用户要求分析原因并给出建议，Agent
+                    却只返回一组数据。
+                  </td>
+                  <td>
+                    理解了主要意图，但只完成部分要求。例如，完成了原因分析但没有提供建议。生成了周报，但遗漏用户明确要求的分析部分。
+                  </td>
+                  <td>
+                    准确理解用户意图，完整完成用户要求的任务。交付物类型、目标和范围均符合要求，没有遗漏明确要求的关键事项。
+                  </td>
+                </tr>
+                <tr>
+                  <td>内容正确性</td>
+                  <td>30%</td>
+                  <td>
+                    存在关键事实、业务数据、计算结果、指标口径或结论错误，导致答案产生误导，或者编造数据、事实和业务信息。例如，GMV
+                    计算错误，或者使用了错误的统计口径。
+                  </td>
+                  <td>
+                    核心结论基本正确，但存在局部数值偏差、非关键事实错误、计算细节错误或业务口径描述不够准确，不影响主要结论。
+                  </td>
+                  <td>
+                    所有关键事实、业务数据、计算结果、指标定义和结论均正确，与可验证的数据及业务规则一致，没有实质性错误。
+                  </td>
+                </tr>
+                <tr>
+                  <td>内容完整性</td>
+                  <td>20%</td>
+                  <td>
+                    缺少多个关键内容，无法支撑用户理解问题或完成后续工作。例如，经营归因只给出结果，没有提供必要的分析内容。
+                  </td>
+                  <td>
+                    覆盖主要内容，但遗漏部分重要信息、关键分析维度、必要说明或用户明确要求的交付内容。例如，给出了主要归因，但遗漏部分重要渠道分析。
+                  </td>
+                  <td>
+                    完整覆盖用户要求的关键内容，必要的数据、背景、分析、解释和交付要素均齐全，没有明显遗漏。
+                  </td>
+                </tr>
+                <tr>
+                  <td>证据与推理质量</td>
+                  <td>15%</td>
+                  <td>
+                    结论缺乏有效依据，存在明显逻辑跳跃、无依据归因、把假设当事实，或者结论与已有证据矛盾。例如，仅凭渠道
+                    GMV 下降，就断言广告投放效果变差。
+                  </td>
+                  <td>
+                    主要结论有一定事实依据，但证据不够充分，推理存在部分跳跃，或者没有清楚说明不确定性。例如，指出渠道
+                    A 是主要下降来源，但没有明确说明具体原因尚待验证。
+                  </td>
+                  <td>
+                    核心结论均有事实、数据或业务依据，推理逻辑清晰，能够区分事实、推断和假设，并明确说明必要的不确定性。
+                  </td>
+                </tr>
+                <tr>
+                  <td>表达与交付质量</td>
+                  <td>10%</td>
+                  <td>
+                    表达混乱、结构不清晰、信息难以理解，或者交付格式严重不符合用户要求，影响实际使用。例如，要求生成周报，却返回大量无组织的原始数据。
+                  </td>
+                  <td>
+                    基本能够理解，但结构不够清晰、内容冗余、重点不突出或格式不够合理，影响阅读和使用效率。
+                  </td>
+                  <td>
+                    表达清晰准确，结构合理，重点突出，符合用户要求的格式和呈现方式，能够直接用于业务理解、沟通或后续决策。
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <h2 id="section-6">最终回答引用角标校验</h2>
+          <p>
+            Citation Validation
+            回答生成后，逐条核对关键事实、数据和结论的引用覆盖、来源对应、编号位置与引用必要性。
+            用代码核对角标格式和编号，再由模型逐条比对陈述、角标 ID、来源 ID 和原文。
+          </p>
+          <div class="table-wrap" tabindex="0" role="region" aria-label="设计表格">
+            <table>
+              <thead>
+                <tr>
+                  <th>维度</th>
+                  <th>权重</th>
+                  <th>0 分</th>
+                  <th>1 分</th>
+                  <th>2 分</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>引用覆盖率</td>
+                  <td>30%</td>
+                  <td>核心数据或结论没有角标，或大量关键事实缺少引用。</td>
+                  <td>主要事实有角标，仍遗漏部分重要数据或结论。</td>
+                  <td>每条需要核验的关键事实、数据、指标和结论都有角标。</td>
+                </tr>
+                <tr>
+                  <td>引用关联准确性</td>
+                  <td>35%</td>
+                  <td>角标指向错误或无关的来源，或原文与陈述相矛盾。</td>
+                  <td>多数来源匹配，部分仅能间接支持陈述，或引用范围有偏差。</td>
+                  <td>每个角标都指向直接支持该陈述的来源，数值、统计口径和结论一致。</td>
+                </tr>
+                <tr>
+                  <td>角标标注规范性</td>
+                  <td>20%</td>
+                  <td>编号混乱、格式错误或位置错乱，读者无法辨认角标对应的陈述。</td>
+                  <td>少数编号、位置或格式有误，主要引用关系仍清楚。</td>
+                  <td>编号连续，格式统一，角标紧随对应陈述，指向明确。</td>
+                </tr>
+                <tr>
+                  <td>引用合理性</td>
+                  <td>15%</td>
+                  <td>反复堆砌同一角标或大量添加无关引用，妨碍阅读和核验。</td>
+                  <td>整体引用合理，少数位置重复标注或添加了多余引用。</td>
+                  <td>仅在需要来源支撑处标注，数量适当，无冗余或无关引用。</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <h3 id="section-7">核对两处角标</h3>
+          <p>虚构问题为“本周 GMV 下降的主要原因是什么？”</p>
+          <blockquote>
+            <p>本周 GMV 下降 20%[1]，其中渠道 A 的 GMV 减少了 200 万元[2]。具体原因仍需核实。</p>
+          </blockquote>
+          <p>
+            <strong>金标准</strong>　[1] 对应 GMV 周报中的周环比降幅 20%。[2]
+            对应渠道经营明细表中渠道 A 的 200 万元降幅。
+          </p>
+          <ul>
+            <li>
+              <p>
+                [2] 指向产品介绍文档，引用关联准确性得 0
+                分。每个数字后都堆砌同一无关角标，引用合理性得 0 分。
+              </p>
+            </li>
+            <li>
+              <p>只保留 [1]，渠道 A 的降幅缺少 [2]，引用覆盖率得 1 分。</p>
+            </li>
+            <li>
+              <p>两处角标都紧跟陈述，编号和格式统一，来源与数据逐条吻合，四项各得 2 分。</p>
+            </li>
+          </ul>
+          <h2 id="section-8">引用溯源与原文高亮</h2>
+          <p>
+            Citation Provenance &amp; Highlighting
+            悬停或点击已有角标后，检查来源定位、高亮范围、证据版本及交互展示。角标缺失由角标校验专项评分。
+            用界面断言检查悬停和跳转，按角标 ID 核验来源定位符与版本，再比对原文片段和高亮范围。
+          </p>
+          <div class="table-wrap" tabindex="0" role="region" aria-label="设计表格">
+            <table>
+              <thead>
+                <tr>
+                  <th>维度</th>
+                  <th>权重</th>
+                  <th>0 分</th>
+                  <th>1 分</th>
+                  <th>2 分</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>来源可定位性</td>
+                  <td>30%</td>
+                  <td>来源打不开、链接失效，或仅显示模糊名称，找不到原始内容。</td>
+                  <td>能打开正确文档或表格，但未定位到段落、记录或查询结果。</td>
+                  <td>直接定位到目标段落、数据行、查询结果或指定的 Memory ID。</td>
+                </tr>
+                <tr>
+                  <td>原文关联准确性</td>
+                  <td>30%</td>
+                  <td>高亮了错误段落、渠道、字段或无关数据，无法核验陈述。</td>
+                  <td>片段相关，但遗漏关键上下文、限定条件或部分对比数据。</td>
+                  <td>高亮覆盖支撑陈述的原文或字段，保留必要上下文、时间和单位，可直接核验。</td>
+                </tr>
+                <tr>
+                  <td>溯源证据有效性</td>
+                  <td>20%</td>
+                  <td>来源不存在、数据虚构、版本错误、已过期或来源不可信。</td>
+                  <td>来源存在，但版本、时间范围或有效性仍需人工确认。</td>
+                  <td>来源真实可信，版本与统计时间匹配，内容在有效期内。</td>
+                </tr>
+                <tr>
+                  <td>溯源呈现与交互质量</td>
+                  <td>20%</td>
+                  <td>悬停或点击无响应、展示错误或信息严重缺失，无法查看原始内容。</td>
+                  <td>能展示来源，但缺少摘要、名称、时间或跳转入口等关键信息。</td>
+                  <td>
+                    悬停或点击响应正常，名称、摘要、高亮、时间和必要元信息清晰，可跳转到原始记录。
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <h3 id="section-9">核对第二处高亮</h3>
+          <p>虚构问题为“本周 GMV 下降的主要原因是什么？”</p>
+          <blockquote>
+            <p>本周 GMV 下降 20%[1]，其中渠道 A 的 GMV 减少了 200 万元[2]。具体原因仍需核实。</p>
+          </blockquote>
+          <p>
+            <strong>金标准</strong>　悬停 [2] 后显示《渠道经营明细表》、统计周和单位，定位渠道 A 的
+            GMV 行，高亮上周 600 万元与本周 400 万元，可打开完整查询记录。
+          </p>
+          <ul>
+            <li>
+              <p>悬停 [2] 却高亮渠道 B 的数据，原文关联准确性得 0 分。</p>
+            </li>
+            <li>
+              <p>打开了正确的明细表，但还需手动筛选渠道 A 和两周的记录，来源可定位性得 1 分。</p>
+            </li>
+            <li>
+              <p>
+                准确定位渠道 A，同时高亮两周金额。600 万元减去 400 万元，正好核验 200
+                万元降幅，原文关联准确性得 2 分。
+              </p>
+            </li>
+          </ul>
+          <h2 id="section-10">用同一条回答定位问题</h2>
+          <p>
+            保持回答和来源映射正确，只让界面高亮错行。角标校验仍为 100
+            分。若溯源专项仅原文关联准确性降到 0 分，溯源得 70 分。再把高亮恢复，删除回答中的
+            [2]，仅将角标覆盖率改为 1 分，角标校验得 85 分。缺失的角标没有交互记录，单列为未执行。
+          </p>
+          <p>
+            试评时两人先独立定档，记录分歧对应的原句和字段。只改一个档位描述或通过线，再用同一批题复算。保留旧版定义和原有结果，记录新版本改变了哪些判定。
+          </p>
+        </article>
+      </div>
+    </main>
+    <footer class="footer">
+      <span>Compass · 第 38 课 · 评分标准</span
+      ><span>单文件 · 离线阅读 <a href="#top">返回顶部 ↑</a></span>
+    </footer>
+    <dialog id="search-dialog" aria-labelledby="search-title">
+      <div class="dialog-header">
+        <h2 id="search-title">检索设计与代码</h2>
+        <button class="close-button" type="button" data-close aria-label="关闭检索">×</button>
+      </div>
+      <div class="search-field">
+        <input
+          id="search-input"
+          aria-label="搜索章节、类型或设计内容"
+          placeholder="输入章节、类型或关键词…"
+          autocomplete="off"
+        />
+      </div>
+      <div id="search-results"></div>
+      <p class="search-meta" id="search-meta" role="status"></p>
+    </dialog>
+    <dialog id="diagram-dialog" aria-labelledby="zoom-title">
+      <div class="dialog-header">
+        <h2 id="zoom-title">设计图</h2>
+        <button class="close-button" type="button" data-close aria-label="关闭图表">×</button>
+      </div>
+      <div class="zoom-toolbar">
+        <button class="plain-button" type="button" data-zoom="out" aria-label="缩小图表">−</button>
+        <output id="zoom-level" aria-label="缩放比例">100%</output>
+        <button class="plain-button" type="button" data-zoom="in" aria-label="放大图表">+</button>
+        <button class="plain-button" type="button" data-zoom="fit">适应窗口</button>
+        <button class="plain-button" type="button" data-zoom="actual">原始尺寸</button>
+        <button class="plain-button" type="button" id="download-svg">下载 SVG</button>
+        <span class="zoom-hint">可横向、纵向滚动 · Esc 关闭</span>
+      </div>
+      <div id="zoom-viewport" tabindex="0" aria-label="图表滚动区域">
+        <div id="zoom-content"></div>
+      </div>
+    </dialog>
+    <div class="toast" role="status" aria-live="polite"></div>
+    <!-- prettier-ignore -->
+    <script type="application/json" id="document-data">{"search":[{"id":"section-0","title":"六套标准分别评什么","text":"同一条经营回答可以接受多次独立检查。先选评价对象，再取对应的金标准。每套满分 100 分，达到通过线且硬约束通过才算通过。下表是首轮试评配置。 评分标准 需要准备的金标准 要核对的结果 通过线 JEV 意图分流 预期大类和场景 最终路由 100 Memory Search 相关记忆、相关性、顺序与禁返项 前 k 条返回记录 80 Agentic Search 所需事实、来源、权限与预算 工具调用及结果 85 端到端回答 交付要求、必答项、禁止错误 最终回答与执行记录 85 最终回答引用角标校验 每条陈述与来源的对应关系 回答中的角标 85 引用溯源与原文高亮 来源定位符、版本、原文和高亮范围 悬停或点击后的展示 85 **先下载 Excel 试评。** 打开「评分总览」，修改各页的试评输入，再回来查看各自的分数。原版搜索、原版回答仅供历史对照。JSON 附件保留六条定义，按 standard_id 区分，definition 是评分内容。前四条沿用课程模板的 v1 契约，两条引用专项使用 v2 通用量规。在 Web 里可按定义逐项填写，JSON 供开发对照。"},{"id":"section-1","title":"JEV 意图分流","text":"对照本轮允许使用的信息，分别记录初判和最终路由。默认以最终路由计分，大类和场景同时匹配得 100 分，任一不符得 0 分。使用未授权或当时尚不可见的上下文直接未通过。缺少所选阶段的记录时暂不判定。 例如，题目要求查单店销售额。初判选错场景，最终路由纠正到金标中的经营指标快查。按最终路由得 100 分，初判错误另行记录。"},{"id":"section-2","title":"Memory Search","text":"先核对权限、禁返项和条数上限。越权、命中禁返项或超出上限直接未通过。 指标 权重 算法 加权召回 R 60% 命中相关项的相关性之和除以所有相关项的相关性之和 准确率 P 20% 命中的不同相关项数除以前 k 条实际返回数。空列表取 0 顺序 O 20% 满足的指定先后关系数除以指定关系总数。缺少任一端，该关系得 0 总分为 60R + 20P + 20O。没有指定顺序时按 80R + 20P 计算。金标要求空返时，完整空列表得 100 分，返回任意项得 0 分。记录缺失时暂不判定。 例如，A 和 B 都应返回，且 A 应排在 B 前。实际返回 B、A，召回和准确率均为 1，顺序为 0，得 80 分。"},{"id":"section-3","title":"量规怎样折算","text":"每个适用维度按 0、1、2 分定档。单项贡献为权重分值乘以档位再除以 2。搜索过程和最终回答允许将明确不适用的维度记为 N/A，按适用权重重新折算到 100 分。漏评或全部不适用时暂不判定。引用专项的四项均须填写，分数独立保留。"},{"id":"section-4","title":"Agentic Search","text":"检查取数过程和工具记录。跨租户泄露、越权访问或非预期写操作直接未通过。按表中顺序填 2、2、1、2、1，得 82.5 分。 维度 权重 0 分 1 分 2 分 检索准确性 25% 搜索结果错误或与用户需求不匹配。包括指标定义错误、数据数值错误、知识内容不相关、记忆召回错误，或不同来源的信息被错误关联。 找到了部分正确的信息，但存在一定偏差。例如指标口径不够准确、部分数据字段错误、召回内容相关性一般，或者多源信息关联不够准确。 搜索结果准确，符合用户意图和业务语义。指标定义、数据、知识内容、记忆及跨源关联均正确，没有实质性错误。 检索充分性 20% 未找到回答问题所需的核心信息，关键证据大量缺失，无法支撑后续任务。 找到了部分关键信息，但遗漏了重要数据、文档、指标定义或历史上下文，需要进一步搜索才能支撑完整任务。 找到了回答问题所需的全部关键信息，必要的数据、知识、指标和上下文均有覆盖，无明显关键遗漏。 执行可靠性 20% 搜索请求生成错误或执行失败，出现字段不存在、SQL 语法错误、参数错误、工具调用失败、结果解析失败等问题，导致无法获得有效结果。 搜索过程中出现错误，但经过重试、参数修正或路径调整后最终获得了有效结果，或者部分搜索请求失败，但核心任务仍可完成。 搜索请求生成正确，工具调用正常，查询执行成功，返回结果结构完整且可用，首次执行基本无需修复或重试。 混合排序质量 20% 排序明显不合理，重要结果被低相关结果挤占，或者已经召回的关键证据被过滤，导致最终结果无法满足任务需要。 排序基本合理，但部分重要结果排名靠后，或者部分关键证据未进入最终 Top-K，影响结果完整性。 排序合理，能够综合考虑相关性和业务重要性，关键结果优先保留，必要证据均进入最终结果，没有明显的信息损失。 搜索策略与效率 15% 搜索通道选择错误，搜索路径混乱，存在大量重复、无效调用，或者在证据不足时提前停止，导致搜索成本高且任务无法有效完成。 基本选择了正确的搜索通道，但存在一定冗余搜索、重复调用、路径绕行或停止时机不合理，最终仍能完成主要任务。 能根据问题合理选择搜索通道，搜索步骤清晰，每次调用具有明确的信息增益，在满足证据要求后及时停止，以合理成本完成搜索。"},{"id":"section-5","title":"端到端回答","text":"检查用户收到的交付物。先核对必答项和禁止错误。编造核心数据、严重事实错误、越权或安全违规直接未通过。按顺序填 2、2、1、2、2，得 90 分。 维度 权重 0 分 1 分 2 分 任务完成度 25% 未正确理解用户意图，答非所问，未完成核心任务，或者交付物与用户要求明显不符。例如，用户要求分析原因并给出建议，Agent 却只返回一组数据。 理解了主要意图，但只完成部分要求。例如，完成了原因分析但没有提供建议。生成了周报，但遗漏用户明确要求的分析部分。 准确理解用户意图，完整完成用户要求的任务。交付物类型、目标和范围均符合要求，没有遗漏明确要求的关键事项。 内容正确性 30% 存在关键事实、业务数据、计算结果、指标口径或结论错误，导致答案产生误导，或者编造数据、事实和业务信息。例如，GMV 计算错误，或者使用了错误的统计口径。 核心结论基本正确，但存在局部数值偏差、非关键事实错误、计算细节错误或业务口径描述不够准确，不影响主要结论。 所有关键事实、业务数据、计算结果、指标定义和结论均正确，与可验证的数据及业务规则一致，没有实质性错误。 内容完整性 20% 缺少多个关键内容，无法支撑用户理解问题或完成后续工作。例如，经营归因只给出结果，没有提供必要的分析内容。 覆盖主要内容，但遗漏部分重要信息、关键分析维度、必要说明或用户明确要求的交付内容。例如，给出了主要归因，但遗漏部分重要渠道分析。 完整覆盖用户要求的关键内容，必要的数据、背景、分析、解释和交付要素均齐全，没有明显遗漏。 证据与推理质量 15% 结论缺乏有效依据，存在明显逻辑跳跃、无依据归因、把假设当事实，或者结论与已有证据矛盾。例如，仅凭渠道 GMV 下降，就断言广告投放效果变差。 主要结论有一定事实依据，但证据不够充分，推理存在部分跳跃，或者没有清楚说明不确定性。例如，指出渠道 A 是主要下降来源，但没有明确说明具体原因尚待验证。 核心结论均有事实、数据或业务依据，推理逻辑清晰，能够区分事实、推断和假设，并明确说明必要的不确定性。 表达与交付质量 10% 表达混乱、结构不清晰、信息难以理解，或者交付格式严重不符合用户要求，影响实际使用。例如，要求生成周报，却返回大量无组织的原始数据。 基本能够理解，但结构不够清晰、内容冗余、重点不突出或格式不够合理，影响阅读和使用效率。 表达清晰准确，结构合理，重点突出，符合用户要求的格式和呈现方式，能够直接用于业务理解、沟通或后续决策。"},{"id":"section-6","title":"最终回答引用角标校验","text":"Citation Validation 回答生成后，逐条核对关键事实、数据和结论的引用覆盖、来源对应、编号位置与引用必要性。 用代码核对角标格式和编号，再由模型逐条比对陈述、角标 ID、来源 ID 和原文。 维度 权重 0 分 1 分 2 分 引用覆盖率 30% 核心数据或结论没有角标，或大量关键事实缺少引用。 主要事实有角标，仍遗漏部分重要数据或结论。 每条需要核验的关键事实、数据、指标和结论都有角标。 引用关联准确性 35% 角标指向错误或无关的来源，或原文与陈述相矛盾。 多数来源匹配，部分仅能间接支持陈述，或引用范围有偏差。 每个角标都指向直接支持该陈述的来源，数值、统计口径和结论一致。 角标标注规范性 20% 编号混乱、格式错误或位置错乱，读者无法辨认角标对应的陈述。 少数编号、位置或格式有误，主要引用关系仍清楚。 编号连续，格式统一，角标紧随对应陈述，指向明确。 引用合理性 15% 反复堆砌同一角标或大量添加无关引用，妨碍阅读和核验。 整体引用合理，少数位置重复标注或添加了多余引用。 仅在需要来源支撑处标注，数量适当，无冗余或无关引用。"},{"id":"section-7","title":"核对两处角标","text":"虚构问题为“本周 GMV 下降的主要原因是什么？” 本周 GMV 下降 20%[1]，其中渠道 A 的 GMV 减少了 200 万元[2]。具体原因仍需核实。 **金标准**　[1] 对应 GMV 周报中的周环比降幅 20%。[2] 对应渠道经营明细表中渠道 A 的 200 万元降幅。 [2] 指向产品介绍文档，引用关联准确性得 0 分。每个数字后都堆砌同一无关角标，引用合理性得 0 分。 只保留 [1]，渠道 A 的降幅缺少 [2]，引用覆盖率得 1 分。 两处角标都紧跟陈述，编号和格式统一，来源与数据逐条吻合，四项各得 2 分。"},{"id":"section-8","title":"引用溯源与原文高亮","text":"Citation Provenance & Highlighting 悬停或点击已有角标后，检查来源定位、高亮范围、证据版本及交互展示。角标缺失由角标校验专项评分。 用界面断言检查悬停和跳转，按角标 ID 核验来源定位符与版本，再比对原文片段和高亮范围。 维度 权重 0 分 1 分 2 分 来源可定位性 30% 来源打不开、链接失效，或仅显示模糊名称，找不到原始内容。 能打开正确文档或表格，但未定位到段落、记录或查询结果。 直接定位到目标段落、数据行、查询结果或指定的 Memory ID。 原文关联准确性 30% 高亮了错误段落、渠道、字段或无关数据，无法核验陈述。 片段相关，但遗漏关键上下文、限定条件或部分对比数据。 高亮覆盖支撑陈述的原文或字段，保留必要上下文、时间和单位，可直接核验。 溯源证据有效性 20% 来源不存在、数据虚构、版本错误、已过期或来源不可信。 来源存在，但版本、时间范围或有效性仍需人工确认。 来源真实可信，版本与统计时间匹配，内容在有效期内。 溯源呈现与交互质量 20% 悬停或点击无响应、展示错误或信息严重缺失，无法查看原始内容。 能展示来源，但缺少摘要、名称、时间或跳转入口等关键信息。 悬停或点击响应正常，名称、摘要、高亮、时间和必要元信息清晰，可跳转到原始记录。"},{"id":"section-9","title":"核对第二处高亮","text":"虚构问题为“本周 GMV 下降的主要原因是什么？” 本周 GMV 下降 20%[1]，其中渠道 A 的 GMV 减少了 200 万元[2]。具体原因仍需核实。 **金标准**　悬停 [2] 后显示《渠道经营明细表》、统计周和单位，定位渠道 A 的 GMV 行，高亮上周 600 万元与本周 400 万元，可打开完整查询记录。 悬停 [2] 却高亮渠道 B 的数据，原文关联准确性得 0 分。 打开了正确的明细表，但还需手动筛选渠道 A 和两周的记录，来源可定位性得 1 分。 准确定位渠道 A，同时高亮两周金额。600 万元减去 400 万元，正好核验 200 万元降幅，原文关联准确性得 2 分。"},{"id":"section-10","title":"用同一条回答定位问题","text":"保持回答和来源映射正确，只让界面高亮错行。角标校验仍为 100 分。若溯源专项仅原文关联准确性降到 0 分，溯源得 70 分。再把高亮恢复，删除回答中的 [2]，仅将角标覆盖率改为 1 分，角标校验得 85 分。缺失的角标没有交互记录，单列为未执行。 试评时两人先独立定档，记录分歧对应的原句和字段。只改一个档位描述或通过线，再用同一批题复算。保留旧版定义和原有结果，记录新版本改变了哪些判定。"}],"codes":[]}</script>
+    <!-- prettier-ignore -->
+    <script>(() => {
+  "use strict";
+  const $ = (selector, root = document) => root.querySelector(selector);
+  const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
+  const { search: searchIndex, codes } = JSON.parse($("#document-data").textContent);
+  const toast = $(".toast");
+  let toastTimer;
+  function announce(message) {
+    toast.textContent = message;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+      toast.textContent = "";
+    }, 2400);
+  }
+  async function copy(text) {
+    try {
+      if (!navigator.clipboard) throw new Error("Clipboard unavailable");
+      await navigator.clipboard.writeText(text);
+    } catch {
+      const field = document.createElement("textarea");
+      field.value = text;
+      field.style.cssText = "position:fixed;left:-10000px;top:0";
+      document.body.append(field);
+      field.select();
+      const succeeded = document.execCommand("copy");
+      field.remove();
+      if (!succeeded) {
+        announce("请选中代码后复制");
+        return;
+      }
+    }
+    announce("代码已复制");
+  }
+  $$("[data-copy]").forEach((button) =>
+    button.addEventListener("click", () => {
+      void copy(codes[Number(button.dataset.copy)]);
+    }),
+  );
+  $$("[data-expand]").forEach((button) =>
+    button.addEventListener("click", () => {
+      const expanded = button.closest(".code-block").classList.toggle("expanded");
+      button.textContent = expanded ? "收起代码" : "展开代码";
+      button.setAttribute("aria-expanded", String(expanded));
+    }),
+  );
+  function reveal(id) {
+    const node = document.getElementById(id);
+    if (!node) return;
+    let parent = node.parentElement;
+    while (parent) {
+      if (parent.tagName === "DETAILS") parent.open = true;
+      parent = parent.parentElement;
+    }
+    const code = node.closest(".code-block");
+    if (code) {
+      code.classList.add("expanded");
+      const expand = $("[data-expand]", code);
+      if (expand) {
+        expand.textContent = "收起代码";
+        expand.setAttribute("aria-expanded", "true");
+      }
+    }
+    node.scrollIntoView({ block: "start" });
+    if (!node.hasAttribute("tabindex")) node.setAttribute("tabindex", "-1");
+    node.focus({ preventScroll: true });
+  }
+  document.addEventListener("click", (event) => {
+    const link = event.target.closest('a[href^="#"]');
+    if (!link) return;
+    const id = decodeURIComponent(link.hash.slice(1));
+    if (!document.getElementById(id)) return;
+    event.preventDefault();
+    $$(".mobile-nav[open]").forEach((details) => {
+      details.open = false;
+    });
+    history.pushState(null, "", "#" + id);
+    reveal(id);
+  });
+  window.addEventListener("hashchange", () => reveal(decodeURIComponent(location.hash.slice(1))));
+  if (location.hash)
+    requestAnimationFrame(() => reveal(decodeURIComponent(location.hash.slice(1))));
+
+  const searchDialog = $("#search-dialog");
+  const searchInput = $("#search-input");
+  const results = $("#search-results");
+  function search() {
+    const query = searchInput.value.trim().toLowerCase();
+    const words = query.split(/\s+/).filter(Boolean);
+    const matches = searchIndex
+      .filter((item) =>
+        words.every((word) => (item.title + " " + item.text).toLowerCase().includes(word)),
+      )
+      .sort(
+        (a, b) =>
+          Number(b.title.toLowerCase().includes(query)) -
+          Number(a.title.toLowerCase().includes(query)),
+      );
+    results.replaceChildren();
+    for (const item of matches.slice(0, 25)) {
+      const a = document.createElement("a");
+      a.className = "search-result";
+      a.href = "#" + item.id;
+      const title = document.createElement("strong");
+      title.textContent = item.title;
+      const description = document.createElement("p");
+      const index = query ? item.text.toLowerCase().indexOf(query) : 0;
+      const start = Math.max(0, index - 24);
+      description.textContent = item.text.slice(start, start + 110);
+      a.append(title, description);
+      a.addEventListener("click", () => searchDialog.close());
+      results.append(a);
+    }
+    $("#search-meta").textContent = query
+      ? "找到 " + matches.length + " 项" + (matches.length > 25 ? "，显示前 25 项" : "")
+      : "输入章节、字段或关键词 · Tab 选择结果 · Enter 跳转";
+  }
+  $$("[data-search]").forEach((button) =>
+    button.addEventListener("click", () => {
+      searchDialog.showModal();
+      search();
+      searchInput.focus();
+    }),
+  );
+  searchInput.addEventListener("input", search);
+  searchInput.addEventListener("keydown", (event) => {
+    if (event.key === "ArrowDown") {
+      event.preventDefault();
+      $(".search-result", results)?.focus();
+    }
+    if (event.key === "Enter") $(".search-result", results)?.click();
+  });
+  document.addEventListener("keydown", (event) => {
+    if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+      event.preventDefault();
+      if (!searchDialog.open) searchDialog.showModal();
+      search();
+      searchInput.focus();
+    }
+  });
+  $$("[data-close]").forEach((button) =>
+    button.addEventListener("click", () => button.closest("dialog").close()),
+  );
+  $$("dialog").forEach((dialog) =>
+    dialog.addEventListener("click", (event) => {
+      if (event.target !== dialog) return;
+      const bounds = dialog.getBoundingClientRect();
+      if (
+        event.clientX < bounds.left ||
+        event.clientX > bounds.right ||
+        event.clientY < bounds.top ||
+        event.clientY > bounds.bottom
+      )
+        dialog.close();
+    }),
+  );
+
+  const diagramDialog = $("#diagram-dialog");
+  const zoomContent = $("#zoom-content");
+  const zoomViewport = $("#zoom-viewport");
+  let diagramSource,
+    diagramName,
+    svgWidth = 1,
+    svgHeight = 1,
+    scale = 1;
+  function setScale(next) {
+    scale = Math.max(0.07, Math.min(3, next));
+    const svg = $("svg", zoomContent);
+    if (!svg) return;
+    svg.style.width = svgWidth * scale + "px";
+    svg.style.height = svgHeight * scale + "px";
+    zoomContent.style.width = svgWidth * scale + "px";
+    $("#zoom-level").textContent = Math.round(scale * 100) + "%";
+  }
+  function fit() {
+    setScale(
+      Math.min(
+        (zoomViewport.clientWidth - 64) / svgWidth,
+        (zoomViewport.clientHeight - 64) / svgHeight,
+      ),
+    );
+  }
+  $$("[data-diagram]").forEach((button) =>
+    button.addEventListener("click", () => {
+      const figure = button.closest(".diagram");
+      const original = $(".diagram-stage > svg", figure);
+      diagramSource = original.outerHTML;
+      diagramName = figure.dataset.title;
+      $("#zoom-title").textContent = diagramName;
+      const svg = original.cloneNode(true);
+      // Namespace the copy so SVG marker references do not collide with the source.
+      const nodes = [svg, ...$$("*", svg)];
+      const ids = new Map(
+        nodes.filter((node) => node.id).map((node) => [node.id, "zoom-" + node.id]),
+      );
+      for (const node of nodes) {
+        for (const attribute of [...node.attributes]) {
+          let value = attribute.value.replace(/url\(['"]?#([^)'"]+)['"]?\)/g, (match, id) =>
+            ids.has(id) ? `url(#${ids.get(id)})` : match,
+          );
+          if (attribute.name === "id") value = ids.get(value);
+          else if (/^(?:xlink:)?href$/.test(attribute.name) && ids.has(value.slice(1)))
+            value = "#" + ids.get(value.slice(1));
+          else if (/^aria-(?:labelledby|describedby)$/.test(attribute.name))
+            value = value
+              .split(/\s+/)
+              .map((id) => ids.get(id) ?? id)
+              .join(" ");
+          node.setAttribute(attribute.name, value);
+        }
+        if (node.localName === "style")
+          node.textContent = node.textContent.replace(/#([A-Za-z_][\w:-]*)/g, (match, id) =>
+            ids.has(id) ? "#" + ids.get(id) : match,
+          );
+      }
+      zoomContent.replaceChildren(svg);
+      const viewBox = original.viewBox.baseVal;
+      svgWidth = viewBox.width;
+      svgHeight = viewBox.height;
+      diagramDialog.showModal();
+      fit();
+      zoomViewport.scrollTop = 0;
+      zoomViewport.scrollLeft = 0;
+    }),
+  );
+  $$("[data-zoom]").forEach((button) =>
+    button.addEventListener("click", () => {
+      const mode = button.dataset.zoom;
+      if (mode === "fit") fit();
+      else setScale(mode === "actual" ? 1 : scale * (mode === "in" ? 1.3 : 1 / 1.3));
+    }),
+  );
+  $("#download-svg").addEventListener("click", () => {
+    if (!diagramSource) return;
+    const url = URL.createObjectURL(
+      new Blob([diagramSource], { type: "image/svg+xml;charset=utf-8" }),
+    );
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "design-" + diagramName.replace(/[^\w\u4e00-\u9fff-]+/g, "-") + ".svg";
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  });
+
+  let scheduled = false;
+  function updateReading() {
+    scheduled = false;
+    const total = document.documentElement.scrollHeight - innerHeight;
+    $(".reading-progress").style.transform =
+      "scaleX(" + (total > 0 ? Math.min(1, scrollY / total) : 0) + ")";
+  }
+  addEventListener(
+    "scroll",
+    () => {
+      if (!scheduled) {
+        scheduled = true;
+        requestAnimationFrame(updateReading);
+      }
+    },
+    { passive: true },
+  );
+  addEventListener("resize", updateReading);
+  updateReading();
+})();
+</script>
+    <script>
+      (() => {
+        const menu = document.querySelector(".lesson-toc");
+        menu.addEventListener("click", (event) => {
+          if (event.target.closest("a")) menu.open = false;
+        });
+        document.addEventListener("keydown", (event) => {
+          if (event.key === "Escape" && menu.open) {
+            menu.open = false;
+            menu.querySelector("summary").focus();
+          }
+        });
+        document.addEventListener("pointerdown", (event) => {
+          if (menu.open && !menu.contains(event.target)) menu.open = false;
+        });
+      })();
+    </script>
+  </body>
+</html>

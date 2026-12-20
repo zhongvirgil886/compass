@@ -184,6 +184,13 @@ export function UiGuide() {
 
       <section className="ui-guide-section" id="ui-code" aria-labelledby="ui-code-title">
         <h2 id="ui-code-title">代码展示</h2>
+        <UiCodeBlock
+          defaultWrap
+          highlightJson
+          title="标准示例"
+          language="JSON"
+          code={JSON.stringify({ name: "回答量规", pass_score: 80, enabled: true }, null, 2)}
+        />
         <UiCodeBlock title="渠道分析编排" language="JavaScript" code={script} />
         <UiDisclosure label="查看组件用法">
           <UiCodeBlock

@@ -1,12 +1,58 @@
+import type { SetInvocation } from "./evalops-output-schema";
+export type { OutputSchema, SetInvocation } from "./evalops-output-schema";
 export type Fields = Record<string, unknown>;
+export type SetPlan = {
+  min_cases: number;
+  validation_ratio: number;
+  test_ratio: number;
+};
+
+export const defaultSetPlan: SetPlan = {
+  min_cases: 10,
+  validation_ratio: 20,
+  test_ratio: 80,
+};
+
+export function normalizeSetPlan(value: unknown): SetPlan {
+  if (value && typeof value === "object" && !Array.isArray(value)) {
+    const plan = value as Record<string, unknown>;
+    const validation = Number(plan.validation_ratio);
+    const test = Number(plan.test_ratio);
+    const minimum = Number(plan.min_cases);
+    if (
+      Number.isInteger(validation) &&
+      Number.isInteger(test) &&
+      validation > 0 &&
+      test > 0 &&
+      validation + test === 100 &&
+      Number.isInteger(minimum) &&
+      minimum > 0
+    ) {
+      return { min_cases: minimum, validation_ratio: validation, test_ratio: test };
+    }
+    const oldValidation = Number(plan.validation);
+    const oldTest = Number(plan.test);
+    if (oldValidation > 0 && oldTest > 0) {
+      return {
+        min_cases: Math.max(1, Number(plan.target) || oldValidation + oldTest),
+        validation_ratio: Math.round((oldValidation / (oldValidation + oldTest)) * 100),
+        test_ratio: Math.round((oldTest / (oldValidation + oldTest)) * 100),
+      };
+    }
+  }
+  return defaultSetPlan;
+}
+
 export type SetMeta = {
   name: string;
   description: string;
   purposes: string[];
-  sampling_goal: string;
-  tags: string[];
+  split?: SetPlan;
+  /** 旧版导入和历史命令字段，当前创建链路不再填写。 */
+  sampling_goal?: string;
+  tags?: string[];
 };
-export type SetSummary = SetMeta & {
+export type SetSummary = Omit<SetMeta, "split"> & {
   setId: string;
   version: number;
   revision: number;
@@ -21,8 +67,9 @@ export type SetSummary = SetMeta & {
   validation: number;
   test: number;
   difficulty: Record<string, number>;
-  target?: number;
+  split: SetPlan;
   method: string;
+  profile?: string;
   unavailable: number;
 };
 export type SetCandidate = {
@@ -36,8 +83,12 @@ export type SetCandidate = {
   features: Fields;
 };
 export type SetMember = SetCandidate & {
-  // 独立作答时清空特征，正常详情始终返回整数或未采集。
+  // 单题详情省略其他样本的特征。
   features: Fields & { history_turns?: number | null };
+  readiness?: import("./evalops-targets").Readiness;
+  environment?: Fields;
+  script?: Fields[];
+  usage?: string[];
   memberId: string;
   stratum: string;
   partition: "validation" | "test" | "unassigned";
@@ -45,9 +96,6 @@ export type SetMember = SetCandidate & {
   answerType?: string;
   annotated: boolean;
   status: "pending" | "submitted" | "returned" | "confirmed";
-  confidence: string | null;
-  requiredLevel: "Gold" | "Silver" | "manual";
-  round: number;
   goldRevision: number;
   goldAnswer?: string;
   goldSource?: "proposal" | "revision";
@@ -92,11 +140,11 @@ export type SetDetail = SetSummary & {
   testDistribution?: TestDistribution;
   members: SetMember[];
   versions: number[];
-  plan: Fields;
-  invocation: Fields;
+  plan: SetPlan;
+  invocation: SetInvocation & Fields;
   gaps: string[];
 };
-export type GoldDraft = { payload: Fields; evidenceRefs: string[]; reason: string };
+export type GoldDraft = { payload: Fields; evidenceRefs: string[]; reason?: string };
 export type MemberReview = {
   memberId: string;
   submitted: boolean;
@@ -137,6 +185,7 @@ export type SetCommand = {
     | "add"
     | "remove"
     | "annotate"
+    | "replay"
     | "partition"
     | "save"
     | "submit"
@@ -148,7 +197,12 @@ export type SetCommand = {
     | "copy"
     | "next";
   meta?: SetMeta;
+  method?: string;
+  answerType?: "plain" | "evidence";
   stratum?: string;
+  profile?: string;
+  outputSchema?: Fields;
+  history?: SetCandidate["history"];
   environment?: Fields;
   script?: Fields[];
   caseIds?: string[];
@@ -157,6 +211,7 @@ export type SetCommand = {
   memberIds?: string[];
   partition?: SetMember["partition"];
   independent?: string;
+  // confirm 可随请求提交填写或修改的内容，省略时确认当前金标准。
   draft?: GoldDraft;
   digest?: string;
   goldRevision?: number;

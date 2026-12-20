@@ -102,6 +102,10 @@
       "passThroughEnv": ["WEB_MIGRATION_DATABASE_URL"],
       "interactive": true
     },
+    "evalops:v4:migrate": {
+      "cache": false,
+      "passThroughEnv": ["WEB_MIGRATION_DATABASE_URL"]
+    },
     "db:provision": {
       "cache": false,
       "passThroughEnv": [

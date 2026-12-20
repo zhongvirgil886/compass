@@ -221,7 +221,7 @@ ContextOps 节点详情的「工具装配」可折叠查看授权池、常驻/�
 
 平台管理员可在「组织设置 → 成员与组 → 配置权限」选择具体工作区，在「直接授予」中勾选或取消「EvalOps 管理」，核对变更后与其他权限一起保存。该权限存入 `workspace_member.permission_keys`，只适用于所选工作区。仅授予这一项时，成员不会得到查看者模板、定向文档或分析权限。仅平台管理员和获显式授权的活跃成员能访问工作区内其他成员的提问摘要。答复全文、轨迹和工具明细按原系统权限读取。租户管理员和已有质量模块权限不会自动取得 EvalOps 资格。
 
-1. 按 [Web 数据库说明](db/main/README.md#evalops-工作区授权与候选样本) 核对第 36 课的 `0013_workspace_permissions` 授权迁移。当前 Web 需继续升级至 `0014_evalops_sets`。业务运行依赖 Agent 与 Web 之间现有的内部授权和服务凭证。
+1. 按 [Web 数据库说明](db/main/README.md#evalops-工作区授权与候选样本) 核对第 36 课的 `0013_workspace_permissions` 授权迁移。当前 Web 需继续升级至 `0015_evalops_standards`。业务运行依赖 Agent 与 Web 之间现有的内部授权和服务凭证。
 2. 在候选样本库选择「从运行入库」，核对来源、原问题、可见过程、样本特征和缺项后确认。相同任务重复保存返回原样本。无金标可直接入库。
 3. 「从运行入库」仅接受可回查的已结算任务。`web.evalops_case.payload` 保留 v2 快照，数据库提取 11 个 P0 单值与 4 个运行事实列。BFF 复核来源，PostgreSQL 组合筛选、分页和统计。每页最多 12 条，点击分布条可筛选全部命中样本。查询示例见[特征存储与查询](../../mai-specs/959-lesson-36-agent-eval-design/design/TECH_DESIGN.md#case-的特征与查询)。
 4. 在「特征字典」按采集状态、类型、能力、名称或枚举编码筛选。列表覆盖率按本工作区可回查候选计算，分母排除不适用项。详情展示四类缺失分布和人工补充数。统计读取失败可独立重试。点击特征名查看完整取值、业务释义和采集方式。部门、技能及路由场景详情按需读取本工作区可见候选的选项。场景缺失时仅在入库预览中可补选。
@@ -241,24 +241,36 @@ node mai-specs/959-lesson-36-agent-eval-design/spec/sync-registry.mjs --check
 
 在当前工作区打开「管理与治理 → EvalOps → 评测集」，地址为 `/t/<租户>/w/<工作区>/admin/evalops#sets`。可从有权访问的候选中创建集合，也可导入已有分层计划和成员。集合按工作区数据展示。详情页默认展示业务场景、任务难度、风险标签和历史对话轮数，点选图表可筛选样本。更多特征、交叉分析和建设缺口可按需展开。
 
-在「特征字典 → P1 专项」可查看历史对话轮数（`history_turns`）。系统按题面前文 `visible_input.history` 中的用户发言计轮，助手回复、当前提问和后续脚本不计入。空前文为 0 轮。运行快照 v2 缺少前文时显示「未采集」。详情页用柱状图展示轮数分布，横轴按实际轮数升序排列，柱高表示样本数，柱顶标明数量和占比。验证集可点击柱子或用键盘筛选，再次选择即可取消。
+在「特征字典 → P1 专项」可查看历史对话轮数（`history_turns`）。系统按题面前文 `visible_input.history` 中的用户发言计轮，助手回复、当前提问和后续脚本不计入。空前文为 0 轮。运行快照 v2 缺少前文时显示「未采集」。详情页用柱状图展示轮数分布，横轴按实际轮数升序排列，柱高表示样本数，柱顶标明数量和占比。两个分组均可点击柱子或用键盘筛选，再次选择即可取消。
 
-验证集和待划分样本的列表直接显示每题的金标准。AI 生成的内容标为「待复核」，打开或关闭详情都保留原状态。在右侧「操作」列选择「标注」或「复核」。复核时可查看完整判据与核验材料、修订或退回，点击「复核通过」并确认后才计入已确认。没有 AI 建议的题保留独立作答入口。发布前预检，冻结后从版本列表重开，修改时进入下一版。
+样本列表中，「标注」用于维护样本特征，「金标准」用于核对答案。金标准分为「待填写」「待确认」「已确认」。没有答案时直接填写。已有答案时检查内容，点「确定」即可确认，也可以点「修改」后再确定。打开、关闭或取消都不会更改确认状态。参考材料和修改记录在抽屉中按需展开。冻结版本只读，需要调整时新建下一版。
 
-**测试集**。切换至「测试集」后，可直接查看复核进度及业务场景、任务难度、风险标签、业务域、记忆依赖、环境条件和历史对话轮数七项分布。各图完整列出所有已出现的标签、数量和占比。服务端从成员列表、单题复核、候选选题和划分操作中排除测试题，发布预检只汇总测试组的阻塞数。导入时保留每道题的 AI 金标准和待复核状态。专属核验材料在注册表中标记 `testOnly: true`，仅用于内部校验。
+**验证集与测试集**。两组都能筛选题目、查看和修改金标准、标注特征和调整分组。管理员自行管理调优与留出用途。testOnly 保留为材料用途标记，仍需工作区权限、来源访问权及材料授权。整集预检列出各题的阻断原因，全体通过后冻结同一版本。新建时选择评测对象和分层，人工整理集也可复制为可执行的评测集。缺少上下文的运行样本先核对前文，再按实际情况补录或确认单轮。
 
-**升级和兼容**。从 Compass 根目录运行 `pnpm db:migrate -F web`，将 `web/main` 升级到 `0014_evalops_sets`。[迁移说明](db/main/README.md#第-37-课-评测集与金标准)列出新增表、运行权限、固定区间 SQL 和恢复步骤。第 36 课的运行样本继续使用 v2 快照，回查需要 Agent。模型合成、人工编写和外部导入走离线 v3 分支，无需先创建 Run。两类题源共用特征字典 v2。标注和金标绑定本集成员，保留原始题源。
+**升级和兼容**。从 Compass 根目录运行 `pnpm db:migrate -F web`，将 `web/main` 升级到当前版本。第 37 课至少需要 `0014_evalops_sets`。[迁移说明](db/main/README.md#第-37-课-评测集与金标准)列出新增表、运行权限、固定区间 SQL 和恢复步骤。第 36 课的运行样本继续使用 v2 快照，回查需要 Agent。模型合成、人工编写和外部导入走离线 v3 分支，无需先创建 Run。两类题源共用特征字典 v2。标注和金标绑定本集成员，保留原始题源。
 
-**导入草稿**。先准备[离线包](src/server/modules/evalops/sets/offline-package-v1.schema.json)和工作区核验资料。按[脚本说明](db/main/README.md#导入草稿)配置 Web 运行连接、有效会话和授权材料。操作者须具备当前工作区的 `evalops.manage`。核对预检返回的 `added`、`reused`、`pending` 与 `draft_coverage` 后，将 `content_digest`、`plan_digest` 分别填入 `CONTENT`、`PLAN`。通过私有环境变量向脚本提供现有会话令牌，避免令牌进入命令参数、日志或题包。
+**现有数据迁移到金标 v4**。数据库迁移完成后，在本机 Web 数据库执行以下命令。迁移脚本默认只做 dry-run，输出计划指纹、校验结果和待人工处理提示。
+
+```bash
+pnpm evalops:v4:migrate -F web -- --dry-run
+pnpm evalops:v4:migrate -F web -- --apply "$FINGERPRINT" --backup work/evalops-v4-$(date +%Y%m%d%H%M%S).json
+pnpm evalops:v4:migrate -F web -- --rollback work/evalops-v4-<timestamp>.json
+```
+
+脚本会阻止 queued 或 running 评测任务进入迁移，写入前检查计划指纹，写入失败时回滚事务。已确认金标自动生成 v4 revision，待确认金标保持待确认状态并列入 warning。历史 revision 和发布快照继续保留供回看，当前指针、评测集调用契约、提案和评估标准的最新版本统一切换到 v4。
+
+**导入草稿**。先准备[离线包 v3](src/server/modules/evalops/sets/offline-package-v3.schema.json)和工作区核验资料。按[脚本说明](db/main/README.md#导入草稿)配置 Web 运行连接、有效会话和授权材料。操作者须具备当前工作区的 `evalops.manage`。核对预检返回的 `added`、`reused`、`pending` 与 `draft_coverage` 后，将 `content_digest`、`plan_digest` 分别填入 `CONTENT`、`PLAN`。通过私有环境变量向脚本提供现有会话令牌，避免令牌进入命令参数、日志或题包。
 
 ```sh
 node apps/web/scripts/evalops-import.mjs --dry-run --file "$FILE" --tenant "$TENANT" --workspace "$WORKSPACE"
 node apps/web/scripts/evalops-import.mjs --apply --file "$FILE" --tenant "$TENANT" --workspace "$WORKSPACE" --expect-digest "$CONTENT" --expect-plan "$PLAN"
 ```
 
-**复核条件**。Web 进程与脚本通过 `COMPASS_EVALOPS_MATERIALS` 读取同一份有效注册表。注册表按工作区和 `readers` 中的用户 UUID 限制访问。需 Gold 的成员还要在 `roster` 中登记复核人 `actor`、可确认的调用方法 `methods` 与资格修订 `revision`。注册表保存在服务端受控目录。内容更新后要重新核对受影响的题目和判据。脚本只导入题面及待复核建议，正式金标经 Web 签认后随版本冻结。
+**确认权限**。Web 进程与脚本通过 `COMPASS_EVALOPS_MATERIALS` 读取同一份有效注册表。注册表保存在服务端受控目录，按工作区和 `readers` 中的用户 UUID 限制访问。专项题目还要在 `roster` 中登记确认人 `actor`、调用方法 `methods` 与授权记录 `revision`。没有专项权限的维护者可保存待确认的内容。已确认的专项题目由具备相应权限的人员修改。历史题包的 `review_level` 继续用于识别专项权限要求，新确认不再记录等级。
 
-在专用测试库执行 `pnpm test:integration -F web -- tests/integration/evalops-import.integration.ts tests/integration/migrations.integration.ts`，覆盖授权、预检、重复提交、审计失败回滚、AI 金标准复核、独立作答、签认发布、冻结版重载和旧库升级。专用教学库导入第 37 课验证题包后，可用 `pnpm test:e2e -F web -- tests/e2e/sets37.spec.ts` 检查图表筛选、标注、复核和窄屏布局。
+**保存与确认**。向 `/api/web/v1/evalops/sets` 提交一次 `confirm`，携带集合和样本标识、版本、`expectedRevision`、`goldRevision` 与请求号。采纳导入内容时带上 `proposalId`。填写或修改时用 `draft` 传递正文 `payload` 与引用 `evidenceRefs`。无需另填说明。服务端在同一事务中校验权限、材料和内容，保存修改并记录确认人。旧版确认记录与冻结快照保留。
+
+在专用测试库执行 `pnpm test:integration -F web -- tests/integration/evalops-import.integration.ts tests/integration/migrations.integration.ts`，覆盖授权、预检、重复提交、审计失败回滚、已有金标准直接确认、手工填写、修改与发布、冻结版重载和旧库升级。专用教学库导入第 37 课验证题包后，可用 `pnpm test:e2e -F web -- tests/e2e/sets37.spec.ts` 检查图表筛选、标注、金标准确认和窄屏布局。
 
 ### 第 37 课浏览器验收
 
@@ -268,9 +280,52 @@ node apps/web/scripts/evalops-import.mjs --apply --file "$FILE" --tenant "$TENAN
 pnpm test:setup -F web -- --fixture teaching
 WEB_TEST_EXTERNAL_SERVER=false WEB_TEST_SETS37_FIXTURE=true \
   COMPASS_EVALOPS_MATERIALS="$(mktemp -d)/materials.json" \
-  pnpm test:e2e -F web -- tests/e2e/sets37.spec.ts
+  pnpm test:e2e -F web --env-mode=loose -- tests/e2e/sets37.spec.ts
 ```
 
-[浏览器夹具](tests/fixtures/sets37.mjs)用登录后的教学会话从公开 A01、B 两批组装 90 道 JEV 验证题，补充 5、10、20 轮各一道合成样例和 60 道隔离占位题。测试使用临时模拟核验材料，经导入脚本预检和提交。清单有效期一小时，重复运行时使用新的临时路径。测试数据只用于界面和流程验收。
+[浏览器夹具](tests/fixtures/sets37.mjs)用登录后的教学会话从独立合成夹具组装 90 道 JEV 验证题，补充 5、10、20 轮各一道合成样例和 60 道测试组占位题。测试使用临时模拟核验材料，经导入脚本预检和提交。清单有效期一小时，重复运行时使用新的临时路径。测试数据只用于界面和流程验收。
 
-预期三项全部通过。第一项走通选题、标注、独立复核、冻结与重开。第二项检查 93 条验证样本、轮数筛选和取消复核。第三项检查测试集的七项汇总分布与题面隔离。关闭 `WEB_TEST_SETS37_FIXTURE` 时，测试沿用现有隔离库，缺少对应数据的项目会跳过。
+预期五项全部通过。第一项走通选题、标注、填写和修改金标准、冻结与重开。第二项检查 93 条验证样本、轮数筛选、取消修改和直接确认。第三项检查测试组分布和逐题操作。第四项用独立题源手工建集，在测试组补录前文、纠正错误并保存标注。第五项在同一题上声明工具操作和顺序，调整调用预算，核对前后状态及金标修订。关闭 `WEB_TEST_SETS37_FIXTURE` 时，测试沿用现有隔离库，缺少对应数据的项目会跳过。
+
+## 第 38 课 评估标准与任务预览
+
+在工作区的「管理与治理 → EvalOps → 评估标准」选择「新建标准」。平台管理员和本工作区持有 `evalops.manage` 的产品人员可以维护标准。首次安装时标准库为空。新建标准时，直接单选评分方法，从空白标准开始或套用下列四份模板。套用模板会填入名称、检查目标、适用对象、判分方式和计分参数。空白标准需要选定适用对象。模板的试评样例与任务的评测对象分别管理。
+
+- **标准答案匹配**逐项比对金标，全部匹配得 100 分。需要按原判计分时，任务须提供初判记录。
+- **评分量规（Rubric）**按自定义维度选 0、1、2 档，可开启 N/A。各维度权重合计 100%。
+- **多指标加权评分**支持自定义指标，指标值为 0–100 分，权重合计 100%。Memory Search 的默认指标在记忆检索任务中自动计算，其他组合需要提供逐项分值。
+- **检查项评分（Checklist）**用满足项数除以总项数，折算为百分制。尚未核对的项会使结果保持未判定。
+
+| 模板           | 维护和试评                                                                             |
+| -------------- | -------------------------------------------------------------------------------------- |
+| JEV 意图分流   | 选择原判或最终路由作为主判，保留另一阶段用于分析                                       |
+| Memory Search  | 调整召回率、精确率和排序正确率的权重，检查禁返与返回上限                               |
+| Agentic Search | 检索准确性 25%、检索充分性 20%、执行可靠性 20%、混合排序质量 20%、搜索策略与效率 15%   |
+| 端到端回答     | 任务完成度 25%、内容正确性 30%、内容完整性 20%、证据与推理质量 15%、表达与交付质量 10% |
+
+Agentic Search V1 对指标、SQL、知识库、记忆和组合检索使用[同一套量规](src/contracts/evalops-search-rubric.ts)。每项选 0、1、2 分或 N/A。仅 N/A 剔除权重，缺项或全为 N/A 时未判定。跨租户泄露、越权访问或非预期写入直接未通过。试评线暂为 85 分。原覆盖率版仍按原判分器回看。
+
+Final Answer 对所有业务任务使用[同一套五维评分规则](src/contracts/evalops-final-answer.ts)。详情页展开「五个维度的指标描述与八类任务验收重点」，按本题目标、必答内容、金标、禁止错误和执行记录定档。每项可选 0、1、2 分或 N/A。只有明确不适用的项剔除权重，漏评或全部 N/A 时暂不判定。编造核心业务数据、严重事实错误、越权及安全违规直接判未通过。经营归因示例按 2、2、1、2、2 得 90 分。通过线暂用 85 分。历史三维量规保留原权重和通过线。
+
+在草稿中调整参数，保存后点「发布版本」核对版本差异和合成样例。修改量规描述后需按新描述重新定档。每版保留完整定义和来源，发布版只读。恢复原判法时在历史版本上派生新草稿，退役版可回看。课程资料提供[六套评分表](public/evalops-standards.xlsx)。两套引用专项使用空白量规分别建立，操作见[评分标准试评与复验](../../docs/guides/references/eval-standards.md)。
+
+「评测任务 → 新建评测任务」提供绑定预检。评测对象随冻结评测集的调用方式确定，同一份通用标准可用于多个对象。预检按实际对象复核硬约束。选择冻结版本、非空分组和兼容的已发布标准，填写计划评测的 Agent 版本及每题 1 至 3 次试验。预览复核当前权限和已签认的材料，使用第 37 课的 `COMPASS_EVALOPS_MATERIALS` 登记文件。运行来源还需 Agent 可用。预览按组检查，管理员可以回到集合逐题核对。第 39 课负责锁定实际被测版本、创建和执行任务、保存评分结果与明细。
+
+- 新建、派生、保存和发布统一使用[评测标准 v4](src/contracts/evalops-standard-v4.schema.json)。`method` 固定为 `generic`，适用对象写入 `applicable_methods`。[绑定校验](src/contracts/evalops-policy.ts)核对方法、必需观测与金标字段。业务版本号与 Schema 版本独立。
+- [当前样例](tests/fixtures/evalops-current.json)包含四套标准模板和 12 道合成题。[评分模块](src/contracts/evalops-scoring.ts)供页面和 BFF 复用。原始校准输入参与历史发布摘要计算。变更算法须同步登记判分器版本和[源码摘要](src/server/modules/evalops/standards/dependencies.ts)。
+- [接口](src/server/http/evalops-standards-handler.ts)统一使用 `/api/web/v1/evalops/standards`。GET 查询，POST 处理新建、派生、保存、发布和退役。`GET standards/options` 提供预览选项，`GET standards/resolve` 按标准 ID、版本和可选的冻结分组校验引用。
+- [迁移与恢复](db/main/README.md#第-38-课-评估标准版本) · [第 38 课验收记录](../../mai-specs/957-lesson-38-eval-governance-statistics/test/ACCEPTANCE.md)
+
+从 Compass 根目录运行测试。按项目约定配置独立的 PostgreSQL 测试库。集成测试和教学浏览器测试使用不同的 `compass_web_test_*` 库。后一组设置 `WEB_TEST_PASSWORD`，使用本机回环地址，默认由 Playwright 启动独立 Web 服务并生成专用的临时材料文件。外部测试服务需显式传入同一独立文件的绝对路径。
+
+```bash
+pnpm test -F web -- tests/evalops-scoring.test.ts tests/evalops-generic-scoring.test.ts tests/unit/evalops-policy.test.ts
+pnpm test:integration -F web -- tests/integration/evalops-standards.integration.ts tests/integration/migrations.integration.ts
+```
+
+在专用教学测试库的终端中运行浏览器检查。
+
+```bash
+pnpm test:setup -F web -- --fixture teaching
+pnpm test:e2e -F web -- tests/e2e/evalops-standards.spec.ts tests/e2e/evalops-grant.spec.ts
+```

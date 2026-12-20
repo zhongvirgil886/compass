@@ -1,0 +1,46 @@
+{
+  "schema_version": 4,
+  "method": "generic",
+  "semver": "1.0.0",
+  "name": "经营查询与待办执行质量",
+  "description": "适用于需要查询经营数据并更新待办计划的任务。",
+  "change_note": "首次发布",
+  "baseline": "compass.core@1.0.0",
+  "grader": "generic@1.0.0",
+  "applicable_methods": ["run_answer"],
+  "requirements": {
+    "observations": ["answer_text"],
+    "expected": ["facts"]
+  },
+  "evaluation": {
+    "mode": "llm_judge",
+    "missing_policy": "unjudged"
+  },
+  "policy": {
+    "critical_violation": "fail",
+    "missing_observation": "unjudged"
+  },
+  "scoring": {
+    "kind": "rubric",
+    "pass_score": 80,
+    "not_applicable": "renormalize",
+    "criteria": [
+      {
+        "id": "accuracy",
+        "name": "回答准确性",
+        "description": "依据本题金标准核对数值、单位、统计范围和时间。",
+        "aspects": ["answer"],
+        "weight": 60,
+        "levels": ["核心事实有误", "数值正确，缺少范围或时间说明", "关键事实与口径完整准确"]
+      },
+      {
+        "id": "process",
+        "name": "执行质量",
+        "description": "核对工具执行与任务变更，检查是否有多余操作。",
+        "aspects": ["trajectory", "state"],
+        "weight": 40,
+        "levels": ["操作和目标明显不符", "目标达成，存在冗余操作", "操作必要，目标状态达成"]
+      }
+    ]
+  }
+}

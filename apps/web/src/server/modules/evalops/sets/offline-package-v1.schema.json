@@ -445,7 +445,7 @@
       "properties": {
         "review_level": {
           "enum": ["Gold", "Silver"],
-          "description": "成员最低复核等级。独立测试、权限隔离与循证数值题始终要求 Gold。"
+          "description": "成员最低复核等级。权限隔离与循证数值题要求 Gold，分组不改变复核等级。"
         },
         "fixture_refs": {
           "$ref": "#/$defs/refs"
@@ -616,20 +616,6 @@
         },
         "proposal": {
           "$ref": "#/$defs/proposal"
-        }
-      },
-      "if": {
-        "properties": {
-          "partition": {
-            "const": "test"
-          }
-        }
-      },
-      "then": {
-        "properties": {
-          "exposure": {
-            "const": "clear"
-          }
         }
       }
     }

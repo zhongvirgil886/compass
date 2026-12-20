@@ -18,6 +18,7 @@ export const revisions = [
   "0012_evalops_search",
   "0013_workspace_permissions",
   "0014_evalops_sets",
+  "0015_evalops_standards",
 ];
 export const revision = revisions.at(-1);
 export const databaseRoot = new URL("../db/main/", import.meta.url);
@@ -96,10 +97,19 @@ export const vectorFunction = `n.nspname='public' AND EXISTS (
     AND d.refclassid='pg_extension'::regclass AND e.extname='vector' AND e.extnamespace=n.oid)`;
 
 export async function inspectVersion(client) {
-  const unexpected =
-    await client.query(`SELECT nspname FROM pg_namespace WHERE nspname NOT IN ('public','web','web_meta','information_schema') AND nspname NOT LIKE 'pg_%'
+  // Only the owner-managed guard installed with 0015 may accompany the new table.
+  const guard = await client.query(`SELECT p.oid, p.prosrc FROM pg_proc p
+    JOIN pg_trigger t ON t.tgfoid=p.oid
+    WHERE p.pronamespace=to_regnamespace('web') AND p.proname='protect_standard_version'
+      AND p.pronargs=0 AND p.prorettype='trigger'::regtype AND NOT p.prosecdef
+      AND p.proowner='compass_web_owner'::regrole AND t.tgrelid=to_regclass('web.evalops_standard_version')
+      AND t.tgname='evalops_standard_immutable' AND t.tgenabled='O' AND t.tgtype=23 AND t.tgqual IS NULL`);
+  const unexpected = await client.query(
+    `SELECT nspname FROM pg_namespace WHERE nspname NOT IN ('public','web','web_meta','information_schema') AND nspname NOT LIKE 'pg_%'
     UNION ALL SELECT n.nspname||'.'||c.relname FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname IN ('public','web','web_meta') AND c.relkind IN ('v','m','f')
-    UNION ALL SELECT n.nspname||'.'||p.proname FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname IN ('public','web','web_meta') AND NOT (${vectorFunction})`);
+    UNION ALL SELECT n.nspname||'.'||p.proname FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname IN ('public','web','web_meta') AND NOT (${vectorFunction}) AND p.oid IS DISTINCT FROM $1::oid`,
+    [guard.rows[0]?.oid ?? null],
+  );
   if (unexpected.rows.length) throw new Error("Unknown database objects; refusing migration");
   const { rows: tables } = await client.query(
     "SELECT schemaname,tablename FROM pg_tables WHERE schemaname NOT IN ('pg_catalog','information_schema') ORDER BY schemaname,tablename",
@@ -197,6 +207,12 @@ export async function inspectVersion(client) {
       "evalops_set_release",
       "evalops_set_release_member",
     );
+  if (ledger.some(({ name }) => name === "0015_evalops_standards")) {
+    expected.push("evalops_standard_version");
+    const { up } = await loadRevision("0015_evalops_standards");
+    if (guard.rows.length !== 1 || guard.rows[0].prosrc !== up.split("$fn$")[1])
+      throw new Error("Unexpected standard version guard");
+  }
   const qualified = expected
     .filter((name) => !retired.includes(name))
     .map((name) => `web.${name}`)

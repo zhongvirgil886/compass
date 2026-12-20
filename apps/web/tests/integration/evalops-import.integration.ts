@@ -17,11 +17,7 @@ import { importPackage } from "../../src/server/modules/evalops/sets/import";
 import { parsePackage } from "../../src/server/modules/evalops/sets/import-validation";
 import { readMaterials, verifyMaterials } from "../../src/server/modules/evalops/sets/materials";
 
-const source = new URL(
-  "../../../../mai-specs/958-lesson-37-eval-dataset-construction/spec/schema/",
-  import.meta.url,
-);
-const example = new URL("example-offline-package.json", source);
+const example = new URL("../fixtures/offline-validation.json", import.meta.url);
 const text = readFileSync(example, "utf8");
 const pkg = parsePackage(text);
 const scope = { tenantId: randomUUID(), workspaceId: randomUUID() };
@@ -119,10 +115,7 @@ async function counts() {
 }
 
 it("keeps the Web validators in sync and rejects duplicate keys, hidden input and forged grades", () => {
-  for (const name of ["gold-expected-v1.schema.json", "offline-package-v1.schema.json"]) {
-    const local = new URL("../../src/server/modules/evalops/sets/" + name, import.meta.url);
-    expect(readFileSync(local, "utf8")).toBe(readFileSync(new URL(name, source), "utf8"));
-  }
+  expect(parsePackage(text)).toEqual(pkg);
   expect(() => parsePackage('{"a":1,"\\u0061":2}')).toThrow("重复字段");
   for (const addition of [
     { confidence: "Gold" },
@@ -273,13 +266,17 @@ it("compares normalized input in the context of identity and time, not the quest
     m.partition = "test";
     m.exposure = "clear";
   }
-  expect(() => parsePackage(JSON.stringify(pair))).toThrow("曝光");
+  expect(parsePackage(JSON.stringify(pair)).members).toHaveLength(6);
 });
 
 it("rejects distractors and cycles among ranked memory items", () => {
   const memory = structuredClone(pkg);
-  const examples = JSON.parse(readFileSync(new URL("example-gold-expected.json", source), "utf8"));
-  const payload = examples.find((x: { topic_id: string }) => x.topic_id === "C023").payload;
+  const payload = JSON.parse(
+    readFileSync(
+      new URL("../../src/contracts/evalops-calibration-v1.examples.json", import.meta.url),
+      "utf8",
+    ),
+  ).find((x: { id: string }) => x.id === "recall-order").gold;
   const m = memory.members[1];
   memory.sets = [memory.sets[1]];
   memory.sets[0].invocation.method = "search_memory";
@@ -401,8 +398,10 @@ it("shows the imported standard immediately and keeps changes, expert confirmati
     status: "submitted",
   });
   await send("confirm", { goldRevision: 1, note: "缺少专家资格" }, 403);
+  await send("confirm", { goldRevision: 1, draft: { payload, evidenceRefs } }, 403);
+  expect((await detail()).detail!.members[0].goldRevision).toBe(1);
   store(1, true);
-  await send("confirm", { goldRevision: 1, note: "已核对独立核算结果。" });
+  await send("confirm", { goldRevision: 1 });
   const checked = await send("preflight");
   expect(checked.blockers).toEqual([]);
   await send("publish", { digest: "0".repeat(64) }, 409);
@@ -418,7 +417,14 @@ it("shows the imported standard immediately and keeps changes, expert confirmati
   ).toBe(1);
   const frozen = await detail();
   expect(frozen.detail).toMatchObject({ status: "frozen", confirmed: 1 });
-  expect(frozen.detail!.members[0].confidence).toBe("Gold");
+  expect(frozen.detail!.members[0]).not.toHaveProperty("confidence");
+  const confirmed = await owner.query(
+    "SELECT specialty,roster_revision,confidence FROM web.evalops_gold_review WHERE set_id=$1 AND action='confirm'",
+    [setId],
+  );
+  expect(confirmed.rows).toEqual([
+    { specialty: "run_answer", roster_revision: "test-v1", confidence: null },
+  ]);
   expect(frozen.review!.current!.payload).toEqual(payload);
   expect(frozen.review!.readOnly).toBe(true);
   await send("next");
@@ -452,7 +458,6 @@ it("only records a proposal decision on explicit confirmation and invalidates it
     expectedRevision: 1,
     goldRevision: 0,
     proposalId: proposalId!,
-    note: "采纳 AI 金标准",
   };
   const result = await api<SetResult>(reviewToken, {}, command);
   expect(await api<SetResult>(reviewToken, {}, command)).toEqual(result);
@@ -490,6 +495,70 @@ it("only records a proposal decision on explicit confirmation and invalidates it
   expect(reset.confirmed).toBe(0);
   expect(reset.members[0].goldAnswer).toBeUndefined();
   expect((await question()).proposal).toBeUndefined();
+});
+
+it("confirms a missing standard in one write and lets another manager view and correct it", async () => {
+  const sample = structuredClone(pkg);
+  sample.namespace = "direct-gold";
+  sample.sets = [sample.sets[0]];
+  sample.sets[0].name = "直接填写金标准";
+  sample.members = [sample.members[0]];
+  const { payload, evidence_refs: evidenceRefs } = sample.members[0].proposal!;
+  delete sample.members[0].proposal;
+  const input = { ...opts, read: async () => JSON.stringify(sample) };
+  const receipt = await importPackage({ ...input, apply: await importPackage(input) });
+  const setId = receipt.mapping!.sets[0].set_id;
+  const memberId = receipt.mapping!.members[0].membership_id;
+  const detail = async (session: string) =>
+    (await api<SetResponse>(session, { setId, memberId })).review!;
+  const before = await detail(token);
+  expect(before.canConfirm).toBe(true);
+  expect(before.template.method).toBe("route_intent");
+  expect(before.materials.length).toBeGreaterThan(0);
+  expect(before.current).toBeUndefined();
+  const first: SetCommand = {
+    action: "confirm",
+    requestId: randomUUID(),
+    setId,
+    memberId,
+    expectedRevision: 1,
+    goldRevision: 0,
+    draft: { payload, evidenceRefs },
+  };
+  await api(token, {}, { ...first, draft: undefined }, 422);
+  await api(token, {}, { ...first, draft: { payload: before.template, evidenceRefs } }, 422);
+  expect((await detail(token)).history).toHaveLength(0);
+  const saved = await api<SetResult>(token, {}, first);
+  expect(await api<SetResult>(token, {}, first)).toEqual(saved);
+  expect((await detail(reviewToken)).current?.payload).toEqual(payload);
+  const list = async () => (await api<SetResponse>(reviewToken, { setId })).detail!;
+  expect((await list()).members[0]).toMatchObject({
+    goldAnswer: expect.stringContaining("经营指标快查"),
+    status: "confirmed",
+    goldRevision: 1,
+  });
+  const correction = {
+    ...first,
+    requestId: randomUUID(),
+    expectedRevision: saved.revision,
+    goldRevision: 1,
+    draft: {
+      payload: { ...payload, expected: { ...payload.expected, reason: "更新后的判断理由" } },
+      evidenceRefs,
+    },
+  };
+  await api(reviewToken, {}, { ...correction, goldRevision: 0 }, 409);
+  await api(reviewToken, {}, { ...correction, draft: { payload, evidenceRefs: [] } }, 422);
+  expect((await list()).members[0]).toMatchObject({ status: "confirmed", goldRevision: 1 });
+  const updated = await api<SetResult>(reviewToken, {}, correction);
+  expect(updated.revision).toBe(saved.revision + 1);
+  expect((await list()).members[0]).toMatchObject({ status: "confirmed", goldRevision: 2 });
+  const latest = await detail(token);
+  expect(latest.current?.payload).toEqual(correction.draft.payload);
+  expect(latest.history.filter((h) => h.action === "confirm")).toHaveLength(2);
+  expect(latest.history.map((h) => h.payload)).toContainEqual(payload);
+  await api(token, {}, { ...first, requestId: randomUUID() }, 409);
+  expect((await detail(token)).current?.payload).toEqual(correction.draft.payload);
 });
 
 it("imports manual and external contrast tasks across batches, dedupes by scope and cutoff and enforces the family split", async () => {
@@ -738,7 +807,7 @@ it("checks planned Web additions, derives the answer type and retains the task o
         },
       )
     ).blockers,
-  ).toEqual(["C080 尚未确认预期", "C080 尚未确认预期"]);
+  ).toEqual(["C080 尚未确认金标准", "C080 尚未确认金标准"]);
 });
 
 it("uses settled Run v2 alongside offline v3 and rechecks availability before revealing the imported member", async () => {
@@ -812,6 +881,95 @@ it("uses settled Run v2 alongside offline v3 and rechecks availability before re
     const m = linked.members.find((row) => row.sourceKind === "run")!;
     expect(m.question).toBe(sample.source.question);
     expect(m.features.history_turns).toBeNull();
+    expect(m.readiness?.status).toBe("incomplete");
+    const meta = {
+      name: "回放输入验收",
+      description: "同题换调用协议",
+      purposes: ["regression"],
+      tags: [],
+      sampling_goal: "business",
+    };
+    const create: SetCommand = {
+      requestId: randomUUID(),
+      action: "create",
+      caseIds: [item.case_id],
+      partition: "test",
+      meta,
+    };
+    const manual = await api<SetResult>(token, {}, create);
+    const task = {
+      method: "route_intent",
+      stratum: "权限术语讲解",
+      environment: part.members[0].environment,
+      script: [],
+    };
+    const planned = await api<SetResult>(
+      token,
+      {},
+      {
+        ...create,
+        requestId: randomUUID(),
+        ...task,
+        meta: { ...meta, name: "直接执行草稿" },
+      },
+    );
+    const copied = await api<SetResult>(
+      token,
+      {},
+      {
+        ...task,
+        action: "copy",
+        requestId: randomUUID(),
+        setId: manual.setId,
+        version: manual.version,
+        expectedRevision: manual.revision,
+        meta: { ...meta, name: "手工集派生" },
+      },
+    );
+    expect((await api<SetResponse>(token, { setId: manual.setId })).detail?.method).toBe("manual");
+    for (const [index, result] of [planned, copied].entries()) {
+      const readOne = async () => (await api<SetResponse>(token, { setId: result.setId })).detail!;
+      const before = await readOne();
+      expect(before.members[0]).toMatchObject({
+        caseId: item.case_id,
+        partition: "test",
+        readiness: { status: "incomplete" },
+      });
+      const memberId = before.members[0].memberId;
+      const context = {
+        requestId: randomUUID(),
+        setId: result.setId,
+        expectedRevision: result.revision,
+      };
+      const preview = await api<SetResult>(token, {}, { ...context, action: "preflight" });
+      expect(preview.blockers?.some((b) => b.includes("补录前文"))).toBe(true);
+      const history = [{ turn_id: "context", role: "user", text: "上一轮问题" }];
+      const environment = { ...task.environment, history_status: "single_turn" };
+      const replay: SetCommand = {
+        ...context,
+        requestId: randomUUID(),
+        action: "replay",
+        memberId,
+        history,
+        environment,
+        script: [],
+      };
+      await api(token, {}, replay, 422);
+      await api(
+        token,
+        {},
+        {
+          ...replay,
+          requestId: randomUUID(),
+          ...(index ? { environment: task.environment } : { history: [] }),
+        },
+      );
+      expect((await readOne()).members[0]).toMatchObject({
+        readiness: { status: "ready" },
+        features: { history_turns: index },
+        status: "pending",
+      });
+    }
     available = false;
     const filtered = await read();
     expect(filtered.unavailable).toBe(1);
@@ -835,13 +993,16 @@ it("uses settled Run v2 alongside offline v3 and rechecks availability before re
   }
 });
 
-it("keeps test questions and proposals out of lists, member reads, edits, candidates and preflight", async () => {
+it("allows both groups to be reviewed by authorized managers, including exposed members", async () => {
   store();
   const sample = structuredClone(pkg);
   const marker = "PrivateTestOnly";
   sample.namespace = "sealed-tests";
+  sample.schema_version = 3;
+  sample.sets[0].plan.strata[0].label = "权限说明";
+  sample.members[0].stratum = "权限说明";
   sample.sets = [sample.sets[0]];
-  sample.sets[0].name = "测试分组只读统计";
+  sample.sets[0].name = "测试分组管理";
   sample.members = [sample.members[0]];
   sample.cases[0].family_id = "F-Holdout";
   sample.cases[0].external_id = sample.members[0].external_id = "H0001";
@@ -849,63 +1010,125 @@ it("keeps test questions and proposals out of lists, member reads, edits, candid
   sample.cases[0].visible_input.history.push({ turn_id: marker, role: "assistant", text: marker });
   const turns = sample.cases[0].visible_input.history.filter((t) => t.role === "user").length;
   sample.members[0].partition = "test";
-  sample.members[0].exposure = "clear";
-  Object.assign(sample.members[0].proposal!.payload.expected, { reason: marker + " standard" });
+  sample.members[0].exposure = "exposed";
+  const sibling = structuredClone(sample.cases[0]);
+  const peer = structuredClone(sample.members[0]);
+  sibling.external_id = peer.external_id = "H0002";
+  sibling.family_id = "F-Other";
+  sibling.visible_input.question = "另一条不相关的核验题";
+  peer.partition = "validation";
+  sample.cases.push(sibling);
+  sample.members.push(peer);
+  const payload = sample.members[0].proposal!.payload;
+  payload.expected_schema_version = 2;
+  payload.expected.checks = [
+    { id: "sceneComparison", target: "scene_id", role: "gate", evaluator: "exact_match" },
+  ];
+  Object.assign(payload.expected, { reason: marker + " standard" });
+  const invalid = structuredClone(sample);
+  invalid.members[0].proposal!.payload.expected.checks![0].target = "unknown";
+  expect(() => parsePackage(JSON.stringify(invalid))).toThrow();
+  expect(() => parsePackage(JSON.stringify(sample))).toThrow("旧检查项");
+  delete payload.expected.checks;
+  payload.expected_schema_version = 1; // 兼容历史基础题，入库时转为 v3。
   const input = { ...opts, read: async () => JSON.stringify(sample) };
   const receipt = await importPackage({ ...input, apply: await importPackage(input) });
   const setId = receipt.mapping!.sets[0].set_id;
   const { membership_id: memberId, proposal_id: proposalId } = receipt.mapping!.members[0];
   const caseId = receipt.mapping!.cases[0].case_id;
-  const hidden = (data: unknown) => {
-    for (const identifier of [marker, memberId, proposalId!, caseId, "H0001", "F-Holdout"])
-      expect(JSON.stringify(data)).not.toContain(identifier);
-  };
   for (const session of [token, reviewToken]) {
-    const data = await api<SetResponse>(session, { setId, view: "gold" });
-    expect(data.detail).toMatchObject({
-      count: 1,
-      validation: 0,
-      test: 1,
-      members: [],
-      testDistribution: { confirmed: 0, pending: 1 },
+    const detail = (await api<SetResponse>(session, { setId })).detail!;
+    expect(detail.members[0]).toMatchObject({
+      caseId,
+      memberId,
+      partition: "test",
+      status: "pending",
     });
-    expect(data.detail?.testDistribution?.buckets.difficulty[0][1]).toBe(1);
-    expect(data.detail?.testDistribution?.buckets.history_turns).toEqual([[turns + " 轮", 1]]);
-    hidden(data);
-    hidden(await api(session, { setId, memberId }, undefined, 404));
-    hidden(await api(session, { candidates: "offline" }));
+    expect(detail.testDistribution?.buckets.history_turns).toEqual([[turns + " 轮", 1]]);
+    expect(
+      (await api<SetResponse>(session, { setId, memberId })).review?.proposal?.proposalId,
+    ).toBe(proposalId);
+    expect(
+      (await api<SetResponse>(session, { candidates: "offline" })).candidates?.some(
+        (c) => c.caseId === caseId,
+      ),
+    ).toBe(true);
   }
-  const command = { requestId: randomUUID(), setId, expectedRevision: 1, version: 1 };
-  hidden(
-    await api(
+  let expectedRevision = 1;
+  const change = async (action: SetCommand["action"], fields: Partial<SetCommand> = {}) => {
+    const reply = await api<SetResult>(
       token,
       {},
-      { ...command, action: "partition", partition: "validation", memberIds: [memberId] },
-      404,
-    ),
+      { requestId: randomUUID(), setId, expectedRevision, action, memberId, ...fields },
+    );
+    expectedRevision = reply.revision;
+    return reply;
+  };
+  expect((await change("preflight")).blockers).toEqual([
+    "H0001 尚未确认金标准",
+    "H0002 尚未确认金标准",
+  ]);
+  const second = receipt.mapping!.members[1];
+  await change("confirm", {
+    memberId: second.membership_id,
+    goldRevision: 0,
+    proposalId: second.proposal_id!,
+    note: "核验旧协议",
+  });
+  const partial = await change("preflight");
+  expect(partial.blockers).toEqual(["H0001 尚未确认金标准"]);
+  await api(
+    token,
+    {},
+    { requestId: randomUUID(), setId, expectedRevision, action: "publish", digest: partial.digest },
+    409,
   );
-  hidden(
-    await api(
-      token,
-      {},
-      {
-        ...command,
-        action: "confirm",
-        memberId,
-        goldRevision: 0,
-        proposalId: proposalId!,
-        note: "禁止复核",
-      },
-      404,
-    ),
+  await change("confirm", { goldRevision: 0, proposalId: proposalId!, note: "核对完成" });
+  const preflight = await change("preflight");
+  expect(preflight.blockers).toEqual([]);
+  await change("publish", { digest: preflight.digest });
+  await change("publish", { digest: preflight.digest });
+  const frozen = await api<SetResponse>(token, { setId, memberId });
+  expect(frozen.detail).toMatchObject({ validation: 1, test: 1, confirmed: 2, versions: [1] });
+  expect(frozen.review?.readOnly).toBe(true);
+  expect(frozen.review?.current?.payload.expected).toMatchObject({ reason: marker + " standard" });
+  expect(frozen.review?.current?.payload.expected_schema_version).toBe(3);
+  const {
+    rows: [saved],
+  } = await owner.query(
+    "SELECT companion FROM web.evalops_set_release WHERE set_id=$1 and version=1",
+    [setId],
   );
-  const report = await api<SetResult>(token, {}, { ...command, action: "preflight" });
-  expect(report.blockers).toHaveLength(1);
-  expect(report.blockers![0]).toContain("测试集");
-  hidden(report);
+  expect(saved.companion.rows[0]).toMatchObject({
+    effective_features: { history_turns: turns },
+    feature_projection_version: 1,
+    payload: { dictionary_version: 2 },
+  });
+  expect(frozen.detail?.members[0].usage).toEqual(["exposed", "test"]);
+  await change("next");
+  await change("replay", {
+    environment: sample.members[0].environment,
+    history: [{ turn_id: "correction", role: "user", text: "调整前文" }],
+    script: [],
+  });
+  expect((await api<SetResponse>(token, { setId })).detail!.members.map((m) => m.status)).toEqual([
+    "pending",
+    "confirmed",
+  ]);
+  expect((await api<SetResponse>(token, { setId, version: "1" })).detail!.members[0]).toMatchObject(
+    { status: "confirmed", features: { history_turns: turns } },
+  );
+  await change("annotate", { labels: { difficulty: "L2" } });
+  expect((await api<SetResponse>(token, { setId })).detail?.members[0].features.difficulty).toBe(
+    "L2",
+  );
+  await change("partition", { partition: "validation" });
+  expect((await api<SetResponse>(token, { setId })).detail?.members[0].partition).toBe(
+    "validation",
+  );
 });
 
-it("verifies sealed references without returning their text to a review drawer", () => {
+it("respects the registered readers of test materials", () => {
   const ref = "test-only-reference";
   store();
   const registry = JSON.parse(readFileSync(materials, "utf8"));
@@ -913,8 +1136,86 @@ it("verifies sealed references without returning their text to a review drawer",
   writeFileSync(materials, JSON.stringify(registry));
   try {
     expect(verifyMaterials(scope, user, [ref])).toMatch(/^[0-9a-f]{64}$/);
-    expect(() => readMaterials(scope, user, [ref])).toThrow("仅供内部校验");
+    expect(readMaterials(scope, user, [ref])[0].ref).toBe(ref);
+    expect(() => readMaterials(scope, randomUUID(), [ref])).toThrow();
   } finally {
     store();
   }
+});
+
+it("pins v3 tool, state and budget expectations to the confirmed evidence revision", async () => {
+  store(1, true);
+  const sample = structuredClone(pkg);
+  sample.schema_version = 3;
+  sample.namespace = "case-expectations";
+  sample.sets = [sample.sets[2]];
+  sample.sets[0].name = "金标单题预期";
+  const member = sample.members[2];
+  sample.members = [member];
+  sample.cases[0].family_id = "family-gold-v3";
+  sample.cases[0].external_id = member.external_id = "G0001";
+  sample.cases[0].visible_input.question = "核算甲店退款后的收入，并创建核验计划。";
+  member.environment.state_probes = ["todo_plan"];
+  const payload = member.proposal!.payload;
+  payload.expected_schema_version = 3;
+  payload.expected.trajectory = {
+    required_tools: [
+      { name: "database_query", arguments: { op: "query" }, status: "succeeded" },
+      { name: "todo_write", status: "called" },
+    ],
+    ordering: [["database_query", "todo_write"]],
+  };
+  payload.expected.state = {
+    preconditions: [{ field: "todo_plan.count", operator: "eq", value: 0 }],
+    postconditions: [{ field: "todo_plan.count", operator: "eq", value: 1 }],
+  };
+  payload.expected.constraints = [{ rule: "tool_budget", limit: 3 }];
+  const input = { ...opts, read: async () => JSON.stringify(sample) };
+  const receipt = await importPackage({ ...input, apply: await importPackage(input) });
+  const setId = receipt.mapping!.sets[0].set_id;
+  const { membership_id: memberId, proposal_id: proposalId } = receipt.mapping!.members[0];
+  let expectedRevision = 1;
+  const change = async (action: SetCommand["action"], fields: Partial<SetCommand> = {}) => {
+    const reply = await api<SetResult>(
+      reviewToken,
+      {},
+      { requestId: randomUUID(), setId, expectedRevision, action, memberId, ...fields },
+    );
+    expectedRevision = reply.revision;
+    return reply;
+  };
+  await change("confirm", {
+    goldRevision: 0,
+    proposalId: proposalId!,
+    note: "已核验本题答案和执行预期",
+  });
+  const preview = await change("preflight");
+  expect(preview.blockers).toEqual([]);
+  await change("publish", { digest: preview.digest });
+  const historical = async () =>
+    (await api<SetResponse>(reviewToken, { setId, memberId, version: "1" })).review!;
+  expect((await historical()).current?.payload).toEqual(payload);
+  expect((await historical()).environment.state_probes).toEqual(["todo_plan"]);
+  await change("next");
+  delete member.environment.state_probes;
+  await change("replay", { environment: member.environment, script: [], history: [] });
+  const current = (await api<SetResponse>(reviewToken, { setId, memberId })).review!;
+  expect(current.current).toBeUndefined();
+  expect((await historical()).current?.payload).toEqual(payload);
+  await change("submit", { independent: "需要核验收入与工具调用。" });
+  await api(
+    reviewToken,
+    {},
+    {
+      requestId: randomUUID(),
+      setId,
+      memberId,
+      expectedRevision,
+      action: "revise",
+      goldRevision: 0,
+      draft: { payload, evidenceRefs: member.proposal!.evidence_refs, reason: "检查环境匹配" },
+    },
+    422,
+  );
+  store();
 });

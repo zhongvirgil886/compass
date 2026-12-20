@@ -1,28 +1,17 @@
-import { Modal } from "@/components/ui/dialog";
 import { useState } from "react";
+import { Checkbox, Input } from "antd";
 import { UiButton } from "@/components/ui/button";
 import { valueSets, type ValueSet } from "@/contracts/evalops-values";
 import {
-  testDimensions,
   turnDistribution,
   turnLabel,
   type SetMember,
   type SetDetail,
   type Fields,
-  type TestDistribution,
 } from "@/contracts/evalops-sets";
 import type { SetClient } from "./client";
-import { SearchBox } from "./widgets";
 import { TurnChart } from "./turn-chart";
-import {
-  MetricFields,
-  metricLabels,
-  contextLabels,
-  extraLabels,
-  extraValues,
-  prepareLabels,
-  sameMetric,
-} from "./set-metrics";
+import { MetricFields, extraLabels, extraValues, prepareLabels } from "./set-metrics";
 import {
   Select,
   SetDialog,
@@ -30,13 +19,11 @@ import {
   groupNames,
   setTarget,
   Question,
-  matches,
   codes,
   describe,
 } from "./set-common";
 
 type Props = { s: SetDetail; client: SetClient; reload: () => void; close: () => void };
-type Picks = Record<string, string>;
 const singles = {
   scenes: "业务场景",
   difficulty: "任务难度",
@@ -61,12 +48,6 @@ function valuesFor(m: SetMember, key: string) {
   if (key === "history_turns") return [turnLabel(m.features.history_turns)];
   if (key === "primary") return describe(m, "scenes").split("、").slice(0, 1);
   return key in extraLabels ? extraValues(m, key) : describe(m, key as ValueSet).split("、");
-}
-export function matchesLabels(m: SetMember, picks: Picks) {
-  return (
-    Object.entries(picks).every(([key, v]) => !v || valuesFor(m, key).includes(v)) &&
-    sameMetric(m, picks)
-  );
 }
 function distribution(rows: SetMember[], key: string) {
   if (key === "history_turns") return turnDistribution(rows);
@@ -136,7 +117,6 @@ function DifficultyChart({
     </div>
   );
 }
-type FeatureFilters = { features: Picks; change: (v: Picks) => void };
 const dimensions = { ...names, matrix: "主场景 × 核心子系统" };
 
 function DistributionBars({
@@ -185,7 +165,7 @@ function OverviewBars({
   dimension: "scenes" | "risk";
   buckets: [string, number][];
   selected?: string;
-  choose: (label: string) => void;
+  choose?: (label: string) => void;
 }) {
   const [expanded, setExpanded] = useState(false);
   return (
@@ -208,56 +188,8 @@ function OverviewBars({
   );
 }
 
-export function TestOverview({ stats, total }: { stats: TestDistribution; total: number }) {
-  const { buckets, pending, confirmed } = stats;
-  const returned = total - pending - confirmed;
-  return (
-    <section className="sets-overview sets-test-overview" aria-label="测试集分布">
-      <div className="sets-row">
-        <strong>测试集分布 · {total} 条</strong>
-        <span className="sets-meta">
-          <span className="eval-tag" data-tone="B">
-            待复核 {pending}
-          </span>
-          {confirmed > 0 && <span>已确认 {confirmed}</span>}
-          {returned > 0 && <span>已退回 {returned}</span>}
-        </span>
-      </div>
-      <div className="sets-charts sets-test-charts">
-        {testDimensions.map((key) => (
-          <section
-            key={key}
-            className={key === "history_turns" ? "sets-turns" : undefined}
-            aria-label={names[key]}
-          >
-            <h4>{names[key]}</h4>
-            {key === "difficulty" ? (
-              <DifficultyChart buckets={buckets[key]} total={total} />
-            ) : key === "history_turns" ? (
-              <TurnChart buckets={buckets[key]} total={total} />
-            ) : (
-              <DistributionBars buckets={buckets[key]} total={total} />
-            )}
-          </section>
-        ))}
-      </div>
-      <p className="eval-muted">测试集仅展示分布，题目和金标准已隐藏。</p>
-    </section>
-  );
-}
-
-export function SetDistribution({
-  rows,
-  features,
-  change,
-}: FeatureFilters & { rows: SetMember[] }) {
+export function SetDistribution({ rows }: { rows: SetMember[] }) {
   const [key, select] = useState<keyof typeof dimensions>("domain");
-  function toggle(k: string, v: string) {
-    const next = { ...features };
-    if (next[k] === v) delete next[k];
-    else next[k] = v;
-    change(next);
-  }
   return (
     <>
       {rows.length ? (
@@ -267,36 +199,22 @@ export function SetDistribution({
               total={rows.length}
               dimension="scenes"
               buckets={distribution(rows, "scenes")}
-              selected={features.scenes}
-              choose={(v) => toggle("scenes", v)}
             />
             <section aria-label="任务难度">
               <div className="sets-row">
                 <h4>任务难度</h4>
               </div>
-              <DifficultyChart
-                buckets={distribution(rows, "difficulty")}
-                total={rows.length}
-                choice={features.difficulty}
-                choose={(v) => toggle("difficulty", v)}
-              />
+              <DifficultyChart buckets={distribution(rows, "difficulty")} total={rows.length} />
             </section>
             <OverviewBars
               total={rows.length}
               dimension="risk"
               buckets={distribution(rows, "risk")}
-              selected={features.risk}
-              choose={(v) => toggle("risk", v)}
             />
           </div>
           <section className="sets-charts sets-turns" aria-label={names.history_turns}>
             <h4>{names.history_turns}</h4>
-            <TurnChart
-              total={rows.length}
-              buckets={turnDistribution(rows)}
-              selected={features.history_turns}
-              choose={(v) => toggle("history_turns", v)}
-            />
+            <TurnChart total={rows.length} buckets={turnDistribution(rows)} />
           </section>
         </>
       ) : (
@@ -335,19 +253,7 @@ export function SetDistribution({
                             describe(m, "scenes").split("、")[0] === scene &&
                             codes(m.features, "subsystems").includes(v.value),
                         ).length;
-                        return (
-                          <td key={v.value}>
-                            <UiButton
-                              variant="quiet"
-                              disabled={!n}
-                              onClick={() =>
-                                change({ ...features, primary: scene, subsystems: v.label })
-                              }
-                            >
-                              {n}
-                            </UiButton>
-                          </td>
-                        );
+                        return <td key={v.value}>{n}</td>;
                       })}
                     </tr>
                   ),
@@ -356,134 +262,14 @@ export function SetDistribution({
             </table>
           </div>
         ) : key === "history_turns" ? (
-          <TurnChart
-            total={rows.length}
-            buckets={turnDistribution(rows)}
-            selected={features[key]}
-            choose={(v) => toggle(key, v)}
-          />
+          <TurnChart total={rows.length} buckets={turnDistribution(rows)} />
         ) : key === "difficulty" && rows.length ? (
-          <DifficultyChart
-            buckets={distribution(rows, "difficulty")}
-            total={rows.length}
-            choice={features[key]}
-            choose={(v) => toggle(key, v)}
-          />
+          <DifficultyChart buckets={distribution(rows, "difficulty")} total={rows.length} />
         ) : (
-          <DistributionBars
-            total={rows.length}
-            buckets={distribution(rows, key)}
-            selected={features[key]}
-            choose={(v) => toggle(key, v)}
-          />
+          <DistributionBars total={rows.length} buckets={distribution(rows, key)} />
         )}
       </details>
     </>
-  );
-}
-
-const { scenes, difficulty, domain, ...dependencies } = singles;
-const filterGroups = [
-  [
-    "样本特征",
-    {
-      primary: "主场景",
-      scenes,
-      difficulty,
-      domain,
-      history_turns: names.history_turns,
-      ...multis,
-    },
-  ],
-  ["指标与口径", metricLabels],
-  ["执行依赖", dependencies],
-  ["提问与环境", contextLabels],
-] as const;
-
-export function FeatureFilterDialog({
-  all,
-  features,
-  change,
-  close,
-}: FeatureFilters & { all: SetMember[]; close: () => void }) {
-  const [draft, setDraft] = useState(features);
-  return (
-    <Modal
-      open
-      placement="right"
-      title="更多筛选"
-      onClose={close}
-      footer={
-        <>
-          <UiButton variant="quiet" onClick={() => setDraft({})}>
-            重置
-          </UiButton>
-          <UiButton variant="secondary" onClick={close}>
-            取消
-          </UiButton>
-          <UiButton onClick={() => change(draft)}>应用筛选</UiButton>
-        </>
-      }
-    >
-      <div className="eval-drawer sets-editor">
-        {filterGroups.map(([heading, fields], index) => {
-          const count = Object.keys(fields).filter((key) => draft[key]).length;
-          return (
-            <details key={heading} open={index === 0}>
-              <summary>
-                {heading}
-                {count > 0 && " · " + count}
-              </summary>
-              {fields === metricLabels && (
-                <p className="eval-muted">指标名称、口径和冲突条件须命中同一指标。</p>
-              )}
-              <div className="sets-singles sets-filters">
-                {Object.entries(fields).map(([key, title]) => (
-                  <label key={key}>
-                    {title}
-                    <Select
-                      title={title}
-                      empty="全部"
-                      value={draft[key] ?? ""}
-                      options={Object.fromEntries(
-                        distribution(all, key).map(([label]) => [label, label]),
-                      )}
-                      change={(v) => {
-                        const next = { ...draft };
-                        if (v) next[key] = v;
-                        else delete next[key];
-                        setDraft(next);
-                      }}
-                    />
-                  </label>
-                ))}
-              </div>
-            </details>
-          );
-        })}
-      </div>
-    </Modal>
-  );
-}
-export function ActiveFilters({ features, change }: FeatureFilters) {
-  if (!Object.keys(features).length) return null;
-  return (
-    <div className="eval-line">
-      {Object.entries(features).map(([k, v]) => (
-        <UiButton
-          key={k}
-          variant="quiet"
-          className="eval-chip"
-          onClick={() => {
-            const next = { ...features };
-            delete next[k];
-            change(next);
-          }}
-        >
-          {k === "primary" ? "主场景" : names[k as keyof typeof names]} · {v} ×
-        </UiButton>
-      ))}
-    </div>
   );
 }
 
@@ -524,7 +310,7 @@ export function MemberEdit({
     if (
       row.status === "confirmed" &&
       Object.keys(values).length &&
-      !window.confirm("影响判定的特征变化后，金标准需重新复核。保存修改？")
+      !window.confirm("修改这些特征后，需要重新确认金标准。保存修改？")
     )
       return;
     void write.run(
@@ -563,7 +349,8 @@ export function MemberEdit({
     >
       <Question item={row} />
       <p className="eval-muted">
-        {groupNames[row.partition]} · {row.stratum || "未分层"} · {row.familyId || row.caseId}
+        {row.partition === "unassigned" ? "发布时自动分组" : groupNames[row.partition]} ·{" "}
+        {row.familyId || row.caseId}
       </p>
       <details>
         <summary>{frozen ? "已冻结特征" : "当前特征与来源"}</summary>
@@ -610,13 +397,12 @@ export function MemberEdit({
                 .filter((v) => v.value !== primary)
                 .map((v) => (
                   <label key={v.value}>
-                    <input
-                      type="checkbox"
+                    <Checkbox
                       checked={secondary.includes(v.value)}
-                      onChange={(e) =>
+                      onChange={(event) =>
                         setScenes(
                           primary,
-                          e.target.checked
+                          event.target.checked
                             ? [...secondary, v.value]
                             : secondary.filter((x) => x !== v.value),
                         )
@@ -638,18 +424,20 @@ export function MemberEdit({
                 {k === "risk" && (
                   <>
                     <label>
-                      <input
-                        type="checkbox"
+                      <Checkbox
                         checked={Array.isArray(labels.risk) && !active.length}
-                        onChange={(e) => set({ ...values, risk: e.target.checked ? [] : null })}
+                        onChange={(event) =>
+                          set({ ...values, risk: event.target.checked ? [] : null })
+                        }
                       />
                       无风险
                     </label>
                     <label>
-                      <input
-                        type="checkbox"
+                      <Checkbox
                         checked={labels.risk == null}
-                        onChange={(e) => set({ ...values, risk: e.target.checked ? null : [] })}
+                        onChange={(event) =>
+                          set({ ...values, risk: event.target.checked ? null : [] })
+                        }
                       />
                       未知
                     </label>
@@ -657,11 +445,10 @@ export function MemberEdit({
                 )}
                 {valueSets[k].map((v) => (
                   <label key={v.value}>
-                    <input
-                      type="checkbox"
+                    <Checkbox
                       checked={active.includes(v.value)}
-                      onChange={(e) => {
-                        const next = e.target.checked
+                      onChange={(event) => {
+                        const next = event.target.checked
                           ? k === "environment" && v.value === "normal"
                             ? ["normal"]
                             : [
@@ -680,114 +467,15 @@ export function MemberEdit({
           })}
           <label>
             标注备注（选填）
-            <textarea
+            <Input.TextArea
               value={note}
-              onChange={(e) => explain(e.target.value)}
+              onChange={(event) => explain(event.target.value)}
               rows={2}
               maxLength={500}
             />
           </label>
         </>
       )}
-    </SetDialog>
-  );
-}
-
-export function SplitEditor({ client, s, reload, close }: Props) {
-  const [q, search] = useState("");
-  const [ids, choose] = useState<string[]>([]);
-  const [partition, assign] = useState<SetMember["partition"]>("validation");
-  const write = useSetWrite(client);
-  const groups = new Map<string, SetMember[]>();
-  for (const m of s.members) {
-    const key = m.familyId || m.caseId;
-    const list = groups.get(key) ?? [];
-    list.push(m);
-    groups.set(key, list);
-  }
-  const selected = ids.flatMap((id) => groups.get(id) ?? []);
-  const next = s.members.map((m) => (selected.includes(m) ? partition : m.partition));
-  const visible = [...groups].filter(([, members]) => members.some((m) => matches(m, q)));
-  return (
-    <SetDialog
-      title="划分样本"
-      close={close}
-      reload={reload}
-      dirty={!!selected.length}
-      write={write}
-      controls={
-        <UiButton
-          busy={write.busy}
-          disabled={!selected.length}
-          onClick={() =>
-            void write.run(
-              {
-                ...setTarget(s),
-                action: "partition",
-                memberIds: selected.map((m) => m.memberId),
-                partition,
-              },
-              reload,
-            )
-          }
-        >
-          {write.busy ? "保存中…" : "保存划分"}
-        </UiButton>
-      }
-    >
-      <p>同族样本一起划分，搜索命中任意成员时显示整族。</p>
-      <SearchBox
-        label="搜索问题、编号或任务族"
-        value={q}
-        change={(v) => {
-          choose([]);
-          search(v);
-        }}
-      />
-      <div className="eval-line">
-        <UiButton variant="quiet" onClick={() => choose(visible.map(([id]) => id))}>
-          全选当前结果
-        </UiButton>
-        <UiButton variant="quiet" onClick={() => choose([])}>
-          取消选择
-        </UiButton>
-        <Select
-          title="目标分组"
-          options={groupNames}
-          value={partition}
-          change={(v) => assign(v as SetMember["partition"])}
-        />
-      </div>
-      <p role="status">
-        拟移动 {selected.filter((m) => m.partition !== partition).length} 条 ·{" "}
-        {Object.entries(groupNames)
-          .map(
-            ([key, title]) =>
-              title + " " + (next.filter((v) => v === key).length + (key === "test" ? s.test : 0)),
-          )
-          .join(" · ")}
-      </p>
-      <div className="eval-options">
-        {visible.map(([id, members]) => (
-          <label key={id} data-picked={ids.includes(id)}>
-            <input
-              type="checkbox"
-              checked={ids.includes(id)}
-              onChange={(e) =>
-                choose(e.target.checked ? [...ids, id] : ids.filter((x) => x !== id))
-              }
-            />
-            <span>
-              <b>
-                {id} · {members.length} 条 · {groupNames[members[0].partition]}
-              </b>
-              {members.map((m) => (
-                <small key={m.memberId}>{m.question}</small>
-              ))}
-            </span>
-          </label>
-        ))}
-      </div>
     </SetDialog>
   );
 }

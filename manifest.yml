@@ -53,6 +53,12 @@ canonical:
   promptops: mai-specs/975-lesson-21-context-runtime-promptops/design/PROMPTOPS_TECH_DESIGN.md
   evalops: mai-specs/959-lesson-36-agent-eval-design/BRIEF.md
   evalops_sets: mai-specs/958-lesson-37-eval-dataset-construction/design/TECH_DESIGN.md
+  evalops_governance: mai-specs/957-lesson-38-eval-governance-statistics/design/TECH_DESIGN.md
+  evalops_standard_schema: apps/web/src/contracts/evalops-standard-v4.schema.json
+  evalops_gold_schema: apps/web/src/server/modules/evalops/sets/gold-expected-v3.schema.json
+  evalops_current_examples: apps/web/tests/fixtures/evalops-current.json
+  evalops_data_upgrade: apps/web/scripts/evalops-upgrade.mjs
+  evalops_standards_acceptance: mai-specs/957-lesson-38-eval-governance-statistics/test/ACCEPTANCE.md
   context_ops: mai-specs/971-lesson-26-context-ops/BRIEF.md
   lesson_resources: apps/home/src/lib/lesson-resources.json
   learner_data: data/retail/README.md

@@ -16,6 +16,7 @@
     "db:sql:check": "node scripts/db-sql.mjs --check",
     "db:apply-sql": "node scripts/db-migrate.mjs --mode sql",
     "db:manage": "node scripts/db-manage.mjs",
+    "evalops:v4:migrate": "node scripts/evalops-v4-migrate.mjs",
     "seed": "node scripts/db-seed.mjs",
     "test:integration": "vitest run --config vitest.integration.config.ts",
     "test:e2e": "playwright test",
@@ -24,6 +25,7 @@
   "dependencies": {
     "ajv": "8.20.0",
     "ajv-formats": "3.0.1",
+    "antd": "6.7.4",
     "echarts": "6.1.0",
     "lucide-react": "1.59.0",
     "next": "16.4.1",

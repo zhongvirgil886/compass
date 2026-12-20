@@ -9,10 +9,10 @@ import { prepareLessonResources } from "../scripts/lesson-resources.mjs";
 const app = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const lessons = JSON.parse(await readFile(path.join(app, "src/lib/lesson-resources.json"), "utf8"));
 
-test("course resources list lessons 7–37 in order", () => {
+test("course resources list lessons 7–38 in order", () => {
   assert.deepEqual(
     lessons.map((lesson) => lesson.number),
-    Array.from({ length: 31 }, (_, index) => index + 7),
+    Array.from({ length: 32 }, (_, index) => index + 7),
   );
 });
 
@@ -303,6 +303,43 @@ test("lesson 37 distributes the design, AI guide with prompts and offline gold r
   for (const [i, name] of inputs.entries()) {
     assert.equal(scripts[i], await readFile(path.join(root, name), "utf8"));
   }
+});
+
+test("lesson 38 distributes six definitions and the same workbook online and offline", async (t) => {
+  const lesson = lessons.find((item) => item.number === 38);
+  const { fixture, read } = await publishEvalOpsLesson(t, lesson);
+  const [rules, design, prototype] = lesson.artifacts;
+  assert.deepEqual(
+    lesson.artifacts.map((item) => item.id),
+    ["standards", "technical-design", "ui-prototype"],
+  );
+  const [excel, json] = lesson.assets;
+  const workbook = await readFile(path.join(fixture, "public", excel.href));
+  const html = await read(prototype);
+  assert.ok(html.includes("base64," + workbook.toString("base64")));
+  assert.doesNotMatch(html, /<script src=|<link rel="stylesheet"|href="\.\.\/.*\.xlsx"/);
+  const rows = JSON.parse(await read(json));
+  assert.deepEqual(
+    rows.map((row) => row.definition.scoring.pass_score),
+    [100, 80, 85, 85, 85, 85],
+  );
+  const definitions = await read(rules);
+  for (const { definition } of rows) assert.ok(definitions.includes(definition.name));
+  for (const [index, weights] of [
+    [4, [30, 35, 20, 15]],
+    [5, [30, 30, 20, 20]],
+  ]) {
+    const criteria = rows[index].definition.scoring.criteria;
+    assert.deepEqual(
+      criteria.map((c) => c.weight),
+      weights,
+    );
+    for (const c of criteria) {
+      assert.equal(c.levels.length, 3);
+      for (const text of c.levels) assert.ok(definitions.includes(text));
+    }
+  }
+  assert.match(await read(design), /四种评分范式/);
 });
 
 for (const lesson of lessons) {

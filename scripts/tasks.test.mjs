@@ -96,6 +96,7 @@ function dryRun(...args) {
   const result = spawnSync(process.execPath, ["scripts/tasks.mjs", ...args, "--dry-run=json"], {
     cwd: root,
     encoding: "utf8",
+    maxBuffer: 8 * 1024 * 1024,
   });
   assert.equal(result.status, 0, result.stderr);
   return JSON.parse(result.stdout);

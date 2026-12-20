@@ -6,12 +6,196 @@
   color: var(--ink);
   line-height: 1.55;
 }
-.evalops > nav {
-  display: flex;
-  gap: 26px;
-  overflow: auto;
+.evalops-drawer .ant-drawer-header {
+  padding: 18px 24px;
   border-bottom: 1px solid var(--border);
-  margin-bottom: 24px;
+}
+.evalops-drawer .ant-drawer-title {
+  min-width: 0;
+}
+.evalops-drawer-title {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.evalops-drawer-title strong {
+  color: var(--ink);
+  font-size: 18px;
+  line-height: 1.4;
+}
+.evalops-drawer-title span {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.5;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.evalops-drawer .ant-drawer-body {
+  min-width: 0;
+  padding: 24px;
+}
+.evalops-drawer .ant-form-item {
+  margin-bottom: 16px;
+}
+.evalops-drawer .ant-form-item-label {
+  padding-bottom: 6px;
+}
+.evalops-drawer .ant-form-item-label > label {
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+}
+.evalops-drawer .ant-btn {
+  min-height: 40px;
+  padding-inline: 14px;
+}
+.evalops-drawer .ant-btn.ant-btn-sm {
+  min-height: 32px;
+  padding-inline: 10px;
+}
+.evalops-drawer :is(.ant-input, .ant-input-number, .ant-select-selector) {
+  border-radius: 6px;
+}
+.evalops-drawer .ant-input-number,
+.evalops-drawer .ant-select {
+  width: 100%;
+}
+.evalops-drawer .ant-input-number-input {
+  height: 30px;
+}
+.compass-set-drawer .ant-drawer-body {
+  min-width: 0;
+  padding: 24px;
+}
+.compass-set-drawer .ant-drawer-header {
+  padding: 18px 24px;
+  border-bottom: 1px solid var(--border);
+}
+.compass-set-drawer .ant-drawer-title {
+  min-width: 0;
+}
+.compass-set-drawer .ant-drawer-footer {
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+}
+.evalops-drawer .ant-drawer-footer {
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+}
+.evalops-drawer .ant-drawer-footer > .dialog-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 0;
+  border: 0;
+}
+.evalops-drawer .eval-drawer {
+  min-width: 0;
+  padding: 0;
+}
+.evalops-drawer .eval-drawer :is(input, select, textarea) {
+  max-width: 100%;
+}
+.evalops {
+  container-type: inline-size;
+}
+/* 列表操作与页签共用第一行，详情保留完整的标题和操作区。 */
+.evalops:has(> .eval-actions) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.evalops > * {
+  min-width: 0;
+  grid-column: 1 / -1;
+}
+.evalops > nav,
+.eval-actions {
+  display: flex;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 16px;
+}
+.evalops > nav {
+  gap: 22px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.evalops > nav:has(+ .eval-actions) {
+  grid-area: 1 / 1;
+}
+.eval-actions {
+  grid-area: 1 / 2;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 0 0 8px 12px;
+  gap: 8px;
+}
+.eval-pick-actions {
+  display: flex;
+}
+.eval-pick-actions .ui-button:first-child:not(:only-child) {
+  border-radius: var(--radius-control) 0 0 var(--radius-control);
+  border-right: 0;
+}
+.eval-pick-actions .ui-button + .ui-button {
+  border-radius: 0 var(--radius-control) var(--radius-control) 0;
+  min-width: 44px;
+}
+.eval-pick-actions .ui-button:focus-visible {
+  z-index: 1;
+}
+.evalops > .eval-line:not(.eval-pagination) {
+  margin-block: 0 12px;
+}
+.evalops > .eval-line .eval-count {
+  margin-inline: auto 0;
+  font-size: 13px;
+}
+.evalops > .eval-line + :is(.eval-distribution, .eval-table, .eval-empty) {
+  margin-top: 4px;
+}
+@container (width < 980px) {
+  .evalops > nav {
+    gap: 14px;
+  }
+  .eval-pick-actions .ui-button:first-child:not(:only-child) svg {
+    display: none;
+  }
+  .eval-actions {
+    gap: 4px;
+    padding-left: 8px;
+  }
+  .eval-actions .ui-button {
+    padding-inline: 8px;
+  }
+}
+@container (width < 800px) {
+  .evalops > nav:has(+ .eval-actions) {
+    grid-column: 1 / -1;
+    margin-bottom: 12px;
+  }
+  .eval-actions {
+    grid-area: 2 / 1 / 3 / -1;
+    border-bottom: 0;
+    padding: 0;
+    margin-bottom: 12px;
+  }
+  .eval-actions .ui-button[data-variant="primary"]:not(:first-child) {
+    margin-left: auto;
+  }
+}
+@container (width < 344px) {
+  .eval-actions:has(.eval-pick-actions) > .ui-button svg {
+    display: none;
+  }
+  .eval-actions:has(.eval-pick-actions) .ui-button {
+    gap: 4px;
+    padding-inline: 5px;
+  }
 }
 .evalops > nav a,
 .eval-toggle a {
@@ -23,6 +207,9 @@
   white-space: nowrap;
   color: var(--muted);
   border-bottom: 2px solid transparent;
+}
+.evalops > nav a {
+  padding-bottom: 6px;
 }
 .evalops > nav a:is(:hover, [aria-current]),
 .eval-toggle a {
@@ -125,9 +312,6 @@
     padding-right: 10px;
   }
 }
-.evalops {
-  container-type: inline-size;
-}
 .eval-pool-filters .eval-search {
   min-width: 180px;
   max-width: 320px;
@@ -199,11 +383,9 @@
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 164px), 1fr));
   gap: 4px 8px;
   min-width: 0;
-  max-height: 156px;
   margin: 0;
   padding: 4px;
   list-style: none;
-  overflow: auto;
 }
 .eval-bucket {
   display: grid;
@@ -283,6 +465,7 @@ button.eval-bucket:is(:hover, [aria-pressed="true"]) {
   padding: 56px 20px;
   display: grid;
   justify-items: center;
+  text-align: center;
   gap: 10px;
   color: var(--muted);
 }
@@ -318,11 +501,15 @@ button.eval-bucket:is(:hover, [aria-pressed="true"]) {
   color: var(--primary);
 }
 .eval-table {
-  overflow: auto;
-  max-height: max(380px, calc(100dvh - 380px));
+  overflow-x: auto;
+  scroll-margin-block-start: 12px;
 }
-.eval-pool {
-  max-height: max(340px, calc(100dvh - 496px));
+/* 能放下表格的最小宽度和两侧边框时，让表头随页面吸顶。 */
+@container (width >= 837px) {
+  .evalops > .eval-table,
+  .evalops .sets-table {
+    overflow: clip;
+  }
 }
 .eval-table table {
   width: 100%;
@@ -415,9 +602,6 @@ button.eval-bucket:is(:hover, [aria-pressed="true"]) {
   font-size: 14px;
   font-weight: 600;
 }
-.eval-fields {
-  max-height: max(340px, calc(100dvh - 420px));
-}
 .eval-fields .eval-link {
   text-align: left;
   scroll-margin-top: 48px;
@@ -449,7 +633,6 @@ button.eval-bucket:is(:hover, [aria-pressed="true"]) {
   border-top: 1px solid var(--border);
 }
 .eval-field-values {
-  max-height: none;
   margin-top: 8px;
 }
 .eval-field-values table {
@@ -510,13 +693,27 @@ button.eval-bucket:is(:hover, [aria-pressed="true"]) {
   background: var(--danger-soft);
   color: var(--danger);
 }
-.dialog[data-placement="right"]:has(.eval-drawer) {
-  width: min(100%, 840px);
+.compass-set-drawer .ant-drawer-content-wrapper {
+  width: min(100%, 840px) !important;
+}
+.compass-set-drawer .compass-set-drawer-title {
+  display: grid;
+  gap: 4px;
+}
+.compass-set-drawer .compass-set-drawer-title strong {
+  color: var(--ink);
+  font-size: 18px;
+}
+.compass-set-drawer .compass-set-drawer-title small {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 400;
 }
 .dialog[data-placement="right"]:has(.eval-field-detail) {
   width: min(100%, 720px);
 }
-.dialog:has(.eval-drawer) .ui-button,
+.compass-set-drawer .ui-button,
+.compass-set-drawer .ant-btn,
 .evalops .ui-button {
   min-height: 44px;
 }

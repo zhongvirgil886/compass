@@ -321,6 +321,18 @@
 .ui-code-scroll code {
   font: inherit;
 }
+.ui-code [data-json="key"] {
+  color: #93d5ff;
+}
+.ui-code [data-json="string"] {
+  color: #abe5bd;
+}
+.ui-code [data-json="number"] {
+  color: #ffd58d;
+}
+.ui-code [data-json="literal"] {
+  color: #e7b8fa;
+}
 .ui-code-feedback {
   display: block;
   padding: var(--space-2) var(--space-3);

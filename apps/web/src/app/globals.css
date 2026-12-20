@@ -27,10 +27,7 @@ body {
 [hidden] {
   display: none !important;
 }
-button,
-input,
-select,
-textarea {
+:where(.application, .dialog) :is(button, input, select, textarea) {
   font: inherit;
 }
 a {
@@ -40,8 +37,7 @@ a {
 a:hover {
   text-decoration: underline;
 }
-button,
-.button {
+:where(.application, .dialog) :is(button, .button) {
   display: inline-flex;
   gap: 8px;
   align-items: center;
@@ -58,12 +54,11 @@ button,
   white-space: nowrap;
   text-decoration: none;
 }
-button:hover,
-.button:hover {
+:where(.application, .dialog) :is(button, .button):hover {
   background: #174438;
   text-decoration: none;
 }
-button:disabled {
+:where(.application, .dialog) button:disabled {
   opacity: 0.5;
   cursor: not-allowed;
 }
@@ -121,7 +116,7 @@ h3 {
 p + p {
   margin-top: 8px;
 }
-label {
+:where(.application, .dialog) label {
   display: flex;
   flex-direction: column;
   gap: 7px;
@@ -130,9 +125,7 @@ label {
   font-size: 13px;
   font-weight: 500;
 }
-input,
-select,
-textarea {
+:where(.application, .dialog) :is(input, select, textarea) {
   width: 100%;
   min-height: 38px;
   border: 1px solid var(--border);
@@ -141,15 +134,14 @@ textarea {
   background: #fff;
   color: var(--ink);
 }
-input::placeholder,
-textarea::placeholder {
+:where(.application, .dialog) :is(input, textarea)::placeholder {
   color: #8b978f;
 }
-textarea {
+:where(.application, .dialog) textarea {
   min-height: 90px;
   resize: vertical;
 }
-input[type="checkbox"] {
+:where(.application, .dialog) input[type="checkbox"]:not(.ant-checkbox-input) {
   width: 16px;
   min-height: 16px;
   accent-color: var(--primary);
@@ -1457,9 +1449,7 @@ dd {
     min-width: 100px;
     font-size: 13px;
   }
-  input,
-  select,
-  textarea {
+  :where(.application, .dialog) :is(input, select, textarea) {
     font-size: 16px;
   }
   .details {

@@ -12,6 +12,8 @@ const config: NextConfig = {
   devIndicators: { position: "bottom-right" },
   output: "standalone",
   outputFileTracingRoot: root,
+  // Include the offline standards worksheet when only the standalone server is distributed.
+  outputFileTracingIncludes: { "/api/web/v1/**": ["./public/evalops-standards.xlsx"] },
   turbopack: { root },
   // Start each dev session with a fresh compilation to avoid repeated full reloads.
   experimental: { turbopackFileSystemCacheForDev: false },

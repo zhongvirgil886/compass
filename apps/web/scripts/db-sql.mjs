@@ -28,12 +28,14 @@ export async function generateSql() {
     `WHERE n.nspname='public' AND NOT (${vectorFunction}))`,
   );
   const runSql = vectorSql.replace("Feature 995", "Feature 959");
-  const sql = vectorSql.replace("Feature 995", "Feature 958");
+  const setsSql = vectorSql.replace("Feature 995", "Feature 958");
+  const standardsSql = vectorSql.replace("Feature 995", "Feature 957");
+  const sql = vectorSql.replace("Feature 995", "Feature 957");
   const incremental = `upgrades/${revisions.at(-2)}__${revision}.sql`;
   const manifest = {
     owner: "web",
     databaseKey: "main",
-    feature: "958",
+    feature: "957",
     from: "empty",
     to: revision,
     engine: "PostgreSQL 17",
@@ -50,7 +52,7 @@ export async function generateSql() {
       "pgvector provisioned in public; owned empty web/main database, owner/migrator/runtime roles; managed target checks and lock",
     transaction: "single transaction",
     dataImpact:
-      "0012 rewrites evalops_case under an exclusive lock, preserving every payload. Stop old Web writers before 0013, which merges grants into workspace_member, advances affected authorization versions and drops evalops_grant after verification. 0014 preserves v2 Run cases, adds offline case constraints, datasets, import receipts, gold revisions, reviews and frozen releases.",
+      "0012 rewrites evalops_case under an exclusive lock, preserving every payload. Stop old Web writers before 0013, which merges grants into workspace_member, advances affected authorization versions and drops evalops_grant after verification. 0014 preserves v2 Run cases, adds offline case constraints, datasets, import receipts, gold revisions, reviews and frozen releases. 0015 adds immutable standard versions and draft constraints without changing releases.",
     recovery:
       "Restore verified backup into a new owned database; verify permissions/revision; revoke sessions before switching",
   };
@@ -66,7 +68,18 @@ export async function generateSql() {
       .join("\n");
     artifacts.set(
       `upgrades/empty__${target.id}.sql`,
-      (targetIndex < 8 ? legacySql : targetIndex < 11 ? vectorSql : targetIndex < 13 ? runSql : sql)
+      (targetIndex < 8
+        ? legacySql
+        : targetIndex < 11
+          ? vectorSql
+          : targetIndex < 13
+            ? runSql
+            : targetIndex < 14
+              ? setsSql
+              : targetIndex < 15
+                ? standardsSql
+                : sql
+      )
         // Preserve the published 0001–0010 files. New SQL must keep regex anchors like $' literal.
         .replace(migrationSql, targetIndex < 10 ? targetSql : () => targetSql)
         .replace(`empty -> ${revision}`, `empty -> ${target.id}`),

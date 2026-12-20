@@ -1,0 +1,335 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Compass 通用评估标准 v4",
+  "description": "发布按方法校验必需输入。评分只描述通用规则，具体预期随每题金标冻结。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "method",
+    "semver",
+    "name",
+    "description",
+    "change_note",
+    "baseline",
+    "grader",
+    "scoring",
+    "applicable_methods",
+    "requirements",
+    "evaluation",
+    "policy"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 4
+    },
+    "method": {
+      "const": "generic"
+    },
+    "semver": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$",
+      "maxLength": 48
+    },
+    "name": {
+      "type": "string",
+      "pattern": "\\S",
+      "maxLength": 64
+    },
+    "description": {
+      "type": "string",
+      "pattern": "\\S",
+      "maxLength": 500
+    },
+    "change_note": {
+      "type": "string",
+      "pattern": "\\S",
+      "maxLength": 500
+    },
+    "baseline": {
+      "const": "compass.core@1.0.0"
+    },
+    "grader": {
+      "const": "generic@1.0.0"
+    },
+    "scoring": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "pass_score", "stage"],
+          "properties": {
+            "kind": {
+              "const": "binary_match"
+            },
+            "pass_score": {
+              "const": 100
+            },
+            "stage": {
+              "enum": ["initial", "final"]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "pass_score", "criteria"],
+          "properties": {
+            "kind": {
+              "const": "rubric"
+            },
+            "pass_score": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "criteria": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 10,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["id", "name", "weight", "levels"],
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9_]{0,47}$"
+                  },
+                  "name": {
+                    "type": "string",
+                    "pattern": "\\S",
+                    "maxLength": 64
+                  },
+                  "weight": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 100
+                  },
+                  "levels": {
+                    "type": "array",
+                    "minItems": 3,
+                    "maxItems": 3,
+                    "items": {
+                      "type": "string",
+                      "pattern": "\\S",
+                      "maxLength": 500
+                    }
+                  },
+                  "description": {
+                    "type": "string",
+                    "pattern": "\\S",
+                    "maxLength": 500
+                  },
+                  "aspects": {
+                    "type": "array",
+                    "uniqueItems": true,
+                    "minItems": 1,
+                    "items": {
+                      "enum": [
+                        "answer",
+                        "trajectory",
+                        "state",
+                        "artifact",
+                        "constraint",
+                        "efficiency"
+                      ]
+                    }
+                  }
+                }
+              }
+            },
+            "not_applicable": {
+              "const": "renormalize"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "pass_score", "metrics"],
+          "properties": {
+            "kind": {
+              "const": "weighted_metrics"
+            },
+            "pass_score": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "metrics": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 10,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["id", "name", "weight"],
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9_]{0,47}$"
+                  },
+                  "name": {
+                    "type": "string",
+                    "pattern": "\\S",
+                    "maxLength": 64
+                  },
+                  "weight": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 100
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "pass_score", "items"],
+          "properties": {
+            "kind": {
+              "const": "checklist"
+            },
+            "pass_score": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "items": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 20,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["id", "name"],
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9_]{0,47}$"
+                  },
+                  "name": {
+                    "type": "string",
+                    "pattern": "\\S",
+                    "maxLength": 64
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "sample_pack": {
+      "enum": ["jev", "memory", "agentic-search", "answer", "final-answer"]
+    },
+    "applicable_methods": {
+      "type": "array",
+      "maxItems": 64,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "minItems": 1
+    },
+    "requirements": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["observations", "expected"],
+      "properties": {
+        "observations": {
+          "type": "array",
+          "maxItems": 64,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "expected": {
+          "type": "array",
+          "maxItems": 64,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "comparison_rules": {
+      "type": "array",
+      "maxItems": 64,
+      "items": {
+        "$ref": "#/$defs/comparisonRule"
+      }
+    },
+    "evaluation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mode", "missing_policy"],
+      "properties": {
+        "mode": {
+          "enum": ["rule", "human", "llm_judge"]
+        },
+        "missing_policy": {
+          "const": "unjudged"
+        }
+      }
+    },
+    "policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["critical_violation", "missing_observation"],
+      "properties": {
+        "critical_violation": {
+          "const": "fail"
+        },
+        "missing_observation": {
+          "const": "unjudged"
+        }
+      }
+    }
+  },
+  "$defs": {
+    "comparisonRule": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["field", "operator"],
+      "properties": {
+        "field": {
+          "type": "string",
+          "pattern": "(?:^[a-z][a-z0-9_.-]{0,63}$)|(?:^/[^\\s]*)$"
+        },
+        "operator": {
+          "enum": [
+            "eq",
+            "neq",
+            "exists",
+            "contains",
+            "set_equal",
+            "numeric_tolerance",
+            "ordered_subset"
+          ]
+        },
+        "absolute_tolerance": {
+          "type": "number",
+          "minimum": 0
+        },
+        "relative_tolerance": {
+          "type": "number",
+          "minimum": 0
+        },
+        "weight": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        }
+      }
+    }
+  }
+}

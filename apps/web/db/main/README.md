@@ -13,7 +13,7 @@ pnpm db:provision -F web
 pnpm db:migrate -F web
 pnpm db:sql -F web
 pnpm db:sql:check -F web
-pnpm db:apply-sql -F web -- --from empty --to 0014_evalops_sets
+pnpm db:apply-sql -F web -- --from empty --to 0015_evalops_standards
 ```
 
 供应仅操作明确登记的本地目标，拒绝未知既有库/角色；不会操作 Agent 或零售库。迁移对目标持有独占 advisory lock，检查数据库标记、角色、源摘要与实际版本。已经达到目标且校验一致时返回 already_applied；拒绝未知起点和对象。应用启动不会迁移。
@@ -74,7 +74,7 @@ pnpm db:apply-sql -F web -- --from empty --to 0014_evalops_sets
 
 ### 导入草稿
 
-使用 Node.js 24 和 Web 运行账号。先在当前终端的私有环境中提供 `WEB_DATABASE_URL`、获准用户的有效会话令牌 `COMPASS_EVALOPS_SESSION` 和核验材料注册表绝对路径 `COMPASS_EVALOPS_MATERIALS`。会话须有目标工作区的 `evalops.manage` 权限。注册表的 `tenantId`、`workspaceId` 与目标一致，`readers` 包含当前用户 UUID，`expiresAt` 仍有效，`materials` 提供获准的 `ref` 和 `text`。包文件遵循[离线导入包 v1](../../src/server/modules/evalops/sets/offline-package-v1.schema.json)，建议正文另按[金标准 v1](../../src/server/modules/evalops/sets/gold-expected-v1.schema.json)校验。
+使用 Node.js 24 和 Web 运行账号。先在当前终端的私有环境中提供 `WEB_DATABASE_URL`、获准用户的有效会话令牌 `COMPASS_EVALOPS_SESSION` 和核验材料注册表绝对路径 `COMPASS_EVALOPS_MATERIALS`。会话须有目标工作区的 `evalops.manage` 权限。注册表的 `tenantId`、`workspaceId` 与目标一致，`readers` 包含当前用户 UUID，`expiresAt` 仍有效，`materials` 提供获准的 `ref` 和 `text`。新包使用[离线导入包 v3](../../src/server/modules/evalops/sets/offline-package-v3.schema.json)，建议正文使用[金标准 v3](../../src/server/modules/evalops/sets/gold-expected-v3.schema.json)。旧包先按来源协议校验，入库时统一转换。原始题包与回执的摘要保持一致。
 
 从 Compass 根目录执行。先将 `FILE`、`TENANT`、`WORKSPACE` 设为包路径和两个目标 UUID。核对新增和复用数后，用预检输出的 `content_digest`、`plan_digest` 分别设置 `CONTENT`、`PLAN`。
 
@@ -84,3 +84,29 @@ node apps/web/scripts/evalops-import.mjs --apply --file "$FILE" --tenant "$TENAN
 ```
 
 预检只返回写入计划。提交在同一事务写入题源、草稿、成员、建议、变更、批次回执和审计。首次写入的建议留待人工复核。相同包修订和内容重试时，`replayed=true` 表示沿用首次回执，新增数以首次提交为准，本次未重复写入。修改题面要新增题源修订。资料或草稿在预检后发生变化时先重新预检。
+
+## 第 38 课 评估标准版本
+
+`apps/web` 负责 `web/main` 从 `0014_evalops_sets` 升级到 [0015_evalops_standards](migrations/0015_evalops_standards.sql)。仅新增 `web.evalops_standard_version`。同一工作区的每条标准最多一个草稿，每版的规则、门槛和依赖保存在 `definition jsonb`。运行角色只有查询、新增和更新权限。触发器保护来源和已发布行，退役仅可登记一次时间、原因和修订增量。成功审计与写入共用事务，审计摘要保留退役原因的散列。
+
+1. 升级前备份并检查库身份、角色、起始版本和迁移摘要。空库使用[完整 SQL](sql/bootstrap.sql)，旧库使用[固定增量](sql/upgrades/0014_evalops_sets__0015_evalops_standards.sql)。[清单](sql/manifest.json)记录各区间的交付摘要。
+2. 在 Compass 根目录执行 `pnpm db:migrate -F web`。使用 SQL 交付时执行 `pnpm db:apply-sql -F web -- --from 0014_evalops_sets --to 0015_evalops_standards`。核对 `pnpm db:sql:check -F web`、版本保护触发器及运行账号的权限，再启动新版 Web。原有题集与金标保持原样，无需回填或预置样例。
+3. 失败后核对版本账本和事务状态再重试。回退 Web 时先暂停标准写入，可保留新增表。需要还原数据库时先归档新增版本和审计，在独立同所有权库恢复备份，复核角色、数据、版本与会话撤销情况再切回，保留原库。
+
+## 本机评测数据升级
+
+[数据转换脚本](../../scripts/evalops-v4-migrate.mjs)使用本机 Web 迁移连接，要求 `web/main` 已到 `0015_evalops_standards`。新建的空库无需执行。维护期间暂停 Web 写入，暂停标准写入并等待当前标准变更完成。
+
+1. 将本机 Web 库完整备份到仓库外的私有目录，计算校验和。在同一集群另建同所有权的演练库，恢复备份，核验角色、行数和内容摘要。
+2. 先把当前终端的 `WEB_MIGRATION_DATABASE_URL` 指向演练库。若存在缺少适用范围的通用标准，逐条核对后在本机私有 JSON 文件中按标准 ID 填写方法列表，例如 `{"<standard_id>":["run_answer"]}`，用 `SCOPES` 指向该文件。无此类标准时可省略 `--scopes`。含逐题旧判分规则、历史覆盖率判分器或签认摘要异常的库需先单独复核，脚本会中止。
+3. 在 Compass 根目录执行预检，核对库名、数量及返回的 `fingerprint`。将该摘要赋给 `DIGEST`，在演练库执行后再次预检，三项待改数量应均为零。
+
+```bash
+node --env-file=.env apps/web/scripts/evalops-v4-migrate.mjs --scopes "$SCOPES"
+node --env-file=.env apps/web/scripts/evalops-v4-migrate.mjs --scopes "$SCOPES" --apply "$DIGEST"
+```
+
+4. 将迁移连接切回已备份的目标库，复核库名和相同的预检摘要后应用。脚本独占标准版本表，在事务内暂停其不可变触发器，仅转换定义，恢复触发器并复核版本、签认和发布依赖后提交。过程中发生错误会整体回滚。
+5. 核对金标修订和建议均为 v3、标准定义均为 v4。金标沿用原签认摘要，原协议号保存在修订来源中。已发布标准转换时追加审计，保留原发布记录。复核评测集、任务绑定、判分及报告摘要，确认再次预检为零后恢复服务。
+
+提交后若需回退，暂停写入，另行归档新增数据。在独立库恢复原备份并核对角色、迁移版本、行数和摘要，撤销恢复库内原有会话，使用配套代码切换到恢复库。保留转换后的数据库供对账。

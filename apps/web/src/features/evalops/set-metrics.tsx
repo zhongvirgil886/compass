@@ -1,4 +1,5 @@
 import type { CaseMetricCheck } from "@/contracts/evalops";
+import { Input, InputNumber } from "antd";
 import type { Fields, SetCandidate } from "@/contracts/evalops-sets";
 import { UiButton } from "@/components/ui/button";
 import { labels, show } from "./fields";
@@ -223,11 +224,11 @@ export function MetricFields({ f, patch }: { f: Fields; patch: (v: Fields) => vo
           {f.mentions_metric === true && (
             <label>
               指标原词
-              <input
+              <Input
                 aria-label="指标原词"
                 placeholder="多项用顿号分隔"
                 value={strings(f.metric_terms).join("、")}
-                onChange={(e) => patch({ metric_terms: list(e.target.value) })}
+                onChange={(event) => patch({ metric_terms: list(event.target.value) })}
               />
             </label>
           )}
@@ -247,10 +248,10 @@ export function MetricFields({ f, patch }: { f: Fields; patch: (v: Fields) => vo
                 <div className="sets-singles">
                   <label>
                     名称
-                    <input
+                    <Input
                       aria-label={prefix + "名称"}
                       value={m.subject}
-                      onChange={(e) => change(i, { subject: e.target.value })}
+                      onChange={(event) => change(i, { subject: event.target.value })}
                     />
                   </label>
                   <label>
@@ -265,15 +266,14 @@ export function MetricFields({ f, patch }: { f: Fields; patch: (v: Fields) => vo
                   </label>
                   <label>
                     口径数量
-                    <input
+                    <InputNumber
                       aria-label={prefix + "口径数量"}
-                      type="number"
-                      min="0"
+                      min={0}
                       step="1"
                       placeholder="未知"
-                      value={m.definition_count ?? ""}
-                      onChange={(e) => {
-                        const n = e.target.value === "" ? null : Number(e.target.value);
+                      value={m.definition_count ?? undefined}
+                      onChange={(value) => {
+                        const n = value == null ? null : Number(value);
                         change(i, {
                           definition_count: n,
                           definition_exists: n == null ? null : n > 0,
@@ -299,11 +299,13 @@ export function MetricFields({ f, patch }: { f: Fields; patch: (v: Fields) => vo
                 {m.conflict && (
                   <label>
                     冲突来源
-                    <input
+                    <Input
                       aria-label={prefix + "冲突来源"}
                       placeholder="多项用顿号分隔"
                       value={strings(m.conflict_sources).join("、")}
-                      onChange={(e) => change(i, { conflict_sources: list(e.target.value) })}
+                      onChange={(event) =>
+                        change(i, { conflict_sources: list(event.target.value) })
+                      }
                     />
                   </label>
                 )}
@@ -324,10 +326,10 @@ export function MetricFields({ f, patch }: { f: Fields; patch: (v: Fields) => vo
         ))}
         <label>
           分析维度
-          <input
+          <Input
             placeholder="多项用顿号分隔"
             value={strings(f.dimensions).join("、")}
-            onChange={(e) => patch({ dimensions: list(e.target.value) })}
+            onChange={(event) => patch({ dimensions: list(event.target.value) })}
           />
         </label>
       </div>

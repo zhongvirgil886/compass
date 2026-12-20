@@ -7,11 +7,13 @@ import type {
 } from "@/contracts/evalops-sets";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { UiButton } from "@/components/ui/button";
-import { Modal } from "@/components/ui/dialog";
+import { Button, ConfigProvider, Drawer, Radio, Select as AntSelect } from "antd";
+import { ChartPie, ListChecks, SquareEqual, TableProperties } from "lucide-react";
 import { ApiError } from "@/client/request-scope";
 import { useDocumentSession } from "@/components/shell/session-boundary";
 import { valueSets, type ValueSet } from "@/contracts/evalops-values";
+import { agentTaskMethod, targetNames } from "@/contracts/evalops-targets";
+import type { Kind } from "@/contracts/evalops-policy";
 import { messageFor, type SetClient } from "./client";
 
 export const purposeNames: Record<string, string> = {
@@ -24,22 +26,44 @@ export const purposeNames: Record<string, string> = {
   safety: "安全评测",
   online: "线上评测",
 };
-export const goalNames: Record<string, string> = {
-  business: "真实业务分布",
-  capability: "能力均衡覆盖",
-  risk: "风险与挑战",
-};
 export const groupNames: Record<string, string> = {
   validation: "验证集",
   test: "测试集",
   unassigned: "待划分",
 };
-export const methodNames: Record<string, string> = {
-  route_intent: "意图分流",
-  search_memory: "记忆检索",
-  run_search: "搜索过程",
-  run_answer: "端到端回答",
-  manual: "通用人工复核",
+export const methodNames: Record<string, string> = { ...targetNames, manual: "人工整理" };
+export const agentTaskName = "Agent 任务";
+export const agentTaskMethodId = agentTaskMethod;
+// 评测集页面只展示统一协议名称。历史集合仍按内部 method 运行。
+export function setMethodName(method: string, profile?: string) {
+  return profile?.trim() || (method === "manual" ? "人工整理" : agentTaskName);
+}
+export { scoringKey } from "@/contracts/evalops-policy";
+export const scoringIcons = {
+  match: SquareEqual,
+  rubric: TableProperties,
+  weighted: ChartPie,
+  checklist: ListChecks,
+} satisfies Record<Kind, typeof SquareEqual>;
+export const scoringNames: Record<Kind, string> = {
+  match: "标准答案匹配",
+  rubric: "评分量规（Rubric）",
+  weighted: "多指标加权评分",
+  checklist: "检查项评分（Checklist）",
+};
+export const evalopsAntTheme = {
+  token: {
+    colorPrimary: "#1c5145",
+    colorPrimaryHover: "#153e35",
+    colorPrimaryActive: "#12362e",
+    colorLink: "#1c5145",
+    colorLinkHover: "#153e35",
+    controlHeight: 40,
+    controlHeightSM: 32,
+    controlHeightLG: 44,
+    borderRadius: 6,
+    fontSize: 14,
+  },
 };
 export const sourceNames: Record<string, string> = {
   run: "业务运行",
@@ -72,15 +96,32 @@ export function Select({
   change: (v: string) => void;
   empty?: string;
 }) {
+  const entries = Object.entries(options);
+  const choices = [
+    ...(empty ? [{ value: "", label: empty }] : []),
+    ...entries.map(([key, label]) => ({ value: key, label })),
+  ];
+  if (choices.length <= 3) {
+    return (
+      <Radio.Group
+        aria-label={title}
+        className="compass-enum-radio-group"
+        optionType="button"
+        buttonStyle="outline"
+        value={value}
+        options={choices}
+        onChange={(event) => change(event.target.value)}
+      />
+    );
+  }
   return (
-    <select aria-label={title} value={value} onChange={(e) => change(e.target.value)}>
-      {empty && <option value="">{empty}</option>}
-      {Object.entries(options).map(([key, label]) => (
-        <option key={key} value={key}>
-          {label}
-        </option>
-      ))}
-    </select>
+    <AntSelect
+      aria-label={title}
+      value={value || undefined}
+      placeholder={empty}
+      options={entries.map(([key, label]) => ({ value: key, label }))}
+      onChange={change}
+    />
   );
 }
 
@@ -152,104 +193,70 @@ export function SetDialog({
     if (!write.busy && (!dirty || window.confirm("放弃未保存的修改？"))) next();
   }
   return (
-    <Modal
-      open
-      title={title}
-      description={description}
-      onClose={() => exit(close)}
-      placement="right"
-      initialFocus={firstField}
-      busy={write.busy}
-      footer={
-        <>
-          {write.error && (
-            <div role="alert" className="eval-alert eval-failure">
-              {write.error}{" "}
-              {write.stale && reload && (
-                <UiButton variant="quiet" onClick={() => exit(reload)}>
-                  重新加载
-                </UiButton>
-              )}
-            </div>
-          )}
-          <UiButton disabled={write.busy} variant="quiet" onClick={() => exit(close)}>
-            取消
-          </UiButton>
-          {controls}
-        </>
-      }
-    >
-      <fieldset
-        ref={(el) => {
-          const field = el?.querySelector<HTMLElement>(
-            "input:not([disabled]),textarea:not([disabled]),select:not([disabled])",
-          );
-          const body = el?.closest(".dialog-body");
-          // 复核材料可能很长。打开时保留题面，避免自动滚到后面的判定表单。
-          firstField.current =
-            field &&
-            body &&
-            field.getBoundingClientRect().bottom <= body.getBoundingClientRect().bottom
-              ? field
-              : null;
+    <ConfigProvider theme={evalopsAntTheme}>
+      <Drawer
+        open
+        title={
+          <div className="compass-set-drawer-title">
+            <strong>{title}</strong>
+            {description && <small>{description}</small>}
+          </div>
+        }
+        onClose={() => exit(close)}
+        placement="right"
+        rootClassName="compass-set-drawer"
+        size="large"
+        destroyOnHidden={false}
+        afterOpenChange={(open) => {
+          if (open) firstField.current?.focus();
         }}
-        disabled={write.busy}
-        className="eval-drawer sets-editor"
+        keyboard={!write.busy}
+        closable={{ disabled: write.busy }}
+        mask={{ closable: !write.busy }}
+        styles={{
+          body: { padding: 24 },
+          footer: { padding: 0, borderTop: 0 },
+        }}
+        footer={
+          <div className="dialog-footer">
+            {write.error && (
+              <div role="alert" className="eval-alert eval-failure">
+                {write.error}{" "}
+                {write.stale && reload && (
+                  <Button type="link" onClick={() => exit(reload)}>
+                    重新加载
+                  </Button>
+                )}
+              </div>
+            )}
+            <Button disabled={write.busy} type="text" onClick={() => exit(close)}>
+              取消
+            </Button>
+            {controls}
+          </div>
+        }
       >
-        {children}
-      </fieldset>
-    </Modal>
-  );
-}
-
-export function Quota({ close }: { close: () => void }) {
-  const [total, size] = useState(1000),
-    [business, mix] = useState(50),
-    [risk, cover] = useState(20);
-  return (
-    <Modal title="配额试算" open onClose={close} footer={<UiButton onClick={close}>完成</UiButton>}>
-      <div className="eval-drawer sets-editor">
-        <p className="eval-muted">用于估算不同目标的样本量，关闭后清空试算。</p>
-        <label>
-          样本规模
-          <Select
-            title="样本规模"
-            value={String(total)}
-            options={{ 300: "300 条", 1000: "1,000 条", 3000: "3,000 条" }}
-            change={(v) => size(Number(v))}
-          />
-        </label>
-        <label>
-          真实业务分布 {business}%
-          <input
-            type="range"
-            value={business}
-            onChange={(e) => {
-              mix(+e.target.value);
-              cover(Math.min(risk, 100 - Number(e.target.value)));
-            }}
-          />
-        </label>
-        <label>
-          风险与挑战 {risk}%
-          <input
-            type="range"
-            value={risk}
-            onChange={(e) => {
-              cover(+e.target.value);
-              mix(Math.min(business, 100 - Number(e.target.value)));
-            }}
-          />
-        </label>
-        <div role="status">
-          {[business, 100 - business - risk, risk].map((n, i) => (
-            <p key={i}>
-              {Object.values(goalNames)[i]} · {n}% · {(total * n) / 100} 条
-            </p>
-          ))}
-        </div>
-      </div>
-    </Modal>
+        <fieldset
+          ref={(el) => {
+            const field = el?.querySelector<HTMLElement>(
+              "input:not([disabled]),textarea:not([disabled]),select:not([disabled])",
+            );
+            const body = el?.closest(".ant-drawer-body");
+            // 复核材料可能很长。打开时保留题面，避免自动滚到后面的判定表单。
+            firstField.current =
+              field &&
+              body &&
+              field.getBoundingClientRect().bottom <= body.getBoundingClientRect().bottom
+                ? field
+                : null;
+          }}
+          disabled={write.busy}
+          className="eval-drawer sets-editor"
+        >
+          {children}
+        </fieldset>
+      </Drawer>
+    </ConfigProvider>
   );
 }
 

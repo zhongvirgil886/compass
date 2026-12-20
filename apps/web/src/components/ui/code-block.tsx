@@ -4,16 +4,41 @@ import { Check, Copy, WrapText } from "lucide-react";
 import { useState } from "react";
 import { UiButton } from "./button";
 
+function jsonTokens(code: string) {
+  // JSON.stringify 输出的键、字符串和字面量。保留标点和原始空白。
+  return code
+    .split(/("(?:[^"\\]|\\.)*"|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?|true|false|null)/g)
+    .map((token, i, parts) => {
+      if (i % 2 === 0) return token;
+      const kind = token.startsWith('"')
+        ? /^\s*:/.test(parts[i + 1])
+          ? "key"
+          : "string"
+        : /^-?\d/.test(token)
+          ? "number"
+          : "literal";
+      return (
+        <span data-json={kind} key={i}>
+          {token}
+        </span>
+      );
+    });
+}
+
 export function UiCodeBlock({
   code,
   language,
   title,
+  defaultWrap = false,
+  highlightJson = false,
 }: {
   code: string;
   language?: string;
   title?: string;
+  defaultWrap?: boolean;
+  highlightJson?: boolean;
 }) {
-  const [wrap, setWrap] = useState(false);
+  const [wrap, setWrap] = useState(defaultWrap);
   const [copy, setCopy] = useState<"idle" | "copied" | "failed">("idle");
   const label = title ?? language ?? "代码";
 
@@ -49,7 +74,7 @@ export function UiCodeBlock({
         </div>
       </div>
       <pre className="ui-code-scroll" tabIndex={0} data-wrap={wrap} aria-label={`${label}内容`}>
-        <code>{code}</code>
+        <code>{highlightJson ? jsonTokens(code) : code}</code>
       </pre>
       <span role="status" className={copy === "failed" ? "ui-code-feedback" : "sr-only"}>
         {copy === "copied"

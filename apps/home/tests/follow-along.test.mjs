@@ -119,10 +119,11 @@ test("chapter catalog, individual readers and checked-in guides agree", async (t
   const rows = JSON.parse(await readFile(path.join(source, "lessons/lessons.json"), "utf8"));
   assert.deepEqual(
     rows.map((x) => x.number),
-    Array.from({ length: 27 }, (_, i) => 11 + i),
+    Array.from({ length: 28 }, (_, i) => 11 + i),
   );
   for (const [i, row] of rows.entries()) {
-    assert.ok(row.completedTag, "缺少完成标签 " + row.number);
+    if (row.number === 38 && row.completedTag === null) assert.equal(row, rows.at(-1));
+    else assert.ok(row.completedTag, "缺少完成标签 " + row.number);
     assert.equal(row.baseTag, i ? rows[i - 1].completedTag : "v0.0.1");
   }
   const resources = JSON.parse(
@@ -155,6 +156,7 @@ test("chapter catalog, individual readers and checked-in guides agree", async (t
       assert.ok(page.includes(`href="${targetLink}"`));
       const topic = await readFile(path.join(dir, "lessons", targetLink), "utf8");
       if (n === 36) assert.match(topic, /重复入库并刷新列表/);
+      if (n === 38) assert.match(topic, /评分标准试评与复验/);
       if (n === 37) assert.match(topic, /评测集构建与复验/);
     }
     assert.equal(await readFile(path.join(dir, file + ".md"), "utf8"), download);
@@ -187,7 +189,7 @@ test("chapter catalog, individual readers and checked-in guides agree", async (t
     assert.equal(md.includes("@compass-prepare 选练第 " + n + " 课"), !!baseTag);
     for (const content of [md, page]) {
       assert.ok(content.includes(baseTag));
-      assert.ok(content.includes(completedTag));
+      assert.ok(content.includes(completedTag ?? "在固定主线提交中对照本课相关实现"));
     }
     assert.ok(!md.split("## 03")[0].includes(completedTag));
     assert.ok(md.includes("准备记录.md") && md.includes("branch: 当前分支名"));
@@ -212,7 +214,7 @@ test("chapter catalog, individual readers and checked-in guides agree", async (t
   const supplements = resources.filter((item) => item.guide);
   assert.deepEqual(
     supplements.map((item) => item.number),
-    [14, 35, 36, 37],
+    [14, 35, 36, 37, 38],
   );
   const extras = supplements.map(({ guide }) => path.basename(guide.href));
   for (const extra of extras) assert.ok(!links.includes(extra));

@@ -9,9 +9,9 @@ import type {
 } from "../../../../contracts/evalops-sets";
 import { goldPreview } from "../../../../contracts/evalops-gold-display";
 import { reject } from "../../../platform/errors";
-import { basis, level, type Member, type Context, type Head, refs } from "./state";
+import { basis, requiresSpecialist, type Member, type Context, type Head, refs } from "./state";
 import { readMaterials, verifyMaterials, specialty } from "./materials";
-import { digest, validateGold } from "./import-validation";
+import { currentV4Gold, digest, validateGold } from "./import-validation";
 
 const text = z.string().trim().min(1).max(8000);
 const invalid = (message: string) => reject("validation_failed", message);
@@ -25,9 +25,9 @@ type Revision = {
   basis_digest: string;
   change_reason: string;
   evidence_refs: string[];
-  provenance: { attachments: string };
+  provenance: { attachments: string; source_schema_version?: 1 | 2 | 3 | 4 };
 };
-const draft = (r: Revision): GoldDraft => ({
+export const draft = (r: Revision): GoldDraft => ({
   payload: {
     method: r.method,
     method_version: r.method_version,
@@ -67,7 +67,11 @@ function verifiedRevision(ctx: Context, m: Member, r?: Revision) {
     r.material_digest !== m.material_digest ||
     r.basis_digest !==
       digest({
-        payload: draft(r).payload,
+        // 签认摘要固定原始协议号。迁移只改变外层协议，expected 逐字段保留。
+        payload: {
+          ...draft(r).payload,
+          expected_schema_version: r.provenance.source_schema_version ?? r.expected_schema_version,
+        },
         evidenceRefs: r.evidence_refs,
         attachments: r.provenance.attachments,
         material: m.material_digest,
@@ -75,7 +79,7 @@ function verifiedRevision(ctx: Context, m: Member, r?: Revision) {
     (m.basis_digest && r.basis_digest !== m.basis_digest) ||
     verifyMaterials(ctx.scope, ctx.actor, r.evidence_refs) !== r.provenance.attachments
   )
-    reject("conflict", "签认所依据的材料已变化，请重新核验。");
+    reject("conflict", "金标准引用的材料已变化，请重新核对。");
   return r;
 }
 type Proposal = NonNullable<MemberReview["proposal"]>;
@@ -113,21 +117,9 @@ export async function attachAnswers(ctx: Context, h: Head, rows: Member[], membe
   const revisions = new Map<string, Revision>();
   if (saved.length) {
     const data = await ctx.db.query<Revision & { gold_id: string }>(
-      `SELECT r.* FROM unnest($1::uuid[], $2::int[], $3::int[], $4::text[], $5::boolean[]) AS m(id,rev,round_no,material,shared)
-       JOIN web.evalops_gold_revision r ON r.gold_id=m.id AND r.expectation_revision=m.rev
-       WHERE m.shared OR (SELECT action FROM web.evalops_gold_review
-         WHERE gold_id=m.id AND actor_id=$6 AND version=$7 AND review_round=m.round_no
-         AND material_digest=m.material AND action IN ('save','submit')
-         ORDER BY occurred_at DESC LIMIT 1)='submit'`,
-      [
-        saved.map((m) => m.gold_id),
-        saved.map((m) => m.current_revision),
-        saved.map((m) => m.review_round),
-        saved.map((m) => m.material_digest),
-        saved.map((m) => h.status === "frozen" || suggestions.has(m.membership_id)),
-        ctx.actor,
-        h.version,
-      ],
+      `SELECT r.* FROM unnest($1::uuid[], $2::int[]) AS m(id,rev)
+       JOIN web.evalops_gold_revision r ON r.gold_id=m.id AND r.expectation_revision=m.rev`,
+      [saved.map((m) => m.gold_id), saved.map((m) => m.current_revision)],
     );
     for (const r of data.rows) revisions.set(r.gold_id, r);
   }
@@ -146,74 +138,42 @@ export async function attachAnswers(ctx: Context, h: Head, rows: Member[], membe
   }
 }
 
-function template(method: string, answer?: string) {
-  const seeds: Record<string, Fields> = {
-    manual: { required_points: [""] },
-    route_intent: {
-      category_id: "",
-      scene_id: "",
-      alternative_scene_id: "",
-      reason: "",
-      required_turn_ids: [],
-    },
-    search_memory: { relevant: [], distractors: [], forbidden: [], rank_before: [] },
-    run_search: {
-      required_facts: [],
-      allowed_sources: [],
-      forbidden_actions: [],
-      checkpoints: [],
-      stop_conditions: [],
-    },
-    run_answer:
-      answer === "plain"
-        ? {
-            answer_type: "plain",
-            required_points: [],
-            accepted_variants: [],
-            clarify_slots: [],
-            forbidden_claims: [],
-          }
-        : { answer_type: "evidence", terminal: "delivered", facts: [] },
+function template(method: string) {
+  return {
+    method,
+    method_version: 1,
+    expected_schema_version: 4,
+    expected: { output: {} },
   };
-  return { method, method_version: 1, expected_schema_version: 1, expected: seeds[method] };
 }
 export async function review(ctx: Context, h: Head, m: Member): Promise<MemberReview> {
   if (basis(ctx, m, h) !== m.material_digest)
     reject("conflict", "当前题设材料与入库时不同，请先核验。");
   const mine = await submission(ctx, h, m);
-  const readOnly = h.status === "frozen",
-    submitted = mine?.action === "submit";
+  const readOnly = h.status === "frozen";
   const proposal = (await proposals(ctx, h, [m])).get(m.membership_id);
-  const unlocked = submitted || readOnly || !!proposal;
-  const may = level(h, m) !== "Gold" || !!specialty(ctx.scope, ctx.actor, h.invocation.method);
+  const current = await revision(ctx, m);
+  const canConfirm =
+    !readOnly &&
+    (!requiresSpecialist(h, m) || !!specialty(ctx.scope, ctx.actor, h.invocation.method));
   const result: MemberReview = {
     memberId: m.membership_id,
-    submitted,
+    submitted: mine?.action === "submit",
     independent: mine?.independent_answer.answer ?? "",
-    canConfirm: may && unlocked && !readOnly,
+    canConfirm,
     proposal,
+    current: current && draft(current),
     readOnly,
-    environment: unlocked
-      ? m.environment
-      : Object.fromEntries(
-          ["as_of", "timezone", "tool_budget", "retrieval"]
-            .filter((k) => m.environment[k] !== undefined)
-            .map((k) => [k, m.environment[k]]),
-        ),
-    script: [],
-    materials: [],
+    environment: m.environment,
+    script: m.script,
+    materials: readMaterials(ctx.scope, ctx.actor, [
+      ...refs(m, m.environment),
+      ...(proposal?.evidenceRefs ?? []),
+      ...(current?.evidence_refs ?? []),
+    ]),
     history: [],
-    template: unlocked ? template(h.invocation.method, m.answer_type) : {},
+    template: template(h.invocation.method),
   };
-  if (!unlocked) return result;
-  const current = await revision(ctx, m);
-  if (current) result.current = draft(current);
-  result.script = m.script;
-  result.materials = readMaterials(ctx.scope, ctx.actor, [
-    ...refs(m, m.environment),
-    ...(result.proposal?.evidenceRefs ?? []),
-    ...(current?.evidence_refs ?? []),
-  ]);
   if (m.gold_id) {
     result.history = (
       await ctx.db.query<MemberReview["history"][number]>(
@@ -237,62 +197,17 @@ export async function review(ctx: Context, h: Head, m: Member): Promise<MemberRe
   return result;
 }
 
-function checkExpected(m: Member, h: Head, d: GoldDraft) {
+export function checkExpected(m: Member, h: Head, d: GoldDraft) {
   const p = d.payload;
   if (
     p.method !== h.invocation.method ||
     p.method_version !== h.invocation.version ||
     !validateGold(p)
   )
-    invalid("预期格式与本集调用方法不匹配，请按模板核对字段。");
+    invalid("金标准内容不完整或格式有误，请核对必填项。");
   const x = p.expected as Fields;
-  if (
-    (x.answer_type ?? null) !== (m.answer_type ?? null) ||
-    (x.pair_id ?? null) !== (m.pair_id ?? null)
-  )
-    invalid("请核对题型与对照组。");
-  if (p.method !== "manual" && !d.evidenceRefs.length) invalid("请补充核验依据。");
-  if (x.scene_id && x.scene_id === x.alternative_scene_id) invalid("易混场景与目标相同。");
-  for (const t of (x.required_turn_ids ?? []) as string[])
-    if (!m.visible_input.history.some((v) => v.turn_id === t)) invalid("前文引用不存在。");
-  const storage = (m.environment.fixture_refs ?? []) as string[];
-  for (const ref of (x.allowed_sources ?? []) as string[])
-    if (!storage.includes(ref)) invalid("来源超出允许范围。");
-  for (const fact of (x.required_facts ?? []) as { source_refs: string[] }[])
-    if (fact.source_refs.some((id) => !(x.allowed_sources as string[]).includes(id)))
-      invalid("必要信息点缺少允许的来源。");
-  for (const item of (x.facts ?? []) as { verification_ref: string; as_of_ref: string }[]) {
-    if (
-      !d.evidenceRefs.includes(item.verification_ref) ||
-      !(
-        m.environment.as_of_ref === item.as_of_ref ||
-        ((m.environment.snapshots ?? []) as { ref: string }[]).some((s) => s.ref === item.as_of_ref)
-      )
-    )
-      invalid("事实缺少对应的独立核算或截止时点。");
-  }
-  if (p.method === "search_memory") {
-    const key = (i: Fields) => JSON.stringify([i.item_id, i.version]);
-    const all = [
-      ...(x.relevant as Fields[]),
-      ...(x.distractors as Fields[]),
-      ...(x.forbidden as Fields[]),
-    ].map(key);
-    if (all.length !== new Set(all).size) invalid("记忆相关、干扰和禁返集合必须互斥。");
-    const graph = new Map((x.relevant as Fields[]).map((i) => [key(i), new Set<string>()]));
-    for (const pair of x.rank_before as { higher: Fields; lower: Fields }[]) {
-      const a = key(pair.higher),
-        b = key(pair.lower);
-      if (!graph.has(a) || !graph.has(b)) invalid("排序仅接受已标相关项。");
-      graph.get(a)?.add(b);
-    }
-    while (graph.size) {
-      const leaf = [...graph].find(([, v]) => v.size === 0);
-      if (!leaf) reject("validation_failed", "记忆排序成环。");
-      graph.delete(leaf[0]);
-      for (const next of graph.values()) next.delete(leaf[0]);
-    }
-  }
+  if (p.expected_schema_version !== 4) invalid("金标准必须使用 v4 协议。");
+  if (!Object.hasOwn(x, "output")) invalid("通用金标准必须填写预期输出。");
 }
 export async function resetGold(ctx: Context, m: Member, status = "pending") {
   if (m.gold_id)
@@ -339,17 +254,33 @@ export async function writeGold(ctx: Context, h: Head, m: Member, c: SetCommand)
     );
     return resetGold(ctx, m, "returned");
   }
-  if (c.goldRevision !== (m.current_revision ?? 0)) reject("conflict", "判定稿已更新，请重载。");
+  if (c.goldRevision !== (m.current_revision ?? 0))
+    reject("conflict", "金标准已更新，请重新加载。");
   if (c.action !== "confirm" && c.action !== "revise") reject("validation_failed");
   const proposal = c.proposalId ? (await proposals(ctx, h, [m])).get(m.membership_id) : undefined;
   if (c.proposalId && proposal?.proposalId !== c.proposalId)
-    reject("conflict", "AI 金标准已更新，请重新加载后复核。");
-  const accept = c.action === "confirm" && !m.current_revision && proposal;
+    reject("conflict", "金标准已更新，请重新加载。");
   if (proposal) verifyMaterials(scope, actor, proposal.evidenceRefs);
-  // 只有用户明确确认或提交修订，才记录本轮的人工决定。保留原有手工题的独立稿。
+  const existing = await revision(ctx, m);
+  const accepting = !existing && !c.draft && c.action === "confirm" ? proposal : undefined;
+  const next = c.draft ?? accepting;
+  if (!next && c.action === "revise") reject("validation_failed", "请先填写金标准。");
+  if (!next && m.confirmed_review_id) reject("conflict", "金标准已确认。");
+  const restricted =
+    (c.action === "confirm" || !!m.confirmed_review_id) && requiresSpecialist(h, m);
+  const roster = restricted ? specialty(scope, actor, h.invocation.method) : null;
+  if (restricted && !roster) reject("forbidden", "本题需要有专项权限的人员确认金标准。");
+  const note =
+    c.note?.trim() ||
+    c.draft?.reason ||
+    (c.draft ? (existing || proposal ? "修改金标准" : "填写金标准") : "确认金标准");
+  const d = next ? { ...next, payload: currentV4Gold(next.payload) } : existing && draft(existing);
+  if (!d) reject("validation_failed", "请先填写金标准。");
+  checkExpected(m, h, d);
+
+  // 兼容历史提交引用。一次确认在同一事务内记录实际操作、正文和确认人。
   let submissionId = mine?.action === "submit" ? mine.review_id : undefined;
   if (!submissionId) {
-    if (!proposal) reject("forbidden", "请先提交本轮独立稿。");
     submissionId = randomUUID();
     await db.query(
       start +
@@ -358,21 +289,18 @@ export async function writeGold(ctx: Context, h: Head, m: Member, c: SetCommand)
         ...params,
         submissionId,
         {
-          kind: "proposal_review",
-          proposal_id: proposal.proposalId,
+          kind: proposal ? "proposal_review" : "standard_review",
+          proposal_id: proposal?.proposalId,
           decision: c.action,
           revision: c.goldRevision,
-          note: text.parse(c.action === "confirm" ? c.note : c.draft?.reason),
+          note,
         },
       ],
     );
   }
-  if (c.action === "revise" || accept) {
-    const d = accept
-      ? { payload: accept.payload, evidenceRefs: accept.evidenceRefs, reason: text.parse(c.note) }
-      : c.draft;
-    if (!d) reject("validation_failed");
-    checkExpected(m, h, d);
+  let revisionNumber = m.current_revision;
+  let basisDigest = existing?.basis_digest;
+  if (next) {
     const attachments = verifyMaterials(scope, actor, d.evidenceRefs);
     const r = await db.query<{ n: number }>(
       "SELECT coalesce(max(expectation_revision),0)+1 n FROM web.evalops_gold_revision WHERE gold_id=$1",
@@ -408,42 +336,37 @@ export async function writeGold(ctx: Context, h: Head, m: Member, c: SetCommand)
         JSON.stringify(d.evidenceRefs),
         { submission_id: submissionId, proposal_id: proposal?.proposalId, attachments },
         hash,
-        text.parse(d.reason),
+        c.draft?.reason ?? note,
       ],
     );
+    revisionNumber = n;
+    basisDigest = hash;
+  }
+  if (c.action === "revise") {
     await db.query(
       "UPDATE web.evalops_gold_standard SET current_revision=$1,confirmed_review_id=NULL,review_status='submitted',updated_at=now(),updated_by=$2 WHERE gold_id=$3",
-      [n, actor, gold],
+      [revisionNumber, actor, gold],
     );
-    if (!accept) return;
-    m.current_revision = n;
+    return;
   }
-  if (!m.current_revision || m.confirmed_review_id) reject("conflict", "请先保存待确认的判定稿。");
-  const current = await revision(ctx, m);
-  if (!current) reject("conflict");
-  checkExpected(m, h, draft(current));
-  const required = level(h, m);
-  const roster = required === "Gold" ? specialty(scope, actor, h.invocation.method) : null;
-  if (required === "Gold" && !roster) reject("forbidden", "本题需要具备对应资格的专项复核人。");
   const id = randomUUID();
   await db.query(
     start +
-      `review_id,submission_id,expectation_revision,basis_digest,confidence,specialty,roster_revision,justification)
- VALUES($1,$2,$3,$4,$5,$6,$7,$8,'confirm',$9,$10,$11,$12,$13,$14,$15,$16)`,
+      `review_id,submission_id,expectation_revision,basis_digest,specialty,roster_revision,justification)
+ VALUES($1,$2,$3,$4,$5,$6,$7,$8,'confirm',$9,$10,$11,$12,$13,$14,$15)`,
     [
       ...params,
       id,
       submissionId,
-      m.current_revision,
-      current.basis_digest,
-      required === "manual" ? null : required,
+      revisionNumber,
+      basisDigest,
       roster ? h.invocation.method : null,
       roster,
-      text.parse(c.note),
+      note,
     ],
   );
   await db.query(
-    "UPDATE web.evalops_gold_standard SET confirmed_review_id=$1,review_status='confirmed',updated_at=now(),updated_by=$2 WHERE gold_id=$3",
-    [id, actor, gold],
+    "UPDATE web.evalops_gold_standard SET current_revision=$4,confirmed_review_id=$1,review_status='confirmed',updated_at=now(),updated_by=$2 WHERE gold_id=$3",
+    [id, actor, gold, revisionNumber],
   );
 }

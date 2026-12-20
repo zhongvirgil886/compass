@@ -55,6 +55,12 @@ export async function handleEvalOps(
     requireSameOrigin(request);
     requireCsrf(request, token);
   }
+  if (
+    ["evalops/standards", "evalops/standards/resolve", "evalops/standards/options"].includes(route)
+  ) {
+    const { handleStandards } = await import("./evalops-standards-handler");
+    return handleStandards(request, token, scope, route, params);
+  }
   if (route === "evalops/sets") {
     const { handleSets } = await import("./evalops-sets-handler");
     return handleSets(request, token, scope, params);

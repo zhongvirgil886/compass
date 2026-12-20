@@ -1,8 +1,8 @@
 import { BookOpen, ChevronRight } from "lucide-react";
 import { useState } from "react";
+import { Button } from "antd";
 import { UiButton } from "@/components/ui/button";
-import { Modal } from "@/components/ui/dialog";
-import { UiPageHeading } from "@/components/ui/page-heading";
+import { Modal } from "./evalops-modal";
 import type { EvalCoverage, EvalPool } from "@/contracts/evalops";
 import {
   coverageStates,
@@ -56,7 +56,7 @@ function Legend({ onClose }: { onClose: () => void }) {
       title="取值与缺失说明"
       open
       onClose={onClose}
-      footer={<UiButton onClick={onClose}>知道了</UiButton>}
+      footer={<Button onClick={onClose}>知道了</Button>}
     >
       <div className="eval-drawer">
         <h3>采集状态与覆盖率</h3>
@@ -144,7 +144,7 @@ function FeatureDetail({
       title={field.name}
       open
       onClose={onClose}
-      footer={<UiButton onClick={onClose}>知道了</UiButton>}
+      footer={<Button onClick={onClose}>知道了</Button>}
     >
       <div className="eval-drawer eval-field-detail">
         <code className="eval-id">{field.path}</code>
@@ -276,13 +276,12 @@ export function Dictionary({ active, client }: { active?: string; client: Client
   }
   return (
     <>
-      <UiPageHeading title="特征字典">
-        <span className="eval-count">v{dictionaryVersion}</span>
-        <UiButton variant="secondary" onClick={() => setOpen("legend")}>
+      <div className="eval-actions" role="group" aria-label="字典操作">
+        <UiButton variant="quiet" onClick={() => setOpen("legend")}>
           <BookOpen size={16} aria-hidden="true" />
           取值与缺失说明
         </UiButton>
-      </UiPageHeading>
+      </div>
       <div className="eval-line" role="group" aria-label="评测价值等级">
         {kinds.map((key) => (
           <UiButton
@@ -300,8 +299,9 @@ export function Dictionary({ active, client }: { active?: string; client: Client
             </span>
           </UiButton>
         ))}
+        <span className="eval-count">v{dictionaryVersion}</span>
       </div>
-      <div className="eval-line eval-searches">
+      <div className="eval-line eval-searches" role="search" aria-label="筛选特征">
         <SearchBox label="搜索特征、字段或枚举值" value={query} change={setQuery} />
         <select aria-label="特征分组" value={group} onChange={(e) => setGroup(e.target.value)}>
           <option value="">全部分组</option>

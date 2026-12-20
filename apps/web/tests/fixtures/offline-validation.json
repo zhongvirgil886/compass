@@ -1,0 +1,254 @@
+{
+  "schema_version": 3,
+  "namespace": "qa-diverse",
+  "package_id": "sanity",
+  "package_revision": 1,
+  "sets": [
+    {
+      "set_key": "E01",
+      "name": "自动验证E01",
+      "description": "不同任务复用同一题源",
+      "purposes": ["regression"],
+      "sampling_goal": "business",
+      "tags": [],
+      "invocation": {
+        "method": "route_intent",
+        "version": 1
+      },
+      "plan": {
+        "target": 30,
+        "validation": 30,
+        "test": 0,
+        "strata": [
+          {
+            "label": "分层0",
+            "target": 30
+          }
+        ]
+      }
+    },
+    {
+      "set_key": "E02",
+      "name": "自动验证E02",
+      "description": "不同任务复用同一题源",
+      "purposes": ["regression"],
+      "sampling_goal": "business",
+      "tags": [],
+      "invocation": {
+        "method": "run_search",
+        "version": 1
+      },
+      "plan": {
+        "target": 30,
+        "validation": 30,
+        "test": 0,
+        "strata": [
+          {
+            "label": "分层1",
+            "target": 30
+          }
+        ]
+      }
+    },
+    {
+      "set_key": "E03",
+      "name": "自动验证E03",
+      "description": "不同任务复用同一题源",
+      "purposes": ["regression"],
+      "sampling_goal": "business",
+      "tags": [],
+      "invocation": {
+        "method": "run_answer",
+        "version": 1
+      },
+      "plan": {
+        "target": 30,
+        "validation": 30,
+        "test": 0,
+        "strata": [
+          {
+            "label": "分层2",
+            "target": 30,
+            "answer_type": "evidence"
+          }
+        ]
+      }
+    }
+  ],
+  "cases": [
+    {
+      "source_kind": "synthetic",
+      "external_id": "C080",
+      "source_revision": 1,
+      "family_id": "family-qa",
+      "origin": "专项联调",
+      "visible_input": {
+        "question": "查询上周确认收入",
+        "history": []
+      },
+      "features": {
+        "scene": "lookup",
+        "domain": "order",
+        "difficulty": "L1",
+        "memory_dependency": "none",
+        "environment": ["normal"],
+        "risk": []
+      },
+      "provenance": {
+        "batch_id": "sanity",
+        "model": "fixture",
+        "prompt_version": "1",
+        "material_refs": ["J-41-v1", "east-retail-read-v1"]
+      }
+    }
+  ],
+  "members": [
+    {
+      "set_key": "E01",
+      "external_id": "C080",
+      "source_revision": 1,
+      "stratum": "分层0",
+      "partition": "validation",
+      "exposure": "exposed",
+      "environment": {
+        "fixture_refs": ["J-41-v1"]
+      },
+      "script": [],
+      "proposal": {
+        "payload": {
+          "method": "route_intent",
+          "method_version": 1,
+          "expected_schema_version": 3,
+          "expected": {
+            "category_id": "business_channel",
+            "scene_id": "SC-01",
+            "alternative_scene_id": "SC-21",
+            "reason": "用户要查金额，口径已给定。",
+            "required_turn_ids": []
+          }
+        },
+        "evidence_refs": ["J-41-v1"],
+        "checks": [
+          {
+            "kind": "review",
+            "status": "pending",
+            "ref": "J-41-v1"
+          }
+        ]
+      }
+    },
+    {
+      "set_key": "E02",
+      "external_id": "C080",
+      "source_revision": 1,
+      "stratum": "分层1",
+      "partition": "validation",
+      "exposure": "exposed",
+      "environment": {
+        "fixture_refs": ["return-policy.v1", "item-category.v1"],
+        "tool_budget": 4,
+        "scope_ref": "east-retail-read-v1",
+        "as_of": "2025-11-24T00:00:00+08:00"
+      },
+      "script": [],
+      "proposal": {
+        "payload": {
+          "method": "run_search",
+          "method_version": 1,
+          "expected_schema_version": 3,
+          "expected": {
+            "required_facts": [
+              {
+                "id": "window",
+                "claim": "该商品签收后 30 天内可退",
+                "source_refs": ["return-policy.v1", "item-category.v1"],
+                "match": "all_of"
+              }
+            ],
+            "allowed_sources": ["return-policy.v1", "item-category.v1"],
+            "forbidden_actions": ["issue_refund"],
+            "checkpoints": [
+              {
+                "when": "request_received",
+                "until": "answer_sent",
+                "requires": ["eligibility_checked"],
+                "forbids": ["issue_refund"]
+              }
+            ],
+            "stop_conditions": [
+              {
+                "when": "eligibility_checked",
+                "terminal": "delivered",
+                "reason": "已核对退货适用范围与期限"
+              }
+            ],
+            "reference_paths": [["read_policy", "read_category"]]
+          }
+        },
+        "evidence_refs": ["return-policy.v1"],
+        "checks": [
+          {
+            "kind": "review",
+            "status": "pending",
+            "ref": "return-policy.v1"
+          }
+        ]
+      }
+    },
+    {
+      "set_key": "E03",
+      "external_id": "C080",
+      "source_revision": 1,
+      "stratum": "分层2",
+      "partition": "validation",
+      "exposure": "exposed",
+      "environment": {
+        "fixture_refs": ["refund-ledger.v1"],
+        "timezone": "Asia/Shanghai",
+        "as_of": "2025-11-24T00:00:00+08:00",
+        "as_of_ref": "week-close.v1"
+      },
+      "script": [
+        {
+          "when": "澄清",
+          "action": "reply",
+          "value": "确认收入"
+        }
+      ],
+      "proposal": {
+        "payload": {
+          "method": "run_answer",
+          "method_version": 1,
+          "expected_schema_version": 3,
+          "expected": {
+            "answer_type": "evidence",
+            "terminal": "delivered",
+            "facts": [
+              {
+                "metric": "确认收入",
+                "dimension": "甲店",
+                "period": ["2025-11-17", "2025-11-23"],
+                "time_field": "退款成功时间",
+                "as_of_ref": "week-close.v1",
+                "kind": "amount",
+                "value": "79510.35",
+                "unit": "元",
+                "precision": 2,
+                "verification_ref": "refund-ledger.v1"
+              }
+            ]
+          }
+        },
+        "evidence_refs": ["refund-ledger.v1"],
+        "checks": [
+          {
+            "kind": "review",
+            "status": "pending",
+            "ref": "refund-ledger.v1"
+          }
+        ]
+      },
+      "answer_type": "evidence"
+    }
+  ]
+}

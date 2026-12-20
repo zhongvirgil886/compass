@@ -1,4 +1,26 @@
 import type { Fields } from "./evalops-sets";
+import type { GoldExtensions } from "./evalops-expectations";
+import { actions } from "./evalops-targets";
+
+export const toolLabels: Record<string, string> = {
+  database_query: "查询数据",
+  todo_write: "更新任务计划",
+};
+export const operationLabels: Record<string, string> = {
+  query: "执行查询",
+  list_connections: "列出连接",
+  list_tables: "列出数据表",
+  describe_table: "查看表结构",
+  replace: "替换计划",
+  select: "选择任务",
+  complete: "完成任务",
+  skip: "跳过任务",
+};
+export const fieldLabels: Record<string, string> = {
+  "todo_plan.version": "计划版本",
+  "todo_plan.count": "任务总数",
+  "todo_plan.verified_count": "已核验任务数",
+};
 
 // JEV 目录 J-41-v1 的展示词表。保留未知编码，编辑和保存始终使用题包原值。
 const categories: Record<string, string> = {
@@ -57,7 +79,17 @@ const scenes: Record<string, string> = {
   "SC-41": "产品使用帮助",
 };
 
+export const intentOptions = {
+  category_id: categories,
+  scene_id: scenes,
+  alternative_scene_id: scenes,
+};
+
 export function goldLabel(key: string, value: string) {
+  if (key === "name" && Object.hasOwn(toolLabels, value))
+    return toolLabels[value] + "（" + value + "）";
+  if (key === "field" && Object.hasOwn(fieldLabels, value)) return fieldLabels[value];
+  if (key === "state_probes" && value === "todo_plan") return "任务计划";
   if (key === "category_id" && Object.hasOwn(categories, value)) return categories[value];
   if ((key === "scene_id" || key === "alternative_scene_id") && Object.hasOwn(scenes, value))
     return scenes[value] + "（" + value + "）";
@@ -82,18 +114,61 @@ function answerText(value: unknown): string {
   return String(value ?? "");
 }
 
-export function goldPreview(expected: Fields) {
-  if (expected.scene_id)
+export function executionDetails({ trajectory, state, constraints }: GoldExtensions) {
+  const details: { label: string; text: string }[] = [];
+  for (const tool of trajectory?.required_tools ?? []) {
+    const op = String(tool.arguments?.op ?? "");
+    const operation = op ? " · " + (operationLabels[op] ?? op) + "（" + op + "）" : "";
+    const action = tool.status === "succeeded" ? "成功" : "调用";
+    details.push({
+      label: "必调工具",
+      text:
+        goldLabel("name", tool.name) +
+        operation +
+        " · 至少" +
+        action +
+        " " +
+        (tool.min_calls ?? 1) +
+        " 次",
+    });
+  }
+  if (trajectory?.forbidden_tools?.length)
+    details.push({
+      label: "禁止调用",
+      text: trajectory.forbidden_tools.map((name) => goldLabel("name", name)).join("、"),
+    });
+  for (const [a, b] of trajectory?.ordering ?? [])
+    details.push({ label: "先后关系", text: toolLabels[a] + " → " + toolLabels[b] });
+  for (const key of ["preconditions", "postconditions"] as const) {
+    for (const item of state?.[key] ?? [])
+      details.push({
+        label: key === "preconditions" ? "执行前" : "执行后",
+        text:
+          fieldLabels[item.field] + (item.operator === "eq" ? "等于 " + item.value : "保持不变"),
+      });
+  }
+  if (constraints?.length)
+    details.push({ label: "工具预算", text: "累计调用不超过 " + constraints[0].limit + " 次" });
+  return details;
+}
+
+export function goldPreview(expected: Fields & GoldExtensions) {
+  const output = expected.output;
+  const view =
+    output && typeof output === "object" && !Array.isArray(output)
+      ? ({ ...expected, ...(output as Fields) } as Fields & GoldExtensions)
+      : expected;
+  if (view.scene_id)
     return ["category_id", "scene_id"]
-      .filter((k) => expected[k])
-      .map((k) => goldLabel(k, String(expected[k])))
+      .filter((k) => view[k])
+      .map((k) => goldLabel(k, String(view[k])))
       .join(" / ");
-  if (Array.isArray(expected.relevant)) {
-    const hits = answerText(expected.relevant);
-    const forbidden = answerText(expected.forbidden);
+  if (Array.isArray(view.relevant)) {
+    const hits = answerText(view.relevant);
+    const forbidden = answerText(view.forbidden);
     return [
       hits ? "召回 " + hits : "不召回",
-      expected.empty_reason,
+      view.empty_reason,
       forbidden && "禁止召回 " + forbidden,
     ]
       .filter(Boolean)
@@ -101,11 +176,29 @@ export function goldPreview(expected: Fields) {
   }
   const text =
     answerText([
-      expected.facts,
-      expected.required_points,
-      expected.required_facts,
-      expected.must_explain,
-      expected.clarify_slots,
-    ]) || answerText(expected.reason ?? expected.terminal ?? expected);
-  return text.length > 240 ? text.slice(0, 240) + "…" : text;
+      view.facts,
+      view.answer_type,
+      view.required_points,
+      view.required_facts,
+      view.must_explain,
+      view.clarify_slots,
+    ]) || answerText(view.reason ?? view.terminal ?? view);
+  const { trajectory, state, constraints } = view;
+  const action = (view.expected_action as Fields | undefined)?.first_business_action;
+  const tags = [
+    typeof action === "string" &&
+      Object.hasOwn(actions, action) &&
+      actions[action as keyof typeof actions],
+    ...(trajectory?.required_tools ?? []).map(
+      (tool) => toolLabels[tool.name] + (tool.status === "succeeded" ? "成功" : "必调"),
+    ),
+    ...(trajectory?.forbidden_tools ?? []).map((name) => "禁止" + toolLabels[name]),
+    ...(state?.postconditions ?? []).map(
+      (item) => fieldLabels[item.field] + (item.operator === "eq" ? "=" + item.value : "保持不变"),
+    ),
+    constraints?.length && "工具上限 " + constraints[0].limit + " 次",
+    view.checks && "旧版检查",
+  ].filter(Boolean);
+  const preview = text.length > 240 ? text.slice(0, 240) + "…" : text;
+  return tags.length ? preview + " · " + tags.join("、") : preview;
 }

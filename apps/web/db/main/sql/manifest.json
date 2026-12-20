@@ -1,9 +1,9 @@
 {
   "owner": "web",
   "databaseKey": "main",
-  "feature": "958",
+  "feature": "957",
   "from": "empty",
-  "to": "0014_evalops_sets",
+  "to": "0015_evalops_standards",
   "engine": "PostgreSQL 17",
   "tool": "node-pg-migrate 9.0.0",
   "sourceRevision": "working-tree; fixed by source SHA-256",
@@ -63,16 +63,20 @@
     {
       "source": "migrations/0014_evalops_sets.sql",
       "sha256": "69339d0c9a70e8631e416cf07a65e34930c7e2eff9a285c99658ddf0d63f0456"
+    },
+    {
+      "source": "migrations/0015_evalops_standards.sql",
+      "sha256": "a21b0b206a69eae88aed0fac05e015a93d49f1336bd6c33023c58dedd74f2a2c"
     }
   ],
   "bootstrap": "sql/bootstrap.sql",
-  "bootstrapSha256": "5a1d3e66ce7bf9220f50d0d404e5027c3d5bfcac254f9b0186581bfa5f83aa6a",
-  "incremental": "sql/upgrades/0013_workspace_permissions__0014_evalops_sets.sql",
+  "bootstrapSha256": "3b0332ed256ac587c878170e48bd3d18787be84a305b92d03615105e89ee669a",
+  "incremental": "sql/upgrades/0014_evalops_sets__0015_evalops_standards.sql",
   "generate": "pnpm db:sql -F web",
-  "apply": "pnpm db:apply-sql -F web -- --from empty --to 0014_evalops_sets",
+  "apply": "pnpm db:apply-sql -F web -- --from empty --to 0015_evalops_standards",
   "prerequisites": "pgvector provisioned in public; owned empty web/main database, owner/migrator/runtime roles; managed target checks and lock",
   "transaction": "single transaction",
-  "dataImpact": "0012 rewrites evalops_case under an exclusive lock, preserving every payload. Stop old Web writers before 0013, which merges grants into workspace_member, advances affected authorization versions and drops evalops_grant after verification. 0014 preserves v2 Run cases, adds offline case constraints, datasets, import receipts, gold revisions, reviews and frozen releases.",
+  "dataImpact": "0012 rewrites evalops_case under an exclusive lock, preserving every payload. Stop old Web writers before 0013, which merges grants into workspace_member, advances affected authorization versions and drops evalops_grant after verification. 0014 preserves v2 Run cases, adds offline case constraints, datasets, import receipts, gold revisions, reviews and frozen releases. 0015 adds immutable standard versions and draft constraints without changing releases.",
   "recovery": "Restore verified backup into a new owned database; verify permissions/revision; revoke sessions before switching",
-  "incrementalSha256": "622848052cf11d046885ff13cd955ca3e8145dd7cffe8bf6b7205ed98324c906"
+  "incrementalSha256": "97c2eff03e61eff3fd9ba8955fc58f3b165a87af2efeb737caf60f2dd4e3488a"
 }

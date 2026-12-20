@@ -1,10 +1,25 @@
 import "server-only";
+import { targetFor } from "../../../../contracts/evalops-targets";
+import { validateExtension } from "../../../../contracts/evalops-checks";
+import {
+  supportsExpectations,
+  validateExpectations,
+  type GoldExtensions,
+} from "../../../../contracts/evalops-expectations";
+import expectations from "../../../../contracts/evalops-expectations.schema.json";
 import { createHash } from "node:crypto";
 import Ajv2020 from "ajv/dist/2020.js";
 import addFormats from "ajv-formats";
 import goldSchema from "./gold-expected-v1.schema.json";
+import extendedGoldSchema from "./gold-expected-v2.schema.json";
+import extendedPackageSchema from "./offline-package-v2.schema.json";
+import caseGoldSchema from "./gold-expected-v3.schema.json";
+import genericGoldSchema from "./gold-expected-v4.schema.json";
+import casePackageSchema from "./offline-package-v3.schema.json";
 import packageSchema from "./offline-package-v1.schema.json";
 import { reject } from "../../../platform/errors";
+import type { SetInvocation } from "../../../../contracts/evalops-output-schema";
+import type { Fields } from "../../../../contracts/evalops-sets";
 
 export type ImportSet = {
   set_key: string;
@@ -13,7 +28,7 @@ export type ImportSet = {
   purposes: string[];
   sampling_goal: string;
   tags: string[];
-  invocation: { method: string; version: number };
+  invocation: SetInvocation;
   plan: {
     target: number;
     validation: number;
@@ -46,7 +61,9 @@ export type ImportCase = {
   );
 };
 type Item = { item_id: string; version: number };
-type Expected = {
+type Expected = GoldExtensions & {
+  checks?: import("../../../../contracts/evalops-checks").GoldCheck[];
+  expected_action?: Record<string, unknown>;
   answer_type?: string;
   pair_id?: string;
   required_turn_ids?: string[];
@@ -75,6 +92,7 @@ export type ImportMember = {
     as_of_ref?: string;
     snapshots?: Array<{ ref: string }>;
     tool_budget?: number;
+    state_probes?: string[];
     retrieval?: unknown;
     timezone?: string;
   };
@@ -92,7 +110,7 @@ export type ImportMember = {
   };
 };
 export type OfflinePackage = {
-  schema_version: 1;
+  schema_version: 1 | 2 | 3;
   namespace: string;
   package_id: string;
   package_revision: number;
@@ -104,17 +122,75 @@ export type OfflinePackage = {
 const ajv = new Ajv2020({ strict: true, ownProperties: true });
 addFormats(ajv);
 ajv.addSchema(goldSchema, "gold-expected-v1.schema.json");
+ajv.addSchema(extendedGoldSchema, "gold-expected-v2.schema.json");
+ajv.addSchema(expectations, "evalops-expectations.schema.json");
+ajv.addSchema(caseGoldSchema, "gold-expected-v3.schema.json");
+ajv.addSchema(genericGoldSchema, "gold-expected-v4.schema.json");
+ajv.addSchema(packageSchema, "offline-package-v1.schema.json");
 const checkPackage = ajv.compile<OfflinePackage>(packageSchema);
+const checkExtendedPackage = ajv.compile<OfflinePackage>(extendedPackageSchema);
+const checkCasePackage = ajv.compile<OfflinePackage>(casePackageSchema);
 const { environment, script } = packageSchema.$defs.member.properties;
 const checkMaterials = ajv.compile<Pick<ImportMember, "environment" | "script">>({
-  $defs: packageSchema.$defs,
+  $defs: {
+    ...packageSchema.$defs,
+    environment: {
+      ...packageSchema.$defs.environment,
+      properties: {
+        ...packageSchema.$defs.environment.properties,
+        state_probes: expectations.$defs.probes,
+        history_status: { const: "single_turn" },
+      },
+    },
+  },
   type: "object",
   properties: { environment, script },
   required: ["environment", "script"],
 });
 const checkGold = ajv.getSchema("gold-expected-v1.schema.json")!;
+const checkExtendedGold = ajv.compile<{ method: string; expected: Record<string, unknown> }>(
+  extendedGoldSchema,
+);
+const checkCaseGold = ajv.compile<{ method: string; expected: Record<string, unknown> }>(
+  caseGoldSchema,
+);
+const checkGenericGold = ajv.compile<{
+  method: string;
+  expected_schema_version: 4;
+  expected: Record<string, unknown>;
+}>(genericGoldSchema);
 export function validateGold(value: unknown): boolean {
-  return checkGold(value) === true;
+  if (checkGold(value)) return true;
+  if (checkExtendedGold(value)) return validateExtension(value.method, value.expected);
+  if (checkCaseGold(value)) return validateExpectations(value.method, value.expected);
+  return checkGenericGold(value);
+}
+
+export function isV4Gold(value: unknown): value is {
+  method: string;
+  method_version: number;
+  expected_schema_version: 4;
+  expected: Record<string, unknown>;
+} {
+  return checkGenericGold(value);
+}
+
+export function currentV4Gold<T extends Record<string, unknown>>(payload: T) {
+  if (!isV4Gold(payload))
+    reject("validation_failed", "金标准必须使用 v4 协议，并包含 expected.output。");
+  return payload;
+}
+
+// 原包先按来源契约验收，入库时只保存当前模型。旧 checks 具有独立判分语义，须显式重标。
+export function currentGold<T extends Record<string, unknown>>(payload: T) {
+  const current =
+    payload.expected_schema_version === 4 ? payload : { ...payload, expected_schema_version: 3 };
+  if (!validateGold(payload) || !validateGold(current))
+    reject(
+      "validation_failed",
+      "请核对单题预期。含 checks 的旧记录须先复核并拆分题目预期与评分规则。",
+    );
+  return current;
 }
 
 // Hash JSON values only. Preserve array order and sort keys recursively.
@@ -192,12 +268,26 @@ function unique<T>(list: T[], key: (x: T) => string, path: string) {
 
 // The Web form, importer and release preflight use the same plan and task constraints.
 export function plannedInput(
-  set: { invocation: ImportSet["invocation"]; plan: Pick<ImportSet["plan"], "strata"> | null },
+  set: { invocation: ImportSet["invocation"]; plan: Fields | null },
   input: { stratum?: string; environment?: unknown; script?: unknown },
 ): { reason?: string; answerType?: string } {
   const method = set.invocation.method;
-  const stratum = set.plan?.strata.find((s) => s.label === input.stratum);
-  if (!stratum || (method === "run_answer") !== Boolean(stratum.answer_type))
+  const strata = set.plan && Array.isArray(set.plan.strata) ? set.plan.strata : [];
+  const stratum = strata.find(
+    (item): item is { label: string; target: number; answer_type?: string } =>
+      !!item &&
+      typeof item === "object" &&
+      item.label === input.stratum &&
+      typeof item.label === "string",
+  );
+  const target = targetFor(method);
+  if (!target || target.version !== set.invocation.version) return { reason: "调用协议未注册。" };
+  if (
+    !stratum ||
+    (target.answerTypes
+      ? !target.answerTypes.includes(stratum.answer_type ?? "")
+      : !!stratum.answer_type)
+  )
     return { reason: "/stratum 请选择计划中的主分层并核对回答类型。" };
   if (!checkMaterials(input))
     return {
@@ -206,6 +296,8 @@ export function plannedInput(
         " 请核对环境引用和事件脚本。",
     };
   const env = input.environment;
+  if (env.state_probes && !supportsExpectations(method))
+    return { reason: "/environment/state_probes 该方法不支持状态采集。" };
   if (env.as_of_ref && !env.as_of) return { reason: "/environment/as_of 缺少受理时点。" };
   if (env.timezone) {
     try {
@@ -233,12 +325,21 @@ function checkMember(m: ImportMember, set: ImportSet, c: ImportCase, path: strin
   if (m.pair_id && method !== "route_intent") invalid(path + "/pair_id", "方法不支持意图对照。");
   if (!proposal) return;
   const { payload, evidence_refs: refs, checks } = proposal;
+  if (payload.expected_schema_version !== 4)
+    invalid(path + "/proposal/payload/expected_schema_version", "新导入的金标准必须使用 v4。");
+  if (!validateGold(payload))
+    invalid(path + "/proposal/payload", "请核对金标协议、检查项与预期动作。");
+  if (payload.expected.checks)
+    invalid(
+      path + "/proposal/payload/expected/checks",
+      "旧检查项须先复核并拆分为单题预期和通用评分规则。",
+    );
   const x = payload.expected;
   if (
     payload.method !== method ||
     payload.method_version !== version ||
-    x.answer_type !== m.answer_type ||
-    x.pair_id !== m.pair_id
+    (payload.expected_schema_version !== 4 &&
+      (x.answer_type !== m.answer_type || x.pair_id !== m.pair_id))
   )
     invalid(path + "/proposal/payload", "建议与成员的调用配置不一致。");
   if (checks.some((check) => !refs.includes(check.ref)))
@@ -301,8 +402,11 @@ export function questionDigest(c: Pick<ImportCase, "visible_input">, conditions:
 
 export function parsePackage(text: string): OfflinePackage {
   const pkg = parse(text);
-  if (!checkPackage(pkg)) {
-    const error = checkPackage.errors?.[0];
+  const version = pkg && typeof pkg === "object" && "schema_version" in pkg && pkg.schema_version;
+  const validate =
+    version === 3 ? checkCasePackage : version === 2 ? checkExtendedPackage : checkPackage;
+  if (!validate(pkg)) {
+    const error = validate.errors?.[0];
     invalid(error?.instancePath || "/", "离线包结构错误。" + (error?.keyword ?? ""));
   }
   const sets = unique(pkg.sets, (s) => s.set_key, "/sets");
@@ -333,11 +437,6 @@ export function parsePackage(text: string): OfflinePackage {
       invalid(path + "/features/environment", "正常环境与异常环境互斥。");
   }
   const families = new Map<string, string>();
-  const blocked = new Set(
-    pkg.members
-      .filter((m) => m.exposure !== "clear")
-      .map((m) => cases.get(m.external_id)?.family_id),
-  );
   unique(pkg.members, (m) => JSON.stringify([m.set_key, m.external_id]), "/members");
   for (const [index, m] of pkg.members.entries()) {
     const path = "/members/" + index + " (" + m.set_key + "/" + m.external_id + ")";
@@ -346,12 +445,11 @@ export function parsePackage(text: string): OfflinePackage {
     if (!set || !c || m.source_revision !== c.source_revision)
       invalid(path, "集合或题源修订不存在。");
     if (m.partition !== "unassigned") {
-      if (m.partition === "test" && blocked.has(c.family_id))
-        invalid(path + "/exposure", "同族存在已曝光或未核实成员。");
-      const partition = families.get(c.family_id);
+      const family = JSON.stringify([m.set_key, c.family_id]);
+      const partition = families.get(family);
       if (partition && partition !== m.partition)
         invalid(path + "/partition", "同一母题须在同组。");
-      families.set(c.family_id, m.partition);
+      families.set(family, m.partition);
     }
     checkMember(m, set, c, path);
   }

@@ -23,11 +23,15 @@
 | 960  | [记忆搜索与应用优化](960-memory-search-application/BRIEF.md)                                                                             | standard | P0     | 保障授权搜索可用，恢复混合检索，按信息缺口补查并核验记忆的适用范围与结论。                                                                                                                                                                   |
 | 959 | [第 36 课｜Agent 评测体系设计——从行业基准到全应用评测选点](959-lesson-36-agent-eval-design/BRIEF.md) | standard | P1 | 搭建 EvalOps 最小应用，把一次获准的 Compass 运行存入 Case Pool，能筛选样本、查看特征、回查来源。 |
 | 958  | [第 37 课｜可信评测集构建——业务抽样、AI 辅助标注与可复现环境](958-lesson-37-eval-dataset-construction/BRIEF.md)                                           | standard | P1     | 在 Web 落地通用评测集管理，基于 Case Pool 建设四份 Benchmark 数据，定义覆盖、分布与调用方法。                                                                                                                                                |
+| 957 | [第 38 课｜评测标准设计与治理——评分规则、裁判校准与版本演进](957-lesson-38-eval-governance-statistics/BRIEF.md) | standard | P1 | 为 JEV 意图分流、Memory Search、Agentic Search 和端到端回答定义评分规则，管理版本修订和第 39 课的固定引用。 |
+| 953 | [统一金标准与评测标准的数据模型](953-evalops-unified-models/BRIEF.md) | standard | P1 | 收敛金标准与通用评测标准的写入、样例和本机数据，保留回退备份。 |
 | 956 | [第 39 课｜EvalOps 系统实战——自动评测、问题诊断与调优实验](956-lesson-39-eval-diagnosis-experiments/BRIEF.md) | standard | P1 | 接入题集、评分器和应用快照，支持异步批测、失败恢复、同题对照、轨迹诊断与单变量调优。 |
 | 955 | [第 40 课｜持续评测与受控进化——变更回归、线上观测与反馈迭代](955-lesson-40-continuous-eval-release/BRIEF.md) | standard | P1 | 根据变更、定时计划与用户反馈触发回归，支持独立验收、灰度暂停、回退和失败样本回流。 |
 | 499 | [第 25 课练习｜长任务压缩与子任务交接](499-lesson-25-long-task-handoff/BRIEF.md) | standard | P1 | 月度经营分析长任务在压缩与恢复后不丢目标、不重做已完成工作；父 Run 把库存子任务交给 Child Run 时只传最小必要的上下文、权限与预算。 |
 
 ## 进行中
+
+| 954 | [EvalOps 金标验收与通用评分解耦](954-evalops-gold-scoring-boundaries/BRIEF.md) | standard | P1 | 将题目预期和通用量规分离，用同一次观察核验工具、状态和答案，保留版本回看。 |
 
 | 需求 | 标题                                                                                                       | 规格     | 优先级 | 说明                                                                                                           |
 | ---- | ---------------------------------------------------------------------------------------------------------- | -------- | ------ | -------------------------------------------------------------------------------------------------------------- |

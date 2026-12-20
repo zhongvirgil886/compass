@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import Image from "next/image";
 import {
   Route,
@@ -8,11 +8,8 @@ import {
   ClipboardCheck,
   Layers,
   type LucideIcon,
-  SlidersHorizontal,
   ArrowLeft,
   Plus,
-  ChartNoAxesCombined,
-  Split,
 } from "lucide-react";
 import { turnLabel } from "@/contracts/evalops-sets";
 import { UiPageHeading } from "@/components/ui/page-heading";
@@ -30,12 +27,10 @@ import { formatTime } from "./fields";
 import {
   Select,
   SetDialog,
-  Quota,
   purposeNames,
-  goalNames,
   groupNames,
   sourceNames,
-  methodNames,
+  setMethodName,
   setUrl,
   setTarget,
   describe,
@@ -43,21 +38,13 @@ import {
   matches,
 } from "./set-common";
 import { SetConfig, type ConfigAction } from "./set-config";
-import {
-  MemberEdit,
-  SplitEditor,
-  ActiveFilters,
-  FeatureFilterDialog,
-  SetDistribution,
-  TestOverview,
-  matchesLabels,
-} from "./set-members";
+import { MemberEdit, SetDistribution } from "./set-members";
 import { GoldEditor } from "./set-gold";
 
 function Badge({ s }: { s: SetSummary }) {
   return (
     <span className="eval-tag" data-tone={s.status === "frozen" ? "P0" : "B"}>
-      {s.status === "frozen" ? "已冻结" : "草稿"} · v{s.version}
+      {s.status === "frozen" ? "已冻结" : "编辑中"} · v{s.version}
     </span>
   );
 }
@@ -69,7 +56,10 @@ function Classification({ s }: { s: SetSummary }) {
           {purposeNames[p] ?? p}
         </span>
       ))}
-      <small>{[goalNames[s.sampling_goal], ...s.tags].join(" · ")}</small>
+      <small>
+        验证集 {s.split.validation_ratio}% · 测试集 {s.split.test_ratio}% · 最少 {s.split.min_cases}{" "}
+        条发布
+      </small>
     </div>
   );
 }
@@ -224,16 +214,14 @@ function Catalog({
 }) {
   const [q, search] = useState(""),
     [purpose, choose] = useState(""),
-    [goal, target] = useState(""),
     [status, state] = useState(""),
     [level, difficulty] = useState("");
   const [panel, open] = useState("");
   const filtered = sets.filter(
     (s) =>
-      (!goal || s.sampling_goal === goal) &&
       (!status || s.status === status) &&
       (!level || s.difficulty[level]) &&
-      [s.name, s.author, s.description, ...s.tags, ...s.purposes.map((p) => purposeNames[p])]
+      [s.name, s.author, s.description, ...s.purposes.map((p) => purposeNames[p])]
         .join(" ")
         .toLowerCase()
         .includes(q.trim().toLowerCase()),
@@ -242,34 +230,19 @@ function Catalog({
   function clear() {
     search("");
     choose("");
-    target("");
     state("");
     difficulty("");
   }
   return (
     <>
-      <UiPageHeading title="评测集">
-        <span className="eval-count" role="status">
-          {rows.length} 个
-        </span>
-        <UiButton variant="quiet" onClick={() => open("quota")}>
-          <ChartNoAxesCombined size={17} />
-          配额试算
-        </UiButton>
+      <div className="eval-actions" role="group" aria-label="评测集操作">
         <UiButton onClick={() => open("create")}>
           <Plus size={17} />
           新建评测集
         </UiButton>
-      </UiPageHeading>
-      <div className="eval-line">
-        <SearchBox label="搜索名称、用途、标签或作者" value={q} change={search} />
-        <Select
-          title="采样目标"
-          options={goalNames}
-          value={goal}
-          change={target}
-          empty="全部采样目标"
-        />
+      </div>
+      <div className="eval-line" role="search" aria-label="筛选评测集">
+        <SearchBox label="搜索名称、用途或作者" value={q} change={search} />
         <Select
           title="包含的任务难度"
           options={{
@@ -285,7 +258,7 @@ function Catalog({
         />
         <Select
           title="评测集状态"
-          options={{ draft: "草稿", frozen: "已冻结" }}
+          options={{ draft: "编辑中", frozen: "已冻结" }}
           value={status}
           change={state}
           empty="全部状态"
@@ -305,6 +278,9 @@ function Catalog({
             {title} <small>{filtered.filter((s) => !key || s.purposes.includes(key)).length}</small>
           </UiButton>
         ))}
+        <span className="sr-only" role="status">
+          共 {rows.length} 个评测集
+        </span>
       </div>
       {!rows.length ? (
         <div className="eval-empty">
@@ -332,7 +308,6 @@ function Catalog({
       {panel === "create" && (
         <SetConfig action="create" client={client} close={() => open("")} reload={reload} />
       )}
-      {panel === "quota" && <Quota close={() => open("")} />}
     </>
   );
 }
@@ -382,7 +357,7 @@ function Release({
           disabled={blocked || (!next && !!report && !report.digest)}
           onClick={commit}
         >
-          {write.busy ? "处理中…" : next ? "创建草稿" : report ? "确认发布" : "开始预检"}
+          {write.busy ? "处理中…" : next ? "创建下一版" : report ? "确认发布" : "开始预检"}
         </UiButton>
       }
     >
@@ -393,13 +368,12 @@ function Release({
         共 {s.count} 条 · 已确认 {s.confirmed} 条 · 验证集 {s.validation} · 测试集 {s.test}
       </p>
       {next ? (
-        <p>沿用仍适用的已确认预期，保留当前冻结版。</p>
+        <p>保留当前冻结版，下一版沿用已确认的金标准。</p>
       ) : (
         <>
           <p className="eval-muted">
-            发布后，本版的成员、分组、特征和金标准将锁定。后续修改进入下一版。
+            发布后，本版的成员、发布分组和金标准将锁定。后续修改进入下一版。
           </p>
-          {!s.test && <p className="eval-alert">缺独立测试题。本版仅供验证。</p>}
           {s.gaps.map((g, i) => (
             <p key={i}>{g}</p>
           ))}
@@ -409,7 +383,7 @@ function Release({
                 <h3>发布前还需处理</h3>
                 {s.count > s.confirmed && (
                   <UiButton variant="secondary" onClick={locate}>
-                    查看待复核成员
+                    查看未确认的样本
                   </UiButton>
                 )}
                 <ul>
@@ -429,30 +403,25 @@ function Release({
   );
 }
 
-const states = { review: "待复核", pending: "待作答", returned: "已退回", confirmed: "已确认" };
-function reviewState(m: SetMember) {
-  if (m.status === "confirmed" || m.status === "returned") return m.status;
-  return m.goldAnswer || m.status === "submitted" ? "review" : "pending";
+const states = { pending: "待填写", review: "待确认", confirmed: "已确认" };
+function goldState(m: SetMember) {
+  if (m.status === "confirmed") return "confirmed";
+  return m.goldSource || m.goldRevision ? "review" : "pending";
 }
-const types: Record<string, string> = { plain: "普通回答", evidence: "循证回答" };
-const nameOf = (m: SetMember, s: SetDetail) =>
-  types[m.answerType ?? ""] ?? methodNames[s.method] ?? s.method;
-type Panel =
-  "filters" | ConfigAction | "partition" | "release" | { kind: "gold" | "edit"; row: SetMember };
+type Panel = ConfigAction | "release" | { kind: "gold" | "edit"; row: SetMember };
 const emptyFilters = {
   q: "",
-  partition: "",
   status: "",
-  kind: "",
-  features: {} as Record<string, string>,
 };
+type ResumeTarget =
+  { kind: "edit"; memberId: string } | { kind: "gold"; memberId: string; index: number };
 function Detail({
   client,
   s,
   reload,
   filters,
   update,
-  resumeId,
+  target,
   resume,
 }: {
   client: SetClient;
@@ -460,35 +429,21 @@ function Detail({
   reload: () => void;
   filters: typeof emptyFilters;
   update: (v: typeof emptyFilters) => void;
-  resumeId?: string;
-  resume: (id: string) => void;
+  target?: ResumeTarget;
+  resume: (target: ResumeTarget) => void;
 }) {
   const frozen = s.status === "frozen";
   const [panel, open] = useState<Panel | undefined>(() => {
-    const row = resumeId && s.members.find((m) => m.memberId === resumeId);
+    const row = target?.kind === "edit" && s.members.find((m) => m.memberId === target.memberId);
     if (row && !frozen) return { kind: "edit", row };
   });
-  const { q, status, kind, features } = filters;
-  const counts = {
-    validation: s.validation,
-    test: s.test,
-    unassigned: s.count - s.validation - s.test,
-  };
-  const groups = Object.entries(counts).filter(([, n]) => n > 0);
-  const partition = s.test
-    ? (groups.find(([key]) => key === filters.partition)?.[0] ?? groups[0][0])
-    : filters.partition;
-  const testOnly = !!s.test && partition === "test";
-  const groupSize = partition ? counts[partition as keyof typeof counts] : s.members.length;
+  const { q, status } = filters;
+  const groupSize = s.members.length;
   const search = (q: string) => update({ ...filters, q });
-  const group = (partition: string) => update({ ...filters, partition });
   const state = (status: string) => update({ ...filters, status });
-  const type = (kind: string) => update({ ...filters, kind });
-  const filter = (features: Record<string, string>) => update({ ...filters, features });
   const rows = s.members.filter(
     (m) =>
       matches(m, q) &&
-      (!partition || m.partition === partition) &&
       (!status ||
         (status === "done"
           ? m.annotated
@@ -496,10 +451,18 @@ function Detail({
             ? !m.annotated
             : status === "unconfirmed"
               ? m.status !== "confirmed"
-              : reviewState(m) === status)) &&
-      (!kind || kind === nameOf(m, s)) &&
-      matchesLabels(m, features),
+              : goldState(m) === status)),
   );
+  // 保存后列表重新挂载。若筛选隐藏了刚确认的样本，继续定位同一位置的下一条。
+  const goldButton = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    goldButton.current?.focus();
+  }, []);
+  const focusRow =
+    target?.kind === "gold"
+      ? (rows.find((row) => row.memberId === target.memberId) ??
+        rows[Math.min(target.index, rows.length - 1)])
+      : undefined;
   const latest = Math.max(...s.versions, s.version);
   const complete = rows.filter((m) => m.status === "confirmed").length;
   const index =
@@ -507,14 +470,7 @@ function Detail({
   const next = index >= 0 ? rows[index + 1] : undefined;
   const close = () => open(undefined);
   const props: DetailProps = { client, s, reload, close };
-  const presentTypes = [...new Set(s.members.map((m) => nameOf(m, s)))];
-  const filtered = !!(
-    q ||
-    (!s.test && partition) ||
-    status ||
-    kind ||
-    Object.keys(features).length
-  );
+  const filtered = !!(q || status);
   function show(m: SetMember) {
     open({ kind: "edit", row: m });
   }
@@ -539,10 +495,10 @@ function Detail({
             }}
           />
         )}
-        {testOnly ? null : frozen ? (
+        {frozen ? (
           <>
             <UiButton variant="secondary" onClick={() => open("copy")}>
-              复制为草稿
+              复制评测集
             </UiButton>
             {s.version === latest && (
               <UiButton onClick={() => open("release")}>新建下一版</UiButton>
@@ -552,10 +508,6 @@ function Detail({
           <>
             <UiButton variant="quiet" onClick={() => open("config")}>
               编辑分类
-            </UiButton>
-            <UiButton variant="secondary" onClick={() => open("partition")}>
-              <Split size={16} />
-              划分样本
             </UiButton>
             <UiButton onClick={() => open("add")}>
               <Plus size={16} />
@@ -576,268 +528,199 @@ function Detail({
           </UiButton>
         </p>
       )}
-      {!!s.test && (
-        <div role="group" aria-label="样本分组" className="sets-partitions">
-          {groups.map(([key, n]) => (
-            <UiButton
-              key={key}
-              variant="quiet"
-              aria-pressed={partition === key}
-              onClick={() => {
-                if (partition !== key) update({ ...emptyFilters, partition: key });
-              }}
-            >
-              {groupNames[key]} {n}
-            </UiButton>
-          ))}
+      <details className="sets-overview" open>
+        <summary>
+          <strong>样本分布</strong>
+          <span>
+            {filtered
+              ? "匹配 " + rows.length + " / " + groupSize + " 条"
+              : "全量 " + s.count + " 条 · 验证集 " + s.validation + " · 测试集 " + s.test}
+          </span>
+        </summary>
+        <SetDistribution rows={rows} />
+        <details className="sets-info">
+          <summary>评测集信息与建设缺口</summary>
+          <div>
+            <strong>
+              全量样本 {s.count} 条 · 达到 {s.split.min_cases} 条后允许发布
+            </strong>
+            <p>
+              发布比例 {s.split.validation_ratio}% 验证集 · {s.split.test_ratio}% 测试集
+            </p>
+            <p>{s.description}</p>
+            <small>
+              {setMethodName(s.method, s.profile)} · {s.author} ·{" "}
+              {formatTime(s.createdAt, "Asia/Shanghai").slice(0, 16)} 创建
+            </small>
+            <Classification s={s} />
+            {!!s.gaps.length && (
+              <>
+                <h3>建设缺口 · {s.gaps.length} 项</h3>
+                <ul>
+                  {s.gaps.map((gap, i) => (
+                    <li key={i}>{gap}</li>
+                  ))}
+                </ul>
+              </>
+            )}
+          </div>
+        </details>
+      </details>
+      <div className="sets-row sets-list-heading">
+        <strong>样本列表</strong>
+        <div className="sets-progress" role="status">
+          {filtered && (
+            <span>
+              匹配 {rows.length} / {groupSize} 条
+            </span>
+          )}
+          <span>
+            金标准已确认 {complete} / {rows.length}
+          </span>
+          <progress max={rows.length || 1} value={complete} aria-label="确认进度" />
+        </div>
+      </div>
+      <div className="eval-line sets-toolbar">
+        <SearchBox label="搜索问题、编号或指标" value={q} change={search} />
+        <Select
+          title="标注或金标准状态"
+          options={{ done: "已标注", open: "待标注", ...states, unconfirmed: "全部未确认" }}
+          value={status}
+          change={state}
+          empty="全部状态"
+        />
+        {filtered && (
+          <UiButton variant="quiet" onClick={() => update(emptyFilters)}>
+            清空筛选
+          </UiButton>
+        )}
+      </div>
+      {!rows.length ? (
+        <div className="eval-empty">
+          <strong>没有符合条件的样本</strong>
+          <UiButton variant="secondary" onClick={() => update(emptyFilters)}>
+            查看全部样本
+          </UiButton>
+        </div>
+      ) : (
+        <div className="eval-table sets-table" tabIndex={0}>
+          <table>
+            <thead>
+              <tr>
+                {["用户问题", "业务场景", "难度", "金标准", "操作"].map((t) => (
+                  <th key={t}>{t}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((m) => (
+                <tr key={m.memberId}>
+                  <td>
+                    <div className="sets-prompt">{m.question}</div>
+                    <small>
+                      {m.externalId || m.caseId} ·{" "}
+                      {m.partition === "unassigned" ? "发布时自动分组" : groupNames[m.partition]} ·{" "}
+                      {sourceNames[m.sourceKind]} · 历史 {turnLabel(m.features.history_turns)} ·{" "}
+                      {m.annotated ? "已标注" : "待标注"}
+                      {m.readiness?.status === "incomplete" && " · 待补全"}
+                      {m.partition === "test" &&
+                        (m.usage?.includes("validation") ||
+                          m.usage?.includes("exposed") ||
+                          m.exposure === "exposed") &&
+                        " · 曾曝光或用于验证"}
+                    </small>
+                  </td>
+                  <td>
+                    <div className="sets-scenes">
+                      {describe(m, "scenes")
+                        .split("、")
+                        .map((scene) => (
+                          <span
+                            key={scene}
+                            className="eval-tag"
+                            data-tone={scene === "未知" ? undefined : "scene"}
+                          >
+                            {scene}
+                          </span>
+                        ))}
+                    </div>
+                  </td>
+                  <td>
+                    <span
+                      className="eval-tag sets-level"
+                      data-level={String(m.features.difficulty ?? "unknown")}
+                    >
+                      {describe(m, "difficulty")}
+                    </span>
+                  </td>
+                  <td>
+                    {m.goldAnswer && (
+                      <div className="sets-answer" title={m.goldAnswer}>
+                        {m.goldAnswer}
+                      </div>
+                    )}
+                    <small>
+                      <span
+                        className="eval-tag"
+                        data-tone={
+                          m.status === "confirmed"
+                            ? "A"
+                            : goldState(m) === "review"
+                              ? "B"
+                              : undefined
+                        }
+                      >
+                        {states[goldState(m)]}
+                      </span>
+                    </small>
+                  </td>
+                  <td>
+                    <div className="sets-actions">
+                      <UiButton variant="quiet" onClick={() => show(m)}>
+                        {frozen ? "查看标注" : m.annotated ? "编辑标注" : "标注"}
+                      </UiButton>
+                      <UiButton
+                        ref={m === focusRow ? goldButton : undefined}
+                        variant="quiet"
+                        onClick={() => open({ kind: "gold", row: m })}
+                      >
+                        金标准
+                      </UiButton>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       )}
-      {testOnly ? (
-        s.testDistribution && <TestOverview stats={s.testDistribution} total={s.test} />
-      ) : (
-        <>
-          <details className="sets-overview" open>
-            <summary>
-              <strong>样本分布</strong>
-              <span>
-                {filtered
-                  ? "匹配 " + rows.length + " / " + groupSize + " 条"
-                  : s.test
-                    ? groupNames[partition] + " " + groupSize + " 条"
-                    : "验证集 " +
-                      s.validation +
-                      " · 测试集 " +
-                      s.test +
-                      " · 待划分 " +
-                      (s.count - s.validation - s.test)}
-              </span>
-            </summary>
-            <SetDistribution rows={rows} features={features} change={filter} />
-            <details className="sets-info">
-              <summary>评测集信息与建设缺口</summary>
-              <div>
-                <strong>
-                  全量样本 {s.count} 条{s.target ? " · 计划 " + s.target + " 条" : ""}
-                </strong>
-                <p>
-                  验证集 {s.validation} · 测试集 {s.test} · 待划分 {s.count - s.validation - s.test}
-                </p>
-                <p>{s.description}</p>
-                <small>
-                  {methodNames[s.method] ?? s.method} · {s.author} ·{" "}
-                  {formatTime(s.createdAt, "Asia/Shanghai").slice(0, 16)} 创建
-                </small>
-                <Classification s={s} />
-                {!!s.gaps.length && (
-                  <>
-                    <h3>建设缺口 · {s.gaps.length} 项</h3>
-                    <ul>
-                      {s.gaps.map((gap, i) => (
-                        <li key={i}>{gap}</li>
-                      ))}
-                    </ul>
-                  </>
-                )}
-              </div>
-            </details>
-          </details>
-          <div className="sets-row sets-list-heading">
-            <strong>样本列表</strong>
-            <div className="sets-progress" role="status">
-              {filtered && (
-                <span>
-                  匹配 {rows.length} / {groupSize} 条
-                </span>
-              )}
-              <span>
-                金标准已确认 {complete} / {rows.length}
-              </span>
-              <progress max={rows.length || 1} value={complete} aria-label="确认进度" />
-            </div>
-          </div>
-          <div className="eval-line sets-toolbar">
-            <SearchBox label="搜索问题、编号或指标" value={q} change={search} />
-            {presentTypes.length > 1 && (
-              <Select
-                title="判定类型"
-                options={Object.fromEntries(presentTypes.map((v) => [v, v]))}
-                value={kind}
-                change={type}
-                empty="全部类型"
-              />
-            )}
-            <Select
-              title="标注或复核状态"
-              options={{ done: "已标注", open: "待标注", ...states, unconfirmed: "全部未确认" }}
-              value={status}
-              change={state}
-              empty="全部状态"
-            />
-            {!s.test && (
-              <Select
-                title="样本分组"
-                options={Object.fromEntries(
-                  Object.entries(groupNames).map(([k, v]) => [
-                    k,
-                    v + " " + s.members.filter((m) => m.partition === k).length,
-                  ]),
-                )}
-                value={partition}
-                change={group}
-                empty="全部分组"
-              />
-            )}
-            <UiButton variant="secondary" onClick={() => open("filters")}>
-              <SlidersHorizontal size={16} />
-              更多筛选
-            </UiButton>
-            {filtered && (
-              <UiButton
-                variant="quiet"
-                onClick={() => update(s.test ? { ...emptyFilters, partition } : emptyFilters)}
-              >
-                清空筛选
-              </UiButton>
-            )}
-          </div>
-          <ActiveFilters features={features} change={filter} />
-          {!rows.length ? (
-            <div className="eval-empty">
-              <strong>没有符合条件的样本</strong>
-              <UiButton
-                variant="secondary"
-                onClick={() => update(s.test ? { ...emptyFilters, partition } : emptyFilters)}
-              >
-                查看全部样本
-              </UiButton>
-            </div>
-          ) : (
-            <div className="eval-table sets-table" tabIndex={0}>
-              <table>
-                <thead>
-                  <tr>
-                    {["用户问题", "业务场景", "难度", "金标准", "操作"].map((t) => (
-                      <th key={t}>{t}</th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {rows.map((m) => (
-                    <tr key={m.memberId}>
-                      <td>
-                        <div className="sets-prompt">{m.question}</div>
-                        <small>
-                          {m.externalId || m.caseId} · {groupNames[m.partition]} ·{" "}
-                          {sourceNames[m.sourceKind]} · 历史 {turnLabel(m.features.history_turns)} ·{" "}
-                          {m.annotated ? "已标注" : "待标注"}
-                        </small>
-                      </td>
-                      <td>
-                        <div className="sets-scenes">
-                          {describe(m, "scenes")
-                            .split("、")
-                            .map((scene) => (
-                              <span
-                                key={scene}
-                                className="eval-tag"
-                                data-tone={scene === "未知" ? undefined : "scene"}
-                              >
-                                {scene}
-                              </span>
-                            ))}
-                        </div>
-                      </td>
-                      <td>
-                        <span
-                          className="eval-tag sets-level"
-                          data-level={String(m.features.difficulty ?? "unknown")}
-                        >
-                          {describe(m, "difficulty")}
-                        </span>
-                      </td>
-                      <td>
-                        {m.goldAnswer && (
-                          <div className="sets-answer" title={m.goldAnswer}>
-                            {m.goldAnswer}
-                          </div>
-                        )}
-                        <small>
-                          <span
-                            className="eval-tag"
-                            data-tone={
-                              m.status === "confirmed"
-                                ? "A"
-                                : m.status === "returned"
-                                  ? "D"
-                                  : reviewState(m) === "review"
-                                    ? "B"
-                                    : undefined
-                            }
-                          >
-                            {states[reviewState(m)]}
-                          </span>
-                          {m.goldSource === "proposal" && " · AI 生成"}
-                          {m.goldRevision > 0 &&
-                            (!frozen && !m.goldAnswer
-                              ? " · 作答后可见"
-                              : " · 第 " + m.goldRevision + " 稿")}
-                          {m.confidence && " · " + m.confidence}
-                        </small>
-                      </td>
-                      <td>
-                        <div className="sets-actions">
-                          <UiButton variant="quiet" onClick={() => show(m)}>
-                            {frozen ? "查看标注" : m.annotated ? "编辑标注" : "标注"}
-                          </UiButton>
-                          <UiButton variant="quiet" onClick={() => open({ kind: "gold", row: m })}>
-                            {frozen || m.status === "confirmed"
-                              ? "查看金标"
-                              : reviewState(m) === "pending"
-                                ? "独立作答"
-                                : "复核"}
-                          </UiButton>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </>
-      )}
-      {testOnly ? null : panel === "filters" ? (
-        <FeatureFilterDialog
-          all={s.test ? s.members.filter((m) => m.partition === partition) : s.members}
-          features={features}
-          close={close}
-          change={(v) => {
-            filter(v);
-            close();
-          }}
-        />
-      ) : panel === "release" ? (
+      {panel === "release" ? (
         <Release
           {...props}
           locate={() => {
             close();
-            update({ ...emptyFilters, status: "unconfirmed" });
+            update({
+              ...emptyFilters,
+              status: "unconfirmed",
+            });
           }}
         />
-      ) : panel === "partition" ? (
-        <SplitEditor {...props} />
       ) : typeof panel === "object" ? (
         panel.kind === "gold" ? (
-          <GoldEditor {...props} row={panel.row} />
+          <GoldEditor
+            {...props}
+            row={panel.row}
+            reload={() => resume({ kind: "gold", memberId: panel.row.memberId, index })}
+          />
         ) : (
           <MemberEdit
             {...props}
             row={panel.row}
-            next={next ? () => resume(next.memberId) : undefined}
+            next={next ? () => resume({ kind: "edit", memberId: next.memberId }) : undefined}
           />
         )
       ) : panel ? (
-        <SetConfig action={panel} initialGroup={partition} {...props} />
+        <SetConfig action={panel} {...props} />
       ) : null}
     </>
   );
@@ -859,7 +742,7 @@ export function Sets({
   if (id && view === "gold") params.set("view", "gold");
   if (version) params.set("version", version);
   const [filters, update] = useState(emptyFilters);
-  const [resumeId, remember] = useState<string>();
+  const [target, remember] = useState<ResumeTarget>();
   const { value, error, retry } = useRead<SetResponse>(
     client,
     "sets" + (params.size ? "?" + params : ""),
@@ -886,9 +769,9 @@ export function Sets({
       client={client}
       filters={filters}
       update={update}
-      resumeId={resumeId}
-      resume={(id) => {
-        remember(id);
+      target={target}
+      resume={(next) => {
+        remember(next);
         retry();
       }}
       reload={() => {

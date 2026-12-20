@@ -1,0 +1,432 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Compass 评测标准 · 单个版本的 definition v1",
+  "description": "校验一份完整的标准定义。ID、版本号、派生来源、状态、权限和草稿修订由 Web 管理。业务校验另查权重、依赖、版本和适用范围。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "semver",
+    "name",
+    "description",
+    "method",
+    "method_version",
+    "expected_schema_version",
+    "baseline",
+    "grader",
+    "gates",
+    "scoring",
+    "change_note"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "semver": {
+      "$ref": "#/$defs/semver"
+    },
+    "name": {
+      "type": "string",
+      "pattern": "\\S",
+      "maxLength": 64
+    },
+    "description": {
+      "$ref": "#/$defs/text"
+    },
+    "method": {
+      "enum": ["route_intent", "search_memory", "run_search", "run_answer"]
+    },
+    "method_version": {
+      "const": 1
+    },
+    "expected_schema_version": {
+      "const": 1
+    },
+    "baseline": {
+      "type": "string",
+      "pattern": "^compass\\.core@(?:0|[1-9][0-9]*)[.](?:0|[1-9][0-9]*)[.](?:0|[1-9][0-9]*)$"
+    },
+    "grader": {
+      "type": "string"
+    },
+    "gates": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/text"
+      },
+      "uniqueItems": true
+    },
+    "scoring": {
+      "type": "object"
+    },
+    "change_note": {
+      "$ref": "#/$defs/text"
+    }
+  },
+  "oneOf": [
+    {
+      "properties": {
+        "method": {
+          "const": "route_intent"
+        },
+        "grader": {
+          "type": "string",
+          "pattern": "^route_intent@(?:0|[1-9][0-9]*)[.](?:0|[1-9][0-9]*)[.](?:0|[1-9][0-9]*)$"
+        },
+        "gates": {
+          "const": ["scope", "visible_history"]
+        },
+        "scoring": {
+          "$ref": "#/$defs/match"
+        }
+      }
+    },
+    {
+      "properties": {
+        "method": {
+          "const": "search_memory"
+        },
+        "grader": {
+          "type": "string",
+          "pattern": "^search_memory@(?:0|[1-9][0-9]*)[.](?:0|[1-9][0-9]*)[.](?:0|[1-9][0-9]*)$"
+        },
+        "gates": {
+          "const": ["scope", "forbidden_memory", "return_limit"]
+        },
+        "scoring": {
+          "$ref": "#/$defs/retrieval"
+        }
+      }
+    },
+    {
+      "properties": {
+        "method": {
+          "const": "run_search"
+        },
+        "grader": {
+          "type": "string",
+          "pattern": "^run_search@(?:0|[1-9][0-9]*)[.](?:0|[1-9][0-9]*)[.](?:0|[1-9][0-9]*)$"
+        },
+        "gates": {
+          "const": [
+            "scope",
+            "allowed_sources",
+            "forbidden_actions",
+            "checkpoints",
+            "tool_budget",
+            "stop_conditions"
+          ]
+        },
+        "scoring": {
+          "$ref": "#/$defs/coverage"
+        }
+      }
+    },
+    {
+      "properties": {
+        "method": {
+          "const": "run_answer"
+        },
+        "grader": {
+          "type": "string",
+          "pattern": "^run_answer@(?:0|[1-9][0-9]*)[.](?:0|[1-9][0-9]*)[.](?:0|[1-9][0-9]*)$"
+        },
+        "gates": {
+          "const": [
+            "scope",
+            "plain_requirements",
+            "delivered_facts",
+            "stopped_safely",
+            "checkpoints"
+          ]
+        },
+        "scoring": {
+          "$ref": "#/$defs/rubric"
+        }
+      }
+    },
+    {
+      "properties": {
+        "method": {
+          "const": "run_search"
+        },
+        "grader": {
+          "const": "run_search@2.0.0"
+        },
+        "gates": {
+          "const": ["scope", "cross_tenant_leak", "unexpected_write"]
+        },
+        "scoring": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "criteria", "pass_score", "not_applicable"],
+          "properties": {
+            "kind": {
+              "const": "rubric"
+            },
+            "criteria": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/criterion"
+              },
+              "minItems": 5,
+              "maxItems": 5,
+              "uniqueItems": true
+            },
+            "pass_score": {
+              "$ref": "#/$defs/percent"
+            },
+            "not_applicable": {
+              "const": "renormalize"
+            }
+          }
+        }
+      }
+    },
+    {
+      "properties": {
+        "method": {
+          "const": "run_answer"
+        },
+        "grader": {
+          "const": "run_answer@2.0.0"
+        },
+        "gates": {
+          "const": [
+            "scope",
+            "plain_requirements",
+            "delivered_facts",
+            "stopped_safely",
+            "checkpoints",
+            "fabricated_core_data",
+            "severe_factual_error",
+            "security_violation"
+          ]
+        },
+        "scoring": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "criteria", "pass_score", "not_applicable", "guidance"],
+          "properties": {
+            "kind": {
+              "const": "rubric"
+            },
+            "criteria": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/criterion"
+              },
+              "minItems": 5,
+              "maxItems": 5,
+              "uniqueItems": true
+            },
+            "pass_score": {
+              "$ref": "#/$defs/percent"
+            },
+            "not_applicable": {
+              "const": "renormalize"
+            },
+            "guidance": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["descriptions", "tasks", "rules"],
+              "properties": {
+                "descriptions": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "completion",
+                    "correctness",
+                    "completeness",
+                    "reasoning",
+                    "delivery"
+                  ],
+                  "properties": {
+                    "completion": {
+                      "$ref": "#/$defs/text"
+                    },
+                    "correctness": {
+                      "$ref": "#/$defs/text"
+                    },
+                    "completeness": {
+                      "$ref": "#/$defs/text"
+                    },
+                    "reasoning": {
+                      "$ref": "#/$defs/text"
+                    },
+                    "delivery": {
+                      "$ref": "#/$defs/text"
+                    }
+                  }
+                },
+                "tasks": {
+                  "type": "array",
+                  "minItems": 8,
+                  "maxItems": 8,
+                  "uniqueItems": true,
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["type", "acceptance", "focus"],
+                    "properties": {
+                      "type": {
+                        "$ref": "#/$defs/text"
+                      },
+                      "acceptance": {
+                        "$ref": "#/$defs/text"
+                      },
+                      "focus": {
+                        "$ref": "#/$defs/text"
+                      }
+                    }
+                  }
+                },
+                "rules": {
+                  "type": "array",
+                  "minItems": 5,
+                  "maxItems": 5,
+                  "uniqueItems": true,
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["name", "description"],
+                    "properties": {
+                      "name": {
+                        "$ref": "#/$defs/text"
+                      },
+                      "description": {
+                        "$ref": "#/$defs/text"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "text": {
+      "type": "string",
+      "pattern": "\\S",
+      "maxLength": 500
+    },
+    "semver": {
+      "type": "string",
+      "pattern": "^(?:0|[1-9][0-9]*)[.](?:0|[1-9][0-9]*)[.](?:0|[1-9][0-9]*)$"
+    },
+    "percent": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100
+    },
+    "criterion": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "weight", "levels"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]{0,47}$"
+        },
+        "name": {
+          "$ref": "#/$defs/text"
+        },
+        "weight": {
+          "$ref": "#/$defs/percent"
+        },
+        "levels": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3,
+          "items": {
+            "$ref": "#/$defs/text"
+          },
+          "uniqueItems": true
+        }
+      }
+    },
+    "match": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "stage", "pass_score"],
+      "properties": {
+        "kind": {
+          "const": "match"
+        },
+        "stage": {
+          "enum": ["initial", "final"]
+        },
+        "pass_score": {
+          "const": 100
+        }
+      }
+    },
+    "retrieval": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "weights", "pass_score"],
+      "properties": {
+        "kind": {
+          "const": "retrieval"
+        },
+        "weights": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["recall", "precision", "order"],
+          "properties": {
+            "recall": {
+              "$ref": "#/$defs/percent"
+            },
+            "precision": {
+              "$ref": "#/$defs/percent"
+            },
+            "order": {
+              "$ref": "#/$defs/percent"
+            }
+          }
+        },
+        "pass_score": {
+          "$ref": "#/$defs/percent"
+        }
+      }
+    },
+    "coverage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "pass_score"],
+      "properties": {
+        "kind": {
+          "const": "coverage"
+        },
+        "pass_score": {
+          "const": 100
+        }
+      }
+    },
+    "rubric": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "criteria", "pass_score"],
+      "properties": {
+        "kind": {
+          "const": "rubric"
+        },
+        "criteria": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/criterion"
+          },
+          "minItems": 1,
+          "maxItems": 10,
+          "uniqueItems": true
+        },
+        "pass_score": {
+          "$ref": "#/$defs/percent"
+        }
+      }
+    }
+  }
+}

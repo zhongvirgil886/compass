@@ -986,5 +986,76 @@
         "href": "/resources/lessons/37/sdd-retrospective.html"
       }
     ]
+  },
+  {
+    "number": 38,
+    "title": "EvalOps 评测集工程规范——协议、版本与执行绑定",
+    "description": "围绕评测集、金标准、评估标准、Aspect、校验、判分和版本冻结建立统一工程模型。",
+    "guide": {
+      "id": "practice-guide",
+      "title": "评分标准试评与复验",
+      "source": "docs/guides/references/eval-standards.md",
+      "href": "/follow-along/library/references-eval-standards.html"
+    },
+    "artifacts": [
+      {
+        "id": "standards",
+        "title": "六套评分标准定义",
+        "source": "mai-specs/957-lesson-38-eval-governance-statistics/design/STANDARDS.html",
+        "href": "/resources/lessons/38/standards.html",
+        "markdown": {
+          "source": "mai-specs/957-lesson-38-eval-governance-statistics/design/STANDARDS.md",
+          "href": "/resources/lessons/38/standards.md"
+        }
+      },
+      {
+        "id": "technical-design",
+        "title": "EvalOps 评测集工程规范 · 技术方案",
+        "source": "mai-specs/957-lesson-38-eval-governance-statistics/design/TECH_DESIGN.html",
+        "href": "/resources/lessons/38/technical-design.html",
+        "markdown": {
+          "source": "mai-specs/957-lesson-38-eval-governance-statistics/design/TECH_DESIGN.md",
+          "href": "/resources/lessons/38/technical-design.md"
+        }
+      },
+      {
+        "id": "ui-prototype",
+        "title": "标准库与选版预览原型",
+        "source": "mai-specs/957-lesson-38-eval-governance-statistics/spec/prototype/index.html",
+        "href": "/resources/lessons/38/ui-prototype.html",
+        "inlineAssets": [
+          "mai-specs/_ui/base.css",
+          "docs/assets/readme/compass-logo.svg",
+          "mai-specs/957-lesson-38-eval-governance-statistics/spec/prototype/rules.css",
+          "mai-specs/957-lesson-38-eval-governance-statistics/spec/prototype/standards-data.js",
+          "mai-specs/957-lesson-38-eval-governance-statistics/spec/prototype/rules.js",
+          "mai-specs/957-lesson-38-eval-governance-statistics/spec/prototype/preview.js",
+          "mai-specs/957-lesson-38-eval-governance-statistics/spec/prototype/shell.js",
+          "mai-specs/957-lesson-38-eval-governance-statistics/spec/第38课-六套评测集评分标准.xlsx"
+        ]
+      }
+    ],
+    "assets": [
+      {
+        "source": "mai-specs/957-lesson-38-eval-governance-statistics/spec/第38课-六套评测集评分标准.xlsx",
+        "href": "/resources/lessons/38/第38课-六套评测集评分标准.xlsx",
+        "label": "Excel"
+      },
+      {
+        "source": "mai-specs/957-lesson-38-eval-governance-statistics/spec/standards.json",
+        "href": "/resources/lessons/38/standards.json",
+        "label": "JSON"
+      },
+      {
+        "source": "mai-specs/957-lesson-38-eval-governance-statistics/design/EVALOPS_V4_ARCHITECTURE.svg",
+        "href": "/resources/lessons/38/EVALOPS_V4_ARCHITECTURE.svg",
+        "label": "系统架构 SVG"
+      },
+      {
+        "source": "mai-specs/957-lesson-38-eval-governance-statistics/第38课-评测标准管理模板.xlsx",
+        "href": "/resources/lessons/38/第38课-评测标准管理模板.xlsx",
+        "label": "评测标准管理模板"
+      }
+    ]
   }
 ]

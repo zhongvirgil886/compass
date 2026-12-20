@@ -60,6 +60,7 @@ export function ResourceReader() {
   const lesson = selectedLesson ?? lessons[0];
   const selectedArtifact = selectedLesson?.artifacts.find((item) => item.id === params.get("doc"));
   const activeDocument: LessonArtifact = selectedArtifact ?? lesson.artifacts[0];
+  const downloads = catalog.find((entry) => entry.number === lesson.number)?.assets;
   const { markdown } = activeDocument;
   const isGuide = activeDocument.id === "follow-along" || activeDocument.id === "practice-guide";
   const section = selectedArtifact ? params.get("section") : null;
@@ -173,7 +174,10 @@ export function ResourceReader() {
         </nav>
       </aside>
       <section className={styles.document} aria-label={title}>
-        <div className={styles.toolbar}>
+        <div
+          className={styles.toolbar}
+          data-downloads={downloads?.some((item) => "label" in item) || undefined}
+        >
           <button
             type="button"
             onClick={() => setNavigationPreference(!navigationOpen)}
@@ -205,6 +209,18 @@ export function ResourceReader() {
             <a href={documentUrl} download={`Compass-L${lesson.number}-${activeDocument.id}.html`}>
               {markdown ? "下载 HTML" : "下载"}
             </a>
+          )}
+          {downloads?.map((asset) =>
+            "label" in asset && asset.label ? (
+              <a
+                key={asset.href}
+                href={assetUrl(asset.href)}
+                download
+                aria-label={`下载${asset.label}`}
+              >
+                {asset.label}
+              </a>
+            ) : null,
           )}
           {markdown && (
             <a

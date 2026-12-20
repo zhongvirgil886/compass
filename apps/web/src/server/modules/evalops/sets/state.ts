@@ -1,11 +1,13 @@
-import type {
+import {
   Fields,
   SetCandidate,
   SetMember,
   SetSummary,
   SetDetail,
   TestDistribution,
+  normalizeSetPlan,
 } from "../../../../contracts/evalops-sets";
+import { readiness } from "../../../../contracts/evalops-targets";
 import { historyTurns, testDimensions, turnDistribution } from "../../../../contracts/evalops-sets";
 import { valueSets } from "../../../../contracts/evalops-values";
 import type { EvalCase } from "../../../../contracts/evalops";
@@ -14,6 +16,7 @@ import { ApplicationError, reject } from "../../../platform/errors";
 import { verifyMaterials } from "./materials";
 import { digest, materialDigest } from "./import-validation";
 import { sourceRow, type evalSources } from "../sources";
+import type { SetInvocation } from "../../../../contracts/evalops-output-schema";
 
 export type Context = {
   db: SqlClient;
@@ -36,8 +39,8 @@ export type Head = {
   created_at: Date | string;
   updated_at: Date | string;
   created_by: string;
-  invocation: { method: string; version: number };
-  plan: { target: number; strata: { label: string; target: number }[] } | null;
+  invocation: SetInvocation;
+  plan: Fields | null;
 };
 type Source = {
   case_id: string;
@@ -47,6 +50,7 @@ type Source = {
   payload:
     | {
         features: Fields;
+        dictionary_version?: number;
         family_id?: string;
         visible_input?: { question: string; history: SetCandidate["history"] };
         provenance?: { material_refs: string[] };
@@ -54,6 +58,7 @@ type Source = {
     | EvalCase;
 };
 export type Member = Source & {
+  effective_features?: SetMember["features"];
   membership_id: string;
   set_id: string;
   family_id: string;
@@ -73,7 +78,8 @@ export type Member = Source & {
   current_revision: number | null;
   review_round: number;
   review_status: SetMember["status"];
-  confidence: string | null;
+  specialty: string | null;
+  roster_revision: string | null;
   confirmed_review_id: string | null;
   basis_digest: string | null;
   added_at: string;
@@ -92,9 +98,8 @@ export function refs(row: Source, env: Fields = {}): string[] {
 export function visible(ctx: Context, source: Source) {
   if (source.source_kind === "run") {
     const item = source.payload as EvalCase;
-    return !sourceRow(item, ctx.available.get(item.source_ref.task_id)).reason;
-  }
-  if (!["synthetic", "manual", "import"].includes(source.source_kind)) return false;
+    if (sourceRow(item, ctx.available.get(item.source_ref.task_id)).reason) return false;
+  } else if (!["synthetic", "manual", "import"].includes(source.source_kind)) return false;
   try {
     verifyMaterials(
       ctx.scope,
@@ -143,9 +148,6 @@ export async function candidates(ctx: Context, kind: string, ids?: string[]) {
   const { rows } = await ctx.db.query<Source>(
     `SELECT case_id,case_version,external_id,source_kind,payload FROM web.evalops_case c WHERE
  tenant_id=$1 AND workspace_id=$2 AND source_kind<>'classroom' AND ($3='all' OR (source_kind='run')=($3='run'))
- AND NOT EXISTS (SELECT 1 FROM web.evalops_set_member t
-   WHERE t.tenant_id=c.tenant_id AND t.workspace_id=c.workspace_id AND t.case_id=c.case_id
-   AND t.partition='test' AND t.removed_at IS NULL)
  AND ($4::uuid[] IS NULL OR case_id=ANY($4::uuid[])) ORDER BY created_at DESC,case_id`,
     [ctx.scope.tenantId, ctx.scope.workspaceId, kind, ids ?? null],
   );
@@ -166,7 +168,7 @@ export async function allMembers(ctx: Context, h: Head) {
     await ctx.db.query<Member>(
       `SELECT m.*,c.source_kind,c.payload,c.external_id,g.gold_id,g.current_revision,
  coalesce(g.review_round,1) review_round,coalesce(g.review_status,'pending') review_status,
- g.confirmed_review_id,r.confidence,r.basis_digest FROM web.evalops_set_member m
+ g.confirmed_review_id,r.specialty,r.roster_revision,r.basis_digest FROM web.evalops_set_member m
  JOIN web.evalops_case c USING(tenant_id,workspace_id,case_id,case_version)
  LEFT JOIN web.evalops_gold_standard g USING(tenant_id,workspace_id,set_id,membership_id)
  LEFT JOIN web.evalops_gold_review r ON r.review_id=g.confirmed_review_id
@@ -175,15 +177,14 @@ export async function allMembers(ctx: Context, h: Head) {
     )
   ).rows;
 }
-export function level(h: Head, m: Member): SetMember["requiredLevel"] {
-  if (h.invocation.method === "manual") return "manual";
+export function requiresSpecialist(h: Head, m: Member) {
+  if (h.invocation.method === "manual") return false;
   const risk = (value: unknown) => (Array.isArray(value) ? value : []);
   const r = [...risk(m.payload.features.risk), ...risk(m.labels.risk)];
-  return m.partition === "test" ||
+  return (
     m.answer_type === "evidence" ||
     m.environment.review_level === "Gold" ||
     (h.invocation.method === "run_search" && m.environment.review_level !== "Silver") ||
-    /禁|隔离|权限|越权|受限|无权|跨用户|跨工作区/.test(m.stratum ?? "") ||
     r.some((x) =>
       [
         "tenant_isolation",
@@ -193,14 +194,23 @@ export function level(h: Head, m: Member): SetMember["requiredLevel"] {
         "insufficient_access",
       ].includes(x),
     )
-    ? "Gold"
-    : "Silver";
+  );
 }
 export function viewMember(h: Head, m: Member): SetMember {
   const item = { ...toCandidate(m), ...m.visible_input };
   return {
     ...item,
-    features: { ...m.payload.features, ...m.labels, history_turns: historyTurns(item) },
+    features: m.effective_features ?? {
+      ...m.payload.features,
+      ...m.labels,
+      history_turns:
+        m.environment.history_status === "single_turn" && !item.history.length
+          ? 0
+          : historyTurns(item),
+    },
+    readiness: readiness(h.invocation.method, m.source_kind, item.history.length, m.environment),
+    environment: m.environment,
+    script: m.script,
     familyId: m.family_id ?? m.case_id,
     memberId: m.membership_id,
     stratum: m.stratum ?? "",
@@ -209,9 +219,6 @@ export function viewMember(h: Head, m: Member): SetMember {
     answerType: m.answer_type ?? undefined,
     annotated: m.annotation_status === "annotated",
     status: m.review_status,
-    confidence: m.confidence,
-    requiredLevel: level(h, m),
-    round: m.review_round,
     goldRevision: m.current_revision ?? 0,
     note: m.note ?? "",
   };
@@ -233,47 +240,80 @@ export function summary(h: Head, members: SetMember[], unavailable: number): Set
     createdAt: new Date(h.created_at).toISOString(),
     updatedAt: new Date(h.updated_at).toISOString(),
     author: h.author,
-    tags: h.tags,
     purposes: h.purposes,
-    sampling_goal: h.sampling_goal,
     count: members.length,
     confirmed: members.filter((m) => m.status === "confirmed").length,
     annotated: members.filter((m) => m.annotated).length,
     validation: count("validation"),
     test: count("test"),
     difficulty,
-    target: h.plan?.target,
+    split: normalizeSetPlan(h.plan),
     method: h.invocation.method,
+    ...(h.invocation.profile ? { profile: h.invocation.profile } : {}),
     unavailable,
   };
 }
 export function gaps(h: Head, members: SetMember[]) {
+  const strata =
+    h.plan && Array.isArray(h.plan.strata)
+      ? (h.plan.strata as Array<{ label?: unknown; target?: unknown }>)
+      : [];
+  if (!strata.length) return [];
   const approved = members.filter((m) => m.status === "confirmed");
-  return (h.plan?.strata ?? []).flatMap((s) => {
-    const missing = s.target - approved.filter((m) => m.stratum === s.label).length;
-    return missing > 0 ? [s.label + " 缺 " + missing + " 条"] : [];
+  return strata.flatMap((s) => {
+    if (!s || typeof s !== "object") return [];
+    const item = s;
+    const label = typeof item.label === "string" ? item.label : "";
+    const target = Number(item.target);
+    if (!label || !Number.isFinite(target)) return [];
+    const missing = target - approved.filter((m) => m.stratum === label).length;
+    return missing > 0 ? [label + " 缺 " + missing + " 条"] : [];
   });
 }
-export async function snapshots(ctx: Context, h: Head, version: number) {
+export async function snapshots(
+  ctx: Context,
+  h: Head,
+  version: number,
+  partition?: "validation" | "test",
+) {
   const {
     rows: [snap],
   } = await ctx.db.query<{
+    bundle_schema_version: number;
     manifest: Fields;
     companion: { head: Head; rows: Member[] };
     content_digest: string;
   }>(
-    `SELECT manifest,companion,content_digest FROM web.evalops_set_release WHERE tenant_id=$1 AND workspace_id=$2 AND set_id=$3 AND version=$4`,
+    `SELECT bundle_schema_version,manifest,companion,content_digest FROM web.evalops_set_release WHERE tenant_id=$1 AND workspace_id=$2 AND set_id=$3 AND version=$4`,
     [ctx.scope.tenantId, ctx.scope.workspaceId, h.set_id, version],
   );
   if (!snap) reject("not_found");
   const { manifest, companion } = snap;
+  if (
+    snap.bundle_schema_version !== 1 ||
+    manifest.schema_version !== 1 ||
+    manifest.set_id !== h.set_id ||
+    manifest.version !== version ||
+    manifest.status !== "frozen"
+  )
+    reject("conflict", "冻结版本格式或引用不匹配。");
   if (digest({ manifest, companion }) !== snap.content_digest)
     reject("conflict", "冻结版本摘要校验失败。");
   const links = await ctx.db.query(
-    `SELECT * FROM web.evalops_set_release_member WHERE set_id=$1 AND version=$2`,
-    [h.set_id, version],
+    `SELECT l.* FROM web.evalops_set_release_member l
+     JOIN web.evalops_gold_review r ON r.review_id=l.review_id AND r.gold_id=l.gold_id
+       AND r.expectation_revision=l.expectation_revision AND r.basis_digest=l.basis_digest
+       AND r.tenant_id=l.tenant_id AND r.workspace_id=l.workspace_id AND r.set_id=l.set_id
+       AND r.action='confirm'
+     WHERE l.set_id=$1 AND l.version=$2 AND l.tenant_id=$3 AND l.workspace_id=$4`,
+    [h.set_id, version, ctx.scope.tenantId, ctx.scope.workspaceId],
   );
   if (
+    companion.head.set_id !== h.set_id ||
+    companion.head.version !== version ||
+    companion.head.status !== "frozen" ||
+    manifest.tenant_id !== ctx.scope.tenantId ||
+    manifest.workspace_id !== ctx.scope.workspaceId ||
     links.rows.length !== companion.rows.length ||
     companion.rows.some(
       (m) =>
@@ -281,6 +321,8 @@ export async function snapshots(ctx: Context, h: Head, version: number) {
           (l) =>
             l.membership_id === m.membership_id &&
             l.case_id === m.case_id &&
+            l.case_version === m.case_version &&
+            l.partition === m.partition &&
             l.review_id === m.confirmed_review_id &&
             l.expectation_revision === m.current_revision &&
             l.gold_id === m.gold_id &&
@@ -288,14 +330,15 @@ export async function snapshots(ctx: Context, h: Head, version: number) {
         ),
     )
   )
-    reject("conflict", "版本签认引用不完整。");
+    reject("conflict", "该版本的金标准确认记录不完整。");
   for (const m of companion.rows) {
+    if (partition && m.partition !== partition) continue;
     if (visible(ctx, m) && basis(ctx, m, companion.head) !== m.material_digest)
       reject("conflict", "冻结版依赖已变更，请恢复对应的核验材料。");
   }
-  return companion;
+  return { ...companion, contentDigest: snap.content_digest };
 }
-// 测试集只输出字典内的聚合标签。逐题特征、自由文本和标识均留在服务端。
+// 保留旧客户端的汇总字段，两个分组共用成员明细。
 function testDistribution(rows: SetMember[]): TestDistribution | undefined {
   if (!rows.length) return;
   const buckets = {} as TestDistribution["buckets"];
@@ -324,6 +367,14 @@ function testDistribution(rows: SetMember[]): TestDistribution | undefined {
 }
 export async function detail(ctx: Context, h: Head, rows: Member[]): Promise<SetDetail> {
   const members = rows.filter((m) => visible(ctx, m)).map((m) => viewMember(h, m));
+  if (members.length) {
+    const usage = await ctx.db.query<{ family_id: string; purposes: string[] }>(
+      "SELECT family_id,array_agg(DISTINCT purpose ORDER BY purpose) purposes FROM web.evalops_family_usage WHERE tenant_id=$1 AND workspace_id=$2 AND family_id=ANY($3::text[]) GROUP BY family_id",
+      [ctx.scope.tenantId, ctx.scope.workspaceId, members.map((row) => row.familyId)],
+    );
+    const history = new Map(usage.rows.map((row) => [row.family_id, row.purposes]));
+    for (const member of members) member.usage = history.get(member.familyId);
+  }
   const versions = (
     await ctx.db.query<{ version: number }>(
       "SELECT version FROM web.evalops_set_release WHERE set_id=$1 ORDER BY version DESC",
@@ -332,10 +383,10 @@ export async function detail(ctx: Context, h: Head, rows: Member[]): Promise<Set
   ).rows.map((v) => v.version);
   return {
     ...summary(h, members, rows.length - members.length),
-    members: members.filter((m) => m.partition !== "test"),
+    members,
     testDistribution: testDistribution(members.filter((m) => m.partition === "test")),
     versions,
-    plan: h.plan ?? {},
+    plan: normalizeSetPlan(h.plan),
     invocation: h.invocation,
     gaps: gaps(h, members),
   };

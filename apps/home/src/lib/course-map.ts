@@ -596,16 +596,23 @@ export const courseChapters: CourseChapter[] = [
       },
       {
         number: 38,
-        title: "批量评测与多裁判",
+        title: "评测标准设计与治理——评分规则、裁判校准与版本演进",
         engineering: output(
-          ["eval-runner", "multi-grader", "scorecard"],
-          "实现批量执行、多次 Trial、代码 / 环境 / 轨迹 / 模型评分与多维对比。",
+          ["标准库", "评分定义", "版本预览"],
+          "保存评分标准草稿，试评、发布和派生新版本，在任务预览中核对固定版本。",
         ),
         algorithm: output(
-          ["answerJudge", "evidenceJudge", "reportJudge", "PPT 内容评分", "裁判校准"],
-          "用可验证规则做主裁判，语义质量按需由模型与人工校验，度量稳定性。",
+          [
+            "JEV",
+            "Memory Search",
+            "Agentic Search",
+            "Final Answer",
+            "引用角标校验",
+            "引用溯源与原文高亮",
+          ],
+          "定义六套评分规则，分别校准各项权重、档位和通过线。",
         ),
-        acceptance: "自动判断真实完成与表面回答正确的差异，输出质量、安全、成本和时延。",
+        acceptance: "能独立复算六套标准，区分漏标和高亮错行，并能重载修订前的标准。",
       },
       {
         number: 39,

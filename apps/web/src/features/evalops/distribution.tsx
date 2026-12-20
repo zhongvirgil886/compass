@@ -44,7 +44,12 @@ export function Distribution({
           </select>
         </label>
         <small>
-          命中 {pool.total} 条 · {filter ? "点击分布条筛选" : "按全部命中统计"}
+          <span className="eval-count" role="status">
+            {pool.total === pool.available
+              ? `共 ${pool.total} 条`
+              : `命中 ${pool.total} / ${pool.available} 条`}
+          </span>{" "}
+          · {filter ? "点击分布条筛选" : "按全部命中统计"}
         </small>
         {byKey.get(active.key)?.multiple && <small>一条样本可计入多个分组</small>}
       </div>

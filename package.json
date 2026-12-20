@@ -34,6 +34,7 @@
     "db:up": "docker compose -f deploy/compose/compose.yaml up -d --wait postgres",
     "db:down": "docker compose -f deploy/compose/compose.yaml down",
     "db:migrate": "node scripts/tasks.mjs db:migrate",
+    "evalops:v4:migrate": "node scripts/tasks.mjs evalops:v4:migrate",
     "db:seed": "node scripts/tasks.mjs seed",
     "smoke": "node scripts/smoke.mjs",
     "dev:home": "pnpm dev --filter=home",

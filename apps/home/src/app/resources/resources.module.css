@@ -125,8 +125,15 @@
     z-index: 2;
     box-shadow: 8px 0 24px #172c2514;
   }
+  .toolbar[data-downloads] .currentTitle {
+    display: none;
+  }
+  .toolbar[data-downloads] {
+    justify-content: space-between;
+  }
   .toolbar {
     gap: 10px;
+    flex-wrap: wrap;
     padding: 8px;
   }
 }

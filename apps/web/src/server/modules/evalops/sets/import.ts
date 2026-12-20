@@ -7,6 +7,7 @@ import type { SqlClient } from "../../../platform/db";
 import { auditEvalOps } from "../store";
 import { verifyMaterials } from "./materials";
 import {
+  currentV4Gold,
   digest,
   materialDigest,
   parsePackage,
@@ -194,12 +195,11 @@ async function buildPlan(
       active.rows.some(
         (r) =>
           (r.case_id === c.id && r.family_id !== c.item.family_id) ||
-          (r.family_id === c.item.family_id &&
-            ((r.partition !== "unassigned" &&
-              item.partition !== "unassigned" &&
-              r.partition !== item.partition) ||
-              (item.partition === "test" && r.exposure !== "clear") ||
-              (r.partition === "test" && item.exposure !== "clear"))),
+          (r.set_id === set.id &&
+            r.family_id === c.item.family_id &&
+            r.partition !== "unassigned" &&
+            item.partition !== "unassigned" &&
+            r.partition !== item.partition),
       )
     )
       conflict(path, "同一题源的母题归属或分组与已有成员冲突。");
@@ -411,6 +411,11 @@ async function persist(
       ],
     );
     if (inserted.rowCount !== 1) conflict("/members", "无法解析题源。");
+    if (m.exposure === "exposed")
+      await db.query(
+        "INSERT INTO web.evalops_family_usage(tenant_id,workspace_id,set_id,membership_id,family_id,purpose) VALUES($1,$2,$3,$4,$5,'exposed') ON CONFLICT DO NOTHING",
+        [...args, set.id, id, c.item.family_id],
+      );
   }
   const result = { ...receipt, batch_id: batchId, mapping };
   await db.query(
@@ -444,7 +449,7 @@ async function persist(
         batchId,
         material,
         p.proposer_ref ?? null,
-        p.payload,
+        currentV4Gold(p.payload),
         JSON.stringify(p.evidence_refs),
         JSON.stringify(p.checks),
       ],

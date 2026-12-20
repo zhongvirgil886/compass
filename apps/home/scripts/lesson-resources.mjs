@@ -8,6 +8,7 @@ const EXTERNAL_HREF = /^(?:[a-z][a-z0-9+.-]*:|\/|#)/i;
 
 // Bundle only the local dependencies explicitly declared for a single-file download.
 async function inlineLessonAssets(html, source, assets) {
+  const downloads = new Map();
   const replacements = new Map();
   for (const file of assets) {
     const href = path.relative(path.dirname(source), file).split(path.sep).join("/");
@@ -22,6 +23,10 @@ async function inlineLessonAssets(html, source, assets) {
           `<script>${bytes.toString("utf8").replace(/<\/script/gi, "<\\/script")}</script>`,
         );
         break;
+      case ".xlsx":
+        // The prototype creates its download link inside the bundled script.
+        downloads.set(href, bytes);
+        break;
       case ".svg":
         replacements.set(href, `src="data:image/svg+xml;base64,${bytes.toString("base64")}"`);
         break;
@@ -29,7 +34,7 @@ async function inlineLessonAssets(html, source, assets) {
         throw new Error("Unsupported inline asset: " + file);
     }
   }
-  const bundled = html.replace(
+  let bundled = html.replace(
     /<link rel="stylesheet" href="([^"]+)"\s*\/?>|<script src="([^"]+)"><\/script>|src="([^"]+\.svg)"/g,
     (_, css, js, svg) => {
       const href = css ?? js ?? svg;
@@ -41,6 +46,16 @@ async function inlineLessonAssets(html, source, assets) {
   );
   if (replacements.size)
     throw new Error("Unused inline assets: " + [...replacements.keys()].join(", "));
+  for (const [href, bytes] of downloads) {
+    const link = 'href="' + href + '"';
+    if (!bundled.includes(link)) throw new Error("Missing workbook link: " + href);
+    bundled = bundled.replaceAll(
+      link,
+      'href="data:application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;base64,' +
+        bytes.toString("base64") +
+        '"',
+    );
+  }
   return bundled;
 }
 

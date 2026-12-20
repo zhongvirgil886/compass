@@ -170,7 +170,7 @@ test("only a platform grant enables the workspace EvalOps page and revocation cl
     ).toHaveAttribute("aria-current", "page");
     await expect(product.locator(".breadcrumb")).toHaveText("管理与治理 / EvalOps");
     await expect(product.getByRole("link", { name: "组织设置" })).toHaveCount(0);
-    expect((await member.request.get(endpoint)).status()).toBe(200);
+    expect((await member.request.get(endpoint, { maxRetries: 1 })).status()).toBe(200);
     await product.getByRole("link", { name: "特征字典" }).click();
     await expect(product.getByText(/当前工作区暂无可见候选样本/)).toBeVisible();
     await product.getByRole("button", { name: "所属部门", exact: true }).click();
@@ -178,7 +178,15 @@ test("only a platform grant enables the workspace EvalOps page and revocation cl
       "暂无可见候选样本，入库后可查看覆盖率。",
     );
     await expect(product.getByText("当前工作区暂无可见取值。")).toBeVisible();
+    const standards = await member.newPage();
+    await standards.goto("/t/xinghe/w/dianshang/admin/evalops#rules");
+    await standards.getByRole("button", { name: "新建标准" }).click();
+    await standards.locator("#r-method").selectOption("run_answer");
+    await expect(standards.locator(".rule-edit")).toBeVisible();
     await changeGrant(page, false);
+    expect((await member.request.get(`/api/web/v1/evalops/standards?${scope}`)).status()).toBe(403);
+    await expect(standards.locator(".evalops")).toHaveCount(0, { timeout: 22000 });
+    await expect(standards.getByRole("dialog")).toHaveCount(0);
     expect((await member.request.get(endpoint)).status()).toBe(403);
     expect((await member.request.get(choices)).status()).toBe(403);
     expect((await member.request.get(coverage)).status()).toBe(403);
