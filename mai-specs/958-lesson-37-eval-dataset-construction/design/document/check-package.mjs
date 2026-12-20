@@ -176,9 +176,17 @@ if (process.argv.length > 2) {
   process.exit(process.exitCode ?? 0);
 }
 
-const setV1 = read("schema/set-v1.schema.json").properties;
+const setV1 = read("schema/set-v1.schema.json");
+const validateSet = ajv.compile(setV1);
+const draft = read("schema/example-set.json");
+assert(validateSet(draft), ajv.errorsText(validateSet.errors));
+assert(validateSet({ ...draft, status: "frozen" }), "已分组的成员可以进入冻结清单");
+const pending = structuredClone(draft);
+pending.members[0].partition = "unassigned";
+assert(validateSet(pending), "草稿允许未分组成员");
+assert(!validateSet({ ...pending, status: "frozen" }), "冻结前必须完成分组");
 for (const field of ["name", "description", "purposes", "sampling_goal", "tags"]) {
-  assert.deepEqual(schema.$defs.set.properties[field], setV1[field]);
+  assert.deepEqual(schema.$defs.set.properties[field], setV1.properties[field]);
 }
 const { topics } = read("cases/topics.json");
 const features = ajv.compile(schema.$defs.features);

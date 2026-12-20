@@ -119,18 +119,30 @@ async function publishEvalOpsLesson(t, lesson) {
   return { root, fixture, read };
 }
 
-test("lesson 36 distributes three offline EvalOps pages and preserves the prototype script order", async (t) => {
+function checkRetrospective(html, number) {
+  assert.match(html, new RegExp(`第 ${number} 课 .*SDD 全链路踩坑与调优复盘`));
+  assert.equal(html.match(/<svg\b/g)?.length, 2);
+  for (const stage of ["prd", "design", "implementation"]) {
+    assert.ok(html.includes(`data-stage="${stage}"`));
+    assert.ok(html.includes(`data-target="${stage}"`));
+  }
+  assert.match(html, /data-target="all"/);
+}
+
+test("lesson 36 distributes four offline EvalOps pages and preserves the prototype script order", async (t) => {
   const lesson = lessons.find((item) => item.number === 36);
   assert.deepEqual(
     lesson.artifacts.map((item) => item.id),
-    ["technical-design", "features", "ui-prototype"],
+    ["technical-design", "features", "ui-prototype", "sdd-retrospective"],
   );
-  const [design, features, prototype] = lesson.artifacts;
+  const [design, features, prototype, retrospective] = lesson.artifacts;
   const { root, fixture, read } = await publishEvalOpsLesson(t, lesson);
   for (const item of lesson.artifacts) {
     const html = await read(item);
     assert.doesNotMatch(html, /<script\b[^>]*\bsrc=|<link\b[^>]*\brel="stylesheet"/i);
-    if (item === prototype) {
+    if (item === retrospective) {
+      checkRetrospective(html, lesson.number);
+    } else if (item === prototype) {
       assert.match(html, /src="data:image\/svg\+xml;base64,/);
       assert.match(html, /\.app-shell\s*\{/);
       const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((match) => match[1]);
@@ -165,16 +177,18 @@ test("lesson 37 distributes the design, AI guide with prompts and offline gold r
   const lesson = lessons.find((item) => item.number === 37);
   assert.deepEqual(
     lesson.artifacts.map((item) => item.id),
-    ["technical-design", "ai-dataset-guide", "ui-prototype"],
+    ["technical-design", "ai-dataset-guide", "ui-prototype", "sdd-retrospective"],
   );
   assert.equal(lesson.guide.id, "practice-guide");
   assert.equal(lesson.guide.href, "/follow-along/library/references-eval-datasets.html");
-  const [design, guide, prototype] = lesson.artifacts;
+  const [design, guide, prototype, retrospective] = lesson.artifacts;
   const { root, read } = await publishEvalOpsLesson(t, lesson);
   for (const item of lesson.artifacts) {
     const html = await read(item);
     assert.doesNotMatch(html, /<script\b[^>]*\bsrc=|<link\b[^>]*\brel="stylesheet"/i);
-    if (item !== prototype) {
+    if (item === retrospective) {
+      checkRetrospective(html, lesson.number);
+    } else if (item !== prototype) {
       assert.match(html, /class="lesson-controls"/);
       assert.equal(
         await read(item.markdown),
@@ -182,9 +196,103 @@ test("lesson 37 distributes the design, AI guide with prompts and offline gold r
       );
     }
   }
-  assert.match(await read(design), /从经营问题到可复用的评测集/);
-  const appendix = (await read(guide)).split("开发对话中的关键 Prompt 原文</h2>")[1];
-  assert.equal(appendix.match(/class="code-block prompt"/g)?.length, 18);
+  const technical = await read(design);
+  assert.match(technical, /从经营问题到可复用的评测集/);
+  assert.equal(technical.match(/class="diagram-stage"/g)?.length, 5);
+  assert.match(technical, /变更文件清单<\/h2>/);
+  assert.match(technical, /class="hljs-attr"/);
+  const data = technical.match(
+    /<script type="application\/json" id="document-data">([\s\S]*?)<\/script>/,
+  );
+  assert.ok(data);
+  const { codes } = JSON.parse(data[1]);
+  assert.match(technical, /核心数据结构与存储规范/);
+  assert.match(technical, /class="hljs-comment">\/\/ [^<]*[\u4e00-\u9fff]/u);
+  assert.match(technical, /<details class="storage-detail">\s*<summary[^>]*>按方法查阅 expected/);
+  const types = codes.filter((code) => code.includes("type ")).join("\n");
+  for (const name of [
+    "SetRow",
+    "Plan",
+    "Invocation",
+    "ReviewPolicy",
+    "MemberRow",
+    "Labels",
+    "MetricCheck",
+    "VisibleInput",
+    "ScriptEvent",
+    "ReplayEnvironment",
+    "GoldRow",
+    "ProposalRow",
+    "GoldPayload",
+    "GoldRevision",
+    "MaterialSnapshot",
+    "GoldReview",
+    "Manifest",
+    "Companion",
+    "ReleaseMember",
+  ])
+    assert.ok(types.includes("type " + name), name);
+  const examples = codes.filter((code) => code.startsWith("{")).map((code) => JSON.parse(code));
+  assert.ok(examples.every((value) => !value.$schema));
+  const { invocation, plan } = examples.find((item) => item.plan);
+  const { payload } = examples.find((item) => item.payload);
+  const { visible_input } = examples.find((item) => item.visible_input && !item.case_id);
+  const snapshot = examples.find((item) => item.case_id);
+  const manifest = examples.find((item) => item.status === "frozen");
+  assert.equal(plan.target, plan.validation + plan.test);
+  assert.equal(payload.method, invocation.method);
+  assert.equal(payload.method_version, invocation.version);
+  assert.deepEqual(snapshot.visible_input, visible_input);
+  assert.equal(manifest.members[0].case_id, snapshot.case_id);
+  assert.equal(manifest.members[0].case_version, snapshot.case_version);
+  const prompts = await read(guide);
+  assert.equal(prompts.match(/class="diagram-stage"/g)?.length, 1);
+  const markdown = await read(guide.markdown);
+  const sourcePrompts = [...markdown.matchAll(/^`{3}text [^\n]+\n([\s\S]*?)^`{3}$/gm)].map(
+    ([, body]) => body,
+  );
+  const guideData = prompts.match(
+    /<script type="application\/json" id="document-data">([\s\S]*?)<\/script>/,
+  );
+  assert.ok(guideData);
+  const guideCodes = JSON.parse(guideData[1]).codes;
+  const copied = [...prompts.matchAll(/data-copy="(\d+)">复制提示词<\/button>/g)].map(
+    ([, id]) => guideCodes[id],
+  );
+  assert.deepEqual(copied, sourcePrompts);
+  assert.equal(prompts.match(/class="code-block prompt"/g)?.length, sourcePrompts.length);
+  const question = copied.findIndex((body) => body.includes("先不着急改东西"));
+  assert.ok(
+    question >= 0 && copied.findIndex((body) => body.includes("我认可这个方案")) > question,
+  );
+  assert.match(prompts, /金标准都已经有了[\s\S]*?class="reply"[\s\S]*?我没有看到啊/);
+  assert.match(markdown, /就加这一个吧[\s\S]*?## 调优复盘[\s\S]*?`{3}mermaid/);
+  assert.doesNotMatch(prompts, /C080|六步构建/);
+  const bank = prompts.slice(
+    prompts.indexOf('<div class="question-bank">'),
+    prompts.indexOf("</article>"),
+  );
+  assert.equal(bank.match(/role="tab"/g)?.length, 4);
+  assert.equal(bank.match(/role="tabpanel"/g)?.length, 4);
+  const tables = [...bank.matchAll(/<table aria-label="([^"]+)">([\s\S]*?)<\/table>/g)];
+  assert.equal(tables.length, 4);
+  for (const [i, [name, validated, drafts]] of [
+    ["JEV 意图分流", 93, 60],
+    ["Memory Search", 33, 20],
+    ["Agentic Search", 21, 12],
+    ["端到端回答", 33, 20],
+  ].entries()) {
+    const [, label, table] = tables[i];
+    assert.equal(label, name);
+    assert.equal(table.match(/<th scope="col">/g)?.length, 3);
+    assert.equal(table.match(/class="draft"/g)?.length, drafts);
+    assert.equal(table.match(/class="question-tags"/g)?.length, validated + drafts);
+    assert.ok(markdown.includes(`### ${name} · ${validated + drafts} 题`));
+    for (const turns of [5, 10, 20]) assert.ok(table.includes(`>${turns} 轮历史</span>`));
+  }
+  assert.equal(tables[0][2].match(/<strong>[^<]+<\/strong>/g)?.length, 153);
+  assert.match(tables[0][2], /经营指标快查/);
+  assert.match(tables[1][2], /用支付渠道和支付流水号去重/);
   const demo = await read(prototype);
   assert.match(demo, /src="data:image\/svg\+xml;base64,/);
   assert.match(demo, /id="gold-sheet"/);

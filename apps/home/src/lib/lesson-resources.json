@@ -909,6 +909,12 @@
           "mai-specs/959-lesson-36-agent-eval-design/spec/prototype/run-review.js",
           "mai-specs/959-lesson-36-agent-eval-design/spec/prototype/evalops.js"
         ]
+      },
+      {
+        "id": "sdd-retrospective",
+        "title": "第 36 课 · SDD 全链路踩坑与调优复盘",
+        "source": "mai-specs/959-lesson-36-agent-eval-design/review/sdd_retrospective.html",
+        "href": "/resources/lessons/36/sdd-retrospective.html"
       }
     ],
     "assets": [
@@ -972,6 +978,12 @@
           "mai-specs/958-lesson-37-eval-dataset-construction/spec/prototype/sets.js",
           "mai-specs/958-lesson-37-eval-dataset-construction/spec/prototype/evalops.js"
         ]
+      },
+      {
+        "id": "sdd-retrospective",
+        "title": "第 37 课 · SDD 全链路踩坑与调优复盘",
+        "source": "mai-specs/958-lesson-37-eval-dataset-construction/review/sdd_retrospective.html",
+        "href": "/resources/lessons/37/sdd-retrospective.html"
       }
     ]
   }

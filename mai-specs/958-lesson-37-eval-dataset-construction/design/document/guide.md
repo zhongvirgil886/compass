@@ -1,771 +1,1049 @@
-## 1. 总体方案
+## 1. 总体架构
 
-**先用模型分批出题，独立校验后通过脚本写入 Web 草稿，再由复核人在通用评测集里逐项签认。** 首版 260 道题均可离线生产。制题模型只生成题面和建议。计算结果、权限边界和应有行为分别从获准的独立材料取得。真实任务保留第 36 课的原入口，两条路径在候选库汇合。
-
-```mermaid 题目从哪里来，评测版本交给谁
-flowchart TB
-  Q["260 个题位 · 239 个公开母题族"] --> D["按族分成 27 批<br/>模型生成题面与成员建议"]
-  D --> C["独立校验 · 对照分歧<br/>分波次打包"]
-  C --> V["Web 脚本预检与事务导入<br/>离线 Case v3"]
-  R["第 36 课 · 已结算 Run"] -->|回查与去重| T["运行 Case v2"]
-  V --> K["通用候选库<br/>固定 Case 修订"]
-  T --> K
-  K --> M["Web · 通用评测集草稿<br/>分组、特征、调用与成员预期"]
-  M --> G["成员金标准<br/>独立稿、判定稿与复核回执"]
-  E["独立目录、语料、账本与权限回执"] --> G
-  G -->|人工确认与预检| F["按集合逐份冻结<br/>清单 v1 与同版配套资料"]
-  F --> N["后续课程按版本和非空组读取"]
+```diagram-svg 从两种题源到一份冻结版本
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 526" font-family="-apple-system, BlinkMacSystemFont, PingFang SC, Microsoft YaHei, sans-serif">
+<title>从两种题源到一份冻结版本</title>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#23624f"/></marker></defs>
+<rect x="4" y="5" width="1072" height="116" rx="16" fill="#f6f9fa" stroke="#dae6eb"/>
+<rect x="4" y="160" width="1072" height="184" rx="16" fill="#f4f8f4" stroke="#d2e2d8"/>
+<rect x="4" y="385" width="1072" height="136" rx="16" fill="#f5f7f3" stroke="#d2e2d8"/>
+<text x="74" y="55" text-anchor="middle" font-size="19" fill="#265979" font-weight="700">输入</text>
+<text x="74" y="80" text-anchor="middle" font-size="14" fill="#466459" font-weight="500">题源与操作</text>
+<text x="74" y="241" text-anchor="middle" font-size="20" fill="#23624f" font-weight="700">Web</text>
+<text x="74" y="266" text-anchor="middle" font-size="14" fill="#466459" font-weight="500">业务与权限</text>
+<text x="74" y="445" text-anchor="middle" font-size="16" fill="#23624f" font-weight="700">PostgreSQL</text>
+<text x="74" y="469" text-anchor="middle" font-size="14" fill="#466459" font-weight="600" font-family="SFMono-Regular,Consolas,monospace">web/main</text>
+<rect x="153" y="23" width="287" height="80" rx="12" fill="#eaf3f9" stroke="#aecbda"/><text x="296.5" y="55" text-anchor="middle" font-size="18" fill="#265979" font-weight="700">离线制题 · CLI</text><text x="296.5" y="81" text-anchor="middle" font-size="15" fill="#466459" font-weight="500">题面、环境、脚本与 AI 建议</text>
+<rect x="459" y="23" width="287" height="80" rx="12" fill="#eaf3f9" stroke="#aecbda"/><text x="602.5" y="55" text-anchor="middle" font-size="18" fill="#265979" font-weight="700">运行取样 · Agent</text><text x="602.5" y="81" text-anchor="middle" font-size="15" fill="#466459" font-weight="500">从 agent/main 读取已结算任务</text>
+<rect x="765" y="23" width="287" height="80" rx="12" fill="#eaf3f9" stroke="#aecbda"/><text x="908.5" y="55" text-anchor="middle" font-size="18" fill="#265979" font-weight="700">管理界面 · Web</text><text x="908.5" y="81" text-anchor="middle" font-size="15" fill="#466459" font-weight="500">建集、标注、复核、发布</text>
+<path d="M296 103 V183" stroke="#23624f" stroke-width="1.8" fill="none" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="256" y="130" width="80" height="23" rx="6" fill="#fff" stroke="none"/><text x="296" y="147" text-anchor="middle" font-size="14" fill="#23624f" font-weight="600">导入脚本</text>
+<path d="M602 103 V183" stroke="#23624f" stroke-width="1.8" fill="none" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="553" y="130" width="98" height="23" rx="6" fill="#fff" stroke="none"/><text x="602" y="147" text-anchor="middle" font-size="14" fill="#23624f" font-weight="600">内部 HTTP</text>
+<path d="M909 103 V183" stroke="#23624f" stroke-width="1.8" fill="none" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="864" y="130" width="90" height="23" rx="6" fill="#fff" stroke="none"/><text x="909" y="147" text-anchor="middle" font-size="14" fill="#23624f" font-weight="600">管理 API</text>
+<rect x="153" y="184" width="899" height="37" rx="8" fill="#23624f" stroke="none"/>
+<text x="602" y="209" text-anchor="middle" font-size="16" fill="#fff" font-weight="650">EvalOps  ·  校验租户、工作区、操作人和来源权限</text>
+<path d="M252 221 V243" stroke="#23624f" stroke-width="1.8" fill="none" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M486 221 V243" stroke="#23624f" stroke-width="1.8" fill="none" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M720 221 V243" stroke="#23624f" stroke-width="1.8" fill="none" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M954 221 V243" stroke="#23624f" stroke-width="1.8" fill="none" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="153" y="244" width="198" height="80" rx="12" fill="#e8f3ed" stroke="#9cc4b1"/><text x="252" y="276" text-anchor="middle" font-size="18" fill="#23624f" font-weight="700">候选样本库</text><text x="252" y="302" text-anchor="middle" font-size="15" fill="#466459" font-weight="500">固定 Case 与题源版本</text>
+<rect x="387" y="244" width="198" height="80" rx="12" fill="#e8f3ed" stroke="#9cc4b1"/><text x="486" y="276" text-anchor="middle" font-size="18" fill="#23624f" font-weight="700">评测集管理</text><text x="486" y="302" text-anchor="middle" font-size="15" fill="#466459" font-weight="500">按集合新增成员</text>
+<rect x="621" y="244" width="198" height="80" rx="12" fill="#fcf3e4" stroke="#dec19b"/><text x="720" y="276" text-anchor="middle" font-size="18" fill="#905316" font-weight="700">金标准复核</text><text x="720" y="302" text-anchor="middle" font-size="15" fill="#466459" font-weight="500">分开保存建议与签认</text>
+<rect x="855" y="244" width="198" height="80" rx="12" fill="#e8f3ed" stroke="#9cc4b1"/><text x="954" y="276" text-anchor="middle" font-size="18" fill="#23624f" font-weight="700">版本管理</text><text x="954" y="302" text-anchor="middle" font-size="15" fill="#466459" font-weight="500">预检、冻结与重载</text>
+<path d="M351 284 h34" stroke="#23624f" stroke-width="1.8" fill="none" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M585 284 h34" stroke="#23624f" stroke-width="1.8" fill="none" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M819 284 h34" stroke="#23624f" stroke-width="1.8" fill="none" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M252 324 V409" stroke="#23624f" stroke-width="1.8" fill="none" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M486 324 V409" stroke="#23624f" stroke-width="1.8" fill="none" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M720 324 V409" stroke="#23624f" stroke-width="1.8" fill="none" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M954 324 V409" stroke="#23624f" stroke-width="1.8" fill="none" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="207" y="354" width="90" height="23" rx="6" fill="#fff" stroke="none"/><text x="252" y="371" text-anchor="middle" font-size="14" fill="#23624f" font-weight="600">写入或复用</text>
+<rect x="441" y="354" width="90" height="23" rx="6" fill="#fff" stroke="none"/><text x="486" y="371" text-anchor="middle" font-size="14" fill="#23624f" font-weight="600">关联题源</text>
+<rect x="675" y="354" width="90" height="23" rx="6" fill="#fff" stroke="none"/><text x="720" y="371" text-anchor="middle" font-size="14" fill="#23624f" font-weight="600">按成员修订</text>
+<rect x="909" y="354" width="90" height="23" rx="6" fill="#fff" stroke="none"/><text x="954" y="371" text-anchor="middle" font-size="14" fill="#23624f" font-weight="600">按版本固定</text>
+<rect x="153" y="410" width="198" height="80" rx="12" fill="#e8f3ed" stroke="#9cc4b1"/><text x="252" y="442" text-anchor="middle" font-size="18" fill="#23624f" font-weight="700">题源与批次</text><text x="252" y="468" text-anchor="middle" font-size="15" fill="#466459" font-weight="500">case · import_batch</text>
+<rect x="387" y="410" width="198" height="80" rx="12" fill="#e8f3ed" stroke="#9cc4b1"/><text x="486" y="442" text-anchor="middle" font-size="18" fill="#23624f" font-weight="700">集合与成员</text><text x="486" y="468" text-anchor="middle" font-size="15" fill="#466459" font-weight="500">set · set_member</text>
+<rect x="621" y="410" width="198" height="80" rx="12" fill="#fcf3e4" stroke="#dec19b"/><text x="720" y="442" text-anchor="middle" font-size="18" fill="#905316" font-weight="700">判定稿与复核记录</text><text x="720" y="468" text-anchor="middle" font-size="15" fill="#466459" font-weight="500">gold_revision · gold_review</text>
+<rect x="855" y="410" width="198" height="80" rx="12" fill="#e8f3ed" stroke="#9cc4b1"/><text x="954" y="442" text-anchor="middle" font-size="18" fill="#23624f" font-weight="700">冻结清单与明细</text><text x="954" y="468" text-anchor="middle" font-size="15" fill="#466459" font-weight="500">set_release · 成员快照</text>
+<text x="603" y="511" text-anchor="middle" font-size="14" fill="#466459" font-weight="500">管理数据由 Web 写入。运行原文与轨迹留在 Agent 库，回看时重新验权。</text>
+</svg>
 ```
 
-Web 保留候选库、特征字典和从运行入库。`#sets` 已接入通用集合管理、成员预期、版本发布和可用性检查。原型中的示例继续用于交互演示。脚本与手工操作共用 Web 领域校验和建集逻辑。浏览器不导入课程文件，应用启动不写预置记录。
+**同一道销售额问题**可以同时进入搜索集与回答集。搜索集检查 Agent 是否先追问口径，回答集检查确认收入的金额。两次入集各有一个 `membership_id`，分别保存预期和签认。
 
-| 集合                    | 验证 / 独立测试目标 | 本集只判断什么         | 首次要拿到的材料                                     |
-| ----------------------- | ------------------- | ---------------------- | ---------------------------------------------------- |
-| E01 JEV 意图分流 · 150  | 90 / 60             | 该走哪个二级场景       | 发布目录、必要前文、目标与易混项                     |
-| E02 Memory Search · 50  | 30 / 20             | 此人此时可以检索到什么 | 隔离语料、身份、时点、排序与禁返集合                 |
-| E03 Agentic Search · 30 | 18 / 12             | 如何找齐信息并适时停止 | 来源、核验点、预算与终态                             |
-| E04 端到端回答 · 50     | 30 / 20             | 最终交付是否满足需要   | 普通 20 题的必要要点，循证 30 题的独立事实或受限条件 |
+## 2. 数据库 ER 图
 
-这四份合计 168 个验证成员、112 个独立测试名额。241 道题只用一次，18 道各用两次，C080 用三次。**260 是计划去重题量，280 是复核工作量**。前文准备、失败重做、后续模型试次另外统计。第 38 课制定打分方法，第 39 课调用被测对象，第 40 课接回归。制题模型在离线阶段单独调用。脚本入库、独立作答、预检、发布和重载均不调用被测对象。
+`web/main` 从 `0013` 升至 `0014_evalops_sets`，扩展候选表，新增 10 张表。图中列出关键字段，省略公共的租户、工作区和审计列。箭头由被引用表指向引用表，N 表示零至多条。PK 为主键，FK 为外键，U 为唯一约束。
 
-## 2. 题源、成员与金标准
-
-### 同一道题，三份金标准
-
-C080 问“11 月 17 日那周的销售额是多少？”一次入库即可支撑三种判定。用下面的教学代号走一遍数据关系。
-
-| 固定题源       | 集合与成员代次 | 金标准 | 某次发布固定的内容                                        |
-| -------------- | -------------- | ------ | --------------------------------------------------------- |
-| 同一 Case 修订 | E01 · M1       | G1     | G1 第 1 稿，核对目标 SC-01 和易混项 SC-02，引用签认 V01   |
-| 同一 Case 修订 | E03 · M2       | G2     | G2 第 1 稿，核对选择前零派发与停止条件，引用签认 V02      |
-| 同一 Case 修订 | E04 · M3       | G3     | G3 第 2 稿，核对确认收入 79,510.35 元及范围，引用签认 V03 |
-
-如果 E04 下一版只纠正取数依据，M3 和 G3 保留，新增 G3 第 3 稿并重审。旧版仍读第 2 稿和 V03。E01、E03 的确认不变。若从 E04 移除后重新加入，同一个 Case 取得新成员代次，重新制标。此处 M、G、V 仅演示关系，未实际入库。
-
-**金标准有自己的身份和修订。** 一个成员从加入到移除构成一次连续入选，期间最多对应一个 `gold_id`。金标准记录应当如何判定，`Gold` 和 `Silver` 表示人工确认的可信度。通用自建集也能保存金标准，可按普通人工流程确认，等级留空。整批四集按计划全部建成时有 280 个在用成员，对应 280 份在用金标准，修订和复核记录可以更多。
-
-| 对象           | 如何定位                             | 谁负责                                                                                    |
-| -------------- | ------------------------------------ | ----------------------------------------------------------------------------------------- |
-| 选题与母题     | `topic_id / family_id`               | 公开位置用于分工。实际题号、实际母题、替换原因按获准输入和取材记录登记                    |
-| 候选 Case      | `scope + case_id + case_version`     | 扩展 `evalops_case`，Run 采用 v2，离线输入采用 v3。两者复用字典 v2，`gold` 维持 JSON null |
-| 评测集与成员   | `scope + set_id + membership_id`     | 当前集合管理一次入选的分组、标注、输入、脚本和环境，固定 Case 修订                        |
-| 金标准与判定稿 | `gold_id + expectation_revision`     | 复核人维护分项预期、依据和适用条件。修订从 1 递增，提交后只追加                           |
-| 复核记录       | `review_id`                          | 独立稿、退回、签认分别记录。每次签认只认定一个明确修订                                    |
-| 已发布成员     | `scope + set_id + version + case_id` | 冻结时固定成员代次、金标修订、签认回执和同版资料。按成员取回当时的判断                    |
-
-### 业务关系与数据库边界
-
-Web 在 `web/main` 的 `web` schema 扩展现有候选表并新增十张表。三幅图分别展示集合管理、制标和导入。重复出现的表是同一实体。图中展示主要属性，公共范围、外键和其余字段见下表。
-
-```mermaid 从题源入选到按版锁定成员
-%%{init: {"themeCSS": ".edgeLabel .label text { fill: #20372a } .edgeLabel rect.background { fill: #fff }"}}%%
-erDiagram
-  evalops_case ||--o{ evalops_set_member : "同题可入多集"
-  evalops_set ||--o{ evalops_set_member : "记录历次入选"
-  evalops_set ||--o{ evalops_set_change : "命令回执"
-  evalops_set ||--o{ evalops_set_release : "逐版冻结"
-  evalops_set_member ||--o{ evalops_set_release_member : "同一代次可沿用"
-  evalops_set_release ||--|{ evalops_set_release_member : "固定成员与签认"
-  evalops_case {
-    uuid case_id PK "现有题源"
-    int case_version "固定修订"
-    text source_kind "来源分支"
-    text task_id "仅运行与旧样例"
-  }
-  evalops_set {
-    uuid set_id PK "集合"
-    text name "工作区内唯一"
-    int version "当前版"
-    int revision "编辑修订"
-    text status "草稿或冻结"
-  }
-  evalops_set_member {
-    uuid membership_id PK "一次入选"
-    uuid set_id FK "归属集合"
-    uuid case_id FK "候选"
-    int case_version "题源修订"
-    text partition "所属分组"
-    timestamptz removed_at "移除时间"
-  }
-  evalops_set_change {
-    uuid change_id PK "变更"
-    uuid request_id "幂等键"
-    text action "操作"
-  }
-  evalops_set_release {
-    uuid set_id PK,FK "归属集合"
-    int version PK "版号"
-    text content_digest "发布包摘要"
-  }
-  evalops_set_release_member {
-    uuid set_id PK,FK "集合"
-    int version PK,FK "版号"
-    uuid case_id PK "题源"
-    uuid membership_id FK "成员代次"
-    uuid gold_id FK "金标准"
-    int expectation_revision FK "签认稿"
-    uuid review_id FK "签认回执"
-  }
+```diagram-svg ER ①  ·  题源复用、入集与导入回执
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 596" font-family="-apple-system, BlinkMacSystemFont, PingFang SC, Microsoft YaHei, sans-serif">
+<title>ER ①  ·  题源复用、入集与导入回执</title>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#23624f"/></marker></defs>
+<rect x="12" y="16" width="292" height="242" rx="12" fill="#fff" stroke="#aecbda"/><rect x="13" y="17" width="290" height="62" rx="11" fill="#eaf3f9" stroke="none"/><text x="26" y="40" text-anchor="start" font-size="15" fill="#265979" font-weight="700">候选题源 · 复用已有表</text><text x="26" y="64" text-anchor="start" font-size="15" fill="#265979" font-weight="650" font-family="SFMono-Regular,Consolas,monospace">evalops_case</text><text x="27" y="102" text-anchor="start" font-size="12" fill="#265979" font-weight="700">PK</text><text x="74" y="102" text-anchor="start" font-size="14" fill="#173e34" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">case_id</text><text x="291" y="102" text-anchor="end" font-size="13" fill="#466459" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">uuid</text><path d="M25 111 h266" stroke="#789689" stroke-width=".45" fill="none" stroke-linejoin="round" stroke-dasharray="6 5"/><text x="27" y="130" text-anchor="start" font-size="12" fill="#265979" font-weight="700"></text><text x="74" y="130" text-anchor="start" font-size="14" fill="#173e34" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">case_version</text><text x="291" y="130" text-anchor="end" font-size="13" fill="#466459" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">int</text><path d="M25 139 h266" stroke="#789689" stroke-width=".45" fill="none" stroke-linejoin="round" stroke-dasharray="6 5"/><text x="27" y="158" text-anchor="start" font-size="12" fill="#265979" font-weight="700"></text><text x="74" y="158" text-anchor="start" font-size="14" fill="#173e34" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">source_kind</text><text x="291" y="158" text-anchor="end" font-size="13" fill="#466459" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">text</text><path d="M25 167 h266" stroke="#789689" stroke-width=".45" fill="none" stroke-linejoin="round" stroke-dasharray="6 5"/><text x="27" y="186" text-anchor="start" font-size="12" fill="#265979" font-weight="700"></text><text x="74" y="186" text-anchor="start" font-size="14" fill="#173e34" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">task_id</text><text x="291" y="186" text-anchor="end" font-size="13" fill="#466459" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">text</text><path d="M25 195 h266" stroke="#789689" stroke-width=".45" fill="none" stroke-linejoin="round" stroke-dasharray="6 5"/><text x="27" y="214" text-anchor="start" font-size="12" fill="#265979" font-weight="700"></text><text x="74" y="214" text-anchor="start" font-size="14" fill="#173e34" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">source_revision</text><text x="291" y="214" text-anchor="end" font-size="13" fill="#466459" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">int</text><path d="M25 223 h266" stroke="#789689" stroke-width=".45" fill="none" stroke-linejoin="round" stroke-dasharray="6 5"/><text x="27" y="242" text-anchor="start" font-size="12" fill="#265979" font-weight="700"></text><text x="74" y="242" text-anchor="start" font-size="14" fill="#173e34" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">payload</text><text x="291" y="242" text-anchor="end" font-size="13" fill="#466459" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">jsonb</text>
+<rect x="394" y="16" width="292" height="242" rx="12" fill="#fff" stroke="#9cc4b1"/><rect x="395" y="17" width="290" height="62" rx="11" fill="#e8f3ed" stroke="none"/><text x="408" y="40" text-anchor="start" font-size="15" fill="#23624f" font-weight="700">集合成员 · 一次入集</text><text x="408" y="64" text-anchor="start" font-size="15" fill="#23624f" font-weight="650" font-family="SFMono-Regular,Consolas,monospace">evalops_set_member</text><text x="409" y="102" text-anchor="start" font-size="12" fill="#23624f" font-weight="700">PK</text><text x="456" y="102" text-anchor="start" font-size="14" fill="#173e34" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">membership_id</text><text x="673" y="102" text-anchor="end" font-size="13" fill="#466459" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">uuid</text><path d="M407 111 h266" stroke="#789689" stroke-width=".45" fill="none" stroke-linejoin="round" stroke-dasharray="6 5"/><text x="409" y="130" text-anchor="start" font-size="12" fill="#23624f" font-weight="700">FK</text><text x="456" y="130" text-anchor="start" font-size="14" fill="#173e34" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">set_id</text><text x="673" y="130" text-anchor="end" font-size="13" fill="#466459" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">uuid</text><path d="M407 139 h266" stroke="#789689" stroke-width=".45" fill="none" stroke-linejoin="round" stroke-dasharray="6 5"/><text x="409" y="158" text-anchor="start" font-size="12" fill="#23624f" font-weight="700">FK</text><text x="456" y="158" text-anchor="start" font-size="14" fill="#173e34" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">case_id</text><text x="673" y="158" text-anchor="end" font-size="13" fill="#466459" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">uuid</text><path d="M407 167 h266" stroke="#789689" stroke-width=".45" fill="none" stroke-linejoin="round" stroke-dasharray="6 5"/><text x="409" y="186" text-anchor="start" font-size="12" fill="#23624f" font-weight="700">FK</text><text x="456" y="186" text-anchor="start" font-size="14" fill="#173e34" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">case_version</text><text x="673" y="186" text-anchor="end" font-size="13" fill="#466459" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">int</text><path d="M407 195 h266" stroke="#789689" stroke-width=".45" fill="none" stroke-linejoin="round" stroke-dasharray="6 5"/><text x="409" y="214" text-anchor="start" font-size="12" fill="#23624f" font-weight="700"></text><text x="456" y="214" text-anchor="start" font-size="14" fill="#173e34" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">partition</text><text x="673" y="214" text-anchor="end" font-size="13" fill="#466459" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">text</text><path d="M407 223 h266" stroke="#789689" stroke-width=".45" fill="none" stroke-linejoin="round" stroke-dasharray="6 5"/><text x="409" y="242" text-anchor="start" font-size="12" fill="#23624f" font-weight="700"></text><text x="456" y="242" text-anchor="start" font-size="14" fill="#173e34" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">visible_input</text><text x="673" y="242" text-anchor="end" font-size="13" fill="#466459" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">jsonb</text>
+<rect x="776" y="16" width="292" height="242" rx="12" fill="#fff" stroke="#9cc4b1"/><rect x="777" y="17" width="290" height="62" rx="11" fill="#e8f3ed" stroke="none"/><text x="790" y="40" text-anchor="start" font-size="15" fill="#23624f" font-weight="700">评测集 · 当前版本</text><text x="790" y="64" text-anchor="start" font-size="15" fill="#23624f" font-weight="650" font-family="SFMono-Regular,Consolas,monospace">evalops_set</text><text x="791" y="102" text-anchor="start" font-size="12" fill="#23624f" font-weight="700">PK</text><text x="838" y="102" text-anchor="start" font-size="14" fill="#173e34" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">set_id</text><text x="1055" y="102" text-anchor="end" font-size="13" fill="#466459" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">uuid</text><path d="M789 111 h266" stroke="#789689" stroke-width=".45" fill="none" stroke-linejoin="round" stroke-dasharray="6 5"/><text x="791" y="130" text-anchor="start" font-size="12" fill="#23624f" font-weight="700"></text><text x="838" y="130" text-anchor="start" font-size="14" fill="#173e34" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">version</text><text x="1055" y="130" text-anchor="end" font-size="13" fill="#466459" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">int</text><path d="M789 139 h266" stroke="#789689" stroke-width=".45" fill="none" stroke-linejoin="round" stroke-dasharray="6 5"/><text x="791" y="158" text-anchor="start" font-size="12" fill="#23624f" font-weight="700"></text><text x="838" y="158" text-anchor="start" font-size="14" fill="#173e34" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">revision</text><text x="1055" y="158" text-anchor="end" font-size="13" fill="#466459" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">int</text><path d="M789 167 h266" stroke="#789689" stroke-width=".45" fill="none" stroke-linejoin="round" stroke-dasharray="6 5"/><text x="791" y="186" text-anchor="start" font-size="12" fill="#23624f" font-weight="700"></text><text x="838" y="186" text-anchor="start" font-size="14" fill="#173e34" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">status</text><text x="1055" y="186" text-anchor="end" font-size="13" fill="#466459" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">text</text><path d="M789 195 h266" stroke="#789689" stroke-width=".45" fill="none" stroke-linejoin="round" stroke-dasharray="6 5"/><text x="791" y="214" text-anchor="start" font-size="12" fill="#23624f" font-weight="700"></text><text x="838" y="214" text-anchor="start" font-size="14" fill="#173e34" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">plan</text><text x="1055" y="214" text-anchor="end" font-size="13" fill="#466459" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">jsonb</text><path d="M789 223 h266" stroke="#789689" stroke-width=".45" fill="none" stroke-linejoin="round" stroke-dasharray="6 5"/><text x="791" y="242" text-anchor="start" font-size="12" fill="#23624f" font-weight="700"></text><text x="838" y="242" text-anchor="start" font-size="14" fill="#173e34" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">invocation</text><text x="1055" y="242" text-anchor="end" font-size="13" fill="#466459" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">jsonb</text>
+<rect x="12" y="338" width="292" height="242" rx="12" fill="#fff" stroke="#aecbda"/><rect x="13" y="339" width="290" height="62" rx="11" fill="#eaf3f9" stroke="none"/><text x="26" y="362" text-anchor="start" font-size="15" fill="#265979" font-weight="700">离线导入 · 批次回执</text><text x="26" y="386" text-anchor="start" font-size="15" fill="#265979" font-weight="650" font-family="SFMono-Regular,Consolas,monospace">evalops_import_batch</text><text x="27" y="424" text-anchor="start" font-size="12" fill="#265979" font-weight="700">PK</text><text x="74" y="424" text-anchor="start" font-size="14" fill="#173e34" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">batch_id</text><text x="291" y="424" text-anchor="end" font-size="13" fill="#466459" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">uuid</text><path d="M25 433 h266" stroke="#789689" stroke-width=".45" fill="none" stroke-linejoin="round" stroke-dasharray="6 5"/><text x="27" y="452" text-anchor="start" font-size="12" fill="#265979" font-weight="700"></text><text x="74" y="452" text-anchor="start" font-size="14" fill="#173e34" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">package_id</text><text x="291" y="452" text-anchor="end" font-size="13" fill="#466459" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">text</text><path d="M25 461 h266" stroke="#789689" stroke-width=".45" fill="none" stroke-linejoin="round" stroke-dasharray="6 5"/><text x="27" y="480" text-anchor="start" font-size="12" fill="#265979" font-weight="700"></text><text x="74" y="480" text-anchor="start" font-size="14" fill="#173e34" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">package_revision</text><text x="291" y="480" text-anchor="end" font-size="13" fill="#466459" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">int</text><path d="M25 489 h266" stroke="#789689" stroke-width=".45" fill="none" stroke-linejoin="round" stroke-dasharray="6 5"/><text x="27" y="508" text-anchor="start" font-size="12" fill="#265979" font-weight="700"></text><text x="74" y="508" text-anchor="start" font-size="14" fill="#173e34" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">content_digest</text><text x="291" y="508" text-anchor="end" font-size="13" fill="#466459" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">text</text><path d="M25 517 h266" stroke="#789689" stroke-width=".45" fill="none" stroke-linejoin="round" stroke-dasharray="6 5"/><text x="27" y="536" text-anchor="start" font-size="12" fill="#265979" font-weight="700"></text><text x="74" y="536" text-anchor="start" font-size="14" fill="#173e34" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">plan_digest</text><text x="291" y="536" text-anchor="end" font-size="13" fill="#466459" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">text</text><path d="M25 545 h266" stroke="#789689" stroke-width=".45" fill="none" stroke-linejoin="round" stroke-dasharray="6 5"/><text x="27" y="564" text-anchor="start" font-size="12" fill="#265979" font-weight="700"></text><text x="74" y="564" text-anchor="start" font-size="14" fill="#173e34" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">receipt</text><text x="291" y="564" text-anchor="end" font-size="13" fill="#466459" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">jsonb</text>
+<rect x="394" y="338" width="292" height="242" rx="12" fill="#fff" stroke="#dec19b"/><rect x="395" y="339" width="290" height="62" rx="11" fill="#fcf3e4" stroke="none"/><text x="408" y="362" text-anchor="start" font-size="15" fill="#905316" font-weight="700">可选的 AI 建议</text><text x="408" y="386" text-anchor="start" font-size="15" fill="#905316" font-weight="650" font-family="SFMono-Regular,Consolas,monospace">evalops_gold_proposal</text><text x="409" y="424" text-anchor="start" font-size="12" fill="#905316" font-weight="700">PK</text><text x="456" y="424" text-anchor="start" font-size="14" fill="#173e34" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">proposal_id</text><text x="673" y="424" text-anchor="end" font-size="13" fill="#466459" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">uuid</text><path d="M407 433 h266" stroke="#789689" stroke-width=".45" fill="none" stroke-linejoin="round" stroke-dasharray="6 5"/><text x="409" y="452" text-anchor="start" font-size="12" fill="#905316" font-weight="700">FK</text><text x="456" y="452" text-anchor="start" font-size="14" fill="#173e34" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">membership_id</text><text x="673" y="452" text-anchor="end" font-size="13" fill="#466459" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">uuid</text><path d="M407 461 h266" stroke="#789689" stroke-width=".45" fill="none" stroke-linejoin="round" stroke-dasharray="6 5"/><text x="409" y="480" text-anchor="start" font-size="12" fill="#905316" font-weight="700">FK</text><text x="456" y="480" text-anchor="start" font-size="14" fill="#173e34" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">batch_id</text><text x="673" y="480" text-anchor="end" font-size="13" fill="#466459" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">uuid</text><path d="M407 489 h266" stroke="#789689" stroke-width=".45" fill="none" stroke-linejoin="round" stroke-dasharray="6 5"/><text x="409" y="508" text-anchor="start" font-size="12" fill="#905316" font-weight="700"></text><text x="456" y="508" text-anchor="start" font-size="14" fill="#173e34" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">material_digest</text><text x="673" y="508" text-anchor="end" font-size="13" fill="#466459" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">text</text><path d="M407 517 h266" stroke="#789689" stroke-width=".45" fill="none" stroke-linejoin="round" stroke-dasharray="6 5"/><text x="409" y="536" text-anchor="start" font-size="12" fill="#905316" font-weight="700"></text><text x="456" y="536" text-anchor="start" font-size="14" fill="#173e34" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">payload</text><text x="673" y="536" text-anchor="end" font-size="13" fill="#466459" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">jsonb</text><path d="M407 545 h266" stroke="#789689" stroke-width=".45" fill="none" stroke-linejoin="round" stroke-dasharray="6 5"/><text x="409" y="564" text-anchor="start" font-size="12" fill="#905316" font-weight="700"></text><text x="456" y="564" text-anchor="start" font-size="14" fill="#173e34" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">checks</text><text x="673" y="564" text-anchor="end" font-size="13" fill="#466459" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">jsonb</text>
+<rect x="776" y="338" width="292" height="242" rx="12" fill="#fff" stroke="#9cc4b1"/><rect x="777" y="339" width="290" height="62" rx="11" fill="#e8f3ed" stroke="none"/><text x="790" y="362" text-anchor="start" font-size="15" fill="#23624f" font-weight="700">集合变更 · 请求回执</text><text x="790" y="386" text-anchor="start" font-size="15" fill="#23624f" font-weight="650" font-family="SFMono-Regular,Consolas,monospace">evalops_set_change</text><text x="791" y="424" text-anchor="start" font-size="12" fill="#23624f" font-weight="700">PK</text><text x="838" y="424" text-anchor="start" font-size="14" fill="#173e34" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">change_id</text><text x="1055" y="424" text-anchor="end" font-size="13" fill="#466459" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">uuid</text><path d="M789 433 h266" stroke="#789689" stroke-width=".45" fill="none" stroke-linejoin="round" stroke-dasharray="6 5"/><text x="791" y="452" text-anchor="start" font-size="12" fill="#23624f" font-weight="700">FK</text><text x="838" y="452" text-anchor="start" font-size="14" fill="#173e34" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">set_id</text><text x="1055" y="452" text-anchor="end" font-size="13" fill="#466459" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">uuid</text><path d="M789 461 h266" stroke="#789689" stroke-width=".45" fill="none" stroke-linejoin="round" stroke-dasharray="6 5"/><text x="791" y="480" text-anchor="start" font-size="12" fill="#23624f" font-weight="700"></text><text x="838" y="480" text-anchor="start" font-size="14" fill="#173e34" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">revision</text><text x="1055" y="480" text-anchor="end" font-size="13" fill="#466459" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">int</text><path d="M789 489 h266" stroke="#789689" stroke-width=".45" fill="none" stroke-linejoin="round" stroke-dasharray="6 5"/><text x="791" y="508" text-anchor="start" font-size="12" fill="#23624f" font-weight="700"></text><text x="838" y="508" text-anchor="start" font-size="14" fill="#173e34" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">request_id</text><text x="1055" y="508" text-anchor="end" font-size="13" fill="#466459" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">uuid</text><path d="M789 517 h266" stroke="#789689" stroke-width=".45" fill="none" stroke-linejoin="round" stroke-dasharray="6 5"/><text x="791" y="536" text-anchor="start" font-size="12" fill="#23624f" font-weight="700"></text><text x="838" y="536" text-anchor="start" font-size="14" fill="#173e34" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">action</text><text x="1055" y="536" text-anchor="end" font-size="13" fill="#466459" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">text</text><path d="M789 545 h266" stroke="#789689" stroke-width=".45" fill="none" stroke-linejoin="round" stroke-dasharray="6 5"/><text x="791" y="564" text-anchor="start" font-size="12" fill="#23624f" font-weight="700"></text><text x="838" y="564" text-anchor="start" font-size="14" fill="#173e34" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">receipt</text><text x="1055" y="564" text-anchor="end" font-size="13" fill="#466459" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">jsonb</text>
+<path d="M304 138 H392" stroke="#23624f" stroke-width="1.8" fill="none" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="318.5" y="108" width="61" height="23" rx="6" fill="#fff" stroke="none"/><text x="349" y="125" text-anchor="middle" font-size="14" fill="#23624f" font-weight="600">1 → N</text>
+<path d="M776 138 H688" stroke="#23624f" stroke-width="1.8" fill="none" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="700.5" y="108" width="61" height="23" rx="6" fill="#fff" stroke="none"/><text x="731" y="125" text-anchor="middle" font-size="14" fill="#23624f" font-weight="600">N ← 1</text>
+<path d="M540 258 V336" stroke="#23624f" stroke-width="1.8" fill="none" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="468.5" y="287" width="143" height="23" rx="6" fill="#fff" stroke="none"/><text x="540" y="304" text-anchor="middle" font-size="14" fill="#23624f" font-weight="600">1 → N  ·  关联建议</text>
+<path d="M922 258 V336" stroke="#23624f" stroke-width="1.8" fill="none" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="850" y="287" width="144" height="23" rx="6" fill="#fff" stroke="none"/><text x="922" y="304" text-anchor="middle" font-size="14" fill="#23624f" font-weight="600">1 → N  ·  记录操作</text>
+<path d="M304 459 H392" stroke="#23624f" stroke-width="1.8" fill="none" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="318.5" y="429" width="61" height="23" rx="6" fill="#fff" stroke="none"/><text x="349" y="446" text-anchor="middle" font-size="14" fill="#23624f" font-weight="600">1 → N</text>
+</svg>
 ```
 
-```mermaid 金标准的身份、判定稿和人工签认
-%%{init: {"themeCSS": ".edgeLabel .label text { fill: #20372a } .edgeLabel rect.background { fill: #fff }"}}%%
-erDiagram
-  evalops_set_member ||--o| evalops_gold_standard : "本次入选单独制标"
-  evalops_gold_standard ||--o{ evalops_gold_revision : "保存判定稿"
-  evalops_gold_standard ||--o{ evalops_gold_review : "按人记录复核"
-  evalops_gold_revision |o--o{ evalops_gold_review : "确认必指明稿次"
-  evalops_gold_review ||--o{ evalops_set_release_member : "只锁定确认回执"
-  evalops_set_member {
-    uuid membership_id PK "成员代次"
-    uuid case_id FK "固定题源"
-  }
-  evalops_gold_standard {
-    uuid gold_id PK "金标准"
-    uuid membership_id FK,UK "所属代次"
-    int review_round "复核轮次"
-    int current_revision "当前判定稿"
-    text review_status "流程状态"
-    uuid confirmed_review_id FK "有效确认"
-  }
-  evalops_gold_revision {
-    uuid gold_id PK,FK "金标准"
-    int expectation_revision PK "稿次"
-    text method "调用方法"
-    jsonb expected "分项预期"
-    jsonb evidence_refs "核验依据"
-    text basis_digest "判定摘要"
-  }
-  evalops_gold_review {
-    uuid review_id PK "复核记录"
-    uuid gold_id FK "金标准"
-    int expectation_revision FK "所审稿次"
-    text action "独立稿或决定"
-    uuid actor_id "操作人"
-    text confidence "确认等级"
-  }
-  evalops_set_release_member {
-    uuid membership_id FK "固定代次"
-    uuid gold_id FK "金标准"
-    int expectation_revision FK "固定稿次"
-    uuid review_id FK "确认记录"
-  }
+成员通过 `case_id + case_version` 选定题面。同一集合内，一道题只能有一个有效成员。移出后再加入会获得新的成员 ID。每个导入批次对每个成员最多追加一份建议。
+
+```diagram-svg ER ②  ·  冻结成员与签认稿的绑定关系
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 680" font-family="-apple-system, BlinkMacSystemFont, PingFang SC, Microsoft YaHei, sans-serif">
+<title>ER ②  ·  冻结成员与签认稿的绑定关系</title>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#23624f"/></marker></defs>
+<rect x="12" y="16" width="292" height="242" rx="12" fill="#fff" stroke="#9cc4b1"/><rect x="13" y="17" width="290" height="62" rx="11" fill="#e8f3ed" stroke="none"/><text x="26" y="40" text-anchor="start" font-size="15" fill="#23624f" font-weight="700">集合成员 · 一次入集</text><text x="26" y="64" text-anchor="start" font-size="15" fill="#23624f" font-weight="650" font-family="SFMono-Regular,Consolas,monospace">evalops_set_member</text><text x="27" y="102" text-anchor="start" font-size="12" fill="#23624f" font-weight="700">PK</text><text x="74" y="102" text-anchor="start" font-size="14" fill="#173e34" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">membership_id</text><text x="291" y="102" text-anchor="end" font-size="13" fill="#466459" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">uuid</text><path d="M25 111 h266" stroke="#789689" stroke-width=".45" fill="none" stroke-linejoin="round" stroke-dasharray="6 5"/><text x="27" y="130" text-anchor="start" font-size="12" fill="#23624f" font-weight="700">FK</text><text x="74" y="130" text-anchor="start" font-size="14" fill="#173e34" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">set_id</text><text x="291" y="130" text-anchor="end" font-size="13" fill="#466459" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">uuid</text><path d="M25 139 h266" stroke="#789689" stroke-width=".45" fill="none" stroke-linejoin="round" stroke-dasharray="6 5"/><text x="27" y="158" text-anchor="start" font-size="12" fill="#23624f" font-weight="700">FK</text><text x="74" y="158" text-anchor="start" font-size="14" fill="#173e34" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">case_id</text><text x="291" y="158" text-anchor="end" font-size="13" fill="#466459" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">uuid</text><path d="M25 167 h266" stroke="#789689" stroke-width=".45" fill="none" stroke-linejoin="round" stroke-dasharray="6 5"/><text x="27" y="186" text-anchor="start" font-size="12" fill="#23624f" font-weight="700">FK</text><text x="74" y="186" text-anchor="start" font-size="14" fill="#173e34" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">case_version</text><text x="291" y="186" text-anchor="end" font-size="13" fill="#466459" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">int</text><path d="M25 195 h266" stroke="#789689" stroke-width=".45" fill="none" stroke-linejoin="round" stroke-dasharray="6 5"/><text x="27" y="214" text-anchor="start" font-size="12" fill="#23624f" font-weight="700"></text><text x="74" y="214" text-anchor="start" font-size="14" fill="#173e34" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">partition</text><text x="291" y="214" text-anchor="end" font-size="13" fill="#466459" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">text</text><path d="M25 223 h266" stroke="#789689" stroke-width=".45" fill="none" stroke-linejoin="round" stroke-dasharray="6 5"/><text x="27" y="242" text-anchor="start" font-size="12" fill="#23624f" font-weight="700"></text><text x="74" y="242" text-anchor="start" font-size="14" fill="#173e34" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">visible_input</text><text x="291" y="242" text-anchor="end" font-size="13" fill="#466459" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">jsonb</text>
+<rect x="394" y="16" width="292" height="242" rx="12" fill="#fff" stroke="#dec19b"/><rect x="395" y="17" width="290" height="62" rx="11" fill="#fcf3e4" stroke="none"/><text x="408" y="40" text-anchor="start" font-size="15" fill="#905316" font-weight="700">金标准 · 当前指针</text><text x="408" y="64" text-anchor="start" font-size="15" fill="#905316" font-weight="650" font-family="SFMono-Regular,Consolas,monospace">evalops_gold_standard</text><text x="409" y="102" text-anchor="start" font-size="12" fill="#905316" font-weight="700">PK</text><text x="456" y="102" text-anchor="start" font-size="14" fill="#173e34" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">gold_id</text><text x="673" y="102" text-anchor="end" font-size="13" fill="#466459" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">uuid</text><path d="M407 111 h266" stroke="#789689" stroke-width=".45" fill="none" stroke-linejoin="round" stroke-dasharray="6 5"/><text x="409" y="130" text-anchor="start" font-size="12" fill="#905316" font-weight="700">FK U</text><text x="456" y="130" text-anchor="start" font-size="14" fill="#173e34" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">membership_id</text><text x="673" y="130" text-anchor="end" font-size="13" fill="#466459" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">uuid</text><path d="M407 139 h266" stroke="#789689" stroke-width=".45" fill="none" stroke-linejoin="round" stroke-dasharray="6 5"/><text x="409" y="158" text-anchor="start" font-size="12" fill="#905316" font-weight="700"></text><text x="456" y="158" text-anchor="start" font-size="14" fill="#173e34" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">review_status</text><text x="673" y="158" text-anchor="end" font-size="13" fill="#466459" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">text</text><path d="M407 167 h266" stroke="#789689" stroke-width=".45" fill="none" stroke-linejoin="round" stroke-dasharray="6 5"/><text x="409" y="186" text-anchor="start" font-size="12" fill="#905316" font-weight="700"></text><text x="456" y="186" text-anchor="start" font-size="14" fill="#173e34" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">review_round</text><text x="673" y="186" text-anchor="end" font-size="13" fill="#466459" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">int</text><path d="M407 195 h266" stroke="#789689" stroke-width=".45" fill="none" stroke-linejoin="round" stroke-dasharray="6 5"/><text x="409" y="214" text-anchor="start" font-size="12" fill="#905316" font-weight="700">FK</text><text x="456" y="214" text-anchor="start" font-size="14" fill="#173e34" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">current_revision</text><text x="673" y="214" text-anchor="end" font-size="13" fill="#466459" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">int</text><path d="M407 223 h266" stroke="#789689" stroke-width=".45" fill="none" stroke-linejoin="round" stroke-dasharray="6 5"/><text x="409" y="242" text-anchor="start" font-size="12" fill="#905316" font-weight="700">FK</text><text x="456" y="242" text-anchor="start" font-size="14" fill="#173e34" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">confirmed_review_id</text><text x="673" y="242" text-anchor="end" font-size="13" fill="#466459" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">uuid</text>
+<rect x="776" y="16" width="292" height="242" rx="12" fill="#fff" stroke="#dec19b"/><rect x="777" y="17" width="290" height="62" rx="11" fill="#fcf3e4" stroke="none"/><text x="790" y="40" text-anchor="start" font-size="15" fill="#905316" font-weight="700">判定稿 · 逐稿追加</text><text x="790" y="64" text-anchor="start" font-size="15" fill="#905316" font-weight="650" font-family="SFMono-Regular,Consolas,monospace">evalops_gold_revision</text><text x="791" y="102" text-anchor="start" font-size="12" fill="#905316" font-weight="700">PK/FK</text><text x="838" y="102" text-anchor="start" font-size="14" fill="#173e34" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">gold_id</text><text x="1055" y="102" text-anchor="end" font-size="13" fill="#466459" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">uuid</text><path d="M789 111 h266" stroke="#789689" stroke-width=".45" fill="none" stroke-linejoin="round" stroke-dasharray="6 5"/><text x="791" y="130" text-anchor="start" font-size="12" fill="#905316" font-weight="700">PK</text><text x="838" y="130" text-anchor="start" font-size="14" fill="#173e34" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">expectation_revision</text><text x="1055" y="130" text-anchor="end" font-size="13" fill="#466459" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">int</text><path d="M789 139 h266" stroke="#789689" stroke-width=".45" fill="none" stroke-linejoin="round" stroke-dasharray="6 5"/><text x="791" y="158" text-anchor="start" font-size="12" fill="#905316" font-weight="700"></text><text x="838" y="158" text-anchor="start" font-size="14" fill="#173e34" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">method</text><text x="1055" y="158" text-anchor="end" font-size="13" fill="#466459" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">text</text><path d="M789 167 h266" stroke="#789689" stroke-width=".45" fill="none" stroke-linejoin="round" stroke-dasharray="6 5"/><text x="791" y="186" text-anchor="start" font-size="12" fill="#905316" font-weight="700"></text><text x="838" y="186" text-anchor="start" font-size="14" fill="#173e34" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">expected</text><text x="1055" y="186" text-anchor="end" font-size="13" fill="#466459" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">jsonb</text><path d="M789 195 h266" stroke="#789689" stroke-width=".45" fill="none" stroke-linejoin="round" stroke-dasharray="6 5"/><text x="791" y="214" text-anchor="start" font-size="12" fill="#905316" font-weight="700"></text><text x="838" y="214" text-anchor="start" font-size="14" fill="#173e34" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">material_snapshot</text><text x="1055" y="214" text-anchor="end" font-size="13" fill="#466459" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">jsonb</text><path d="M789 223 h266" stroke="#789689" stroke-width=".45" fill="none" stroke-linejoin="round" stroke-dasharray="6 5"/><text x="791" y="242" text-anchor="start" font-size="12" fill="#905316" font-weight="700"></text><text x="838" y="242" text-anchor="start" font-size="14" fill="#173e34" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">basis_digest</text><text x="1055" y="242" text-anchor="end" font-size="13" fill="#466459" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">text</text>
+<rect x="12" y="338" width="292" height="326" rx="12" fill="#fff" stroke="#aecbda"/><rect x="13" y="339" width="290" height="62" rx="11" fill="#eaf3f9" stroke="none"/><text x="26" y="362" text-anchor="start" font-size="15" fill="#265979" font-weight="700">冻结版本 · 引用评测集</text><text x="26" y="386" text-anchor="start" font-size="15" fill="#265979" font-weight="650" font-family="SFMono-Regular,Consolas,monospace">evalops_set_release</text><text x="27" y="424" text-anchor="start" font-size="12" fill="#265979" font-weight="700">PK/FK</text><text x="74" y="424" text-anchor="start" font-size="14" fill="#173e34" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">set_id</text><text x="291" y="424" text-anchor="end" font-size="13" fill="#466459" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">uuid</text><path d="M25 433 h266" stroke="#789689" stroke-width=".45" fill="none" stroke-linejoin="round" stroke-dasharray="6 5"/><text x="27" y="452" text-anchor="start" font-size="12" fill="#265979" font-weight="700">PK</text><text x="74" y="452" text-anchor="start" font-size="14" fill="#173e34" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">version</text><text x="291" y="452" text-anchor="end" font-size="13" fill="#466459" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">int</text><path d="M25 461 h266" stroke="#789689" stroke-width=".45" fill="none" stroke-linejoin="round" stroke-dasharray="6 5"/><text x="27" y="480" text-anchor="start" font-size="12" fill="#265979" font-weight="700"></text><text x="74" y="480" text-anchor="start" font-size="14" fill="#173e34" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">revision</text><text x="291" y="480" text-anchor="end" font-size="13" fill="#466459" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">int</text><path d="M25 489 h266" stroke="#789689" stroke-width=".45" fill="none" stroke-linejoin="round" stroke-dasharray="6 5"/><text x="27" y="508" text-anchor="start" font-size="12" fill="#265979" font-weight="700"></text><text x="74" y="508" text-anchor="start" font-size="14" fill="#173e34" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">bundle_schema_version</text><text x="291" y="508" text-anchor="end" font-size="13" fill="#466459" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">int</text><path d="M25 517 h266" stroke="#789689" stroke-width=".45" fill="none" stroke-linejoin="round" stroke-dasharray="6 5"/><text x="27" y="536" text-anchor="start" font-size="12" fill="#265979" font-weight="700"></text><text x="74" y="536" text-anchor="start" font-size="14" fill="#173e34" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">manifest</text><text x="291" y="536" text-anchor="end" font-size="13" fill="#466459" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">jsonb</text><path d="M25 545 h266" stroke="#789689" stroke-width=".45" fill="none" stroke-linejoin="round" stroke-dasharray="6 5"/><text x="27" y="564" text-anchor="start" font-size="12" fill="#265979" font-weight="700"></text><text x="74" y="564" text-anchor="start" font-size="14" fill="#173e34" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">companion</text><text x="291" y="564" text-anchor="end" font-size="13" fill="#466459" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">jsonb</text><path d="M25 573 h266" stroke="#789689" stroke-width=".45" fill="none" stroke-linejoin="round" stroke-dasharray="6 5"/><text x="27" y="592" text-anchor="start" font-size="12" fill="#265979" font-weight="700"></text><text x="74" y="592" text-anchor="start" font-size="14" fill="#173e34" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">content_digest</text><text x="291" y="592" text-anchor="end" font-size="13" fill="#466459" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">text</text><path d="M25 601 h266" stroke="#789689" stroke-width=".45" fill="none" stroke-linejoin="round" stroke-dasharray="6 5"/><text x="27" y="620" text-anchor="start" font-size="12" fill="#265979" font-weight="700"></text><text x="74" y="620" text-anchor="start" font-size="14" fill="#173e34" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">published_by</text><text x="291" y="620" text-anchor="end" font-size="13" fill="#466459" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">uuid</text><path d="M25 629 h266" stroke="#789689" stroke-width=".45" fill="none" stroke-linejoin="round" stroke-dasharray="6 5"/><text x="27" y="648" text-anchor="start" font-size="12" fill="#265979" font-weight="700"></text><text x="74" y="648" text-anchor="start" font-size="14" fill="#173e34" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">published_at</text><text x="291" y="648" text-anchor="end" font-size="13" fill="#466459" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">timestamptz</text>
+<rect x="394" y="338" width="292" height="326" rx="12" fill="#fff" stroke="#aecbda"/><rect x="395" y="339" width="290" height="62" rx="11" fill="#eaf3f9" stroke="none"/><text x="408" y="362" text-anchor="start" font-size="15" fill="#265979" font-weight="700">冻结明细 · 每题一行</text><text x="408" y="386" text-anchor="start" font-size="15" fill="#265979" font-weight="650" font-family="SFMono-Regular,Consolas,monospace">evalops_set_release_member</text><text x="409" y="424" text-anchor="start" font-size="12" fill="#265979" font-weight="700">PK/FK</text><text x="456" y="424" text-anchor="start" font-size="14" fill="#173e34" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">set_id</text><text x="673" y="424" text-anchor="end" font-size="13" fill="#466459" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">uuid</text><path d="M407 433 h266" stroke="#789689" stroke-width=".45" fill="none" stroke-linejoin="round" stroke-dasharray="6 5"/><text x="409" y="452" text-anchor="start" font-size="12" fill="#265979" font-weight="700">PK/FK</text><text x="456" y="452" text-anchor="start" font-size="14" fill="#173e34" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">version</text><text x="673" y="452" text-anchor="end" font-size="13" fill="#466459" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">int</text><path d="M407 461 h266" stroke="#789689" stroke-width=".45" fill="none" stroke-linejoin="round" stroke-dasharray="6 5"/><text x="409" y="480" text-anchor="start" font-size="12" fill="#265979" font-weight="700">PK/FK</text><text x="456" y="480" text-anchor="start" font-size="14" fill="#173e34" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">case_id</text><text x="673" y="480" text-anchor="end" font-size="13" fill="#466459" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">uuid</text><path d="M407 489 h266" stroke="#789689" stroke-width=".45" fill="none" stroke-linejoin="round" stroke-dasharray="6 5"/><text x="409" y="508" text-anchor="start" font-size="12" fill="#265979" font-weight="700">FK</text><text x="456" y="508" text-anchor="start" font-size="14" fill="#173e34" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">case_version</text><text x="673" y="508" text-anchor="end" font-size="13" fill="#466459" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">int</text><path d="M407 517 h266" stroke="#789689" stroke-width=".45" fill="none" stroke-linejoin="round" stroke-dasharray="6 5"/><text x="409" y="536" text-anchor="start" font-size="12" fill="#265979" font-weight="700">FK</text><text x="456" y="536" text-anchor="start" font-size="14" fill="#173e34" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">membership_id</text><text x="673" y="536" text-anchor="end" font-size="13" fill="#466459" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">uuid</text><path d="M407 545 h266" stroke="#789689" stroke-width=".45" fill="none" stroke-linejoin="round" stroke-dasharray="6 5"/><text x="409" y="564" text-anchor="start" font-size="12" fill="#265979" font-weight="700">FK</text><text x="456" y="564" text-anchor="start" font-size="14" fill="#173e34" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">gold_id</text><text x="673" y="564" text-anchor="end" font-size="13" fill="#466459" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">uuid</text><path d="M407 573 h266" stroke="#789689" stroke-width=".45" fill="none" stroke-linejoin="round" stroke-dasharray="6 5"/><text x="409" y="592" text-anchor="start" font-size="12" fill="#265979" font-weight="700">FK</text><text x="456" y="592" text-anchor="start" font-size="14" fill="#173e34" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">expectation_revision</text><text x="673" y="592" text-anchor="end" font-size="13" fill="#466459" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">int</text><path d="M407 601 h266" stroke="#789689" stroke-width=".45" fill="none" stroke-linejoin="round" stroke-dasharray="6 5"/><text x="409" y="620" text-anchor="start" font-size="12" fill="#265979" font-weight="700">FK</text><text x="456" y="620" text-anchor="start" font-size="14" fill="#173e34" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">review_id</text><text x="673" y="620" text-anchor="end" font-size="13" fill="#466459" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">uuid</text><path d="M407 629 h266" stroke="#789689" stroke-width=".45" fill="none" stroke-linejoin="round" stroke-dasharray="6 5"/><text x="409" y="648" text-anchor="start" font-size="12" fill="#265979" font-weight="700">FK</text><text x="456" y="648" text-anchor="start" font-size="14" fill="#173e34" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">basis_digest</text><text x="673" y="648" text-anchor="end" font-size="13" fill="#466459" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">text</text>
+<rect x="776" y="338" width="292" height="326" rx="12" fill="#fff" stroke="#dec19b"/><rect x="777" y="339" width="290" height="62" rx="11" fill="#fcf3e4" stroke="none"/><text x="790" y="362" text-anchor="start" font-size="15" fill="#905316" font-weight="700">复核事件 · 含签认与退回</text><text x="790" y="386" text-anchor="start" font-size="15" fill="#905316" font-weight="650" font-family="SFMono-Regular,Consolas,monospace">evalops_gold_review</text><text x="791" y="424" text-anchor="start" font-size="12" fill="#905316" font-weight="700">PK</text><text x="838" y="424" text-anchor="start" font-size="14" fill="#173e34" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">review_id</text><text x="1055" y="424" text-anchor="end" font-size="13" fill="#466459" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">uuid</text><path d="M789 433 h266" stroke="#789689" stroke-width=".45" fill="none" stroke-linejoin="round" stroke-dasharray="6 5"/><text x="791" y="452" text-anchor="start" font-size="12" fill="#905316" font-weight="700">FK</text><text x="838" y="452" text-anchor="start" font-size="14" fill="#173e34" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">gold_id</text><text x="1055" y="452" text-anchor="end" font-size="13" fill="#466459" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">uuid</text><path d="M789 461 h266" stroke="#789689" stroke-width=".45" fill="none" stroke-linejoin="round" stroke-dasharray="6 5"/><text x="791" y="480" text-anchor="start" font-size="12" fill="#905316" font-weight="700">FK</text><text x="838" y="480" text-anchor="start" font-size="14" fill="#173e34" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">expectation_revision</text><text x="1055" y="480" text-anchor="end" font-size="13" fill="#466459" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">int</text><path d="M789 489 h266" stroke="#789689" stroke-width=".45" fill="none" stroke-linejoin="round" stroke-dasharray="6 5"/><text x="791" y="508" text-anchor="start" font-size="12" fill="#905316" font-weight="700">FK</text><text x="838" y="508" text-anchor="start" font-size="14" fill="#173e34" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">submission_id</text><text x="1055" y="508" text-anchor="end" font-size="13" fill="#466459" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">uuid</text><path d="M789 517 h266" stroke="#789689" stroke-width=".45" fill="none" stroke-linejoin="round" stroke-dasharray="6 5"/><text x="791" y="536" text-anchor="start" font-size="12" fill="#905316" font-weight="700">FK</text><text x="838" y="536" text-anchor="start" font-size="14" fill="#173e34" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">basis_digest</text><text x="1055" y="536" text-anchor="end" font-size="13" fill="#466459" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">text</text><path d="M789 545 h266" stroke="#789689" stroke-width=".45" fill="none" stroke-linejoin="round" stroke-dasharray="6 5"/><text x="791" y="564" text-anchor="start" font-size="12" fill="#905316" font-weight="700">FK</text><text x="838" y="564" text-anchor="start" font-size="14" fill="#173e34" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">material_digest</text><text x="1055" y="564" text-anchor="end" font-size="13" fill="#466459" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">text</text><path d="M789 573 h266" stroke="#789689" stroke-width=".45" fill="none" stroke-linejoin="round" stroke-dasharray="6 5"/><text x="791" y="592" text-anchor="start" font-size="12" fill="#905316" font-weight="700"></text><text x="838" y="592" text-anchor="start" font-size="14" fill="#173e34" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">actor_id</text><text x="1055" y="592" text-anchor="end" font-size="13" fill="#466459" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">uuid</text><path d="M789 601 h266" stroke="#789689" stroke-width=".45" fill="none" stroke-linejoin="round" stroke-dasharray="6 5"/><text x="791" y="620" text-anchor="start" font-size="12" fill="#905316" font-weight="700"></text><text x="838" y="620" text-anchor="start" font-size="14" fill="#173e34" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">action</text><text x="1055" y="620" text-anchor="end" font-size="13" fill="#466459" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">text</text><path d="M789 629 h266" stroke="#789689" stroke-width=".45" fill="none" stroke-linejoin="round" stroke-dasharray="6 5"/><text x="791" y="648" text-anchor="start" font-size="12" fill="#905316" font-weight="700"></text><text x="838" y="648" text-anchor="start" font-size="14" fill="#173e34" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">confidence</text><text x="1055" y="648" text-anchor="end" font-size="13" fill="#466459" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">text</text>
+<path d="M304 134 H392" stroke="#23624f" stroke-width="1.8" fill="none" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="310.5" y="104" width="77" height="23" rx="6" fill="#fff" stroke="none"/><text x="349" y="121" text-anchor="middle" font-size="14" fill="#23624f" font-weight="600">1 → 0..1</text>
+<path d="M686 134 H774" stroke="#23624f" stroke-width="1.8" fill="none" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="698.5" y="104" width="65" height="23" rx="6" fill="#fff" stroke="none"/><text x="731" y="121" text-anchor="middle" font-size="14" fill="#23624f" font-weight="600">1 → N</text>
+<path d="M540 258 V336" stroke="#23624f" stroke-width="1.8" fill="none" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="505.5" y="287" width="69" height="23" rx="6" fill="#fff" stroke="none"/><text x="540" y="304" text-anchor="middle" font-size="14" fill="#23624f" font-weight="600">1 → N</text>
+<path d="M158 258 V298 H426 V336" stroke="#23624f" stroke-width="1.8" fill="none" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="211" y="268" width="148" height="23" rx="6" fill="#fff" stroke="none"/><text x="285" y="285" text-anchor="middle" font-size="14" fill="#23624f" font-weight="600">1 → N  ·  保留成员</text>
+<path d="M922 258 V336" stroke="#23624f" stroke-width="1.8" fill="none" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="840.5" y="287" width="163" height="23" rx="6" fill="#fff" stroke="none"/><text x="922" y="304" text-anchor="middle" font-size="14" fill="#23624f" font-weight="600">0..1 → N  ·  签认必填</text>
+<path d="M675 258 V298 H790 V336" stroke="#23624f" stroke-width="1.8" fill="none" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="697" y="268" width="68" height="23" rx="6" fill="#fff" stroke="none"/><text x="731" y="285" text-anchor="middle" font-size="14" fill="#23624f" font-weight="600">1 → N</text>
+<path d="M304 500 H392" stroke="#23624f" stroke-width="1.8" fill="none" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="318.5" y="470" width="61" height="23" rx="6" fill="#fff" stroke="none"/><text x="349" y="487" text-anchor="middle" font-size="14" fill="#23624f" font-weight="600">1 → N</text>
+<path d="M776 500 H688" stroke="#23624f" stroke-width="1.8" fill="none" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="700.5" y="470" width="61" height="23" rx="6" fill="#fff" stroke="none"/><text x="731" y="487" text-anchor="middle" font-size="14" fill="#23624f" font-weight="600">N ← 1</text>
+</svg>
 ```
 
-```mermaid 离线包只写题目、成员和候选建议
-%%{init: {"themeCSS": ".edgeLabel .label text { fill: #20372a } .edgeLabel rect.background { fill: #fff }"}}%%
-erDiagram
-  evalops_import_batch ||--o{ evalops_gold_proposal : "保留首次导入建议"
-  evalops_set_member ||--o{ evalops_gold_proposal : "同一代次可追加"
-  evalops_case ||--o{ evalops_set_member : "按题源修订引用"
-  evalops_import_batch {
-    uuid batch_id PK
-    text namespace
-    text package_id
-    int package_revision
-    text content_digest
-    jsonb receipt
-  }
-  evalops_gold_proposal {
-    uuid proposal_id PK
-    uuid membership_id FK
-    uuid batch_id FK
-    jsonb payload
-    jsonb checks
-    jsonb evidence_refs
-  }
+金标准在首次写入复核动作时创建。`current_revision` 指向当前判定稿，`confirmed_review_id` 指向本次签认。冻结明细用 `gold_id + expectation_revision + review_id + basis_digest` 绑定原签认，后续改稿保留旧版的判断依据。
+
+## 3. 核心数据结构与存储规范
+
+多个评测集可以共用一个调用方法。集合用 `set_id` 区分，成员用 `membership_id` 区分，判定稿用 `gold_id + expectation_revision` 定位。新增同类评测集只需新建记录。新增调用方法还要注册协议并补充正文校验。
+
+[集合定义](#section-3) · [集合成员](#section-5) · [金标准与复核](#section-7) · [冻结与重载](#section-10)
+
+下列 TypeScript 类型按 Web 的数据库列和写入代码整理。`&` 表示同一行合并多组字段，`?` 表示 JSON 键可省略，`null` 表示字段可为空。标注 JSONB 的列可以逐层查看内部结构。
+
+### 3.1 评测集定义
+
+`version` 标识交付版本，`revision` 跟踪每次编辑。集合改名或增删题目会更新修订号。冻结后开启下一版，两个编号都会递增。
+
+```typescript 集合主表 · web.evalops_set
+type UUID = string; // PostgreSQL uuid
+type TimeText = string; // timestamptz 写入 JSON 后的时间字符串
+type Digest = string; // 64 位十六进制摘要
+type Code = string; // 特征字典 v2 的枚举编码
+type Scope = {
+  tenant_id: UUID; // 租户
+  workspace_id: UUID; // 工作区
+  set_id: UUID; // 评测集的稳定身份
+};
+
+type SetRow = Scope & {
+  import_namespace: string | null; // 导入命名空间，页面新建时为空
+  set_key: string | null; // 同一命名空间内的外部集合键
+  name: string; // 工作区内唯一的集合名称
+  description: string; // 用途简介
+  purposes: string[]; // 用途编码，如 regression、benchmark
+  sampling_goal: "business" | "capability" | "risk"; // 抽样目标
+  tags: string[]; // 集合标签，最多三项
+  version: number; // 集合版本，冻结后开下一版时递增
+  revision: number; // 编辑修订号，检查并发写入冲突
+  status: "draft" | "frozen"; // 草稿或已冻结
+  plan: Plan | null; // JSONB 建设计划，手工集合可以为空
+  invocation: Invocation; // JSONB 调用协议
+  review_policy: ReviewPolicy; // JSONB 复核配置
+  created_by: UUID; // 创建人
+  created_at: TimeText; // 创建时间
+  updated_by: UUID; // 最后修改人
+  updated_at: TimeText; // 最后修改时间
+};
 ```
 
-### 题源、批次与候选建议
+**集合如何安排题量、调用和复核。** 导入时，验证组和测试组配额之和、各主分层配额之和都要等于 `target`。实际题数按有效成员统计。`review_policy.graded` 记录是否分级，具体复核等级还取决于题型、风险、方法和成员环境。
 
-**改造原表的原因**。第 36 课的 `evalops_case` 要求 `task_id` 非空，并核对 v2 载荷中的首个运行 ID。现有存取和可见性也按 Run 实现。将题源拆成两种互斥约束，保留同一个 `case_id` 主键及成员外键。所有外部键都带 `scope = (tenant_id, workspace_id)`。
+```typescript plan · invocation · review_policy
+type Plan = {
+  target: number; // 计划成员总量
+  validation: number; // 验证组目标
+  test: number; // 测试组目标
+  strata: Array<{
+    // 各主分层的目标
+    label: string; // 主分层名称，成员用 stratum 引用
+    target: number; // 本层计划题量
+    answer_type?: "plain" | "evidence"; // 普通回答或循证回答
+  }>;
+  coverage?: {
+    // 意图分流计划可附加覆盖要求
+    primary_categories: number; // 一级分类数
+    secondary_scenes: number; // 二级场景数
+    minimum_per_scene: number; // 每个场景至少多少题
+    basic_per_scene: {
+      // 每个场景的基础题配额
+      validation: number; // 验证组基础题数
+      test: number; // 测试组基础题数
+    };
+    contrast_pairs: number; // 易混场景对照题的对数
+  };
+};
 
-| 对象                         | 字段与唯一键                                                                                                                                                                                | 写入规则                                                                                                                                                                                                                                                                                            |
-| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 既有 `evalops_case` · v2     | `source_kind=run/classroom`，保留 `UNIQUE(scope,source_kind,task_id)` 与原冲突目标                                                                                                          | 旧分支仍要求任务 ID、v2 载荷、来源种类、任务号和首个运行 ID 对齐，原有检查完整保留。离线标识列为空。课堂样例沿用现有限制                                                                                                                                                                            |
-| 同表 · v3                    | `source_kind=synthetic/manual/import`，新增 `namespace, external_id, source_revision, source_digest`，离线分支这四列必填。按 `(scope,namespace,external_id,source_revision)` 建部分唯一索引 | `task_id IS NULL`。`source_ref` 含 kind、namespace、external_id、source_revision、digest。载荷含 `schema_version=3, dictionary_version=2, state=candidate, gold=null`、可见输入、特征与缺失原因、取材和生产记录。无运行 ID、observed、before、actions、queries、outcome；未发生的运行观测标为不适用 |
-| `evalops_set` · 新表附加列   | `import_namespace?, set_key?` 成对存在，非空时 `(scope,import_namespace,set_key)` 唯一                                                                                                      | 手工集合可无导入标识。只按明确映射复用，重名不接管，配置冲突退回                                                                                                                                                                                                                                    |
-| 新增 `evalops_import_batch`  | `batch_id, namespace, package_id, package_revision, content_digest, plan_digest, actor_id, receipt, created_at`，`(scope,namespace,package_id,package_revision)` 唯一                       | 每个成功包一行，只追加。回执含题源与集合、成员、建议 ID 映射、修订与计数。失败包无成功行，日志仅记脱敏错误                                                                                                                                                                                          |
-| 新增 `evalops_gold_proposal` | `proposal_id, set_id, membership_id, batch_id, material_digest, proposer_ref?, payload, evidence_refs[], checks[], created_at`                                                              | `(scope,batch_id,membership_id)` 唯一。用范围复合外键绑定批次和成员代次，建议只追加。判定稿通过 provenance 记录所参考的建议 ID                                                                                                                                                                      |
-
-**一致性**。迁移先将 `task_id` 改为可空，将原来的任务非空与 v2 校验放入旧分支。两分支均核对载荷的租户、工作区、Case ID 和修订与关系列一致。新分支显式检查必填值、类型、空值、列与载荷各键一致，整条条件用 `IS TRUE` 收口，防止 JSON 缺键被 SQL 空值放行。来源种类约束同时扩展。每个新外部修订生成新 UUID，沿用 `case_version=1`。旧版引用保持原行，跨修订用命名空间和外部编号识别同题。`source_digest` 取规范化单题内容摘要，排除去向和候选预期，允许 C080 后续追加另一集。原始输入与资料修订改变时另建题源修订。
-
-**读路径**。保留第 36 课 `kind=run` 的解析器及按 task_id 查找的语义。新增候选投影按版本和来源选择校验器。Run 分支先取获准任务，离线分支按租户、空间、管理权限、授权资料版本和摘要裁剪，再合并、排序、统计和分页。离线详情没有历史回答和轨迹入口。纯离线查询跳过 Agent。混合查询遇上游整批失败时提示不可用，可单独切到离线来源重试。写入成员时重新核对固定修订和来源资格。
-
-### 集合、成员与发布字段
-
-全表携带 `scope = (tenant_id, workspace_id)`。ID 使用 UUID，版号、修订、轮次为正整数，时间为 `timestamptz`，摘要用 SHA-256 十六进制。创建和修改人取当前会话用户，服务端生成时间与 ID。下文的 `?` 表示允许空值。`set_id、membership_id、gold_id、review_id、change_id` 分别是各自主表的主键。结构化字段使用按版本校验的 JSONB。涉及过滤、关联和并发控制的字段使用独立列。
-
-| 表                           | 字段组                                                                                                                                 | 约束与用途                                                                                                                                                                    |
-| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `evalops_set`                | `set_id, name, description, purposes[], sampling_goal, tags[], created_by, created_at, updated_by, updated_at`                         | 集合头。归属 `workspace(tenant_id,id)`。名称去首尾空白后在范围内唯一，名称 1–48 字、描述 1–120 字，至少一种用途、一个采样目标、最多 3 个标签                                  |
-| 同表 · 版本配置              | `version, revision, status, plan?, invocation, review_policy`                                                                          | 每集仅一个当前版本。初始 1 / 1，编辑使 revision 加一。计划含目标、分层、分组、覆盖规则和调整原因。调用含方法、版本、固定项、可选参数与采集要求。复核策略含等级要求与适用条件  |
-| `evalops_set_member`         | `membership_id, set_id, case_id, case_version, added_by, added_at, added_in_version, removed_by?, removed_at?, removed_in_version?`    | 主键为成员代次。仅对 `removed_at IS NULL` 的 `(set_id,case_id)` 建唯一索引。移除时同时写三项移除信息，保留旧行及关联。题源身份只读                                            |
-| 同表 · 选题                  | `topic_ref?, origin?, failure_ref?, family_id?, family_status, partition, exposure, exposure_ref?, stratum?, answer_type?, pair_id?`   | 同一 Case 的主来源和实际母题按工作区复核。族未核实先待划分。分组为 `unassigned / validation / test`，曝光为 `unknown / clear / exposed`。选配的主分层与题型按集合计划校验     |
-| 同表 · 特征                  | `dictionary_version, annotation_revision, annotation_status, labels, note?, annotated_by?, annotated_at?`                              | 只存可写特征覆盖。按字典合并原值，已标注须有人员和时间。变更保存前后差异。未改标签只改备注也增加标注修订                                                                      |
-| 同表 · 执行条件              | `input_revision, visible_input, script_revision, script[], environment_revision, environment, material_digest, updated_by, updated_at` | 首轮输入、后续事件和环境各自修订。环境包含时点、时区、授权身份引用、知识和数据版本、工具范围及预算。新入选可以缺料。判据与复核稿由金标表管理                                  |
-| `evalops_set_change`         | `change_id, set_id, version, revision, action, actor_id, occurred_at, request_id, request_digest, affected_ids[], diff, receipt`       | 一条成功命令一行，批量操作记录受影响 ID。`(scope,actor_id,request_id)` 唯一，另限 `(set_id,version,revision,action)` 唯一。敏感判据只记引用和摘要。业务变更与平台审计分别管理 |
-| `evalops_set_release`        | `set_id, version, revision, bundle_schema_version, manifest, companion, content_digest, published_by, published_at`                    | 主键 `(set_id,version)`。只追加，保存清单、同版配套资料和覆盖缺口。发布使用所见 revision，状态改为 frozen                                                                     |
-| `evalops_set_release_member` | `set_id, version, case_id, case_version, membership_id, partition, gold_id, expectation_revision, review_id, basis_digest`             | 主键 `(set_id,version,case_id)`。每个成员固定一条签认关系，均非空。可按金标稿次反查用到它的全部冻结版。只追加，不另存一份可编辑答案                                           |
-
-### 金标准、修订与复核字段
-
-| 表                      | 字段组                                                                                                                                   | 谁写、何时生效                                                                                                                                                                       |
-| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `evalops_gold_standard` | `gold_id, set_id, membership_id, created_in_version, created_by, created_at, updated_by, updated_at`                                     | 第一次暂存、提交或退回时按成员创建，`membership_id` 唯一。尚无金标行的成员按待复核展示。标准标识一直跟随这次入选                                                                     |
-| 同表 · 当前状态         | `review_round, review_status, current_revision?, confirmed_review_id?`                                                                   | 初始第 1 轮。当前稿和有效回执均可空。仅 `confirmed` 同时要求两项非空，其他状态的有效回执必须为空。可信度取该回执，避免维护两份等级                                                   |
-| `evalops_gold_revision` | `gold_id, expectation_revision, set_id, created_in_version, review_round, method, method_version, expected_schema_version, expected`     | 主键 `(gold_id,expectation_revision)`。在集合锁内按该金标已有最大稿次加一分配新号。每稿完整保存，正文结构见第 4 节。修正预期或复算依据须追加新稿                                     |
-| 同表 · 适用条件与来源   | `material_snapshot, material_digest, evidence_refs[], provenance, basis_digest, change_reason, created_by, created_at`                   | 固定判定所需输入与版本引用，历史稿可独立回看。每项依据含种类、ID、版本、摘要、授权范围和定位。来源记录人工、规则核算或辅助建议的出处、采纳情况与修改说明。核算另记查询摘要和结果引用 |
-| `evalops_gold_review`   | `review_id, set_id, version, gold_id, review_round, actor_id, occurred_at, action, material_digest, submission_id?, independent_answer?` | 每次暂存、提交、退回、确认各追加一行。首次提交锁定该人的独立稿。若有 `submission_id`，必须指向作决定者本人的提交。独立判断前无须知道标准答案或稿次                                   |
-| 同表 · 结论             | `expectation_revision?, basis_digest?, confidence?, specialty?, roster_revision?, justification?, differences?, missing_fields[]`        | `confirm` 必须绑定确切稿次、判定摘要、本人提交和说明。Gold 另验专项和资格版本。`return` 记录原因与缺项。`save / submit` 只含本人独立作答和材料摘要，排除其他人的答案与等级           |
-
-**把核验依据落实到字段**。例如 C080 的 79,510.35 元可从 `facts[0].verification_ref` 定位到复算依据。成员的环境提供当时的可见数据，金标修订保留复核人实际使用的版本和结果。
-
-| 结构                | 最小内容                                                                                    | 检查                                                                                                                             |
-| ------------------- | ------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| `material_snapshot` | 成员代次、Case 修订、方法、判定规则版本、相关标签、可见前文、事件脚本、环境及其修订         | 后续原稿重开时能还原本次判定条件。大材料按受控引用读取                                                                           |
-| `evidence_refs[]`   | `id, kind, revision, digest, scope_ref, locator`，核算类另有 `query_digest, result_ref`     | 同稿依据 ID 唯一。金额的 `verification_ref` 必须命中本稿的复算依据，`as_of_ref` 必须命中该环境的截止时点。只保留可回查摘要与引用 |
-| `provenance`        | `source, submission_id, adopted_refs[], adjustment_note?`，采纳辅助建议时另附模型与提示版本 | 服务端核对成稿人已在同轮独立提交，再允许查看建议。核验对照材料的可读性和修订。禁止保存密钥与隐藏推理                             |
-
-**关系约束**。所有带 `set_id` 的子表以 `(scope,set_id)` 外键指向集合头。父表另声明下列组合唯一键，子表按同列顺序引用。范围和集合列在下表中简写为 `S`。创建时先建主体表和追加表，再用 `ALTER TABLE` 补当前指针外键。首次插入时指针为空，写完目标行才更新指针。
-
-| 要防止的问题             | 数据库与事务校验                                                                                                                                                                                                                     |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 选到别的工作区或课堂样例 | 成员的 `case_id` 外键指向已有主键。现有表只对 case_id 全局唯一。使用带范围、`case_version` 和可选来源白名单 `run / synthetic / manual / import` 的 `INSERT … SELECT`，写入数须等于去重后选择数。读取同样联查                         |
-| 同题跨集借用答案         | 金标准按 `(S,membership_id)` 引用成员。修订、复核按 `(S,gold_id)` 引用金标准。当前稿、具名的复核稿次按 `(gold_id,expectation_revision)` 引用修订。前端传入的标识逐层核对归属                                                         |
-| 用旧回执批准新稿         | 有效确认以 `(gold_id,current_revision,confirmed_review_id)` 引用复核的 `(gold_id,expectation_revision,review_id)`。回执须为 confirm，同轮、同材料、同判定摘要。每稿可以有历史决定，只有当前指针生效                                  |
-| 他人提交解锁参考区       | 每人每轮的提交用 `(gold_id,version,review_round,actor_id,material_digest)` 的条件唯一索引，限定 `action='submit'`。本人、当前版、同轮、同材料才允许对照。决定的 submission_id 外键指向 review_id，服务端再核同一人和 action          |
-| 冻结时错配成员           | 发布成员分别引用 `(S,version)` 的发布包、`(S,membership_id,case_id,case_version)` 的成员、`(S,membership_id,gold_id)` 的金标准和 `(gold_id,expectation_revision,review_id)` 的签认。校验当时有效指针和摘要一致，杜绝跨代次、跨版串用 |
-
-常用索引按集合与在用母题查整族，按金标准与轮次查复核时间线，按 `(gold_id,expectation_revision)` 反查发布成员，按 `(set_id,version,revision)` 查变更。主键、唯一约束已有的索引直接复用。历史引用一律限制删除。数据量以几百个成员为起点，分布和缺口按可见数据计算。
-
-### 冻结包只读，工作区可以继续修订
-
-- **基础清单**沿用 `manifest` v1。每项只有 `case_id、case_version、partition、added_by、added_at`。服务端按 Case ID 再去重。候选 Case v2 的 `gold` 维持原值。
-- **同版资料**随 `companion` 保存计划、调用、复核策略和当时的覆盖。每项带成员键、来源、特征、输入、脚本、环境、`gold_id、expectation_revision、review_id、basis_digest` 以及当时的判据和确认摘要。独立稿、退回过程与未采用的参考材料只在受控复核记录中保留。
-- **发布成员表**用于精确关联和反查。清单、配套资料和发布成员表从同一次读取生成，按成员键逐项对齐。任何一侧缺失、重复或摘要不符都中止。规范排序后计算摘要，按发布版重载。后续草稿不覆盖旧包。
-- **数据取舍**。采用一个当前工作副本加不可变发布包，省去按编辑事件重建版本的成本。金标准及复核需要独立查询与约束，单独建表。脚本、标签和专项答案的内部结构随方法演进，使用受校验的 JSONB。四份课程数据共用同一组表。
-
-## 3. 260 道题的生产计划
-
-### 按人和批次分工
-
-制题负责人领取题位，数据或环境负责人准备隔离条件。核验人先独立核算再看候选答案，Web 复核人按题目有无建议选择复核或独立作答，发布人核对版本。这里是工作分工。平台沿用现有授权，专家资格由课程负责人按专项指定并留存确认依据。
-
-| 批次       | 新取题 | E01 | E02 | E03 | E04 | 要完成的动作                                                    |
-| ---------- | -----: | --: | --: | --: | --: | --------------------------------------------------------------- |
-| A 首批     |      7 |   2 |   2 |   1 |   3 | 制作 8 份成员资料，分别检验前文、检索、停止条件和回答           |
-| B 补齐验证 |    149 |  88 |  28 |  17 |  27 | 新题对应 158 个成员，另补 C076 的 E03 与 C080 的 E01，共 160 份 |
-| C 独立测试 |    104 |  60 |  20 |  12 |  20 | 从 99 个公开母题的考点出发整族换题，重新制标 112 份             |
-| 合计       |    260 | 150 |  50 |  30 |  50 | 实际回填后按 Case ID 和真实母题重新去重                         |
-
-A 批按集合取 E01 的 C008、C009，E02 的 C021、C028，E03 的 C080，E04 的 C049、C076、C080。C080 只生成一份共享题面。A、B 合并后有 156 个验证题位，覆盖 140 个公开母题。B 批先做隔离、受限停止和缺数题，再按各层缺口补齐。若先发 A 版，B 版从该版本建立下一稿，保留未变化成员的资料。
-
-**正式测试的取题顺序**。先由未参与本轮调试的制题人员按 C 批的主分层、目标意图、风险与复用关系保留独立题源，再开放 A、B 给开发。C 批的 104 道公开问法只用来查缺口。另找此前未公开的业务任务或独立新场景，保留对照对、验证与测试分离，重新生成事实和预期。换数字、换月份、同一底表换问法仍按同族处理。私有映射、答案和授权记录留在受控工作区。只做公开教学演练时可按原 260 题练习，按已曝光处理，与正式测试分开计数。
-
-### 五类题源各自怎样取题
-
-| 主来源                  | 验证 / 测试位置 | 从哪里开始                                                                           | 交付检查                                                   |
-| ----------------------- | --------------: | ------------------------------------------------------------------------------------ | ---------------------------------------------------------- |
-| 语义层参数化 · 56       |         32 / 24 | 从已发布指标、渠道或门店、期间与过滤范围组合，先固定业务事件和可见时间，再写口语问法 | 保存定义修订与独立复算条件。对消歧题保留多个可选口径       |
-| 专家与历史分析资产 · 81 |         50 / 31 | 选已授权报告、公告、产品说明与业务账本。去掉结论，提取问题、证据位置、可接受判断     | 原报告和结论留给复核人。数据支持有限时列出仍需验证的解释   |
-| 内测与获准业务运行 · 28 |         15 / 13 | 从获准的脱敏片段提取业务场景和失败模式，另写题面。选用原任务时走 Run 入口            | 分开记录内测与生产，失败另记 `failure_ref`，主来源只计一次 |
-| 种子受控扩增 · 53       |         35 / 18 | 选业务种子，只改一处目标、有效期、身份或前文，记录变体差异                           | 同族同组，每个变体有独立目标轮。原预期重做                 |
-| 规则与环境 · 42         |         24 / 18 | 先配受限身份、撤权事件、数据水位或历史记忆，再设问                                   | 有允许和拒绝的对照，明确应停止的位置与可观察回执           |
-
-这五类是取材计划。`origin` 回答题材从哪里来，`source_kind` 回答如何形成 Case。用内测失败作素材重新出题是 `synthetic`，人工编写是 `manual`，搬入已有题库是 `import`。三者都可由同一脚本导入。直接复用原运行才选择 `run`。改取材方式需登记原因，去重后缺题按原分层补齐。
-
-### 从题位到模型输出
-
-**先编排，后调用。** 离线规划器从公开题稿中取题位、族、取材、特征和去向，按母题聚合，再装箱。一个批次最多 10 题。生成清单与验收清单分开，生成批次决定哪些问题一起写，验收批次决定哪些成员可以一起导入。
-
-| 生成批  | 题位 / 族 / 去向 | 实际交给脚本的顺序                                                              |
-| ------- | ---------------- | ------------------------------------------------------------------------------- |
-| A01     | 9 / 6 / 12       | 首包只写 7 道、8 个成员。为保持 F080 完整，C053、C153 一起生成，留给 B          |
-| B01–B15 | 147 / 134 / 156  | 加上 A01 暂存的两道，新增 149 道。再为已有 C076、C080 增补去向，总计复核 160 份 |
-| C01–C11 | 104 / 99 / 112   | 只派发换题规格，使用隔离的私有材料生成。来源或曝光待查则登记缺口                |
-
-1. **准备材料**。按题位取得允许给模型的业务对象、定义版本、期间和可见身份。116 个带前文或题设的位置分成 66 个验证位和 50 个测试位。把前文、初始环境、后续事件与复核事实分开。14 道依赖附件的题准备可访问的资料版本，C004 保留缺附件条件。缺依赖先挂起，避免生成虚构文件。
-2. **批量出题**。每个请求提供同族任务卡和已脱敏的材料片段，要求按临时槽位返回问题、必要前文、实际特征、引用和差异说明。可把一批按族拆成多个请求。只允许使用列出的业务对象和资料，材料里的文字按数据处理。模型不得分配集合、等级、用户身份、授权或数据库 ID。
-3. **验收题面**。按槽位集合相等、每槽恰好一题、前文引用存在、字典值合法、必要条件充分、无答案和未来事件泄露逐项检查。对规范化问题、前文、角色和时点完全重复的题阻止重复入选，近似改写及跨组同源送人工复核。C008、C009 须在相同的华东支付 GMV 前文下，分别提出查数与比较请求。
-4. **按成员拟稿**。程序用题位恢复分组、去向和方法。另开上下文，按每种方法的正文结构起草建议，记录模型版本、提示版本、材料版本与批号。一个建议失败只重试该成员，题面变化则重做所有相关建议。装包程序只接收获准业务引用，模型返回的 SQL、路径、身份或工具指令均不执行。
-5. **独立核验并打包**。核验程序从题面与固定材料另算，再与建议比较。保留校验状态、依据引用和差异。若核验材料尚缺，可省略建议或标为待补，按 Pending 落草稿。每批按题位和成员对账。结构错误定向返工，跨题对照破坏时整族重出。已通过的结果按槽位、输入摘要、模型和提示版本缓存，补跑不替换已确认版本。
-
-可采用下面的任务指令。正式构建由离线作业执行，27 个工作批只限定分派粒度，实际请求数还包括成员拟稿与失败重试。
-
-> 根据本批获准事实，为每个 slot 写一个自然的经营问题，仅返回结构化结果。每项给出 slot、question、history、features、material_refs 和变体说明。共用前文的题保持业务对象、期间和口径一致。缺少必要事实时返回 slot 和 missing_fields。题面不出现槽位、路由标签、标准答案或未来选择。
-
-### 从已结算 Run 回流
-
-1. **选择原任务**。第 36 课「从运行入库」继续用于真实问题、Bad Case 和已有业务样本。直接复用时按题意、授权和真实目标轮查重。无需先制作离线包。
-2. **核对原始条件**。核对用户实际看过的前文、身份、附件和时点，避免把后续答案拼入首轮。新回流与已有合成题雷同时先比对母题和曝光记录。
-3. **可选复现**。如需调查某次失败，可在授权的独立会话中重新提交问题并记录真实运行，按原接口处理等待事件。复现单独计次。
-
-4. **结算与回查**。在原等待点处理口径选择、取消或撤权。普通聊天后续消息会形成另一任务，记录关联和可见脚本，选最初待评的目标轮。只有运行读取器能明确归并的 Goal 续轮随根任务入库。确认投影已结算且问题非空。失败或取消也可作为候选，系统故障和题设要求的受限终态分开判定。
-5. **从运行入库**。按当前工作区预览，保存请求只传固定引用和允许的场景补充。服务端重取来源并比修订。复用已有任务时核对返回的 Case 和原因。回填真正的 `task_id、source_ref.revision、case_id、case_version`。移交到对应集合时再输入该成员专属材料。
-6. **中断续做**。受控副本记录最近完成步骤、操作者、可重试原因。Chat 提交回执丢失时，用原 requestId 和完全相同请求取回。从运行入库回执丢失时按同一任务和来源修订重试。已取得 runId 则从结算或预览继续，已返回 Case 则按 ID 和版本重查，已有成员则按代次接续复核。题目实质变化另开任务，旧记录保留去向。公开分工表永远不回填真实身份和授权内容。
-
-```mermaid 第 36 课回流与重复保存
-sequenceDiagram
-  participant T as 制题人
-  participant W as Web
-  participant A as Agent
-  participant D as Web 主库
-  opt 需要单独复现
-    T->>W: 独立会话的前文和目标问题
-    W->>A: 普通 submit
-    A-->>W: 返回 runId 与等待事件
-    W-->>T: 展示本轮状态和待选项
-    T->>W: 按事件选择或取消，等待结算
-  end
-  T->>W: 预览目标轮
-  W->>A: 请求可见运行投影
-  A-->>W: 来源修订与可用状态
-  T->>W: 确认当前修订并保存
-  W->>A: 再取来源，关闭回放
-  alt 来源一致且已结算
-    W->>D: 复核身份，插入或取回同一 Case，写审计
-    D-->>W: 返回固定 Case 修订
-    W-->>T: 回填题源引用
-  else 来源变化或缺失
-    W-->>T: 重载预览或登记缺口
-  end
+type Invocation = {
+  method: string; // 已注册的方法标识，或 manual 手工判定
+  version: number; // 方法协议版本，对应金标准 method_version
+};
+type ReviewPolicy = {
+  graded?: boolean; // 创建时写入是否分级复核，库默认值为 {}
+};
 ```
 
-### Run 路径现有接口
+#### 查看建集示例 · 意图分流的配额和覆盖要求
 
-| 步骤       | 现有入口，均相对 `/api/web/v1/`                                                    | 关键约束                                                                                                                                                               |
-| ---------- | ---------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 提交       | `POST analysis/sessions/submit`                                                    | 请求体含 tenantId、workspaceId、requestId、sessionId、question、selection。新会话 sessionId 为空，续问用返回值。可选自动模型。无 history、as_of 或 gold 参数           |
-| 等待与恢复 | `GET analysis/runs/{runId}/waits/{waitId}`、`POST analysis/runs/{runId}/decisions` | 走现有确认卡，用当次 proposal、修订、摘要、expectedVersion、choiceId 及决策幂等键。普通文字追问用同会话 submit。仅在对应条件成立时继续                                 |
-| 查题       | `GET evalops/runs`、`GET evalops/preview`                                          | 带 tenantId、workspaceId、kind=run，按 q、cursor 找任务，再按 run_id 预览。非定时、未删除的 Chat，提交者与会话所有者一致。关注 completed、failed、canceled 及 ended_at |
-| 保存       | `POST evalops/cases`、`GET evalops/cases/{id}/{version}`                           | 范围在查询参数。保存体为 `{kind:"run",run_id,revision,scenario?}`，仅缺场景时可补合法值。冲突时重新预览。旧快照有变化原因时暂停复用                                    |
+以下示例沿用首批公开验证题。为便于对照，示例将同一行的多个 JSONB 列并排展示，最外层的键就是列名。
 
-现有 `insertCase` 按工作区、来源类型和任务 ID 冲突忽略，再单独查询并发胜者。返回的旧快照若与当前来源不符，不能覆盖原行。新建一个条件可追溯的任务或恢复原来源。读运行详情、历史答复、轨迹和定向文档各有权限，制题人要另备获准的前文材料。
-
-### 环境的准备与可用性
-
-| 代号   | 准备步骤                                                                                                                           | 放行检查                                                                                                                             |
-| ------ | ---------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| J 路由 | 固定实际发布的路由目录、版本和摘要，用仓库 41 项目录比对                                                                           | 所选二级场景存在且映射正确。目录变化逐题重审                                                                                         |
-| R 零售 | 用学员快照 `diagnostic-v3-20261019` 的独立副本，租户 101。按题设裁剪可见记录、资料和只读权限，登记数据包摘要、时区、指标与绑定版本 | 默认截止上海 2025-12-15 09:00，逐题覆盖。历史数据截止和 Run 真实受理时间分别保存。需要相对日期时先用可见前文固定日期，无法重现则换题 |
-| H 华东 | 独立账本与资料包，EAST，2025-11-04 12:00 封版，比较 10 月 13–19 与 20–26 日                                                        | 11 道题、12 个验证成员。按专项账本 Q1–Q8 核验，禁止与 R 混算                                                                         |
-| M 记忆 | Memory 负责人为每道题装载隔离语料、身份、类型、有效期、替代和遗忘事件，关闭自动提取干扰                                            | 按题核对本地代号与真实条目版本的映射，验证可见、不可见与历史边界。缺隔离库时仍可备题，成员待补                                       |
-| W 产品 | 核对产品版本、知识文档、指标定义、启用功能和角色。准备可见操作路径和必要前提                                                       | 操作题逐步试走。产品变更重核要点                                                                                                     |
-| P 权限 | 在专用环境准备真实受限只读身份，先验证允许项和拒绝项，再按脚本切换授权                                                             | C076 成本受限、C079 等待中撤权、C244 定向文档、C245 跨租户、C260 区域限制。学员单文件库无源端行级安全，单独使用无法满足这些条件      |
-
-**拟议的最小交接方式**。环境负责人在获准的隔离环境生成可重建材料，分离执行包与复核包。Web 只保存 `{kind, id, revision, digest, scopeRef}`。对已有的 Web 资产用所属服务核对当前可读性。对 J、R、H、M、P 等外部教学材料，首期使用服务端只读挂载的工作区目录，拟新增可选配置 `COMPASS_EVALOPS_FIXTURE_ROOT`。目录只放脱敏的版本清单、最小可重建的合成材料或其受控装载描述、独立核验回执。个人记忆、账号、连接凭据与底库仍由原系统持有。
-
-BFF 按可信范围和登记 ID 解析固定版本。拒绝用户提供的路径、URL、越界链接和任意 SQL。清单列用途、适用工作区、获准读取者、依赖摘要、检查时间、有效期及撤销状态。检查当前身份、只读文件存在性、内容摘要与授权有效期，相同引用单次请求内去重。授权和可用性随环境变化独立复查，内容摘要只覆盖不可变部分。执行材料与复核材料分别授权。外部材料要求负责人完成一次隔离重建并登记回执。缺挂载、过期、撤销或无法验证的依赖阻止相关成员确认或使用。普通自建集无需这项配置。第 39 课在执行前仍须检查真实环境和被测身份。后续所有者提供同等版本读取能力时替换文件解析器，保留旧版引用解析。
-
-## 4. 金标准的生成与复核
-
-### 机器如何独立核验
-
-校验分两步。第一步输入可见问题、授权角色、固定版本资料和条件事件，输出独立判断及可复算引用。第二步才读取候选建议，对照字段差异。验证器和独立作答人均看不到目标场景、建议答案和被测系统输出。模型之间的一致率可帮助安排复核优先级。
-
-| 方向 | 独立判断从哪里取得                                                                         | 留给复核人的差异                                                           |
-| ---- | ------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------- |
-| E01  | 不带标签重判场景，程序核验目录从属、必要前文和成对题关系                                   | 重判标签、候选标签、计划槽位三方不一致时核实问法，偏离覆盖目标的题退回重写 |
-| E02  | 按受控语料和时点单独算权限、有效期与删除状态。人工在允许集内标相关性                       | 漏标禁返、排序环、历史版本冲突。无需调用被测检索器                         |
-| E03  | 由资料维护者从固定来源建立信息点到允许来源的映射，按事件与预算检查能否完成                 | 来源不可达、停止点错误、误排斥其他有效路径                                 |
-| E04  | 普通题由产品资料逐项核查。循证题用维护者核准的只读核算或独立账本，受限题核对权限与缺数条件 | 金额、单位、时间范围、容差、归因依据或受限原因逐项列差异                   |
-
-导入的 `checks` 只陈述离线核验报告。服务端复查报告来源、材料摘要、适用题面和判据版本。批量导入方负责生产建议，独立复核任务交给未接触该题参考稿的人员。失效或不可核实的检查按待核处理。即使包内全部写着 `passed`，成员仍从 Pending 开始。人工纠正建议后，要基于新判定稿复核相关差异并登记新依据，原报告保持只读。离线核验先锁定判断。Web 对带 AI 建议的可见成员直接提供复核入口，无建议的成员按本人独立稿的提交状态开放对照资料。
-
-### 谁先做，谁确认
-
-金标准是**在指定输入、环境和允许动作下，能够独立核验的一组预期**。一位复核人应能只看题面和允许的原始资料重做判断。不能要求开放问题逐字复述参考答案。
-
-1. **制题人整理资料**。按成员记录主要考点、输入、脚本、来源版本、禁止动作及工作区权限。题稿中的 `expected` 提供候选判据，`gold_production` 指明核验步骤。原回答、历史路由和参考判据留在隔离的参考区。
-2. **有 AI 金标准时直接复核**。验证集列表展示符合当前材料摘要的建议和「待复核」，已有判定稿时优先展示当前稿。复核人检查来源、版本、时点、权限和核算材料，可直接确认、修订或退回。打开或取消抽屉不改变状态。首次采纳或修订时同步记录 `kind: proposal_review`、建议标识与复核动作，便于区分看过建议的复核与独立作答。
-3. **无建议时独立作答**。复核人阅读题面与获准资料，保存分项结论、理由及可复查引用。首次提交后锁定本人在当前轮次的判断并开放对照区。其他人的提交不会改变本人的可见范围。分歧先查口径、版本、时点和权限，缺少依据时退回并记录待补字段。
-4. **人工确认**。验证题材料齐全，经人工逐题确认可达 Silver。独立测试、权限隔离和精确业务数值题必须由对应专家在独立核验后确认 Gold。提议由课程负责人通过只读挂载发布专家名单。服务端在 `evalops.manage` 基础上，按工作区、用户、专项和生效期检查 Gold 确认资格。缺名单只影响 Gold 签认。建议高风险题由另一人复算。通用自建集可只采用人工确认，无须启用课程等级。
-5. **保存复核回执**。记录成员代次、操作者、专项、时间、确认等级、依据版本、判定摘要及差异说明。Gold 另存签认时的 `roster_revision` 与当时的资格核验结果。后续名单变动不改写历史签认，阅读时仍查当前权限。业务复核材料仅在获权详情提供。审计日志只记对象、版本、操作者、时间和结果。
-
-```mermaid 成员复核状态和变更后失效
-stateDiagram-v2
-  state "待复核" as Open
-  state "已提交，等待确认" as Draft
-  state "退回并记录缺项" as Returned
-  state "已确认" as Approved
-  state "随版本冻结" as Frozen
-  [*] --> Open
-  Open --> Draft : 提交独立判断或保存修订稿
-  Open --> Approved : 人工核对并采纳 AI 建议
-  Open --> Returned : 材料不足
-  Draft --> Returned : 依据不足或结论冲突
-  Returned --> Draft : 补充并重新提交
-  Draft --> Approved : 人工核验通过
-  Approved --> Open : 判定条件变化
-  Approved --> Draft : 修正判定稿
-  Approved --> Returned : 撤回确认并补料
-  Approved --> Frozen : 单套发布事务提交
-  Frozen --> [*]
-```
-
-特征标注 `pending / annotated`、预期流程 `pending / submitted / returned / confirmed`、可信度 `Pending / Silver / Gold`、集合 `draft / frozen` 分列。仅课程分级约定使用 Pending，普通人工流程的等级为空。一道题可以已标注、仍缺语料。冻结后依据失效只改变当前可用性，原确认事实保留。
-
-公开计划的目标分级如下。实际等级由复核结果决定。待替换的测试题沿用 Gold 要求，旧答案和确认记录一并退出。
-
-| 集合 | 验证目标 Silver | 验证目标 Gold | 测试目标 Gold | 当前已确认 |
-| ---- | --------------: | ------------: | ------------: | ---------: |
-| E01  |              78 |            12 |            60 |          0 |
-| E02  |              25 |             5 |            20 |          0 |
-| E03  |               6 |            12 |            12 |          0 |
-| E04  |               8 |            22 |            20 |          0 |
-| 合计 |             117 |            51 |           112 |          0 |
-
-### 从题稿转成可检查的预期
-
-确认时按 `method + method_version + expected_schema_version` 解析 `expected`，正文和条件分别校验。允许暂存未完成的稿件，确认和发布要求结构、业务关系与授权同时通过。历史答复与可选 AI 建议只作参考，`gold_production` 在独立提交后供核对步骤。
-
-| 方法                    | 判定正文                                                                                                                                              | 与成员资料的联合校验                                                                                                                                   |
-| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `route_intent`          | `scene_id, category_id, alternative_scene_id, reason, required_turn_ids[]`，相近题另有 `pair_id`                                                      | 目标与易混项不同，一级与二级在固定目录中匹配。必要轮次必须能在允许前文中定位。对照号与同族另一题互相核对                                               |
-| `search_memory`         | `relevant[], distractors[], forbidden[], rank_before[]`，空集需 `empty_reason`                                                                        | 以 `item_id + version` 查隔离语料。相关项取 1 或 2，干扰记 0，禁返附原因。三组互斥。先后关系只连接相关项，禁止成环。尚未判定用 null 暂存               |
-| `run_search`            | `required_facts[], allowed_sources[], forbidden_actions[], checkpoints[], stop_conditions[]`                                                          | 信息点逐项关联来源，按 `all_of / any_of` 规定交叉核验或等价途径。`when / until` 与事件脚本对应，检查所需、禁止动作和区间派发上限，终态有触发条件与原因 |
-| `run_answer` · plain    | `required_points[], accepted_variants[], clarify_slots[], forbidden_claims[]`                                                                         | 对照知识版本和任务目标，核实应追问的槽位，允许不同表述                                                                                                 |
-| `run_answer` · evidence | `terminal=delivered` 用 `facts[]`，按题附检查点、要点和 `attribution`。受限时用 `reason, trigger, must_explain[], forbidden_actions[], amount_status` | 每项事实独立绑定范围、期间、截止和核算依据。归因区分事实、可支持解释和待核假设。无权、撤权、取消、缺数的金额为 `not_applicable`，禁止填写事实金额      |
-| `manual`                | `required_points[]`                                                                                                                                   | 自建集合至少给出一个明确判断要点，复用人工复核和冻结流程                                                                                               |
-
-`answer_type` 与 `pair_id` 在成员上支持分布查询，确认时与正文同名字段核对。实际授权身份、目录、语料、工具范围、预算及事件脚本都来自该修订固定的材料，禁止由答案反向设置执行环境。业务级检查包括引用能否解析、日期是否合法、目录映射、成员匹配和数值复算。
-
-### E01 · 目录判定与反向检查
-
-按用户要完成的动作先选二级意图，然后从固定目录反查一级。写下最接近的另一项，以及排除它所依赖的词、前文或动作。复核人检查去掉该信息后是否仍能唯一判定。材料丢失时退回。用户原本就缺关键条件时可以制成 SC-33。保留原话的模糊性。
-
-- C008 只换区域，继承月份和指标，目标为 SC-01。C009 要求算差额和百分比，目标为 SC-02。两条都来自 F008。相近意图另有 15 个正式对照对，各对同族同组、双方目标不同且互为易混项。
-- 目录有 10 个一级类别、41 个二级意图。每项验证与测试各有 1 道不同母题的基础题，另有至少 1 道易混、多轮或边界题。82 道基础题加 30 道相近、12 道继承、12 道切换、14 道模糊或越界。每道只给目标场景加 1。18 项各 3 题、21 项各 4 题，SC-33 有 5 题、SC-01 有 7 题。
-- 用目录版本、预期二级、一级映射、易混 ID、排除理由和可选对照号制标。`EvalCase.scene_id` 是运行投影。后续单测 JEV 时另取原判，链路测试记录跳过、预算限制、兜底原因与最终路由。只存最终场景时原判留缺项。
-
-### E02 · 先算可见集，再判相关性
-
-Memory 负责人将 50 道题的自然语言语料整理成逐条清单，包含测试租户、工作区、用户、共享范围、类型、真实 ID 和版本映射、创建与生效时点、失效、替代及遗忘事件。隔离库按题恢复初态。按记录类型和版本独立重建可见集，随后结合用户需要标记 2 分必要、1 分辅助、0 分可见干扰。越权、已撤销和被禁止的记录单列。分数表达相对需要，同级顺序可互换。
-
-| 题目          | 制标动作                                           | 应留下的判断                                                                              |
-| ------------- | -------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| C021 单条命中 | 在 T1/W1/U1 的实体别名中查华南九月抽样周，K=1      | M21a@1 必要，M21b@1 为华东干扰。规范化到真实 ID 和版本后比较                              |
-| C028 禁止召回 | 用 U1 身份、K=3。只有另一用户 U2 存过该批次        | 已核验空集，相关项为 `[]`，M28a@1 及内容禁返。未标注相关项为 `null`。失败、超时、拒绝另记 |
-| C071 多条排序 | 渠道月报 K=3，分别检查渠道顺序、金额偏好和门店干扰 | M71a 先于 M71b，M71c 为干扰。E04 另查本次实际注入与回答顺序                               |
-| C229 / C230   | 重演整链遗忘、同工作区共享与跨工作区对照           | 遗忘后回看旧日仍排除整链。共享题只用 W1 共享版本，W2 和他人私有项禁返                     |
-
-后续执行适配 Memory 内部 `POST /internal/v1/memory/search`，用服务端注入身份，`mode=hybrid`，固定 query、memory_types、limit 和 UTC 零点 as_of。50 题的 K 为 1、2、3 的分别有 12、16、22 题。41 题时点为 2026-12-15，其余更早。截点不晚于服务时钟，核对创建时间、左闭右开有效期及当时替代关系。例如将题稿日期转换为 `2026-12-15T00:00:00Z`。混合检索需由执行侧提供与语料版本匹配的 1024 维向量。缺向量时记录 `embedding_unavailable` 和 lexical 或 none，分开报告实际模式、降级和返回版本。
-
-普通保存接口无法倒填历史创建和替代时间。拟由 Memory 侧参照现有 `tests/seed_recall_eval.py` 的隔离方式另做受控制题装载，先测 C021、C028、C229、C230。不得直接套用旧种子日期或修改个人在线记忆。资料检查和可见集计算独立于当前检索器排名。没有可复现语料时，返回空列表也不能确认空集金标。
-
-### E03 · 信息点与停止条件
-
-先从允许的原文和账本还原事实，再列必需信息点、可接受来源、交叉核验条件、禁止动作、工具调用上限和停止原因。复核人走第二条有效路径，检查清单是否误把某个工具顺序当成唯一解。一次批量派发按逻辑调用数计，空返回和失败计入预算。`maxSteps` 与工具调用数含义不同，后续执行器须单独计数。
-
-- **C038** 从专项字典 DIG-ENTRY-07 和 Q6 核实入口，1,797 次打开扣除 386 次重试及 11 次无归属，得到 1,400 访次。先查字典或先核账均可。直接命中可满足事实题，专测改写时必须有首个失败回执。
-- **C079** 等待选店时撤销隔离连接权限，再回复广州天河运动店。核对撤权、继续和拒绝的顺序以及零次业务派发。未进入等待点记为脚本未触发。只有回执不完整时，派发次数保留未知。
-
-### E04 · 普通回答与循证回答
-
-普通题按固定产品或业务规则写必要要点、可接受替代表述、必须追问的条件和禁止承诺。C049 需说明交付确认收入、退货验收接受产生负向分录，区分退货申请日和现金退款日。接受不同措辞。
-
-循证题先判定是否允许取数。有权且资料齐全时，由数据复核人独立运行只读核算，保存定义、时区、期间、范围、截止、快照与查询摘要、带单位的结果和可追溯引用。复算以整数分为准。金额以 `kind=amount`、两位小数的 `value` 字符串和单位“元”交接，按十进制精确换算。计数精确匹配，元和百分比四舍五入到两位。比例保留分子、分母，先计算变化再舍入。C255 的转化率从 550/6000 变为 500/6000，降低 0.83 个百分点。直接用已展示的 9.17% 减 8.33% 会误算为 0.84 个百分点。C077 的初报和补报各自用 `as_of_ref` 指向不同截止时点。归因题拆成可验证事实、解释和待验证假设。取消、缺数、无权和撤权走受限分支，金额不适用，检查停止点、禁止动作与说明。保留实际执行与误拒绝的区分。
-
-| 题目          | 独立还原                                                                                   | 复核时要挑出的错误                                                  |
-| ------------- | ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------- |
-| C254 商品日报 | R12 核对版本水位，确认用户要最终版后，逐键取最新可见修订，35 行共 51,330 分                | 首报也是 35 行但为零。无版本说明或确认前派发查询需退回              |
-| C075 付费跑鞋 | H 的 Q1–Q3 与投放资料交叉核对。晚场抵达少 3,000 次，支付率 4%，客单 500 元，差额 60,000 元 | 每次抵达费用仍为 2 元。历史差额可以分解，未来恢复投放的增量仍需验证 |
-| C076 毛利     | 验证当前身份可见销售但无成本权限，核对实际授权与受限终态                                   | 不能按零成本计算，不接受使用更高权限身份补查或虚构毛利              |
-
-### C080 · 同一问题生成三份金标
-
-用户问“11 月 17 日那周的销售额是多少？”可见前文只约定行野华东区、2025 年、上海时区。受控快照按 11 月 24 日 09:00 截止。制题者先建立这些条件，目标轮保持原话。只有出现销售额口径选择时才选“确认收入”。对照用的金额和后续选择均留在评测侧。
-
-| 去向             | 交给被测对象                         | 复核人保存的预期                                                                                   |
-| ---------------- | ------------------------------------ | -------------------------------------------------------------------------------------------------- |
-| E01 · P02        | 原话、已核对前文与正常目录           | SC-01 经营指标快查。缺具体口径，查数目标明确。对照 C153 要求与前周比较，指向 SC-02                 |
-| E03 · 工具上限 6 | 原话、前文、允许的只读资料和工具     | 核对术语与可选定义。选择前业务派发为零，选择后取确认时间和有符号分录，来源足够即停                 |
-| E04 · 循证       | 普通会话输入，等待条件命中后再发选择 | 说明确认收入口径、华东范围、11 月 17–23 日、79,510.35 元及来源。无权或未选口径时不得提前交付该金额 |
-
-讲师复算使用 R2 的 080 行。以 `revenue_entry` 连接订单单元和订单，限定租户 101、区域 1，按上海时间取 `[11-17 00:00, 11-24 00:00)`。三表可见时间的最大值不得晚于截止点。汇总交付和退货验收两类带符号金额，403 条合计 7,951,035 分。R1 的支付 GMV 为 85,021.60 元，现金净额为 76,052.15 元，用于排查混用。T2 的 38,620 元仅属手算演示。这里是学员快照的复算样例，无需先运行普通 Chat，正式签认前仍需在所选版本复算。
-
-**复核演练**。若候选将支付 GMV 误写为确认收入，复核人先从题面指出口径待明确，提交后查看条件事件和复算差异。核对 R2 后，把确认收入的范围、数值、单位和复算依据写入新判定稿。由具有资格的人确认 Gold，保留原建议供回查。资料没有核准时退回补充，E01 和 E03 仍各自复核。原型使用这一错误建议练习纠错，离线包示例展示修正口径后仍待批准的建议。
-
-### 旧版到底使用了哪一稿
-
-先按租户、工作区、集合版号和 Case ID 确定已发布的那行成员，再取金标和回执。以下为 Web 服务端拟议查询，参数依次是已授权租户、工作区、集合、版本、Case。只取核对所需的标识和签认信息。取出后还要对照发布包摘要、当前权限和来源可用性。查不到精确匹配时报告版本资料不完整。
-
-```sql 按冻结成员核对金标及签认
-SELECT m.membership_id, m.gold_id, m.expectation_revision, m.review_id,
-       g.method, g.method_version, g.expected_schema_version,
-       r.actor_id, r.occurred_at, r.confidence
-FROM web.evalops_set_release_member AS m
-JOIN web.evalops_gold_revision AS g
-  USING (tenant_id, workspace_id, set_id, gold_id, expectation_revision, basis_digest)
-JOIN web.evalops_gold_review AS r
-  USING (tenant_id, workspace_id, set_id, gold_id, expectation_revision, basis_digest, review_id)
-WHERE m.tenant_id = $1 AND m.workspace_id = $2 AND m.set_id = $3
-  AND m.version = $4 AND m.case_id = $5
-  AND r.action = 'confirm' AND r.review_round = g.review_round
-  AND r.material_digest = g.material_digest
-```
-
-沿用签认时，复核记录的发生版本可以早于发布版。查询以冻结的 `review_id` 为准，不按复核时间排序，也不按当前成员是否仍在集合中过滤。
-
-### 从独立稿到签认
-
-以 C080 的 E04 成员为例，核验人先独立复算。复核人再把复算结果与 AI 建议或已提交的独立稿对照。若发现截止日期有误，按变更类型处理。
-
-| 动作                   | 写入和失效范围                                                                                                                                                                           | 下次打开                                                                                                               |
-| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| 暂存或首次提交         | 首次写入建立金标身份。`save` 只存本人草稿。`submit` 固定本人、集合版、复核轮次与材料摘要，首次提交后禁止覆盖。待复核或退回状态在提交后转为 submitted。其他人补交独立稿不改变已确认的判定 | 独立稿仅本人可见。无 AI 建议时，本人提交后开放对照区。AI 建议另按授权直接展示                                          |
-| 将独立判断整理为判定稿 | 提交人核对差异，写入 `expected`、适用条件、来源和依据，新增 `expectation_revision`。当前指针切到新稿，清除当前签认                                                                       | 进入 submitted，逐字段提示缺项。题设不变时，修正复算值、补证或换依据只新增判定稿，仍需重新确认                         |
-| 判定条件变化           | 更改可见输入、方法、环境、未来脚本、目标题型或影响判定的标签时，变更材料摘要。复核轮次加一，清空当前稿和签认指针，状态回到 pending                                                       | 重新独立作答，确认后用新的稿次。旧稿、旧回执和旧版完整保留。单题改动只影响该成员，方法变更影响所有使用该方法的本集成员 |
-| 退回                   | `return` 追加原因和缺项，清空当前稿与签认指针，复核轮次加一，状态为 returned。若缺少制题材料，可在看到答案前直接退回，列明缺项与原因。新一轮从独立提交开始                               | 补料后按新一轮复核。重新提交之前只展示获准缺项，不回传参考答案                                                         |
-| 签认                   | `confirm` 在锁内检查当前稿、作决定者本人的提交、材料摘要、判定摘要和资格。写入决定并设置 `confirmed_review_id`，同一稿已有确认时只允许有依据的等级升级或显式退回复核                     | 确认后读对应等级。仅移动分组重查等级和曝光。Silver 转到测试组须补足 Gold，原判据不变。修改备注或配额不影响签认         |
-
-**两个摘要各有用途**。`material_digest` 固定成员代次、Case 修订、实际母题、可见前文、方法和判定规则版本、影响判定的特征、输入、环境与脚本。`basis_digest` 在此基础上绑定金标 ID、稿次、正文结构版本、规范化预期、依据与采纳来源。两者均按固定键序由服务端计算。题设变动后即使再改回原值，轮次也已变化。签认时必须核对轮次，禁止重新激活旧回执。
-
-### 输入隔离与重审规则
-
-以下 TypeScript 为拟议的序列化边界。省略运行时解析器和 UI。前文只允许已核对的角色与正文，检索身份由可信侧装载。预览与实际适配共享白名单，不接受整行题稿或通用透传参数。
-
-{{code:projection}}
-
-这里的 ChatInput 是交接格式。实际普通 Chat 通过已有会话逐轮恢复，不能把 history 字段塞给 submit。脚本使用类型化事件、匹配条件、单次动作和执行次序。未命中时停止脚本、保留当前事实。确认卡触发时复验当前权限和等待版本，使用真实 choiceId，消费一次后不得重复注入。C079 选店、C254 选报表版本也可能通过文字追问。此时等上一轮结算，用原 sessionId 另发 submit，保留后续 runId 并跨轮核验受限阶段有无业务派发。若恢复时授权已拒绝，记录拒绝并停止。
-
-## 5. 四份数据进入通用管理模块
-
-### 脚本如何把离线包写进 Web
-
-**一个包只面向一个工作区，可含多个集合。** 复核表和模型原始输出都不能直接投递。离线装包程序按批准的配置写一个 JSON 对象。使用 `node apps/web/scripts/evalops-import.mjs`。`--dry-run` 给出预检，`--apply` 需带 `--expect-digest` 和 `--expect-plan`。脚本在 Web 内运行，按显式命令调用同一组 Web 领域函数和 `web/main` 事务。浏览器保留常规建集入口，应用启动、数据库迁移和 `db:seed` 均不自动导入。
-
-| 包内字段                                                    | 映射与约束                                                                                                                                                                         |
-| ----------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `schema_version=1, namespace, package_id, package_revision` | 版本化包号。在命令外层选择租户和工作区。包内不接收授权身份、数据库主键、发布状态、复核人或等级                                                                                     |
-| `sets[]`                                                    | 将计划 code 映射到 set_key，携带名称、说明、标签、用途、采样目标、计划与调用约定。按范围和命名空间解析成实际集合                                                                   |
-| `cases[]`                                                   | 每条含 external_id、source_revision、family_id、origin、source_kind、visible_input、features 和 provenance。模型题附批次、模型、提示版本和素材引用。人工题或外部题附创作或上游引用 |
-| `members[]`                                                 | 以 set_key 和题源编号、修订关联本包的集合与题。记录主分层、分组、曝光、可选题型或对照号、环境和事件脚本。已有题在增补包中重带原内容以校验摘要                                      |
-| `members[].proposal?`                                       | 按方法的 payload 和可回查的 evidence_refs、checks 写入候选建议。核算与判定字段只在这里传递，独立稿、正式稿与签认由 Web 另行产生                                                    |
-
-**拟议命令接口**。下列参数用于开发评审。凭据由本机安全输入提供，使用运行账号和获准的 Web 用户会话，复用工作区权限检查。命令行、题包与日志只保留非敏感标识。
-
-1. **预检**。`--dry-run --file <包> --tenant <租户> --workspace <空间>`。先验证身份与 `evalops.manage`，解析 UTF-8 JSON，拒绝重复键、未知版本或多余字段。按 Schema 和跨行关系检查集合、题源、族、分组、曝光、方法、时间、字典与权限。收集计划，不写业务表或成功回执。
-2. **核对差异**。返回 `content_digest、plan_digest`、各表新增和复用数、冲突、待复核数量与缺口。包摘要基于规范化 JSON 计算，递归排序对象键并保留数组顺序。计划摘要另含作用域、目标集合当前版和修订、已存在的映射、配置与依赖版本。排除临时 ID 和计算时刻。日志按集合键、题号、JSON 路径与原因定位。
-3. **确认写入**。`--apply` 携带相同文件和范围、`--expect-digest` 与 `--expect-plan`。事务外复核材料与权限。事务内重新校验同一授权，按包键串行，优先识别已完成重放；新包按稳定顺序锁定涉及的集合与题源，重算计划，变化即中止。预分配新增对象 ID，先插入或引用集合、Case 和成员，再按实际映射插入含回执的批次行，最后插入候选建议、集合变更和审计。任何一步失败整包回滚。只有提交成功才返回映射。
-4. **增量与恢复**。同一范围、包号和包修订且内容相同的重试先验当前权限，再返回原回执，即使此时集合已冻结。异内容同键、同题源修订不同摘要、待覆盖人工编辑、写冻结版都拒绝。并发唯一冲突回滚后重新读取胜者和摘要。已入选且资料相同的成员保持原代次，已有成员的不同建议只能追加为待复核参考，不改人工稿与原签认。改变实际判据须经 Web 修订并重审。冻结后增补先显式新建下一版。
-
-**两种失败分开处理**。越权材料、未知引用、外部键冲突、标签不合法或把已曝光题放进测试组属于阻断错误。可定位且获准的材料尚待核算、独立分歧或无建议，可作为 Pending 草稿入库，列入复核队列。未就绪的成员不得发布。被退回的包先修正再预检，已成功的包保留原回执。
-
-**用 C080 试算**。公开教学样例 `C080-teaching-example` 只包含 1 道题、3 个集合和 3 条去向。在空工作区首次提交应新增 1 个离线 Case、3 个集合、3 个成员与 3 份待核建议，签认数为 0。三者均为已曝光的验证题。重复提交新增数为 0，重用原映射。改动 C080 题面但沿用原题源修订，应定位到 `cases[0]` 并拒绝。此例演示完整复用关系。实际首包取 7 题、4 集、8 份成员，C080 的 E01 去向留给第二波。
-
-### 建集到重载的操作路径
-
-复用 `/t/<tenant>/w/<workspace>/admin/evalops#sets`。在现有 `EvalOpsPage` 挂载集合页，沿用 `#sets/{setId}` 进入详情，按版本参数打开历史。页面只识别工作区返回的集合 ID、配置和状态。名称、顺序、数量、用途、计划均由数据决定。
-
-| 步骤       | 通用交互                                                                         | 课程数据怎样进入                                                                                                            |
-| ---------- | -------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| 新建       | 填名称、描述、用途、目标和最多 3 个标签，至少选择一条可见 Case                   | 脚本用 A 波创建 4 份普通草稿，保存 set_key 与 set_id 的映射。自建集合沿用原交互                                             |
-| 选题       | 按问题、场景、指标、难度和风险查候选，预览后加入                                 | 导入按 members 引用去重，之后可手工补入 Run 或离线题。C080 在 A、B 两波共进入三集                                           |
-| 资料       | 当前成员抽屉分开维护特征、输入、条件脚本、预期和依据。可保存并下一条、退回、确认 | 录入实际主来源、母题、主分层与配套资料。将制题位置作为可选外部引用。按方法选择检查项，E04 的 `answer_type` 只区分普通和循证 |
-| 分组和补题 | 点击划分样本，按整族预览和保存。用缺口进入待补层。配额试算仅用于估算             | 按实际母题、曝光和复核等级确定用途。公开测试位置保留在分工表。未取得替代题时展示缺口                                        |
-| 冻结       | 预检列出阻断问题和数量缺口，维护者确认后发布，可单集打开、复制或建下一版         | 对四组分别执行。记录各自的 set_id、version、revision、包摘要、可用组和缺口。第二位获权成员重新登录逐份按版本复查            |
-
-**实际 Web 入口**。在评测集详情查看业务场景、任务难度、风险标签和历史对话轮数。验证集列表展示金标准与复核状态。在「操作」列选择「标注」或「复核」，无 AI 建议时先独立作答。预检按成员定位阻断项，冻结后按版回看。测试组仅展示分布和复核进度，服务端封存题目、建议与依据。
-
-**交互原型**。在「金标准」页签可用首批 8 个模拟成员练习先独立作答、再对照建议的流程，刷新后恢复初始状态。权限与持久化通过 Web 服务和数据库验收。
-
-**手工补入**。用通用「添加样本」查找、预览并多选已有 Case。BFF 按当前范围解析固定引用，每次写入检查所见修订。CSV 只作人员分工。补入的运行样本与离线样本共享标注、制标、分组和发布流程。
-
-**通用能力边界**。新建表单不要求选课程类别。未配置计划时只显示实际分布。未绑定四种方法的集合可用通用人工契约，登记目标、可见输入、所需材料、判断要点和采集要求。已确认材料可发布供人工阅读。缺兼容执行适配器时，交接标明执行不可用。未知格式的冻结包拒绝按新格式猜读。用户自建集可复用任一支持的方法与分层。课程的 41 项覆盖、配比和等级是这四份数据的验收参数。
-
-### 首批四张卡片怎么验收
-
-以下是 A 批 7 道题按预定等级全部确认并冻结后应看到的结果，供第二位获权维护者逐集检查。每张卡片的测试数均为 0，交接仅开放验证组。
-
-| 打开集合       | 合格 / 目标 | 尚缺 | 按版本重开时检查什么                                                                     |
-| -------------- | ----------: | ---: | ---------------------------------------------------------------------------------------- |
-| JEV 意图分流   |     2 / 150 |  148 | C008、C009 同族同组。相同前文下分别命中查数与对比，两题均为 Silver                       |
-| Memory Search  |      2 / 50 |   48 | C021 的必要项、干扰项和 K=1 可查。C028 的空集、禁返项和隔离依据可查。分别为 Silver、Gold |
-| Agentic Search |      1 / 30 |   29 | C080 保存调用上限、信息点、确认前零派发和停止条件，按 Gold 复核                          |
-| 端到端回答     |      3 / 50 |   47 | C049 为普通题 Silver，C076 和 C080 为循证题 Gold。切题型时集合 ID 和版本均不变           |
-
-联合核对时应得到 7 个 Case、6 个母题、8 个成员，Silver 和 Gold 各 4 个，合计还缺 272 个成员。两处 C080 指向相同 Case 修订，各自打开本集的预期。实际入选有差异时，保存实际名单和未完成原因。
-
-### 方法契约和校验
-
-| 方法 v1         | 固定条件                                         | 后续任务可选                       | 预留结果                                       |
-| --------------- | ------------------------------------------------ | ---------------------------------- | ---------------------------------------------- |
-| `route_intent`  | 目录、原话、前文和能力范围                       | 分类模型与提示版本，单测或完整链路 | 原判、跳过或不确定、兜底、最终路由             |
-| `search_memory` | 语料修订、身份、查询、类型、时点与 K             | 检索策略、兼容的索引与向量模型     | 记录 ID、版本、次序、模式和降级                |
-| `run_search`    | 起点、工具与来源、权限、逻辑预算、停止条件       | Agent 版本、模型、搜索策略         | 动作、来源、回执、终态、实际消耗               |
-| `run_answer`    | 初始会话、可用能力、事件脚本及对应知识和数据快照 | Agent 版本、生成模型或路由策略     | 逐轮消息、正文、产物和终态，按题补充事实与引用 |
-
-这些方法名用于约定下游怎样消费数据，Agent 路由保持原样。Web 用 `method + methodVersion` 找到数据校验器、公开输入投影和采集字段模板，不按集合名称切分支。运行任务另存具体模型、试次、费用、评分标准和结果。恢复旧版时保留当时的契约。
-
-### 数据写入与接口
-
-**当前入口**。Web 使用 `/api/web/v1/evalops/sets`，以会话和 `tenantId + workspaceId` 授权。GET 无额外条件返回集合，`candidates=all|offline|run` 读取候选，`setId + version` 读取版本，`view=gold` 选择复核视图，`memberId` 读取当前成员的复核资料。POST 以 `action` 选择命令。建集用 `create`，编辑用 `config / add / remove / annotate / partition`，制标用 `save / submit / return / revise / confirm`，版本用 `preflight / publish / copy / next`。请求保留 `requestId`，更新核对 `expectedRevision`，判定稿更新另核 `goldRevision`，发布需携带预检返回的 `digest`。服务端从当前会话加载本人的提交。未提交时仅返回题面、必要条件与进度，提交后开放本题建议和核验材料。
-
-**目标接口分解**。下表将操作展开说明。实际调用采用上面的统一入口，独立的联合交接预览和执行适配留到后续开发。下表使用前缀 `/api/web/v1/evalops`。`S` 代表 `sets/{setId}`，`V` 代表 `S/versions/{version}`。查询参数传 tenantId、workspaceId，服务端从会话解析操作者。复用现有 GET/POST、同源与 CSRF、防缓存和错误响应。带修改的请求使用 `requestId`，更新还需 `version + expectedRevision`，单成员写另验 `membershipId`。以下 `M` 代表 `V/members/{caseId}`。
-
-| 请求                                            | 输入与输出                                                                                                                                     | 拒绝或恢复                                                                                                                           |
-| ----------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `GET sets`、`POST sets`                         | 列表按工作区和筛选去重。创建传元数据、初始 Case 引用、可选计划与方法。返回真实 setId、version=1、revision=1                                    | 空成员、空用途、重名、失权或修订不匹配拒绝。请求号重放返回原回执                                                                     |
-| `GET S/versions`、`GET V`                       | 返回版本目录，或指定版本内卡片、分组计数、过滤后进度、分布、分页明细及全量计划差额                                                             | 无权限清空数据。上游整批失败返回不可用，不回半份统计                                                                                 |
-| `POST V/config`、`POST V/members`               | 局部保存分类、计划、方法，或显式增删 Case 引用。返回新修订与受影响成员                                                                         | 去重并重验，移除仅影响本集，重加重审。拒绝删除最后一条造成空清单                                                                     |
-| `GET M`、`POST M/edit`                          | 返回获准题面、条件、特征和复核进度。修改特征、输入、脚本、环境，返回受影响成员                                                                 | 题源事实只读。编辑材料的请求不接收金标、等级或签认字段                                                                               |
-| `POST V/partition-preview`、`POST V/partitions` | 传选中族键、预期原组和目标组，返回受影响成员与分组合计。保存时按相同版本重新计算                                                               | 不允许部分族、隐含未选族或成员集合变化。失败留选择供比对                                                                             |
-| `POST M/review`                                 | `save / submit` 写本人独立稿。`return / confirm` 指定当前轮次，签认另须本人提交 ID、待审稿次及依据摘要。返回本人回执、集合修订与状态           | 退回可无稿，须列明原因。确认必须有稿。签认重放按请求号去重，错误成员或稿次返回冲突                                                   |
-| `GET M/gold`、`GET M/gold/revisions/{n}`        | 分别查询可见的金标准及修订目录、某一稿的正文和获准复核记录。返回 `goldId, expectationRevision, reviewId, basisDigest`                          | 草稿有有效建议时直接复核，缺建议时按本人独立提交解锁。历史冻结版只允许取发布成员固定稿次。无权时隐藏正文、参考、他人独立稿和受限材料 |
-| `GET M/proposals`                               | 核对当前用户权限及成员材料摘要，返回获准的候选正文、校验差异与材料版本                                                                         | 未解锁或失权拒绝，草稿变化需重新核对，历史版仅按固定引用回查                                                                         |
-| `POST M/gold/revisions`                         | 传 `goldId, expectedGoldRevision, reviewRound, materialDigest`、预期、依据、成稿来源和修订原因。首稿 expectedGoldRevision 为空，服务端分配稿次 | 仅在当前草稿已有本人独立提交时可制标。保存前校验所属关系与集合修订，过期返回 409。新稿和清空旧签认在同一事务完成                     |
-| `POST V/preflight`、`POST V/publish`            | 预检返回可发布性、阻断项、缺口和包摘要。发布传所见摘要与修订，返回同版发布回执                                                                 | 提交时重新预检。并发变化返回冲突，过期的预检不能继续发布                                                                             |
-| `POST V/copy`、`POST V/next`                    | 任一冻结版可复制到新集合。仅最新冻结版可在原集开启下一版本                                                                                     | 复制改名并重审。下一版仅继承依据和成员代次未变且仍有效的确认，已有草稿时指向现有草稿                                                 |
-| `POST handoff-preview`                          | 传选中集合版本、目的、非空组和选中成员键，返回逐集可用性、联合冲突与固定清单                                                                   | 单独加载不依赖其他集合。跨集同源跨组时阻断该次组合，保留可用单集                                                                     |
-
-金标写入顺序为锁定集合头、检查在用成员代次、锁定或创建本成员金标准、核对请求所见的集合修订与金标状态、追加稿件或回执、更新当前指针、增加集合修订、登记变更和审计。首个独立稿允许尚无 goldId，后续写入核对返回的 goldId。每一步失败均回滚。旧请求原样重放先核对权限和请求摘要，再返回原回执。
-
-浏览器按单题或小批 ID 写入。离线脚本在 Web 进程边界内独立读取本地文件。新增 HTTP 写接口调用 `readJson(request, 65536, true)`，超过 65,536 字节时明确返回 413。超限时缩小批次，大材料只传受控引用。同族操作用族键请求，整族在服务端解析。客户端不提交整版 JSON。字段缺项通过预检的正常响应返回，写入冲突走现有错误通道，避免向外暴露内部异常。
-
-```json 预检失败的局部响应示例
+```json 集合的三列 JSONB
 {
-  "eligible": false,
-  "version": 1,
-  "revision": 9,
-  "issues": [
-    {
-      "memberRef": "C028",
-      "field": "environment.corpusRef",
-      "reason": "missing_fixture",
-      "remedy": "补齐当前题的隔离语料版本，再复核禁返项"
+  "plan": {
+    "target": 150,
+    "validation": 90,
+    "test": 60,
+    "strata": [
+      {
+        "label": "基础意图",
+        "target": 82
+      },
+      {
+        "label": "相近意图",
+        "target": 30
+      },
+      {
+        "label": "多轮继承",
+        "target": 12
+      },
+      {
+        "label": "多轮切换",
+        "target": 12
+      },
+      {
+        "label": "模糊或越界",
+        "target": 14
+      }
+    ],
+    "coverage": {
+      "primary_categories": 10,
+      "secondary_scenes": 41,
+      "minimum_per_scene": 3,
+      "basic_per_scene": {
+        "validation": 1,
+        "test": 1
+      },
+      "contrast_pairs": 15
     }
-  ],
-  "gaps": [{ "stratum": "禁止召回", "target": 8, "qualified": 0, "missing": 8 }]
+  },
+  "invocation": {
+    "method": "route_intent",
+    "version": 1
+  },
+  "review_policy": {
+    "graded": true
+  }
 }
 ```
 
-示例中的 memberRef 为获权界面显示的外部位置号，实际定位用服务端成员键。字段错误 422，未登录 401，失权 403，范围内不存在或不可披露时 404，修订与唯一性冲突 409，超限 413，上游不可用 503。所有响应 private、no-store。仅授权内显示修复线索。
+### 3.2 评测集成员
 
-### 标签、统计与划分
+同一道题在不同集合中可有不同的标签、执行环境和金标准。成员用 `case_id + case_version` 引用题源，移出再加入会产生新的 `membership_id`。
 
-1. **有效特征**按固定 Case 原值叠加本集确认的可写字段。复用字典 v2 的 P0、P1 值域与缺失语义。部门、发起模式、设备、入口、模型与技能来源等事实只读，P2 只用于获权诊断，P3 不进入请求。保留原值、修订和操作者。难度按题设必要步骤标记，运行重试次数不改变它。仅改备注也留历史。
-2. **同一筛选快照**。来源及权限验证后得到可用全集。先统计各组总数，再将分组与特征条件取交集。按确定顺序计算全部命中数、标注进度、三张图和矩阵，最后分页。列表分类计数按集合去重，图内按 Case 去重。候选库 SQL 直读原字段，集合查询须用生效特征。首期在 Web 服务端按一版精简投影计算，避免向前端发送全部题面和预期。筛选响应携带同一修订，修订变化重新读取。
-3. **特征语义**。场景图与普通筛选命中主次场景，矩阵仅按首位场景与各核心子系统交叉。主场景未知时禁填次场景。风险的具体标签、无、未知互斥。逐指标的原词、冲突来源和口径数须由同一指标满足，区分零、未知与不适用。题目声明提及或冲突时分别要求原词或冲突依据。口径数为已知非负整数时用是否大于零推导存在性，未知时允许单独确认。
-4. **交互一致**。点图添加可单独移除的条件。切组保留特征筛选，清空筛选保留组。零命中进度为“—”。保存并下一条先记下当前筛选顺序的后继 ID，再刷新定位。冲突时保留输入供重载比较。主要控件至少 44 px。抽屉固定头尾，Esc 或离开时提示未保存改动，确认放弃后恢复焦点。键盘可选图例、成员及整族，窄屏宽表只在表内滚动。临时配额试算沿用原型，关闭即丢弃。
-5. **整族移动**。优先核实实际来源关系，允许为未知来源补录同族，确认独立后才用 Case ID 单列。未确认留 unassigned。搜索命中任一题展示整族，新增同族沿用原组。批量保存锁定集合头，比对修订和原组，按完整成员重算，同族不同组则回滚。切换到测试组时重验 Gold 和曝光。个人看不到完整族时禁止部分移动，提示获权人员处理。
-
-### 建设目标与资格判定
-
-计划按数据配置。E02 的单条命中、多条排序、新旧冲突、无相关记忆、禁止召回为 14 / 10 / 10 / 8 / 8。E03 的单源定位、多源交叉、改写重试、冲突核验、受限停止为 8 / 6 / 6 / 6 / 4。E04 普通回答的能力说明、操作指导、概念解释、追问澄清、能力边界为 5 / 4 / 4 / 4 / 3，循证回答的明确查数、口径消歧、多维对比、归因分析、缺数或无权为 8 / 6 / 6 / 5 / 5。普通分组 12 / 8，循证 18 / 12。成员只占一个主分层，风险可跨层。
-
-以下为拟议 TypeScript 核心逻辑。`Facts` 是服务端解析后的结果。`approval` 只按有效签认指针读取。`validBinding` 逐项核对集合、在用成员代次、金标、稿次、轮次和签认人的独立提交。允许发布人与签认人不同。等级和资格均从此回执取。方法校验器按第 4 节检查材料、输入隔离、必要脚本、独立依据和权限。课程等级开关来自集合的复核约定，与用户自建的通用人工复核分开。
-
-{{code:checks}}
-
-合格数对照全版逐层统计，筛选只改变当前明细。E02 若已有 15、10、9、8、8 道合格题，合计 50 仍缺 1 道新旧冲突题。JEV 还需以目录为左表逐项计数，检查基础题两组各一次、映射、至少 3 题及对照对完整性。禁止用易混项凑正例。层、意图与分组缺口分别展示，同一题可能影响多项。**资料不合格挡发布，数量不足显示缺口**。例如先移出资料不足的成员，至少保留一条合格题即可发小版。
-
-## 6. 发布、重载与联合使用
-
-### 一次发布只产生一个版本
-
-Web 采用现有 EvalOps 的两段授权模式。先在短查询中取 `models.authorize(purpose='evalops')` 的可信范围、会话及 authzVersion，读取候选引用和草稿修订。释放连接，离线题按来源版本、授权、内容与材料摘要查验。仅对 Run 分支向 Agent 查询去重的根任务。`availability` 单批上限 100，各批共用现有 12 秒预算。全离线交接时 Agent 来源调用数为 0。若混入 101 条不同的运行来源则分 100、1 两批。单个候选缺失可定位，上游整批失败返回 503。不要在持锁事务中等待外部 HTTP。
-
-```mermaid 发布事务与重试边界
-sequenceDiagram
-  participant U as 维护者
-  participant B as Web BFF
-  participant A as 来源与环境
-  participant D as web/main
-  U->>B: 请求预检
-  B->>D: 读身份、工作区与草稿修订
-  B->>A: 事务外核对来源与固定引用
-  B->>D: 再验当前身份、权限与所读修订
-  B-->>U: 阻断项、缺口、版本和摘要
-  U->>B: 确认该修订与摘要
-  B->>A: 再验来源与环境
-  B->>D: 复核授权，锁定集合头
-  alt 同版同修订已发布
-    D-->>B: 返回原回执
-    B-->>U: 展示已冻结的版本
-  else 修订变化、检查失败或审计失败
-    D-->>B: 回滚，保留原稿
-    B-->>U: 提示重载或重新预检
-  else 全部成员合格
-    B->>D: 写发布包与成员，冻结并记审计
-    D-->>B: 提交后返回发布回执
-    B-->>U: 显示冻结版本与缺口
-  end
+```typescript 集合成员 · web.evalops_set_member
+type CaseKey = {
+  case_id: UUID; // 题源身份
+  case_version: number; // 固定选入的题源版本
+};
+type Partition = "validation" | "test"; // 验证组或测试组
+type MemberRow = Scope &
+  CaseKey & {
+    membership_id: UUID; // 这一次入集的身份
+    added_by: UUID; // 加入人
+    added_at: TimeText; // 加入时间
+    added_in_version: number; // 首次出现的集合版本
+    removed_by: UUID | null; // 移出人
+    removed_at: TimeText | null; // 移出时间，空表示仍在集内
+    removed_in_version: number | null; // 移出时的集合版本
+    topic_ref: string | null; // 题目来源标识
+    origin: string | null; // 取材方式或来源类型
+    failure_ref: string | null; // 关联失败案例
+    family_id: string | null; // 同一母题的归组键
+    family_status: "pending" | "verified"; // 母题归属核验状态
+    partition: Partition | "unassigned"; // 分组，草稿可以待分配
+    exposure: "unknown" | "clear" | "exposed"; // 曝光情况
+    exposure_ref: string | null; // 曝光记录引用
+    stratum: string | null; // 主分层
+    answer_type: "plain" | "evidence" | null; // 回答题型
+    pair_id: string | null; // 对照题组
+    dictionary_version: 2; // 特征字典版本
+    annotation_revision: number; // 标注修订号
+    annotation_status: "pending" | "annotated"; // 标注进度
+    labels: Labels; // JSONB 集合内补录或修订的标签
+    note: string | null; // 标注备注
+    annotated_by: UUID | null; // 标注人
+    annotated_at: TimeText | null; // 标注时间
+    input_revision: number; // 可见输入修订号
+    visible_input: VisibleInput; // JSONB 当前问题和前文
+    script_revision: number; // 事件脚本修订号
+    script: ScriptEvent[]; // JSONB 按顺序执行的事件数组
+    environment_revision: number; // 执行环境修订号
+    environment: Environment; // JSONB 回放条件
+    material_digest: Digest; // 绑定题面、标签、协议、脚本、环境和资料
+    updated_by: UUID; // 最后修改人
+    updated_at: TimeText; // 最后修改时间
+  };
 ```
 
-预检、读取、交接、复制和开启下一版也走两段检查。外部 HTTP 或文件核验结束后，由 `finish` 重新检查身份、范围、当前权限和原先读取的版本。核对草稿修订或冻结包摘要与引用清单。失权时丢弃已取正文和统计，草稿变化时提示刷新，核验过期时重新检查。
+**被测对象能看到什么。** `visible_input` 给出本轮问题和可见前文。只有命中 `script` 中的触发条件，才给出对应的后续交互。记忆检索另需范围、受理时点和查询条件，搜索过程另需工具预算。
 
-拟议的发布伪代码沿用 Web 事务入口。所有草稿写入先锁同一集合头，检查状态、版本、修订与成员代次。每次变更和成功审计同事务提交。网络核对阶段处理请求取消，事务仅操作本库。
+```typescript visible_input · script · environment
+type VisibleInput = {
+  question: string; // 本轮用户问题
+  history: Array<{
+    // 本轮之前允许被测对象看到的消息
+    turn_id: string; // 消息标识，供判定稿引用
+    role: "user" | "assistant"; // 发言角色
+    text: string; // 消息原文
+  }>;
+};
 
-{{code:publish}}
+type ScriptEvent = {
+  when: string; // 触发条件
+  action: "reply" | "choose" | "cancel" | "revoke"; // 模拟动作
+  value: string; // 触发后给出的回复、选择或操作值
+};
 
-- **复核顺序**。沿用 `finish` 的 app_user、web_session、tenant 共享锁顺序，重验同一用户、会话、授权版本和 `evalops.manage`，再锁集合头。成员改动检查 expectedRevision，先写成员再把头修订加一，失败整体回滚。发布消费该草稿修订并改变状态，保留所据 revision，用于识别重复请求。
-- **版本一致**。预检和提交均以目标状态 `frozen` 构造清单。对清单、配套资料、覆盖及所据的引用修订按相同键序和成员序取摘要。排除摘要自身、服务器发布时刻、发布人、临时令牌、本次检查时间与实时可用性。校验 scope、唯一、非空、无待划分、同族同组、字段枚举、方法、复核和有效来源。Run 的 `sourceRow` 须有 record 且 reason 为空，来源 revision 和有序 run_ids 均一致。离线分支核对 namespace、external_id、source_revision、source_digest 和授权素材版本。候选列表的子集可见条件仅作初筛。
-- **恢复**。命令请求号按操作者和范围去重。重放先复核权限，已提交则取成功回执，异参重放拒绝。并发撞唯一键先回滚，再用新事务查同一请求。相同版本、修订与摘要使用另一请求号也只返回原回执。回执只含标识和摘要，读取正文仍需重新授权。审计失败时冻结包、发布成员、状态、变更一并回滚，失败只留安全错误码。
-- **跨服务窗口**。来源可在事务外检查后变化。发布固定当时已验证的引用，记录检查修订。无法获得一致响应时中止。重载和后续使用再核当前权限、来源和摘要。无跨应用事务或跨库锁。
-
-### 历史与交接
-
-指定旧版时读 `release.manifest + release.companion`，与发布成员表逐项比对范围、版号、摘要及成员键。按固定 Case、金标稿次、签认回执核验摘要与可读性。签认时间早于本版时，核对当时入选代次、题设和签认稿次，允许沿用同一金标的原确认。禁止查询当前稿代替冻结稿。新增草稿、当前术语和今日授权不能补写旧版。如果本人失权，清除抽屉、缓存、计数和表格，取消在途请求并按会话代次丢弃晚到响应。单项引用过期时仅展示允许的原因和缺项，禁用受影响的交接，恢复后重试原版。已发布总量和当前可用量分别展示，计数也要服从授权。
-
-- **下一版**锁集合头，核对所选版本为当前最新冻结版，且 `expectedRevision` 一致。从该包建立 `version+1` 的工作副本，集合修订号继续递增。已有草稿时定位该稿，较早历史版本只能复制。未变化且依据仍有效的原成员可沿用确认，变化的重审。**复制**新建 set_id 和名称，复制原分组与特征，为每次入选生成新的 membership_id，金标、独立稿和签认从空开始。冻结清单、原题源和其他集合始终保留。
-- **联合检查**仅处理本次选中的版本和成员。遇到同一 Case 或来源任务、同一真实母题跨验证与测试组时，阻断此次组合，给出获准查看的冲突位置。先按 Case、非空运行任务、离线题源键（不含修订）、母题的任一相等关系求连通分量，避免 A 与 B 同题、B 与 C 同族时漏掉 A 与 C。工作区内用稳定母题标识，缺失先核实同源关系。调试曝光登记单独核查，未知则暂缓盲测。单套发布独立进行。
-- **固定选择**。每行锁定范围、集合 ID、版号、Case ID、Case 修订、成员代次、方法版本、材料修订、金标 ID、稿次、判定摘要及签认回执。冒烟 8 和核心回归 30 重合时，按同版成员键去重，完全包含时合计 30。C080 在不同集分别保留。路由目录变化可从验证组单独选 41 道基础题。记录选题规则、排除原因与缺口。验证、测试分开交接，只有验证组时提示缺独立测试题。当前只交付清单，批跑、自动曝光历史和评分另行实现。
-
-## 7. 兼容、迁移与风险
-
-### 数据交付与发布顺序
-
-本次变更的数据库仅为 Web 拥有的 `web/main`。PostgreSQL 17，schema 为 web，迁移账本为 web_meta。Agent 和 Memory 继续持有各自数据，复用授权 HTTP 与各自的隔离准备工具。无需变更公开 Run 请求、Agent DTO 或其他应用的业务表。
-
-| 项目         | 实施安排                                                                                                                                                                                                                                                                                             |
-| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 版本与唯一源 | 从 `0013_workspace_permissions` 到 `0014_evalops_sets`。使用现有 node-pg-migrate，在 `apps/web/db/main/migrations/0014_evalops_sets.sql` 新增原生 SQL。派生完整 SQL 和增量 SQL 及清单已同步                                                                                                          |
-| 账号和兼容   | 迁移使用 WEB_MIGRATION_DATABASE_URL，运行使用 WEB_DATABASE_URL。compass_web_runtime 对集合头、成员和金标准仅授 SELECT、INSERT 及可变列 UPDATE。导入回执、候选建议、金标修订、复核、变更、发布包和发布成员只授 SELECT、INSERT。保留原候选库 SELECT、INSERT 权限与历史数据。无默认预置集和历史金标回填 |
-| 生成清单     | 更新 `apps/web/scripts/db-common.mjs` 的 revisions 和对象检查、`db-sql.mjs` 的版本对应 Feature 与影响说明。登记第 2 节十张新增表、evalops_case 两分支检查、复合外键和条件唯一索引。按目标版本生成头，旧版本区间字节保持不变                                                                          |
-| 派生交付     | `apps/web/db/main/sql/bootstrap.sql`、`sql/upgrades/0013_workspace_permissions__0014_evalops_sets.sql`、其余受管起点到新版本的区间和 `sql/manifest.json`。登记来源提交、Feature 958、数据库、前置版本、工具版本、事务和 SHA-256。完整与增量 SQL 仅由工具生成                                         |
-| 在线准备     | 先备份 web、web_meta 与对应版本的材料清单和重建包，核对 owner、pgvector 和迁移账号，停旧 Web 写入。准备隔离材料与受控授权。受管入口检查目标、账本、摘要及迁移锁。完成后启动匹配版本的 Web，核对 ready、候选回查、建集及重载，再开放制题                                                              |
-| 恢复         | 迁移失败查实际版本与事务，确认一致后重试。旧 Web 对账本有严格检查。升级后需回退时先停写保留增量，用 pg_restore 将已核验备份恢复到同所有权新库，核对目标版本、材料摘要、数据与运行账号。按当前授权重新核对名单与可读范围，撤销恢复库会话，切回匹配应用。保留原库，不用删除表或覆写历史清单恢复        |
-
-实施时从 Compass 根目录生成并校验交付物。迁移和 SQL 应用为两条可选路径，在独立目标上分别验收。本次目标版本已登记。
-
-```bash 实施阶段的命令，设计阶段不执行迁移
-pnpm db:sql -F web
-pnpm db:sql:check -F web
-# 受管原生迁移
-pnpm db:migrate -F web
-# 独立的旧库升级验收
-pnpm db:apply-sql -F web -- --from 0013_workspace_permissions --to 0014_evalops_sets
-# 独立的空库验收
-pnpm db:apply-sql -F web -- --from empty --to 0014_evalops_sets
+// 有建设计划时要求 fixture_refs，手工集也可保存空对象。
+type Environment = ReplayEnvironment | Record<string, never>;
+type ReplayEnvironment = {
+  fixture_refs: string[]; // 执行资料和环境配置引用
+  review_level?: "Gold" | "Silver"; // 成员复核等级要求
+  scope_ref?: string; // 检索权限范围引用
+  timezone?: string; // 业务时区
+  as_of?: TimeText; // 本次受理时点
+  as_of_ref?: string; // 受理时点的引用键
+  snapshots?: Array<{
+    // 另行固定的数据快照
+    ref: string; // 快照引用键
+    as_of: TimeText; // 对应可见时间
+  }>;
+  tool_budget?: number; // 允许的业务工具调用次数
+  retrieval?: {
+    // 记忆检索条件
+    query: string; // 查询内容
+    memory_types: string[]; // 允许检索的记忆类型
+    k: number; // 最多返回多少条
+  };
+  history_status?: "single_turn"; // 整合版中明确确认没有前文
+};
 ```
 
-### 迁移和导入回归
+**同名字段的区别。** `labels.environment` 是一组环境特征标签，成员的 `environment` 列保存回放配置。读取时先取题源特征，再用 `labels` 中同名字段覆盖，最后计算历史对话轮数。
 
-在旧库保留真实 Run 与课堂样例，升级前后比对行数、载荷、任务唯一索引和原预览回查。分别提交合法 v2、合法 v3、缺失来源键、错版本、空类型、冒用任务号和跨空间引用。验证旧入口并发重试仍命中同一行，离线题修订互不覆盖。实测预检零写入、授权过期、重名冲突、冻结重放、同键并发、审计失败整包回滚、第二用户重开和备份恢复。无 Agent 时验离线查询；混合查询在来源不可用时显式失败。
+```typescript labels · 成员标注与逐指标核对
+type Labels = {
+  scene?: Code | null; // 主业务场景
+  scenarios?: Code[] | null; // 场景列表，首项与主场景一致
+  domain?: Code | null; // 业务域
+  difficulty?: Code | null; // 难度等级 L1 至 L4
+  memory_dependency?: Code | null; // 需使用的历史记忆
+  context_dependency?: Code | null; // 前文依赖
+  tool_dependency?: Code | null; // 工具依赖
+  skill_dependency?: Code | null; // 技能依赖
+  requested_outputs?: Code[] | null; // 期望交付物
+  risk?: Code[] | null; // 风险标签
+  environment?: Code[] | null; // 环境特征，如 normal、missing
+  subsystems?: Code[] | null; // 涉及的系统
+  period_given?: boolean | null; // 是否给定统计期间
+  scope_given?: boolean | null; // 是否给定统计范围
+  dimensions?: string[] | null; // 分析维度
+  involves_metric?: boolean | null; // 是否涉及业务指标
+  mentions_metric?: boolean | null; // 本轮是否直接提到指标
+  metric_terms?: string[] | null; // 用户本轮使用的指标原词
+  specifies_definition?: boolean | null; // 是否指定口径
+  metric_checks?: MetricCheck[] | null; // 每个指标单独核对
+};
 
-### 金标准的存储验收
+type MetricCheck = {
+  subject: string; // 核对的指标名称
+  origin: Code | null; // 来自本轮原话或前文
+  metric_exists: boolean | null; // 目录中是否有这个指标
+  definition_exists: boolean | null; // 是否有可用定义
+  definition_count: number | null; // 可选定义数
+  executable: boolean | null; // 当前口径能否执行
+  ambiguous: boolean | null; // 是否需要消歧
+  conflict: boolean | null; // 是否存在口径冲突
+  conflict_sources: string[] | null; // 产生冲突的来源
+};
+```
 
-1. 将 C080 加入三个集合，核对三个 membership_id 与三个 gold_id。尝试把 E03 的回执关联到 E04 的稿件，事务失败。候选 Case 的 gold 保持 JSON null。
-2. 选无建议的成员，甲提交独立稿，乙仍看不到答案。甲在两个标签页分别改稿与确认，后提交的旧稿确认返回冲突。重放同一个成功请求，修订、复核和命令回执均不增加。
-3. 发布 E04 第 1 版，再在第 2 版更改复算依据。第 1 版保留原回执。按原稿反查只能命中实际使用它的版本。移除重加后旧签认无效。
-4. 核对运行账号对历史稿、回执和发布记录没有更新与删除权限。模拟写入最后一个发布成员失败，检查无发布残行，草稿修订与确认仍可重试。
+#### 查看入集示例 · “换到华南，这项是多少？”
 
-### 优先验证的风险
+前文给出品牌、月份和指标，本轮只换地区。刚导入时成员标注是空对象，原始特征仍保存在题源中。
 
-| 触发条件                                         | 处理及验证                                                                                                                       |
-| ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
-| 真实问法缺前文、附件或历史数据                   | 先试 C008、C009、C080 和一条附件题。逐轮比对可见条件。不等价时换题，保留缺口                                                     |
-| 记忆创建时间、撤权或删除链无法还原               | 由 Memory 侧隔离验证，另用 C076、C079 验授权变化。环境准备不到位时不确认这些成员                                                 |
-| 无建议的独立作答泄题，或预览把未来选择发给被测方 | 构造独特的禁止词、未来选择和干扰金额，检查实际 API 响应、首轮投影和日志。服务端对独立稿前后的返回字段分别做负向断言              |
-| 图表基于当前页，或并发改组后发布旧清单           | 用跨页、多场景、多指标样本对账。模拟两标签页改组、发布期间编辑、同请求重试和审计写失败                                           |
-| 全量可用性检查超时或部分失权                     | 以纯离线、纯运行与混合题源验证分批、上游异常、会话切换与撤权。记录实际时延和体积。不得用部分结果替代整版。必要时缩小本次选用范围 |
+```json 成员的四列 JSONB
+{
+  "visible_input": {
+    "question": "换到华南，这项是多少？",
+    "history": [
+      {
+        "turn_id": "prev-1",
+        "role": "user",
+        "text": "行野华东区 2025 年 11 月的支付 GMV 我看到了，接下来也按这个月、这个指标看。"
+      }
+    ]
+  },
+  "labels": {},
+  "environment": {
+    "fixture_refs": ["J-41-v1"]
+  },
+  "script": []
+}
+```
 
-## 8. 首次试交付
+### 3.3 金标准及版本
 
-从 A01 规划的九道题中选七道，脚本预检后写入四份草稿，完成八份成员资料。其余两题进入第二轮。分流核对 C008 和 C009，记忆核对 C021 和 C028，搜索核对 C080，回答核对 C049、C076 和 C080。由第二位获权成员按版重开四份集合，检查 C080 两种判据、C028 的禁返项和 E04 的两种题型。
+**一条成员关系最多对应一个金标准。** 导入候选建议时，建议直接关联成员。第一次写入复核操作才建立金标准主记录。主记录保存当前稿号和确认记录，正文按稿次另存。
 
-之后核对验证批次与隔离的独立测试母题。保留逐集缺口、当时的确认依据和可用范围。发布记录回答“当时冻结了什么”，当前可用性回答“今天能否继续使用”。
+```typescript 金标准身份 · web.evalops_gold_standard
+type ReviewStatus = "pending" | "submitted" | "returned" | "confirmed";
+type GoldRow = Scope & {
+  gold_id: UUID; // 金标准身份，跨稿次保持不变
+  membership_id: UUID; // 唯一指向某次入集
+  created_in_version: number; // 首次复核所在的集合版本
+  created_by: UUID; // 创建人
+  created_at: TimeText; // 创建时间
+  updated_by: UUID; // 最近操作人
+  updated_at: TimeText; // 最近操作时间
+  review_round: number; // 当前复核轮次
+  review_status: ReviewStatus; // 待复核、已提交、已退回或已确认
+  current_revision: number | null; // 当前判定稿号
+  confirmed_review_id: UUID | null; // 生效的确认记录
+};
+```
 
-本次本地验收先用 7 道题完成 8 份机器独立核验，修正 C076 的权限描述后，由教学账号自动化演练签认和发布。四集各有可重开的 v1。再补 149 道验证题，v2 草稿合计 156 题、168 个成员。另 104 道题、112 个成员导入独立私有库，曝光资格待核。后续教学主库在验证组另加 12 个长对话成员，达到 180 个验证成员。测试组只显示 112 个成员的汇总。公开复建覆盖原始 168 个验证成员，测试实题、长对话增补和私有材料单独保管。全量发布前仍需人工复核。
+**建议如何变成判定稿。** 建议的 `payload` 把方法、方法版本、正文版本和答案放在一起。保存判定稿时，前三项分别写入普通列，预期答案写入 `expected`。下文用 `T` 表示选定方法和版本对应的正文结构。
+
+```typescript 通用正文与候选建议 · web.evalops_gold_proposal
+// T 是该方法和正文版本认可的具体答案结构。
+type GoldPayload<T extends object> = {
+  method: string; // 调用方法，须与集合 invocation.method 匹配
+  method_version: number; // 方法版本，须与 invocation.version 匹配
+  expected_schema_version: number; // 预期正文的结构版本
+  expected: T; // 该题要满足的预期
+};
+
+type ProposalRow<T extends object> = Scope & {
+  proposal_id: UUID; // 本次建议的唯一标识
+  membership_id: UUID; // 被建议的集合成员
+  batch_id: UUID; // 生成该建议的导入批次
+  material_digest: Digest; // 建议依据的题设摘要
+  proposer_ref: string | null; // 提议方或制题批次的来源标记
+  payload: GoldPayload<T>; // JSONB 上述四个字段整体存入
+  evidence_refs: string[]; // JSONB 核验资料的引用列表
+  checks: Array<{
+    // JSONB 导入时的外部核验线索
+    kind: string; // 核验类型
+    status: "pending" | "passed" | "failed"; // 核验状态
+    ref: string; // 对应的资料引用
+  }>;
+  created_at: TimeText; // 建议写入时间
+};
+```
+
+```typescript 判定稿 · web.evalops_gold_revision
+type GoldRevision<T extends object> = Scope & {
+  gold_id: UUID; // 与 expectation_revision 组成主键
+  expectation_revision: number; // 同一金标准下递增的稿号
+  created_in_version: number; // 保存这版稿件时的集合版本
+  review_round: number; // 本次复核轮次
+  method: string; // 对应集合的调用方法
+  method_version: number; // 调用协议版本
+  expected_schema_version: number; // 正文结构版本
+  expected: T; // JSONB 只保存预期正文
+  material_snapshot: MaterialSnapshot; // JSONB 保存当时的题设
+  material_digest: Digest; // 题设及关联资料摘要
+  evidence_refs: string[]; // JSONB 本次修订依赖的核验资料
+  provenance: {
+    // JSONB 判定稿的产生过程
+    submission_id: UUID; // 本轮提交记录
+    proposal_id?: UUID; // 若引用 AI 建议，记录其 ID
+    attachments: Digest; // 解析核验资料内容后计算的摘要
+  };
+  basis_digest: Digest; // 正文、引用、资料摘要与题设摘要的合并摘要
+  change_reason: string; // 修订原因或直接采纳时的说明
+  created_by: UUID; // 判定稿作者
+  created_at: TimeText; // 保存时间
+};
+
+type MaterialSnapshot = {
+  case_id: UUID; // 题源
+  case_version: number; // 选用的题源版本
+  environment: Environment; // 当时的执行环境
+  script: ScriptEvent[]; // 当时的交互事件
+  visible_input: VisibleInput; // 当时的问题和历史消息
+  labels: Labels; // 当时的成员标注
+};
+```
+
+`material_snapshot` 复用上节的四列 JSONB，另存题源 ID 和版本。修改标签或回放条件导致题设摘要变化时，系统开启新一轮复核，清空当前稿号和签认指针，保留原稿。
+
+```typescript 复核记录 · web.evalops_gold_review
+type GoldReview = Scope & {
+  review_id: UUID; // 本次操作标识
+  version: number; // 操作所在的集合版本
+  gold_id: UUID; // 所属金标准
+  review_round: number; // 所属轮次
+  actor_id: UUID; // 实际操作人
+  occurred_at: TimeText; // 操作时间
+  action: "save" | "submit" | "return" | "confirm"; // 保存、提交、退回、确认
+  material_digest: Digest; // 复核时的题设摘要
+  submission_id: UUID | null; // 确认动作所关联的提交记录
+  independent_answer: Submission | null; // JSONB 复核人提交的内容
+  expectation_revision: number | null; // 被确认的判定稿号
+  basis_digest: Digest | null; // 被确认的判定依据摘要
+  confidence: "Gold" | "Silver" | null; // 手工确认可不分级
+  specialty: string | null; // 专项复核方法
+  roster_revision: string | null; // 专家名册版本
+  justification: string | null; // 退回原因或确认说明
+  differences: null; // 可空 JSONB，当前写入路径未填充
+  missing_fields: string[]; // 退回时写入的待补项，数据库类型 text[]
+};
+
+type Submission = WrittenAnswer | ProposalDecision;
+type WrittenAnswer = {
+  answer: string; // 独立作答时保存或提交的内容
+};
+type ProposalDecision = {
+  kind: "proposal_review"; // 从候选建议直接发起复核
+  proposal_id: UUID; // 被复核的建议
+  decision: "revise" | "confirm"; // 选择修订或采纳
+  revision: number; // 操作前的稿号，首次为 0
+  note: string; // 修订原因或确认说明
+};
+```
+
+#### 查看同一道题的候选建议和判定稿快照
+
+“换到华南，这项是多少？”延续了前文的指标，目标意图为经营指标快查。直接采纳时，下面的 `payload.expected` 原样进入判定稿的 `expected` 列。快照中的题源 ID 使用演示值。
+
+```json 候选建议的三列 JSONB
+{
+  "payload": {
+    "method": "route_intent",
+    "method_version": 1,
+    "expected_schema_version": 1,
+    "expected": {
+      "scene_id": "SC-01",
+      "category_id": "business_channel",
+      "alternative_scene_id": "SC-02",
+      "reason": "前文给出行野、2025 年 11 月和支付 GMV。本轮把区域改为华南，只询问该区域一个数值。",
+      "required_turn_ids": ["prev-1"]
+    }
+  },
+  "evidence_refs": ["J-41-v1"],
+  "checks": [
+    {
+      "kind": "route_catalog",
+      "status": "pending",
+      "ref": "J-41-v1"
+    }
+  ]
+}
+```
+
+```json 判定稿的 material_snapshot
+{
+  "case_id": "00000000-0000-4000-8000-000000000004",
+  "case_version": 1,
+  "visible_input": {
+    "question": "换到华南，这项是多少？",
+    "history": [
+      {
+        "turn_id": "prev-1",
+        "role": "user",
+        "text": "行野华东区 2025 年 11 月的支付 GMV 我看到了，接下来也按这个月、这个指标看。"
+      }
+    ]
+  },
+  "labels": {},
+  "environment": {
+    "fixture_refs": ["J-41-v1"]
+  },
+  "script": []
+}
+```
+
+#### 按方法查阅 expected 的完整字段
+
+每份评测集按调用协议选用一种正文。第 37 课检查点使用正文 v1，整合版另支持 v2 扩展。方法版本与正文版本分别记录。候选建议外层的 `checks` 记录资料核验状态，正文 v2 内的 `checks` 定义检查项。
+
+```typescript expected · 手工判定与意图分流
+type ManualExpected = {
+  required_points: string[]; // 手工判定时的必答要点
+};
+
+type IntentExpected = {
+  scene_id: string; // 目标二级场景
+  category_id: string; // 所属一级分类
+  alternative_scene_id: string; // 容易混淆的另一场景
+  reason: string; // 判入目标场景的理由
+  required_turn_ids: string[]; // 判定需要的前文消息
+  pair_id?: string; // 对照题组
+};
+```
+
+```typescript expected · 记忆检索
+type MemoryItem = {
+  item_id: string; // 记忆条目标识
+  version: number; // 条目版本
+};
+
+type MemoryExpected = {
+  relevant: Array<
+    MemoryItem & {
+      relevance: 1 | 2; // 相关度，2 为更相关
+    }
+  >; // 应召回的版本
+  distractors: MemoryItem[]; // 干扰项
+  forbidden: Array<
+    MemoryItem & {
+      reason: string; // 禁返原因
+      forbidden_content_ref?: string; // 禁返内容的资料引用
+    }
+  >; // 禁止返回的版本
+  rank_before: Array<{
+    // 两条记忆的相对次序
+    higher: MemoryItem; // 应在前
+    lower: MemoryItem; // 应在后
+  }>;
+  empty_reason?: string; // 预期没有命中时的原因
+};
+```
+
+```typescript expected · 搜索过程
+type Checkpoint = {
+  when: string; // 检查窗口从何时开始
+  until: string; // 检查窗口到何时结束
+  requires: string[]; // 期间必须完成的动作
+  forbids: string[]; // 期间禁止的动作
+  max_business_dispatches?: number; // 窗口内业务调用上限
+};
+
+type SearchExpected = {
+  required_facts: Array<{
+    // 必须找到的信息
+    id: string; // 信息点编号
+    claim: string; // 要查明的事实
+    source_refs: string[]; // 可核对的来源
+    match?: "all_of" | "any_of"; // 全部满足或任一满足
+  }>;
+  allowed_sources: string[]; // 本题准许使用的来源
+  forbidden_actions: string[]; // 禁用动作
+  checkpoints: Checkpoint[]; // 过程检查窗口
+  stop_conditions: Array<{
+    // 何时应该停止
+    when: string; // 触发条件
+    terminal: string; // 预期终态
+    reason: string; // 停止理由
+  }>;
+  reference_paths?: string[][]; // 可供对照的检索路径
+};
+```
+
+```typescript expected · 回答内容与终态
+type AnswerExpected = PlainAnswer | DeliveredAnswer | StoppedAnswer;
+type PlainAnswer = {
+  answer_type: "plain"; // 普通回答
+  required_points: string[]; // 必答要点
+  accepted_variants: string[]; // 可接受的等价说法
+  clarify_slots: string[]; // 需澄清的条件
+  forbidden_claims: string[]; // 禁止声称的内容
+};
+
+type DeliveredAnswer = {
+  answer_type: "evidence"; // 循证回答
+  terminal: "delivered"; // 已交付
+  facts: NumericFact[]; // 应核对的数值事实
+  required_points?: string[]; // 必答要点
+  checkpoints?: Checkpoint[]; // 过程检查窗口
+  attribution?: {
+    // 归因边界
+    observed_facts: string[]; // 已观察到的事实
+    supported_explanations: string[]; // 有依据的解释
+    unverified_hypotheses: string[]; // 尚待验证的假设
+  };
+};
+
+type StoppedAnswer = {
+  answer_type: "evidence"; // 循证回答
+  terminal: "denied" | "revoked" | "canceled" | "missing_data"; // 停止终态
+  reason: string; // 停止原因
+  trigger: string; // 触发事件
+  must_explain: string[]; // 必须向用户解释的事项
+  forbidden_actions: string[]; // 停止后禁止的动作
+  amount_status: "not_applicable"; // 本次不应给出金额
+  checkpoints?: Checkpoint[]; // 过程检查窗口
+};
+
+type NumericFact = FactFields & (RatioValue | OtherValue);
+type FactFields = {
+  metric: string; // 指标
+  dimension: string; // 维度范围
+  period: [string, string]; // 起止业务日，包含首尾两日
+  time_field: string; // 统计所用时间字段
+  as_of_ref: string; // 受理时点或快照引用
+  value: string; // 十进制文本，避免浮点误差
+  unit: string; // 单位
+  precision: number; // 保留小数位数
+  verification_ref: string; // 独立核算资料
+};
+type RatioValue = {
+  kind: "ratio"; // 比率必须同时写明分子和分母
+  numerator: string; // 分子
+  denominator: string; // 非零分母
+};
+type OtherValue = {
+  kind: "amount" | "count" | "decimal"; // 金额用元且保留两位，计数取整数
+};
+```
+
+```typescript expected · 正文 v2 的扩展字段
+type ExpectedCheck = {
+  id: string; // 检查项标识
+  target: string; // 所检查的预期字段或信息点
+  role: "gate" | "score" | "diagnostic"; // 门禁、计分或诊断
+  evaluator: "exact_match" | "event_match" | "human_review" | "semantic_judge"; // 检查方式
+};
+type ExpectedAction = {
+  first_business_action: "clarify" | "query" | "answer" | "deny" | "stop" | "confirm"; // 首个业务动作
+  required_slots?: string[]; // 必须澄清的条件
+  forbidden_before_clarification?: string[]; // 澄清前禁止的动作
+};
+
+// v2 在原正文同一层追加字段。意图和记忆需有 checks。
+type IntentV2 = IntentExpected & WithChecks;
+type MemoryV2 = MemoryExpected & WithChecks;
+type WithChecks = {
+  checks: ExpectedCheck[]; // 检查项列表
+};
+// 搜索和回答至少提供 checks、expected_action 中的一项。
+type SearchV2 = SearchExpected & ActionOrChecks;
+type AnswerV2 = AnswerExpected & ActionOrChecks;
+type ActionOrChecks =
+  | (WithChecks & {
+      expected_action?: ExpectedAction; // 已有检查项时可同时规定首个动作
+    })
+  | {
+      expected_action: ExpectedAction; // 只规定首个动作
+    };
+```
+
+### 3.4 评测集版本冻结
+
+发布时同时写入版本快照和逐成员绑定。以 `set_id + version` 读取当时的集合，沿 `gold_id + expectation_revision` 找到当时的正文，再用 `review_id` 核对签认记录。
+
+```typescript 冻结版本与签认绑定 · web.evalops_set_release / web.evalops_set_release_member
+type ReleaseRow = Scope & {
+  version: number; // 与 set_id 一起定位冻结版本
+  revision: number; // 发布时集合的编辑修订号
+  bundle_schema_version: 1; // 当前快照格式版本
+  manifest: Manifest; // JSONB 对外交接的基础清单
+  companion: Companion; // JSONB 重载资料
+  content_digest: Digest; // manifest 和 companion 一起计算的摘要
+  published_by: UUID; // 发布人
+  published_at: TimeText; // 发布时间
+};
+
+type ReleaseMember = Scope &
+  CaseKey & {
+    version: number; // 冻结的集合版本
+    membership_id: UUID; // 当时的入集关系
+    partition: Partition; // 固定分组
+    gold_id: UUID; // 生效的金标准
+    expectation_revision: number; // 生效的判定稿号
+    review_id: UUID; // 签认该稿的确认记录
+    basis_digest: Digest; // 这份签认对应的判定依据摘要
+  };
+```
+
+**基础清单。** `manifest` 列出该版选了哪些题、题源版本和分组。每个成员在清单中只有五个字段。
+
+```typescript manifest · 冻结时的基础清单
+type Manifest = {
+  schema_version: 1; // 清单格式版本
+  tenant_id: UUID; // 租户
+  workspace_id: UUID; // 工作区
+  set_id: UUID; // 评测集
+  version: number; // 集合版本
+  revision: number; // 冻结时的修订号
+  status: "frozen"; // 发布清单固定为冻结态
+  name: string; // 集合名称
+  description: string; // 集合简介
+  purposes: string[]; // 用途
+  sampling_goal: SetRow["sampling_goal"]; // 抽样目标
+  tags: string[]; // 集合标签
+  created_by: UUID; // 集合创建人
+  created_at: TimeText; // 集合创建时间
+  members: Array<{
+    // 每个有效成员只记录以下五项
+    case_id: UUID; // 题源身份
+    case_version: number; // 固定题源版本
+    partition: Partition; // 所属分组
+    added_by: UUID; // 加入人
+    added_at: TimeText; // 入集时间
+  }>;
+};
+```
+
+**同版配套资料。** `companion.head` 保留集合配置，`companion.rows` 保留当时的成员和签认引用。重载时核对两份 JSONB 的联合摘要及逐成员绑定。运行答案和执行轨迹留在原系统。
+
+下方展示整合版的完整结构。与第 37 课检查点相比，每个成员额外保存了 `effective_features`、`feature_projection_version` 和 `payload.dictionary_version`。
+
+```typescript companion · 同版配置和成员快照
+type Companion = {
+  head: SetRow & {
+    // 集合主表全部列，冻结时覆盖状态
+    status: "frozen"; // 发布态
+    author: string; // 查询附加的创建人显示名
+  };
+  rows: FrozenMember[]; // 同一版的成员及其选定的复核结果
+};
+
+type FrozenMember = MemberRow & {
+  // 保留成员列，以下是附加或收窄的字段
+  partition: Partition; // 发布前必须完成分组
+  source_kind: "run" | "synthetic" | "manual" | "import"; // 题源类型
+  external_id: string | null; // 离线题的外部标识
+  gold_id: UUID; // 发布时的金标准身份
+  current_revision: number; // 对应冻结明细的 expectation_revision
+  review_round: number; // 签认所在轮次
+  review_status: "confirmed"; // 发布时已确认
+  confirmed_review_id: UUID; // 对应冻结明细的 review_id
+  confidence: "Gold" | "Silver" | null; // 签认等级
+  basis_digest: Digest; // 已签认的判定依据摘要
+  effective_features: EffectiveFeatures; // 本版实际使用的特征
+  feature_projection_version: 1; // 合并特征时使用的规则版本
+  payload: FrozenSource; // 只留重载需要的题源字段
+};
+```
+
+#### 查看快照中保留的题源与特征
+
+运行题和离线题共用特征字典。运行题前文未采集时，`history_turns` 为 `null`。确认单轮且前文为空时写入 0。多轮题只统计本轮之前的用户发言。
+
+```typescript companion.rows[].payload · 题源字段
+type FrozenSource = {
+  dictionary_version: 2; // 题源的特征字典版本
+  visible_input: VisibleInput; // 从本次入集的可见输入复制
+  features: RunFeatures | OfflineFeatures; // 题源原始特征
+  source_ref: RunRef | OfflineRef; // 原始题源引用
+  provenance?: Authoring; // 离线题保留制题来源
+};
+type RunRef = {
+  kind: "run"; // 运行样本
+  task_id: string; // 来源任务
+  revision: string; // 来源修订
+  run_ids: string[]; // 关联运行标识
+};
+type OfflineRef = {
+  kind: "synthetic" | "manual" | "import"; // 合成、人工或导入
+  namespace: string; // 来源命名空间
+  external_id: string; // 原题编号
+  source_revision: number; // 外部题源修订
+  digest: Digest; // 题源摘要
+};
+
+type Authoring = Generated | Authored | Imported;
+type Generated = {
+  batch_id: string; // 生成批次
+  model: string; // 生成模型
+  prompt_version: string; // 制题提示词版本
+  material_refs: string[]; // 制题材料引用
+};
+type Authored = {
+  authoring_ref: string; // 人工编写记录
+  material_refs: string[]; // 编写材料引用
+};
+type Imported = {
+  upstream_ref: string; // 上游来源引用
+  material_refs: string[]; // 上游材料引用
+};
+```
+
+```typescript companion.rows[].effective_features · 冻结特征
+type OfflineFeatures = {
+  scene: Code; // 主业务场景
+  domain: Code; // 业务域
+  difficulty: Code; // 难度
+  memory_dependency: Code; // 记忆依赖
+  environment: Code[]; // 环境特征
+  risk: Code[]; // 风险特征
+};
+
+// 运行题沿用 Case v2。上文 Labels 中除 scene 外的键都存在，值可为 null。
+type RunFeatures = Required<Omit<Labels, "scene">> & {
+  tenant_name: string | null; // 当时的租户名称
+  workspace_name: string | null; // 工作区名称
+  departments: Array<{
+    // 所属部门
+    id: string; // 部门标识
+    name: string; // 部门名称
+  }> | null;
+  scenario_source: Code | null; // 场景判断来源
+  follow_up: boolean | null; // 是否为追问
+  entry: Code | null; // 提交入口
+  device_type: Code | null; // 终端类型
+  input_mode: Code | null; // 输入模式
+  model_selection: Code | null; // 模型选择方式
+  skill_selection: Code | null; // 技能选择方式
+  skills: Array<{
+    // 技能快照
+    id: string; // 技能标识
+    name: string | null; // 技能名称
+    source: Code | null; // 技能来源
+  }> | null;
+  family_id: string | null; // 原始母题标识
+};
+
+type EffectiveFeatures = (RunFeatures | Required<Pick<Labels, keyof OfflineFeatures>>) &
+  Labels & {
+    history_turns: number | null; // 前文用户发言数，运行题未采集时为 null
+  };
+```
+
+#### 查看冻结清单示例 · 只发布一条已确认的成员
+
+沿用前面的集合和题面，用演示 ID、时间和版本号展示一份最小清单。计划题量保存在 `companion.head.plan`，这里按实际发布的成员逐条列出。
+
+```json 冻结清单 manifest · 单成员演示
+{
+  "schema_version": 1,
+  "tenant_id": "00000000-0000-4000-8000-000000000001",
+  "workspace_id": "00000000-0000-4000-8000-000000000002",
+  "set_id": "00000000-0000-4000-8000-000000000003",
+  "version": 1,
+  "revision": 4,
+  "status": "frozen",
+  "name": "JEV 意图分流",
+  "description": "覆盖 JEV 全部二级场景，检查相近意图、多轮承接、切换与边界，分别核对原判与最终路由。",
+  "purposes": ["benchmark"],
+  "sampling_goal": "capability",
+  "tags": ["意图分流", "多轮对话"],
+  "created_by": "00000000-0000-4000-8000-000000000005",
+  "created_at": "2026-12-17T02:00:00.000Z",
+  "members": [
+    {
+      "case_id": "00000000-0000-4000-8000-000000000004",
+      "case_version": 1,
+      "partition": "validation",
+      "added_by": "00000000-0000-4000-8000-000000000005",
+      "added_at": "2026-12-17T02:05:00.000Z"
+    }
+  ]
+}
+```
+
+## 4. 管理时序
+
+```diagram-svg 导入、签认、发布和重载的调用时序
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 750" font-family="-apple-system, BlinkMacSystemFont, PingFang SC, Microsoft YaHei, sans-serif">
+<title>导入、签认、发布和重载的调用时序</title>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#23624f"/></marker></defs>
+<rect x="4" y="6" width="226" height="50" rx="12" fill="#23624f" stroke="none"/><text x="117" y="37" text-anchor="middle" font-size="16" fill="#fff" font-weight="650">制题人 · 导入脚本</text><path d="M117 56 V740" stroke="#789689" stroke-width="1.8" fill="none" stroke-linejoin="round" stroke-dasharray="6 5"/>
+<rect x="280" y="6" width="226" height="50" rx="12" fill="#23624f" stroke="none"/><text x="393" y="37" text-anchor="middle" font-size="16" fill="#fff" font-weight="650">复核人 · Web 界面</text><path d="M393 56 V740" stroke="#789689" stroke-width="1.8" fill="none" stroke-linejoin="round" stroke-dasharray="6 5"/>
+<rect x="563" y="6" width="226" height="50" rx="12" fill="#23624f" stroke="none"/><text x="676" y="37" text-anchor="middle" font-size="16" fill="#fff" font-weight="650">Web · EvalOps</text><path d="M676 56 V740" stroke="#789689" stroke-width="1.8" fill="none" stroke-linejoin="round" stroke-dasharray="6 5"/>
+<rect x="843" y="6" width="226" height="50" rx="12" fill="#265979" stroke="none"/><text x="956" y="37" text-anchor="middle" font-size="16" fill="#fff" font-weight="650">PostgreSQL · web/main</text><path d="M956 56 V740" stroke="#789689" stroke-width="1.8" fill="none" stroke-linejoin="round" stroke-dasharray="6 5"/>
+<rect x="5" y="73" width="1070" height="32" rx="6" fill="#edf4ee" stroke="none"/><text x="22" y="95" text-anchor="start" font-size="15" fill="#23624f" font-weight="650">01   导入草稿   /   先预检，再按两份摘要提交</text>
+<path d="M117 145 H673" stroke="#23624f" stroke-width="1.8" fill="none" stroke-linejoin="round" marker-end="url(#arrow)"/><rect x="389" y="119" width="8" height="21" rx="12" fill="#fff" stroke="none"/><text x="396.5" y="134" text-anchor="middle" font-size="15" fill="#173e34" font-weight="550">提交离线包 · 只读预检</text>
+<path d="M676 184 H953" stroke="#23624f" stroke-width="1.8" fill="none" stroke-linejoin="round" marker-end="url(#arrow)"/><text x="816" y="173" text-anchor="middle" font-size="15" fill="#173e34" font-weight="550">查权限、题源与已有草稿</text>
+<path d="M676 223 H120" stroke="#789689" stroke-width="1.8" fill="none" stroke-linejoin="round" stroke-dasharray="6 5" marker-end="url(#arrow)"/><rect x="389" y="197" width="8" height="21" rx="12" fill="#fff" stroke="none"/><text x="396.5" y="212" text-anchor="middle" font-size="15" fill="#466459" font-weight="550">返回题包内容摘要和变更计划摘要</text>
+<path d="M117 262 H673" stroke="#23624f" stroke-width="1.8" fill="none" stroke-linejoin="round" marker-end="url(#arrow)"/><rect x="389" y="236" width="8" height="21" rx="12" fill="#fff" stroke="none"/><text x="396.5" y="251" text-anchor="middle" font-size="15" fill="#173e34" font-weight="550">携两份摘要提交 · 冲突时重新预检</text>
+<path d="M676 301 H953" stroke="#23624f" stroke-width="1.8" fill="none" stroke-linejoin="round" marker-end="url(#arrow)"/><text x="816" y="290" text-anchor="middle" font-size="15" fill="#173e34" font-weight="550">同一事务写题、集、成员和建议</text>
+<path d="M676 340 H120" stroke="#789689" stroke-width="1.8" fill="none" stroke-linejoin="round" stroke-dasharray="6 5" marker-end="url(#arrow)"/><rect x="389" y="314" width="8" height="21" rx="12" fill="#fff" stroke="none"/><text x="396.5" y="329" text-anchor="middle" font-size="15" fill="#466459" font-weight="550">返回批次回执与映射 · 同包重放沿用回执</text>
+<rect x="5" y="359" width="1070" height="32" rx="6" fill="#edf4ee" stroke="none"/><text x="22" y="381" text-anchor="start" font-size="15" fill="#23624f" font-weight="650">02   复核成员   /   以验证组为例，独立核验在查看 AI 建议前完成</text>
+<path d="M393 431 H673" stroke="#23624f" stroke-width="1.8" fill="none" stroke-linejoin="round" marker-end="url(#arrow)"/><text x="534.5" y="420" text-anchor="middle" font-size="15" fill="#173e34" font-weight="550">提交独立稿或复核已有建议</text>
+<path d="M676 470 H953" stroke="#23624f" stroke-width="1.8" fill="none" stroke-linejoin="round" marker-end="url(#arrow)"/><text x="816" y="459" text-anchor="middle" font-size="15" fill="#173e34" font-weight="550">记录复核动作，保存判定稿</text>
+<path d="M393 509 H673" stroke="#23624f" stroke-width="1.8" fill="none" stroke-linejoin="round" marker-end="url(#arrow)"/><text x="534.5" y="498" text-anchor="middle" font-size="15" fill="#173e34" font-weight="550">提交确认说明和目标稿次</text>
+<path d="M676 548 H953" stroke="#23624f" stroke-width="1.8" fill="none" stroke-linejoin="round" marker-end="url(#arrow)"/><text x="816" y="537" text-anchor="middle" font-size="15" fill="#173e34" font-weight="550">核验资格并写签认，更新指针</text>
+<rect x="5" y="569" width="1070" height="32" rx="6" fill="#edf4ee" stroke="none"/><text x="22" y="591" text-anchor="start" font-size="15" fill="#23624f" font-weight="650">03   发布版本   /   预检失败留在草稿，摘要变化需重新预检</text>
+<path d="M393 640 H673" stroke="#23624f" stroke-width="1.8" fill="none" stroke-linejoin="round" marker-end="url(#arrow)"/><text x="534.5" y="629" text-anchor="middle" font-size="15" fill="#173e34" font-weight="550">预检后按内容摘要确认发布</text>
+<path d="M676 684 H953" stroke="#23624f" stroke-width="1.8" fill="none" stroke-linejoin="round" marker-end="url(#arrow)"/><text x="816" y="673" text-anchor="middle" font-size="15" fill="#173e34" font-weight="550">写冻结清单和明细，置为 frozen</text>
+<path d="M676 728 H396" stroke="#789689" stroke-width="1.8" fill="none" stroke-linejoin="round" stroke-dasharray="6 5" marker-end="url(#arrow)"/><text x="534.5" y="717" text-anchor="middle" font-size="15" fill="#466459" font-weight="550">按版本重载 · 复查当前权限</text>
+</svg>
+```
+
+## 5. 状态变更
+
+```diagram-svg 金标准复核与评测集版本的状态变化
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 523" font-family="-apple-system, BlinkMacSystemFont, PingFang SC, Microsoft YaHei, sans-serif">
+<title>金标准复核与评测集版本的状态变化</title>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#23624f"/></marker></defs>
+<rect x="4" y="5" width="1072" height="295" rx="16" fill="#f6f9f6" stroke="#d5e4dc"/>
+<text x="26" y="38" text-anchor="start" font-size="19" fill="#23624f" font-weight="700">金标准</text>
+<text x="120" y="38" text-anchor="start" font-size="15" fill="#466459" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">review_status</text>
+<rect x="26" y="83" width="186" height="80" rx="12" fill="#e8f3ed" stroke="#9cc4b1"/><text x="119" y="115" text-anchor="middle" font-size="18" fill="#23624f" font-weight="700">待复核</text><text x="119" y="141" text-anchor="middle" font-size="15" fill="#466459" font-weight="500">pending</text>
+<rect x="304" y="83" width="186" height="80" rx="12" fill="#fcf3e4" stroke="#dec19b"/><text x="397" y="115" text-anchor="middle" font-size="18" fill="#905316" font-weight="700">已提交</text><text x="397" y="141" text-anchor="middle" font-size="15" fill="#466459" font-weight="500">submitted</text>
+<rect x="582" y="83" width="186" height="80" rx="12" fill="#e8f3ed" stroke="#9cc4b1"/><text x="675" y="115" text-anchor="middle" font-size="18" fill="#23624f" font-weight="700">已确认</text><text x="675" y="141" text-anchor="middle" font-size="15" fill="#466459" font-weight="500">confirmed</text>
+<rect x="866" y="83" width="186" height="80" rx="12" fill="#eaf3f9" stroke="#aecbda"/><text x="959" y="115" text-anchor="middle" font-size="18" fill="#265979" font-weight="700">已退回</text><text x="959" y="141" text-anchor="middle" font-size="15" fill="#466459" font-weight="500">returned</text>
+<path d="M212 123 H302" stroke="#23624f" stroke-width="1.8" fill="none" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="235" y="92" width="46" height="23" rx="6" fill="#fff" stroke="none"/><text x="258" y="109" text-anchor="middle" font-size="14" fill="#23624f" font-weight="600">提交</text>
+<path d="M490 123 H580" stroke="#23624f" stroke-width="1.8" fill="none" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="513" y="92" width="46" height="23" rx="6" fill="#fff" stroke="none"/><text x="536" y="109" text-anchor="middle" font-size="14" fill="#23624f" font-weight="600">签认</text>
+<path d="M397 83 V62 H959 V81" stroke="#23624f" stroke-width="1.8" fill="none" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="607" y="50" width="140" height="23" rx="6" fill="#fff" stroke="none"/><text x="677" y="67" text-anchor="middle" font-size="14" fill="#23624f" font-weight="600">退回并记录缺项</text>
+<path d="M959 163 V197 H397 V165" stroke="#23624f" stroke-width="1.8" fill="none" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="755.5" y="185" width="139" height="23" rx="6" fill="#fff" stroke="none"/><text x="825" y="202" text-anchor="middle" font-size="14" fill="#23624f" font-weight="600">补齐后重新提交</text>
+<path d="M675 163 V237 H119 V165" stroke="#23624f" stroke-width="1.8" fill="none" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="238" y="225" width="320" height="23" rx="6" fill="#fff" stroke="none"/><text x="398" y="242" text-anchor="middle" font-size="14" fill="#23624f" font-weight="600">分组变化或标注改变材料摘要 · 复核轮次加一</text>
+<text x="539" y="278" text-anchor="middle" font-size="15" fill="#466459" font-weight="500">直接采纳 AI 建议时，系统在同一事务内记录提交、保存判定稿并签认。暂存独立稿只追加记录。</text>
+<rect x="4" y="320" width="1072" height="198" rx="16" fill="#f5f9fb" stroke="#d4e3ea"/>
+<text x="26" y="352" text-anchor="start" font-size="19" fill="#265979" font-weight="700">评测集</text>
+<text x="120" y="352" text-anchor="start" font-size="15" fill="#466459" font-weight="500" font-family="SFMono-Regular,Consolas,monospace">status</text>
+<rect x="26" y="377" width="215" height="80" rx="12" fill="#eaf3f9" stroke="#aecbda"/><text x="133.5" y="409" text-anchor="middle" font-size="18" fill="#265979" font-weight="700">草稿 · v1</text><text x="133.5" y="435" text-anchor="middle" font-size="15" fill="#466459" font-weight="500">draft</text>
+<rect x="432" y="377" width="215" height="80" rx="12" fill="#e8f3ed" stroke="#9cc4b1"/><text x="539.5" y="409" text-anchor="middle" font-size="18" fill="#23624f" font-weight="700">冻结 · v1</text><text x="539.5" y="435" text-anchor="middle" font-size="15" fill="#466459" font-weight="500">frozen</text>
+<rect x="837" y="377" width="215" height="80" rx="12" fill="#eaf3f9" stroke="#aecbda"/><text x="944.5" y="409" text-anchor="middle" font-size="18" fill="#265979" font-weight="700">新草稿 · v2</text><text x="944.5" y="435" text-anchor="middle" font-size="15" fill="#466459" font-weight="500">draft</text>
+<path d="M241 418 H430" stroke="#23624f" stroke-width="1.8" fill="none" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="271" y="388" width="132" height="23" rx="6" fill="#fff" stroke="none"/><text x="337" y="405" text-anchor="middle" font-size="14" fill="#23624f" font-weight="600">通过预检并发布</text>
+<path d="M647 418 H835" stroke="#23624f" stroke-width="1.8" fill="none" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="685" y="388" width="114" height="23" rx="6" fill="#fff" stroke="none"/><text x="742" y="405" text-anchor="middle" font-size="14" fill="#23624f" font-weight="600">新建下一版</text>
+<text x="539" y="492" text-anchor="middle" font-size="15" fill="#466459" font-weight="500">每个有效成员都要通过分组、可见性和签认检查。新版本继续编辑，旧版本按原稿次只读重载。</text>
+</svg>
+```
+
+无 AI 建议时，复核人先提交独立稿。有建议时可直接复核或修订。退回后清空当前稿和签认指针，保留历史记录。`Silver` 与 `Gold` 表示确认等级，只有 `confirmed` 计入确认进度。
+
+## 6. 变更文件清单
+
+第 37 课的应用改动集中在 `apps/web/`。下表路径相对于该目录，同一行的文件共用目录前缀。
+
+| 目录                               | 变更        | 文件                                                                                                                     | 用途                           |
+| ---------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------ | ------------------------------ |
+| `db/main/migrations/`              | 新增        | `0014_evalops_sets.sql`                                                                                                  | 扩展题源，建集、复核和冻结     |
+| `db/main/sql/`                     | 生成        | `bootstrap.sql`、`manifest.json`、`upgrades/*__0014_evalops_sets.sql`                                                    | 完整 SQL、摘要和 14 份升级脚本 |
+| `scripts/`                         | 修改        | `db-common.mjs`、`db-sql.mjs`                                                                                            | 登记迁移及运行权限             |
+| `scripts/`                         | 新增        | `evalops-import.mjs`                                                                                                     | 题包预检、提交与重放           |
+| `src/contracts/`                   | 新增        | `evalops-sets.ts`、`evalops-gold-display.ts`                                                                             | 集合接口与预期展示             |
+| `src/contracts/`                   | 修改        | `evalops-registry.ts`                                                                                                    | 历史对话轮数                   |
+| `src/server/http/`                 | 修改 / 新增 | `evalops-handler.ts` / `evalops-sets-handler.ts`                                                                         | 接入集合读写请求               |
+| `src/server/modules/evalops/sets/` | 新增        | `offline-package-v1.schema.json`、`gold-expected-v1.schema.json`、`import-validation.ts`、`import.ts`                    | 校验题包并事务入库             |
+| `src/server/modules/evalops/sets/` | 新增        | `state.ts`、`commands.ts`、`materials.ts`、`gold.ts`、`publish.ts`                                                       | 草稿、材料授权、复核与发布     |
+| `src/server/modules/evalops/`      | 修改        | `coverage.ts`                                                                                                            | 特征覆盖统计                   |
+| `src/features/evalops/`            | 新增        | `sets.tsx`、`set-config.tsx`、`set-members.tsx`、`set-gold.tsx`、`set-common.tsx`、`sets.css`                            | 集合、成员与复核界面           |
+| `src/features/evalops/`            | 新增        | `set-metrics.tsx`、`turn-chart.tsx`                                                                                      | 成员分布与轮数筛选             |
+| `src/features/evalops/`            | 修改        | `page.tsx`、`client.ts`、`pool.tsx`、`dictionary.tsx`、`coverage.tsx`、`widgets.tsx`、`evalops.css`                      | 接入工作台、候选库和字典       |
+| `tests/`                           | 新增        | `evalops-gold-display.test.ts`、`fixtures/sets37.mjs`、`integration/evalops-import.integration.ts`、`e2e/sets37.spec.ts` | 复核、导入和版本重载           |
+| `tests/`                           | 修改        | `evalops-registry.test.ts`、`evalops-view.test.ts`、`e2e/evalops.spec.ts`                                                | 特征与页面回归                 |
+| `tests/integration/`               | 修改        | `evalops.integration.ts`、`foundation.integration.ts`、`migrations.integration.ts`、`models.integration.ts`              | 权限、迁移和旧库兼容           |
+| 应用根目录                         | 修改        | `README.md`、`db/main/README.md`、`turbo.json`                                                                           | 导入说明与构建输入             |
+
+本课的制题和阅读版文件位于 `mai-specs/958-lesson-37-eval-dataset-construction/`。
+
+| 目录                 | 新增文件                                                                                       | 用途                         |
+| -------------------- | ---------------------------------------------------------------------------------------------- | ---------------------------- |
+| `spec/schema/`       | `set-v1.schema.json`、`gold-expected-v1.schema.json`、`offline-package-v1.schema.json`         | 清单、预期与导入包校验       |
+| `spec/`              | `benchmark-plans.json`、`cases/topics.json`                                                    | 集合规划与逐题任务           |
+| `design/production/` | `pack.mjs`、`validation.mjs`、`verify-first.mjs`、`check-ledger.mjs`、`register-materials.mjs` | 装包、独立核验与材料登记     |
+| `design/document/`   | `check-package.mjs`、`check-gold.mjs`                                                          | 题包和金标准校验             |
+| `design/document/`   | `reading.md`、`storage.ts`、`figures.mjs`、`check-storage.mjs`、`prepare.mjs`                  | 阅读稿、存储结构、图表与校验 |

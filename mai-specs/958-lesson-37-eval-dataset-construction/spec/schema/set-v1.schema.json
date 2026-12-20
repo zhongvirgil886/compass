@@ -136,7 +136,9 @@
   "then": {
     "properties": {
       "members": {
+        "type": "array",
         "items": {
+          "type": "object",
           "properties": {
             "partition": {
               "enum": ["validation", "test"]

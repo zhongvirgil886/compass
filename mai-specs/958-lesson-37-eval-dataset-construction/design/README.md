@@ -4,9 +4,11 @@
 
 **借助 AI 构建评测集** · [Markdown 指南](AI_DATASET_GUIDE.md) · [离线 HTML](AI_DATASET_GUIDE.html)
 
-跟着首批 7 道题练习拆分题位、写出题卡、拟定判据和独立核验，再看如何分批装包、复核、扩充验证组与封存测试题。修改指南后，从 Compass 根目录运行 `node mai-specs/958-lesson-37-eval-dataset-construction/design/document/render-ai-guide.mjs`，从同一份 Markdown 重建离线版。
+指南按时间呈现开发对话，保留当时的追问和改口。AI 回复摘要和调优复盘与提问分开展示。[早期对话摘录](document/prompt-notes.md)保留了当时的背景说明。题量、判据与复核的关键调整见 [SDD 全链路踩坑与调优复盘](../review/sdd_retrospective.html)。
 
-技术方案第 2 节从 C080 展开金标准实体、修订、签认与版本绑定，第 3 节讲题源、环境和生产步骤，第 4 节讲四种预期与人工复核，第 5–6 节讲 Web 建集、冻结与交接，第 7–8 节列出迁移、实施和验收任务。离线版可直接打开，最后一节改为首批试交付演练。实施时以 Markdown 的文件清单和验收映射为准。
+文末四张题表由[生成脚本](document/question-tables.mjs)从[公开选题稿](../spec/cases/topics.json)和[验证题](production/README.md)生成。[补充资料](document/question-notes.json)记录复核后的标签变更、记忆召回要点和 12 道多轮验证题。180 个验证成员使用实际题面。112 个测试题位展示公开题稿，封存题面和答案留在受控环境。修改正文或题源后，从 Compass 根目录运行 `node mai-specs/958-lesson-37-eval-dataset-construction/design/document/render-ai-guide.mjs`，同步更新 Markdown 文末题表和离线 HTML。
+
+技术方案 HTML 依次展示分层架构、数据库 ER 图、集合与金标准的通用存储结构、时序、状态变化和变更文件清单。Markdown 保留工程设计、制题计划和验收映射。数据库以 Web 的 `0014_evalops_sets` 迁移为准。
 
 [金标准正文 Schema](../spec/schema/gold-expected-v1.schema.json) · [八个分项预期示例](../spec/schema/example-gold-expected.json) · [版本与签认的对应关系](../spec/SET_SCHEMA.md#金标准与签认如何对应)
 
@@ -56,17 +58,18 @@ node "$lesson/design/document/check-package.mjs" --file "$lesson/spec/schema/exa
 
 ## 在 Compass 根目录重建
 
-使用仓库指定的 Node.js 和已安装的依赖。[正文检查脚本](document/check-gold.mjs)复用 Web 依赖中的 Ajv，检查 8 个正文样例、T2 交接示例和 15 个反例。准备脚本校对[公开题稿](../spec/cases/topics.json)、[建设计划](../spec/benchmark-plans.json)与[意图目录](../../../apps/agent/src/compass_agent/prompts/support/routing/scenes.json)，生成分工表，从技术方案提取阅读稿。最后一条命令按[阅读版配置](document/edition.json)生成单文件 HTML。
+下载的 HTML 可直接离线阅读。重新生成 HTML 需要在本地安装项目的 `my-design-to-html` Skill 和渲染依赖。第 37 课检查点校验金标准正文 v1，整合版在 Web 提供 v2 契约时一并校验扩展字段。
+
+使用仓库指定的 Node.js 和已安装的依赖。[正文检查脚本](document/check-gold.mjs)复用 Web 依赖中的 Ajv，检查 8 个正文样例、T2 交接示例和 15 个反例。计划和分工脚本校对[公开题稿](../spec/cases/topics.json)、[建设计划](../spec/benchmark-plans.json)与[意图目录](../../../apps/agent/src/compass_agent/prompts/support/routing/scenes.json)，生成分工表。准备脚本调用[结构检查](document/check-storage.mjs)，核对 Web 的八张表、特征和 JSONB 契约，把五幅 SVG、带字段注释的类型和存储示例填入阅读稿，再按[阅读版配置](document/edition.json)生成单文件 HTML。
 
 ```bash
 node mai-specs/958-lesson-37-eval-dataset-construction/design/document/plan-batches.mjs
 node mai-specs/958-lesson-37-eval-dataset-construction/design/document/check-package.mjs
 node mai-specs/958-lesson-37-eval-dataset-construction/design/document/check-gold.mjs
+node mai-specs/958-lesson-37-eval-dataset-construction/design/document/worksheets.mjs
 node mai-specs/958-lesson-37-eval-dataset-construction/design/document/prepare.mjs
-node scripts/course-design/reader.mjs mai-specs/958-lesson-37-eval-dataset-construction/design/document/edition.json
-pnpm exec prettier --write --ignore-path /dev/null mai-specs/958-lesson-37-eval-dataset-construction/design/document/guide.md mai-specs/958-lesson-37-eval-dataset-construction/design/TECH_DESIGN.html
 ```
 
 只重建两张表时执行 `node mai-specs/958-lesson-37-eval-dataset-construction/design/document/worksheets.mjs`。脚本检查去重题数、母题分组、批次、用途、分层配额、目标等级、41 项意图和 15 对易混题。题稿或目录变化时先检查报错的分层和两张表的统计，再同步技术方案。
 
-[阅读稿](document/guide.md)、CSV 和 HTML 都由脚本生成。修改正文请编辑 [TECH_DESIGN.md](TECH_DESIGN.md)，修改提取规则请编辑 [prepare.mjs](document/prepare.mjs)，修改分工字段请编辑 [worksheets.mjs](document/worksheets.mjs)。离线验收时将 HTML 单独放到空目录，断网打开，检查目录、两个搜索入口、代码复制、图表放大与导出，检查桌面与窄屏的表内滚动。
+[阅读稿](document/guide.md)、CSV 和 HTML 都由脚本生成。工程方案维护在 [TECH_DESIGN.md](TECH_DESIGN.md)。阅读版只需运行最后一条命令。修改[阅读文案](document/reading.md)、[矢量图](document/figures.mjs)或[存储类型](document/storage.ts)后用 [prepare.mjs](document/prepare.mjs) 重新装配。分工字段由 [worksheets.mjs](document/worksheets.mjs) 维护。离线验收时将 HTML 单独放到空目录，断网打开，检查目录、两个搜索入口、代码复制、图表放大与导出，检查桌面与窄屏的表内滚动。
