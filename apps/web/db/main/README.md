@@ -4,6 +4,10 @@ Owner 为 `apps/web`，key 为 `web/main`；PostgreSQL 17，业务 schema `web`�
 
 迁移唯一源为 [migrations](migrations/)。迁移 `0007_semantic_cleanup` 核对旧发布权限后收缩目录结构，保留资产、范围授权、执行绑定和发布清单。`0008_semantic_asset_grants` 增加工作区内的资产授权。`0009_document_vectors` 保存已发布的章节向量，运行账号只读，供应账号在 public 安装 vector 扩展。[0008 → 0009 增量](sql/upgrades/0008_semantic_asset_grants__0009_document_vectors.sql)。先备份并停用旧应用；存在尚未撤销且显式禁用能力的旧发布时，先在旧版本复核替代授权、撤销相关发布后重试。完整与增量 SQL 由受管工具生成。[交付清单](sql/manifest.json) · [0006 → 0007 增量](sql/upgrades/0006_semantic_search__0007_semantic_cleanup.sql) · [0007 → 0008 增量](sql/upgrades/0007_semantic_cleanup__0008_semantic_asset_grants.sql)
 
+[0019 → 0020](sql/upgrades/0019_evalops_decision_status__0020_evalops_experiment.sql) 新建工作区实验表。运行账号可查询、新建及更新定义字段，保留原运行与报告。课程数据替换需要单独执行受控重建。
+
+[0020 → 0021](sql/upgrades/0020_evalops_experiment__0021_evalops_evolution.sql) 新增持续评测与受控自进化 7 张表（`evalops_badcase`、`analysis_run_feedback`、`evalops_badcase_analysis`、`evalops_dataset_proposal`、`evalops_evolution_task`、`evalops_evolution_candidate`、`evalops_evolution_experiment`）。运行账号按最小列级权限授权，禁止 `DELETE`，且分析/提案两张表仅允许 `SELECT`/`INSERT` 追加写入；保留全部既有 EvalOps 评测集、标准与报告数据。
+
 运行连接使用 `WEB_DATABASE_URL`；迁移/受管账号工具使用 `WEB_MIGRATION_DATABASE_URL`，仅本地供应使用 `WEB_PROVISION_DATABASE_URL`。owner 为 NOLOGIN 的 `compass_web_owner`，迁移登录角色为 `compass_web_migrator`，应用为 `compass_web_runtime`。运行进程不持有管理连接。
 
 从 Compass 根执行：

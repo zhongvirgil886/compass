@@ -60,6 +60,7 @@ class TrustedContext(StrictModel):
         "manage",
         "test",
         "chat",
+        "analysis_feedback",
         "module_read",
         "knowledge_manage",
         "data_manage",
@@ -2625,6 +2626,32 @@ class PromptReceipt(StrictModel):
     changed_count: int = 0
     retained: int = 0
     skipped: int = 0
+    command_id: UUID | None = None
+    status: Literal["applied", "noop"] | None = None
+    idempotent: bool = False
+    previous_version: int | None = None
+    previous_snapshot_no: int | None = None
+    sha256: str | None = None
+    has_stale_draft: bool | None = None
+
+
+class PromptControlledRelease(StrictModel):
+    request_id: UUID
+    target_path: str = Field(min_length=1, max_length=512)
+    content: str = Field(min_length=1, max_length=65536)
+    expected_base_version: int = Field(strict=True, ge=1)
+    expected_base_sha256: str = Field(min_length=64, max_length=64)
+    expected_context_digest: str = Field(min_length=64, max_length=64)
+    note: str = Field(min_length=1, max_length=500)
+
+
+class PromptControlledRollback(StrictModel):
+    request_id: UUID
+    target_path: str = Field(min_length=1, max_length=512)
+    restore_file_version: int = Field(strict=True, ge=1)
+    expected_current_version: int | None = Field(default=None, strict=True, ge=1)
+    force: bool = False
+    reason: str = Field(min_length=1, max_length=500)
 
 
 class StarterModel(BaseModel):
@@ -3537,6 +3564,7 @@ class EvalRun(StrictModel):
     status: DurableStatus
     ended_at: datetime | None
     reason: str | None
+    reason_code: str | None = None
 
 
 class EvalRuns(StrictModel):
@@ -3609,3 +3637,317 @@ class EvalAvailable(StrictModel):
 
 class EvalAvailability(StrictModel):
     items: list[EvalAvailable]
+
+
+# Feature 956 EvalOps Execution, Trial Queue & LLM Judge contracts (single source of truth).
+
+
+class EvalPromptSnapshotRef(StrictModel):
+    snapshot_no: int = Field(ge=1)
+    generation_id: int = Field(ge=1)
+    label: str = Field(min_length=1, max_length=200)
+    created_at: datetime
+    compatible: bool
+
+
+class EvalModelOption(StrictModel):
+    provider_id: UUID
+    catalog_id: str = Field(min_length=1, max_length=120)
+    api_model: str = Field(min_length=1, max_length=200)
+    vendor: str = Field(min_length=1, max_length=80)
+    kind: Literal["llm", "decision"]
+    adapter: str = Field(min_length=1, max_length=64)
+    chat_visible: bool
+    has_pricing: bool
+
+
+class EvalExecutionAssets(StrictModel):
+    promptops_snapshots: list[EvalPromptSnapshotRef]
+    models: list[EvalModelOption]
+
+
+class EvalTrialSubmissionItem(StrictModel):
+    trial_id: UUID
+    trial_key: str = Field(min_length=1, max_length=128)
+    method: Literal["route_intent", "search_memory", "run_search", "run_answer"]
+    method_version: int = Field(ge=1)
+    max_retries: int = Field(default=1, ge=0, le=3)
+    timeout_seconds: int = Field(default=120, ge=10, le=600)
+    input_payload: dict[str, JsonValue]
+    target_config: dict[str, JsonValue]
+
+
+class EvalTrialBatchRequest(StrictModel):
+    job_id: UUID
+    max_concurrency: int = Field(default=4, ge=1, le=8)
+    max_tokens: int = Field(ge=1000)
+    max_cost_microusd: int = Field(ge=10000)
+    trials: list[EvalTrialSubmissionItem] = Field(min_length=1, max_length=50)
+
+
+class EvalTrialBatchResponse(StrictModel):
+    job_id: UUID
+    accepted_ids: list[UUID]
+    existing_ids: list[UUID]
+
+
+class EvalTrialPollRequest(StrictModel):
+    job_id: UUID
+    trial_ids: list[UUID] | None = Field(default=None, max_length=500)
+
+
+class EvalJobControlState(StrictModel):
+    job_id: UUID
+    max_concurrency: int
+    max_tokens: int
+    max_cost_microusd: int
+    used_tokens: int
+    used_cost_microusd: int
+    cancel_requested: bool
+    cancel_reason: str | None = None
+
+
+class EvalTrialPollItem(StrictModel):
+    trial_id: UUID
+    status: Literal["queued", "running", "succeeded", "failed", "timed_out", "cancelled"]
+    latest_attempt_no: int = Field(ge=0)
+    last_failure_code: str | None = None
+    last_error_summary: str | None = None
+    latency_ms: int | None = None
+    total_tokens: int = Field(ge=0)
+    exec_cost_microusd: int = Field(ge=0)
+    retry_cost_microusd: int = Field(ge=0)
+    cost_unknown: bool = False
+    has_observation: bool = False
+
+
+class EvalTrialPollResponse(StrictModel):
+    control: EvalJobControlState | None = None
+    trials: list[EvalTrialPollItem]
+
+
+class EvalTrialAttemptView(StrictModel):
+    attempt_no: int = Field(ge=1)
+    fencing_token: int = Field(ge=1)
+    worker_id: str
+    status: Literal["running", "succeeded", "failed", "timed_out", "cancelled"]
+    failure_code: str | None = None
+    error_summary: str | None = None
+    latency_ms: int | None = None
+    input_tokens: int = Field(ge=0)
+    output_tokens: int = Field(ge=0)
+    total_tokens: int = Field(ge=0)
+    cost_microusd: int = Field(ge=0)
+    cost_unknown: bool = False
+    started_at: datetime
+    finished_at: datetime | None = None
+
+
+class EvalTrialDetailResponse(StrictModel):
+    trial_id: UUID
+    job_id: UUID
+    method: Literal["route_intent", "search_memory", "run_search", "run_answer"]
+    method_version: int = Field(ge=1)
+    status: Literal["queued", "running", "succeeded", "failed", "timed_out", "cancelled"]
+    latest_attempt_no: int = Field(ge=0)
+    last_failure_code: str | None = None
+    last_error_summary: str | None = None
+    attempts: list[EvalTrialAttemptView]
+    observation: dict[str, JsonValue] | None = None
+    timeline: list[dict[str, JsonValue]] = Field(default_factory=list)
+    environment_manifest: dict[str, JsonValue] = Field(default_factory=dict)
+
+
+class EvalTrialRetryResponse(StrictModel):
+    trial_id: UUID
+    status: Literal["queued", "succeeded"]
+    reused: bool = False
+    latest_attempt_no: int = Field(ge=0)
+
+
+class EvalJobRetryRequest(StrictModel):
+    max_tokens: int | None = Field(default=None, ge=1000)
+    max_cost_microusd: int | None = Field(default=None, ge=10000)
+
+
+class EvalJobRetryResponse(StrictModel):
+    job_id: UUID
+    requeued_trial_ids: list[UUID]
+    reused_trial_ids: list[UUID]
+
+
+class EvalJobCancelRequest(StrictModel):
+    reason: Literal[
+        "user_cancelled",
+        "budget_exceeded:token",
+        "budget_exceeded:cost",
+        "env_invalid",
+        "auth_revoked",
+        "dispatch_failed",
+    ] = "user_cancelled"
+
+
+class EvalJobCancelResponse(StrictModel):
+    job_id: UUID
+    cancelled_queued_count: int = Field(ge=0)
+    signaled_running_count: int = Field(ge=0)
+
+
+class EvalJudgeRequest(StrictModel):
+    job_id: UUID
+    trial_id: UUID
+    provider_id: UUID
+    method: Literal["route_intent", "search_memory", "run_search", "run_answer"]
+    standard_definition: dict[str, JsonValue]
+    visible_input: dict[str, JsonValue]
+    observation: dict[str, JsonValue]
+    gold_expected: dict[str, JsonValue]
+    check_execution_budget: bool = True
+
+
+class EvalJudgeResponse(StrictModel):
+    model: str
+    prompt_version: str
+    ratings: dict[str, int | Literal["N/A"]]
+    assessments: dict[str, dict[str, JsonValue]] = Field(default_factory=dict)
+    semantic_flags: dict[str, bool] = Field(default_factory=dict)
+    e03_fact_matches: dict[str, dict[str, JsonValue]] = Field(default_factory=dict)
+    e04_matches: dict[str, JsonValue] = Field(default_factory=dict)
+    confidence: float = Field(ge=0.0, le=1.0)
+    rationale: str
+    evidence_refs: list[str] = Field(default_factory=list)
+    input_tokens: int = Field(ge=0)
+    output_tokens: int = Field(ge=0)
+    total_tokens: int = Field(ge=0)
+    cost_microusd: int = Field(ge=0)
+    cost_unknown: bool = False
+    budget_tripped_reason: str | None = None
+
+
+# Feature 955 Controlled Self-Evolution & Chat Feedback contracts.
+
+
+class RunFeedbackContext(StrictModel):
+    run_id: UUID
+    session_id: UUID
+    status: DurableStatus
+    reason_code: str | None = None
+    question_preview: str
+    answer_preview: str
+
+
+class EvalPromptAssetItem(StrictModel):
+    path: str
+    version: int = Field(ge=1)
+    sha256: str
+    asset_type: Literal["prompt", "skill"]
+    editable: bool
+    read_only_reason: str | None = None
+    compatible_methods: list[Literal["run_answer", "run_search"]] = Field(default_factory=list)
+    requires_database: bool = False
+
+
+class EvalPromptAssetsResponse(StrictModel):
+    snapshot_no: int = Field(ge=1)
+    generation_id: int = Field(ge=1)
+    items: list[EvalPromptAssetItem]
+
+
+class EvalPromptAssetContentResponse(StrictModel):
+    snapshot_no: int = Field(ge=1)
+    generation_id: int = Field(ge=1)
+    path: str
+    version: int = Field(ge=1)
+    sha256: str
+    context_digest: str
+    asset_type: Literal["prompt", "skill"]
+    editable: bool
+    read_only_reason: str | None = None
+    compatible_methods: list[Literal["run_answer", "run_search"]] = Field(default_factory=list)
+    requires_database: bool = False
+    body: str
+    sibling_files: dict[str, str] = Field(default_factory=dict)
+
+
+class EvalBadcaseEvidence(StrictModel):
+    step_ref: str = Field(min_length=1, max_length=120)
+    reason: str = Field(min_length=1, max_length=500)
+
+
+class EvalEvolutionDiagnoseRequest(StrictModel):
+    provider_id: UUID
+    source_kind: Literal["prod_anomaly", "user_feedback", "eval_failure", "manual"]
+    source_run_id: UUID | None = None
+    question: str = Field(min_length=1, max_length=4000)
+    actual_answer: str = Field(default="", max_length=12000)
+    expected_behavior: str = Field(default="", max_length=4000)
+    eval_feedback: dict[str, JsonValue] = Field(default_factory=dict)
+
+
+class EvalEvolutionDiagnoseResponse(StrictModel):
+    model_label: str
+    is_badcase: bool
+    failure_type: Literal["intent", "semantic", "retrieval", "sql", "reasoning", "tool", "output"]
+    root_cause_category: Literal["prompt", "skill", "tool", "semantic_data", "model", "runtime"]
+    root_cause_description: str
+    affected_asset_type: Literal["prompt", "skill"] | None = None
+    affected_asset_path: str | None = None
+    evidence: list[EvalBadcaseEvidence] = Field(default_factory=list)
+    severity: Literal["low", "medium", "high", "critical"]
+    confidence: float = Field(ge=0.0, le=1.0)
+    low_confidence: bool
+    suggested_action: dict[str, str] = Field(default_factory=dict)
+    trace_context: dict[str, JsonValue] = Field(default_factory=dict)
+
+
+class EvalEvolutionDiagnosticInput(StrictModel):
+    badcase_code: str = Field(min_length=1, max_length=64)
+    question: str = Field(min_length=1, max_length=2000)
+    failure_type: str | None = None
+    root_cause_description: str = Field(default="", max_length=2000)
+    expected_behavior: str = Field(default="", max_length=2000)
+
+
+class EvalEvolutionFailureInput(StrictModel):
+    case_ref: str = Field(min_length=1, max_length=64)
+    question: str = Field(min_length=1, max_length=1000)
+    score: float | None = None
+    rationale: str = Field(default="", max_length=2000)
+    failed_gates: list[str] = Field(default_factory=list)
+
+
+class EvalEvolutionGenerateRequest(StrictModel):
+    provider_id: UUID
+    target_asset_path: str = Field(min_length=1, max_length=512)
+    baseline_snapshot_no: int = Field(ge=1)
+    round_no: int = Field(ge=1, le=3)
+    candidates_count: int = Field(default=3, ge=2, le=3)
+    working_body: str | None = Field(default=None, max_length=65536)
+    objective_summary: str = Field(default="", max_length=1000)
+    badcase_diagnostics: list[EvalEvolutionDiagnosticInput] = Field(
+        default_factory=list, max_length=20
+    )
+    validation_failures: list[EvalEvolutionFailureInput] = Field(
+        default_factory=list, max_length=20
+    )
+    human_guidance: str = Field(default="", max_length=2000)
+    existing_candidate_sha256s: list[str] = Field(default_factory=list, max_length=30)
+
+
+class EvalEvolutionCandidateOut(StrictModel):
+    candidate_code: str
+    operation: Literal["revise", "skip"]
+    suggested_target_path: str | None = None
+    hypothesis: str
+    lesson_summary: str | None = None
+    body: str
+    content_sha256: str
+    diff_unified: str
+    guardrail_passed: bool
+    guardrail_errors: list[str] = Field(default_factory=list)
+
+
+class EvalEvolutionGenerateResponse(StrictModel):
+    model_label: str
+    lesson_summary: str | None = None
+    candidates: list[EvalEvolutionCandidateOut]

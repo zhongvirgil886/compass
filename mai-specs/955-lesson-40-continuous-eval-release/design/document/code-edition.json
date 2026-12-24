@@ -1,0 +1,53 @@
+{
+  "title": "受控自进化迁移、执行适配、配对对比与原子发布的代码设计",
+  "subtitle": "对照核心 SQL、Python 与 TypeScript 代码，核验表级不变量、双侧追踪、配对统计、全历史切分锁与 PromptOps 锁序。",
+  "brand": "Compass",
+  "label": "《企业级Agent工程架构实战营》 · 第 40 课 · 代码设计阅读版",
+  "topics": ["0021 迁移与授权", "TrialRunService", "配对对比引擎", "controlled_release", "splitForPublish", "Holdout 脱敏"],
+  "source": "../CODE_DESIGN.md",
+  "guide": "code-guide.md",
+  "output": "../CODE_DESIGN.html",
+  "lesson": 40,
+  "code": {
+    "web_migration": {
+      "file": "../CODE_DESIGN.md",
+      "contains": "CREATE TABLE web.evalops_badcase (",
+      "language": "sql"
+    },
+    "agent_migration": {
+      "file": "../CODE_DESIGN.md",
+      "contains": "revision = \"0027\"",
+      "language": "python"
+    },
+    "routing_deliverable": {
+      "file": "../CODE_DESIGN.md",
+      "contains": "predict_deliverable: bool = False",
+      "language": "python"
+    },
+    "trial_tracking": {
+      "file": "../CODE_DESIGN.md",
+      "contains": "class _TrackingPromptReader:",
+      "language": "python"
+    },
+    "comparison_engine": {
+      "file": "../CODE_DESIGN.md",
+      "contains": "export function buildEvolutionComparison(",
+      "language": "typescript"
+    },
+    "promptops_release": {
+      "file": "../CODE_DESIGN.md",
+      "contains": "def controlled_release(",
+      "language": "python"
+    },
+    "split_history": {
+      "file": "../CODE_DESIGN.md",
+      "contains": "export interface SplitHistoryContext",
+      "language": "typescript"
+    },
+    "holdout_sanitize": {
+      "file": "../CODE_DESIGN.md",
+      "contains": "export function sanitizeHoldoutSnapshot(",
+      "language": "typescript"
+    }
+  }
+}

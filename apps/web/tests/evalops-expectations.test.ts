@@ -91,7 +91,12 @@ it("keeps answer and evidence payloads separate from grading decisions", () => {
   ).toBe(true);
   expect(validateExpectations("search_memory", ext)).toBe(false);
   expect(validateExpectations("route_intent", ext)).toBe(false);
-  expect(() => parsePackage(JSON.stringify(offline))).toThrow();
+  for (const version of [1, 2, 3]) {
+    const input = structuredClone(offline);
+    const p = input.members[0].proposal.payload;
+    Object.assign(p, { expected_schema_version: version, expected: p.expected.output });
+    expect(() => parsePackage(JSON.stringify(input))).toThrow();
+  }
   const legacy = {
     ...gold,
     expected_schema_version: 3,
@@ -175,26 +180,7 @@ it("rejects missing observations, unknown resources and impossible rule combinat
 });
 
 it("checks v3 package, input and state requirements for both supported methods", () => {
-  const pkg: OfflinePackage = parsePackage(
-    JSON.stringify({
-      ...offline,
-      members: offline.members.map((member) =>
-        member.proposal
-          ? {
-              ...member,
-              proposal: {
-                ...member.proposal,
-                payload: {
-                  ...member.proposal.payload,
-                  expected_schema_version: 4,
-                  expected: { output: member.proposal.payload.expected },
-                },
-              },
-            }
-          : member,
-      ),
-    }),
-  );
+  const pkg: OfflinePackage = parsePackage(JSON.stringify(offline));
   pkg.schema_version = 3;
   for (const member of pkg.members) {
     const payload = member.proposal!.payload;

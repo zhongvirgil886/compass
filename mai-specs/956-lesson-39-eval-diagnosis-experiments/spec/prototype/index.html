@@ -1,0 +1,348 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>单评测集实验 · 第 39 课 · Compass</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        background: #f9faf7;
+        color: #172c25;
+        font:
+          15px/1.55 system-ui,
+          sans-serif;
+        margin: 0;
+      }
+      main {
+        max-width: 1000px;
+        margin: 36px auto;
+        padding: 0 24px;
+      }
+      p {
+        margin: 0;
+        color: #60736b;
+      }
+      h1 {
+        font-size: 25px;
+        margin: 6px 0;
+      }
+      h2 {
+        font-size: 16px;
+        margin: 0 0 12px;
+      }
+      header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding-bottom: 20px;
+      }
+      form,
+      article {
+        border: 1px solid #dbe2de;
+        border-radius: 14px;
+        background: white;
+        padding: 24px;
+        margin-bottom: 20px;
+      }
+      small {
+        color: #60736b;
+        display: block;
+        font-size: 12px;
+      }
+      .row {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+        gap: 12px;
+        margin-bottom: 16px;
+      }
+      label {
+        color: #172c25;
+        font-size: 13px;
+        font-weight: 600;
+      }
+      label > input:not([type="radio"], [type="checkbox"]),
+      select {
+        display: block;
+        font:
+          14px system-ui,
+          sans-serif;
+        color: inherit;
+        background: white;
+        padding: 8px 12px;
+        border: 1px solid #becfc7;
+        border-radius: 6px;
+        height: 40px;
+        margin-top: 8px;
+        width: 100%;
+      }
+      input {
+        accent-color: #245847;
+      }
+      .choice {
+        display: flex;
+        align-items: flex-start;
+        gap: 6px;
+        padding: 14px;
+        border-radius: 8px;
+        border: 1px solid #dbe2de;
+        cursor: pointer;
+      }
+      .choice:has(input:checked) {
+        color: #245847;
+        border-color: #245847;
+        background: #eff7f2;
+      }
+      .choice:has(input:disabled) {
+        opacity: 0.57;
+        cursor: default;
+      }
+      .choice:focus-within {
+        outline: 2px solid #245847;
+        outline-offset: 2px;
+      }
+      .choice small {
+        margin-top: 3px;
+        font-weight: 400;
+      }
+      .box {
+        padding: 12px 16px;
+        background: #f4f7f4;
+        border-radius: 8px;
+        color: #245847;
+        font-size: 14px;
+        margin-bottom: 16px;
+      }
+      footer {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 12px;
+        border-top: 1px solid #dbe2de;
+        padding-top: 20px;
+        margin-top: 16px;
+      }
+      button {
+        height: 40px;
+        border: 1px solid #245847;
+        border-radius: 8px;
+        padding: 0 16px;
+        font:
+          600 14px system-ui,
+          sans-serif;
+        color: #245847;
+        background: white;
+        cursor: pointer;
+      }
+      button:last-child {
+        background: #245847;
+        color: white;
+      }
+      button:disabled {
+        opacity: 0.45;
+        cursor: default;
+      }
+      output {
+        margin-right: auto;
+      }
+      strong {
+        font-size: 22px;
+      }
+      [hidden] {
+        display: none !important;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <div>
+          <small>Compass / EvalOps / 评测运行</small>
+          <h1>新建单评测集实验</h1>
+          <p>选定一套题，固定配套标准，单独记录每次运行。</p>
+        </div>
+        <small>第 39 课 · 离线演示<br />使用示意值，不调用模型或写入数据库。</small>
+      </header>
+      <form id="editor">
+        <div class="row">
+          <label>实验名称<input id="title" required value="记忆召回上限优化" /></label
+          ><label>实验说明<input id="description" placeholder="本次想验证的假设" /></label>
+        </div>
+        <h2>选择评测集</h2>
+        <div id="datasets" class="row"></div>
+        <div id="binding" class="box"></div>
+        <div id="variables" class="row"></div>
+        <div class="row">
+          <label
+            >样本分区<select id="partition">
+              <option value="1">验证集</option>
+              <option value="2">测试集</option>
+            </select></label
+          >
+          <label
+            >抽样方式<select id="sample">
+              <option value="full">全量</option>
+              <option value="stratified">分层限量</option>
+              <option value="ids">指定题号</option>
+            </select></label
+          >
+          <label
+            >每题执行次数<select id="repeat">
+              <option value="1">1 次</option>
+              <option value="2">2 次</option>
+              <option value="3" selected>3 次</option>
+            </select></label
+          >
+        </div>
+        <div class="row" id="stratified" hidden>
+          <label>抽样上限<input id="cap" type="number" min="1" value="3" /></label
+          ><label>抽样种子<input id="seed" value="sample-1" /></label>
+        </div>
+        <div class="row" id="ids" hidden>
+          <label>指定验证题序号（多个序号用逗号隔开）<input id="selected" value="1,2,3" /></label>
+        </div>
+        <h2>报告指标</h2>
+        <div class="row" id="metrics">
+          <label class="choice"
+            ><input type="checkbox" checked /><span
+              >通过率<small>通过试次占已判试次的比例</small></span
+            ></label
+          >
+          <label class="choice"
+            ><input type="checkbox" checked /><span
+              >平均分<small>有效试次得分的平均值</small></span
+            ></label
+          >
+          <label class="choice"
+            ><input type="checkbox" checked /><span
+              >Pass@K<small>至少一次通过的题目占比</small></span
+            ></label
+          >
+          <label class="choice"
+            ><input type="checkbox" checked /><span
+              >Pass^K<small>全部通过的题目占比</small></span
+            ></label
+          >
+        </div>
+        <p>调整每题执行次数可观察统计口径变化。技术重试不增加试次。</p>
+        <footer>
+          <output id="preview"></output><button type="submit">执行预检</button
+          ><button id="start" type="button" disabled>查看模拟报告</button>
+        </footer>
+      </form>
+      <article hidden id="report">
+        <h2 id="heading"></h2>
+        <p id="example"></p>
+        <div class="row" id="results"></div>
+        <p>此处只演示指标算法。正式发布决策还会核对数据有效性、安全与权限、未决项和评估门槛。</p>
+      </article>
+    </main>
+    <script>
+      const el = (id) => document.getElementById(id);
+      const sets = [
+        ["JEV 意图分流", 93, 60, "精确匹配"],
+        ["Memory Search", 33, 20, "多指标加权"],
+        ["Agentic Search", 21, 12, "五维量规"],
+        ["端到端回答", 33, 20, "五维量规"],
+      ];
+      const metrics = [...el("metrics").querySelectorAll("input")];
+      el("datasets").innerHTML = sets
+        .map(
+          ([name, v, t], i) =>
+            `<label class="choice"><input type="radio" value="${i}" name="dataset" ${i === 1 ? "checked" : ""}/><span>${name} v1<small>验证 ${v} 题 · 测试 ${t} 题</small></span></label>`,
+        )
+        .join("");
+      const current = () => sets[document.querySelector('[name="dataset"]:checked').value];
+      function target() {
+        const set = current();
+        el("binding").textContent =
+          "配套评估标准 · " + set[0] + " v1 · " + set[3] + " · 随题库版本锁定";
+        el("variables").innerHTML =
+          set === sets[0]
+            ? "<label>路由策略<select><option>JEV + Flash 兜底</option><option>仅 JEV</option><option>仅 Flash</option></select></label>"
+            : set === sets[1]
+              ? "<label>记忆检索上限<select><option>沿用题设</option>" +
+                Array.from({ length: 10 }, (_, i) => "<option>Top K " + (i + 1) + "</option>").join(
+                  "",
+                ) +
+                "</select></label>"
+              : "<label>主执行模型<select><option>示例模型</option></select></label><label>PromptOps 快照<select><option>示例快照</option></select></label><label>裁判模型<select><option>示例裁判</option></select></label>";
+      }
+      let count = 0;
+      function refresh() {
+        el("start").disabled = true;
+        el("report").hidden = true;
+        const k = Number(el("repeat").value);
+        const all = current()[Number(el("partition").value)];
+        const test = el("partition").value === "2";
+        el("sample").disabled = test;
+        if (test) el("sample").value = "full";
+        const sample = el("sample").value;
+        el("stratified").hidden = sample !== "stratified";
+        el("ids").hidden = sample !== "ids";
+        el("cap").disabled = el("stratified").hidden;
+        el("cap").max = all;
+        metrics.slice(2).forEach((input) => {
+          input.disabled = k === 1;
+        });
+        const ids = [...new Set(el("selected").value.split(/[,，]/).map(Number))];
+        count =
+          sample === "full"
+            ? all
+            : sample === "stratified"
+              ? el("seed").value.trim()
+                ? Number(el("cap").value)
+                : 0
+              : ids.every((i) => Number.isInteger(i) && i > 0 && i <= all)
+                ? ids.length
+                : 0;
+        el("preview").textContent =
+          count > 0 && count <= all && metrics.some((m) => m.checked && !m.disabled)
+            ? count + " 题 × " + k + " 次 = " + count * k + " 试次"
+            : "请核对样本范围和报告指标";
+      }
+      el("editor").oninput = (e) => {
+        if (e.target.name === "dataset") target();
+        refresh();
+      };
+      el("editor").onsubmit = (e) => {
+        e.preventDefault();
+        refresh();
+        if (!el("preview").textContent.startsWith("请")) {
+          el("start").disabled = false;
+          el("preview").textContent += " · 演示预检通过";
+        }
+      };
+      el("start").onclick = () => {
+        const k = Number(el("repeat").value);
+        const scores = [95, 40, 85].slice(0, k);
+        const values = [
+          Number(((100 * scores.filter((x) => x >= 80).length) / k).toFixed(2)) + "%",
+          Number((scores.reduce((a, b) => a + b) / k).toFixed(2)),
+          "100%",
+          "0%",
+        ];
+        el("heading").textContent = el("title").value + " · " + current()[0] + " · 模拟报告";
+        el("example").textContent =
+          "为便于验算，假设 " +
+          count +
+          " 题的每题得分均为 " +
+          scores.join("、") +
+          "，通过线为 80 分。";
+        el("results").innerHTML = metrics
+          .map((m, i) =>
+            m.checked && !m.disabled
+              ? `<div><small>${["通过率", "平均分", "Pass@" + k, "Pass^" + k][i]}</small><strong>${values[i]}</strong></div>`
+              : "",
+          )
+          .join("");
+        el("report").hidden = false;
+        el("report").scrollIntoView();
+      };
+      target();
+      refresh();
+    </script>
+  </body>
+</html>

@@ -228,6 +228,8 @@ def mutate(tx: Session, actor: UUID, name: str, data, apply: Callable):
     if old:
         if old.input_hash != value:
             raise conflict("该请求标识已用于其他操作。")
+        if name in ("controlled_release", "controlled_rollback"):
+            return {**old.receipt, "idempotent": True}
         return old.receipt
     result = dto.PromptReceipt.model_validate(apply(tx, pointer, actor, data)).model_dump(
         mode="json"
@@ -722,6 +724,215 @@ def commit_release(tx, pointer, actor, data):
         changed_count=len(changed),
         path=path,
         version=plan.manifest.get(path) if path else None,
+    )
+
+
+def controlled_release(tx, pointer, actor, data: dto.PromptControlledRelease):
+    """Atomic single-asset snapshot release isolated from all unrelated drafts."""
+    from compass_agent.evalops.evolution_assets import (
+        compute_asset_context_digest,
+        validate_candidate_against_generation,
+    )
+
+    path = catalog.normalize_path(data.target_path)
+    if not pointer.generation:
+        raise PromptError("no_baseline", "PromptOps 尚未完成初始化发布。", 409)
+    current_gen = tx.get(PromptGeneration, pointer.generation)
+    if current_gen is None:
+        raise PromptError("no_baseline", "PromptOps 当前发布代次缺失。", 409)
+    cur_manifest = dict(current_gen.manifest)
+    cur_ver = cur_manifest.get(path)
+    file_row = tx.get(PromptFile, path)
+    if file_row is None or cur_ver is None:
+        raise missing("目标资产")
+    if int(cur_ver) != int(data.expected_base_version):
+        raise conflict(
+            f"目标资产 {path} 生产版本已变更为 v{cur_ver}"
+            f"（实验基线 v{data.expected_base_version}），请基于最新快照重新验证。"
+        )
+    cur_ver_row = version_row(tx, path, int(cur_ver))
+    if cur_ver_row.sha256 != data.expected_base_sha256:
+        raise conflict(f"目标资产 {path} 基线内容摘要不一致，请重新核对。")
+    new_sha = catalog.digest_text(data.content)
+    if new_sha == data.expected_base_sha256:
+        raise PromptError("empty_diff", "候选正文与当前生产版本完全一致，无需发布。", 422)
+    if file_row.draft_body is not None:
+        raise conflict(
+            f"目标资产 {path} 在 PromptOps 中存在未发布人工草稿，请先处理草稿再执行受控发布。"
+        )
+    cur_ctx_digest = compute_asset_context_digest(tx, current_gen, path)
+    if cur_ctx_digest != data.expected_context_digest:
+        raise conflict(
+            f"目标资产 {path} 关联的同包或基础提示词上下文已变更，请基于最新快照重新验证。"
+        )
+    errors = validate_candidate_against_generation(
+        tx,
+        current_gen,
+        path,
+        data.content,
+        baseline_body=cur_ver_row.body,
+        enforce_non_empty_diff=True,
+    )
+    if errors:
+        raise PromptError("invalid_release", " ".join(errors[:6]))
+
+    new_version = int(file_row.max_version) + 1
+    tx.add(
+        PromptVersion(
+            path=path,
+            version=new_version,
+            body=data.content,
+            byte_count=len(data.content.encode("utf-8")),
+            sha256=new_sha,
+            created_by=actor,
+            note=data.note[:500],
+        )
+    )
+    file_row.max_version = new_version
+    file_row.edit_rev += 1
+    file_row.active_epoch += 1
+    file_row.updated_by, file_row.updated_at = actor, now()
+
+    new_manifest = {**cur_manifest, path: new_version}
+    new_snapshot_no = int(pointer.last_snapshot_no) + 1
+    policy_ver, policy_dig = catalog.current_policy()
+    generation = PromptGeneration(
+        parent_id=pointer.generation,
+        manifest=new_manifest,
+        manifest_digest=catalog.canonical_hash(new_manifest),
+        policy_version=policy_ver,
+        policy_digest=policy_dig,
+        action="controlled_release",
+        snapshot_no=new_snapshot_no,
+        restored_from_id=None,
+        created_by=actor,
+        note=data.note[:500],
+    )
+    if tx.get_bind().dialect.name == "sqlite":
+        generation.id = (pointer.generation or 0) + 1
+    tx.add(generation)
+    tx.flush()
+    pointer.generation = generation.id
+    pointer.last_snapshot_no = new_snapshot_no
+    if path.startswith("skills/"):
+        try:
+            from compass_agent.settings import get_settings
+            from compass_agent.skills.bundle_sync import SkillBundleSyncer
+
+            SkillBundleSyncer(get_settings().compass_skills_bundle_root).ensure_materialized(
+                tx, generation.id
+            )
+        except Exception:
+            pass
+    return dict(
+        action="controlled_release",
+        status="applied",
+        command_id=data.request_id,
+        generation=int(generation.id),
+        snapshot_no=new_snapshot_no,
+        path=path,
+        version=new_version,
+        edit_rev=int(file_row.edit_rev),
+        changed_count=1,
+        previous_version=int(cur_ver),
+        previous_snapshot_no=int(current_gen.snapshot_no),
+        sha256=new_sha,
+        has_stale_draft=False,
+    )
+
+
+def controlled_rollback(tx, pointer, actor, data: dto.PromptControlledRollback):
+    """Single-asset precision rollback preserving unrelated releases and existing drafts."""
+    from compass_agent.evalops.evolution_assets import validate_candidate_against_generation
+
+    path = catalog.normalize_path(data.target_path)
+    if not pointer.generation:
+        raise PromptError("no_baseline", "PromptOps 尚未完成初始化发布。", 409)
+    current_gen = tx.get(PromptGeneration, pointer.generation)
+    if current_gen is None:
+        raise PromptError("no_baseline", "PromptOps 当前发布代次缺失。", 409)
+    cur_manifest = dict(current_gen.manifest)
+    cur_ver = cur_manifest.get(path)
+    file_row = tx.get(PromptFile, path)
+    if file_row is None or cur_ver is None:
+        raise missing("目标资产")
+    if (
+        data.expected_current_version is not None
+        and int(cur_ver) != int(data.expected_current_version)
+        and not data.force
+    ):
+        raise conflict(
+            f"目标资产 {path} 当前生产版本已变为 v{cur_ver}"
+            f"（预期 v{data.expected_current_version}），请核对后续变更后确认强制回滚。"
+        )
+    target_ver_row = tx.get(PromptVersion, (path, int(data.restore_file_version)))
+    if target_ver_row is None:
+        raise missing("历史目标版本")
+    if int(data.restore_file_version) == int(cur_ver):
+        raise conflict(f"目标资产 {path} 当前已处于目标版本 v{cur_ver}，无需重复回滚。")
+
+    # Validate restored version remains valid against current sibling skill package
+    errors = validate_candidate_against_generation(
+        tx,
+        current_gen,
+        path,
+        target_ver_row.body,
+        baseline_body=None,
+        enforce_non_empty_diff=False,
+    )
+    if errors:
+        raise PromptError("invalid_release", " ".join(errors[:6]))
+
+    has_stale_draft = file_row.draft_body is not None
+    file_row.edit_rev += 1
+    file_row.active_epoch += 1
+    file_row.updated_by, file_row.updated_at = actor, now()
+
+    new_manifest = {**cur_manifest, path: int(data.restore_file_version)}
+    new_snapshot_no = int(pointer.last_snapshot_no) + 1
+    policy_ver, policy_dig = catalog.current_policy()
+    generation = PromptGeneration(
+        parent_id=pointer.generation,
+        manifest=new_manifest,
+        manifest_digest=catalog.canonical_hash(new_manifest),
+        policy_version=policy_ver,
+        policy_digest=policy_dig,
+        action="controlled_rollback",
+        snapshot_no=new_snapshot_no,
+        restored_from_id=None,
+        created_by=actor,
+        note=f"[回滚至 v{data.restore_file_version}] {data.reason}"[:500],
+    )
+    if tx.get_bind().dialect.name == "sqlite":
+        generation.id = (pointer.generation or 0) + 1
+    tx.add(generation)
+    tx.flush()
+    pointer.generation = generation.id
+    pointer.last_snapshot_no = new_snapshot_no
+    if path.startswith("skills/"):
+        try:
+            from compass_agent.settings import get_settings
+            from compass_agent.skills.bundle_sync import SkillBundleSyncer
+
+            SkillBundleSyncer(get_settings().compass_skills_bundle_root).ensure_materialized(
+                tx, generation.id
+            )
+        except Exception:
+            pass
+    return dict(
+        action="controlled_rollback",
+        status="applied",
+        command_id=data.request_id,
+        generation=int(generation.id),
+        snapshot_no=new_snapshot_no,
+        path=path,
+        version=int(data.restore_file_version),
+        edit_rev=int(file_row.edit_rev),
+        changed_count=1,
+        previous_version=int(cur_ver),
+        previous_snapshot_no=int(current_gen.snapshot_no),
+        sha256=target_ver_row.sha256,
+        has_stale_draft=has_stale_draft,
     )
 
 

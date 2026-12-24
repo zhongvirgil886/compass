@@ -1,0 +1,11 @@
+{
+  "title": "实验保存、独立试次和判分的代码设计",
+  "subtitle": "跟随一次实验，读懂保存、调度与按题聚合。",
+  "brand": "Compass",
+  "label": "《企业级Agent工程架构实战营》 · 第 39 课 · 代码设计阅读版",
+  "topics": ["四套课程集", "冻结版本", "单集实验", "Pass@K", "Pass^K"],
+  "source": "../CODE_DESIGN.md",
+  "guide": "code-guide.md",
+  "output": "../CODE_DESIGN.html",
+  "lesson": 39
+}

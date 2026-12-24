@@ -971,3 +971,250 @@ it("upgrades v13 Run candidates to v14 without changing snapshots and enforces d
   }
   expect(await schema(native)).toEqual(await schema(sql));
 }, 30000);
+
+it("upgrades 0014 with one standard version table and preserves immutable publication on restore", async () => {
+  const setId = randomUUID();
+  const native = await target("standards_native"),
+    sql = await target("standards_sql"),
+    copy = await target("standards_restore");
+  const from = "0014_evalops_sets",
+    to = "0015_evalops_standards";
+  const tenant = randomUUID(),
+    workspace = randomUUID(),
+    actor = randomUUID(),
+    id = randomUUID();
+  await migrate({ url: native, to: from });
+  const old = await connectManaged(native);
+  try {
+    await old.query(
+      "INSERT INTO web.app_user(id,login_name,password_hash,display_name) VALUES($1,'standard.editor','test','Editor')",
+      [actor],
+    );
+    await old.query(
+      "INSERT INTO web.tenant(id,name,slug,timezone) VALUES($1,'EvalOps','evalops','UTC')",
+      [tenant],
+    );
+    await old.query(
+      "INSERT INTO web.workspace(id,tenant_id,name,slug) VALUES($1,$2,'Eval','eval')",
+      [workspace, tenant],
+    );
+  } finally {
+    await old.end();
+  }
+  postgresTool("pg_restore", sql, postgresTool("pg_dump", native));
+  for (const [url, mode] of [
+    [native, "native"],
+    [sql, "sql"],
+  ]) {
+    await expect(migrate({ url, mode, from: "0013_workspace_permissions", to })).rejects.toThrow(
+      /starting/,
+    );
+    expect(await migrate({ url, mode, from, to })).toBe("applied");
+    expect(await migrate({ url, mode, from, to })).toBe("already_applied");
+    const db = await connectManaged(url);
+    try {
+      const table = "web.evalops_standard_version";
+      expect(
+        (
+          await db.query(`SELECT has_table_privilege('compass_web_runtime','${table}','DELETE') AS removed,
+    has_table_privilege('compass_web_runtime','${table}','UPDATE') AS edited`)
+        ).rows,
+      ).toEqual([{ removed: false, edited: true }]);
+      const insert = `INSERT INTO ${table}(tenant_id,workspace_id,standard_id,version,base_version,status,definition,created_by,updated_by)
+   VALUES($1,$2,$3,$5,$6,'draft','{"method":"route_intent"}',$4,$4)`;
+      await db.query(insert, [tenant, workspace, id, actor, 1, null]);
+      await expect(db.query(insert, [tenant, workspace, id, actor, 2, 1])).rejects.toMatchObject({
+        code: "23514",
+      });
+      await db.query(`UPDATE ${table} SET status='published',published_at=now(),revision=2`);
+      await expect(
+        db.query(`UPDATE ${table} SET definition='{}',revision=3`),
+      ).rejects.toMatchObject({ code: "23514" });
+      await db.query(insert, [tenant, workspace, id, actor, 2, 1]);
+      await expect(db.query(insert, [tenant, workspace, id, actor, 3, 1])).rejects.toMatchObject({
+        code: "23505",
+      });
+      await db.query(
+        `UPDATE ${table} SET retired_at=now(),retired_reason='superseded',revision=3 WHERE version=1`,
+      );
+      await expect(
+        db.query(`UPDATE ${table} SET retired_reason='rewrite',revision=4 WHERE version=1`),
+      ).rejects.toMatchObject({ code: "23514" });
+    } finally {
+      await db.end();
+    }
+  }
+  expect(await schema(native)).toEqual(await schema(sql));
+  for (const [url, mode] of [
+    [native, "native"],
+    [sql, "sql"],
+  ]) {
+    expect(await migrate({ url, mode, from: to, to: "0016_evalops_readiness" })).toBe("applied");
+    expect(await migrate({ url, to: "0016_evalops_readiness" })).toBe("already_applied");
+    const db = await connectManaged(url);
+    try {
+      const rights = await db.query(
+        "SELECT privilege_type FROM information_schema.role_table_grants WHERE table_schema='web' AND table_name='evalops_family_usage' AND grantee='compass_web_runtime' ORDER BY 1",
+      );
+      expect(rights.rows.map((r) => r.privilege_type)).toEqual(["INSERT", "SELECT"]);
+    } finally {
+      await db.end();
+    }
+  }
+  expect(await schema(native)).toEqual(await schema(sql));
+  for (const [url, mode] of [
+    [native, "native"],
+    [sql, "sql"],
+  ]) {
+    expect(
+      await migrate({ url, mode, from: "0016_evalops_readiness", to: "0017_evalops_execution" }),
+    ).toBe("applied");
+    expect(await migrate({ url, to: "0017_evalops_execution" })).toBe("already_applied");
+    const db = await connectManaged(url);
+    try {
+      await db.query(
+        `INSERT INTO web.evalops_set(tenant_id,workspace_id,set_id,name,description,purposes,
+           sampling_goal,invocation,created_by,updated_by)
+         VALUES($1,$2,$3,'Eval','Regression','{regression}','business','{}',$4,$4)`,
+        [tenant, workspace, setId, actor],
+      );
+      for (const appendOnly of [
+        "evalops_job_binding",
+        "evalops_judgment",
+        "evalops_report_revision",
+      ]) {
+        const rights = await db.query(
+          `SELECT privilege_type FROM information_schema.role_table_grants WHERE table_schema='web' AND table_name=$1 AND grantee='compass_web_runtime' ORDER BY 1`,
+          [appendOnly],
+        );
+        expect(rights.rows.map((r) => r.privilege_type)).toEqual(["INSERT", "SELECT"]);
+      }
+      const deleted = await db.query(
+        `SELECT table_name FROM information_schema.role_table_grants
+         WHERE table_schema='web' AND table_name LIKE 'evalops_%' AND grantee='compass_web_runtime' AND privilege_type='DELETE'`,
+      );
+      expect(deleted.rows).toHaveLength(0);
+    } finally {
+      await db.end();
+    }
+  }
+  expect(await schema(native)).toEqual(await schema(sql));
+  for (const [url, mode] of [
+    [native, "native"],
+    [sql, "sql"],
+  ]) {
+    const to = "0018_evalops_set_default";
+    expect(await migrate({ url, mode, from: "0017_evalops_execution", to })).toBe("applied");
+    expect(await migrate({ url, mode, from: to, to: "0019_evalops_decision_status" })).toBe(
+      "applied",
+    );
+    expect(
+      await migrate({
+        url,
+        mode,
+        from: "0019_evalops_decision_status",
+        to: "0020_evalops_experiment",
+      }),
+    ).toBe("applied");
+    expect(await migrate({ url, mode, from: "0020_evalops_experiment" })).toBe("applied");
+    expect(await migrate({ url })).toBe("already_applied");
+    const db = await connectManaged(url);
+    try {
+      // Verify 0021 least-privilege grants across all 7 evolution tables (no DELETE; append-only on analysis & proposal)
+      for (const tbl of [
+        "evalops_badcase",
+        "analysis_run_feedback",
+        "evalops_badcase_analysis",
+        "evalops_dataset_proposal",
+        "evalops_evolution_task",
+        "evalops_evolution_candidate",
+        "evalops_evolution_experiment",
+      ]) {
+        expect(
+          (
+            await db.query(
+              `SELECT has_table_privilege('compass_web_runtime','web.${tbl}','DELETE') AS removable,
+                      has_table_privilege('compass_web_runtime','web.${tbl}','SELECT') AS readable,
+                      has_table_privilege('compass_web_runtime','web.${tbl}','INSERT') AS insertable`,
+            )
+          ).rows,
+        ).toEqual([{ removable: false, readable: true, insertable: true }]);
+      }
+      for (const appendOnly of ["evalops_badcase_analysis", "evalops_dataset_proposal"]) {
+        expect(
+          (
+            await db.query(
+              `SELECT has_table_privilege('compass_web_runtime','web.${appendOnly}','UPDATE') AS editable`,
+            )
+          ).rows,
+        ).toEqual([{ editable: false }]);
+      }
+      expect(
+        (
+          await db.query(
+            `SELECT has_column_privilege('compass_web_runtime','web.evalops_evolution_task','tenant_id','UPDATE') AS reassign,
+                    has_column_privilege('compass_web_runtime','web.evalops_evolution_task','status','UPDATE') AS editable`,
+          )
+        ).rows,
+      ).toEqual([{ reassign: false, editable: true }]);
+      expect(
+        (
+          await db.query(
+            "SELECT has_table_privilege('compass_web_runtime','web.evalops_experiment','DELETE') AS removable,has_column_privilege('compass_web_runtime','web.evalops_experiment','tenant_id','UPDATE') AS reassign,has_column_privilege('compass_web_runtime','web.evalops_experiment','input','UPDATE') AS editable",
+          )
+        ).rows,
+      ).toEqual([{ removable: false, reassign: false, editable: true }]);
+      const table = "web.evalops_set_default";
+      expect((await db.query(`SELECT * FROM ${table}`)).rowCount).toBe(0);
+      expect(
+        (
+          await db.query(`SELECT has_table_privilege('compass_web_runtime','${table}','DELETE') AS removable,
+        has_column_privilege('compass_web_runtime','${table}','set_id','UPDATE') AS reassign,
+        has_column_privilege('compass_web_runtime','${table}','standard_version','UPDATE') AS editable`)
+        ).rows,
+      ).toEqual([{ removable: false, reassign: false, editable: true }]);
+      await db.query(
+        `INSERT INTO ${table}(tenant_id,workspace_id,set_id,standard_id,standard_version,updated_by)
+         VALUES($1,$2,$3,$4,1,$5)`,
+        [tenant, workspace, setId, id, actor],
+      );
+      await expect(db.query(`UPDATE ${table} SET standard_version=NULL`)).rejects.toMatchObject({
+        code: "23514",
+      });
+      await expect(db.query(`UPDATE ${table} SET standard_version=3`)).rejects.toMatchObject({
+        code: "23503",
+      });
+    } finally {
+      await db.end();
+    }
+  }
+  expect(await schema(native)).toEqual(await schema(sql));
+  postgresTool("pg_restore", copy, postgresTool("pg_dump", native));
+  expect(await migrate({ url: copy })).toBe("already_applied");
+  const restored = await connectManaged(copy);
+  try {
+    expect(
+      (
+        await restored.query(
+          "SELECT set_id,standard_id,standard_version FROM web.evalops_set_default",
+        )
+      ).rows,
+    ).toEqual([{ set_id: setId, standard_id: id, standard_version: 1 }]);
+    expect(
+      (
+        await restored.query(
+          "SELECT retired_reason,revision FROM web.evalops_standard_version ORDER BY version",
+        )
+      ).rows,
+    ).toEqual([
+      { retired_reason: "superseded", revision: 3 },
+      { retired_reason: null, revision: 1 },
+    ]);
+    await restored.query(
+      "ALTER TABLE web.evalops_standard_version DISABLE TRIGGER evalops_standard_immutable",
+    );
+    await expect(migrate({ url: copy })).rejects.toThrow(/Unknown|guard/);
+  } finally {
+    await restored.end();
+  }
+}, 30000);

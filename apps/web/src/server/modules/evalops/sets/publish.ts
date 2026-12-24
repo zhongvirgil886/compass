@@ -1,3 +1,7 @@
+import { canRunStandard } from "../../../../contracts/evalops-experiment-policy";
+
+import { readStandards } from "../standards/store";
+import { verifyPublication } from "../standards/dependencies";
 import { reject } from "../../../platform/errors";
 import type { SetCommand, SetResult } from "../../../../contracts/evalops-sets";
 import { normalizeSetPlan } from "../../../../contracts/evalops-sets";
@@ -12,7 +16,54 @@ import {
 } from "./state";
 import { digest, plannedInput } from "./import-validation";
 import { checkExpected, draft, revision } from "./gold";
-import { splitForPublish } from "./split";
+import { splitForPublish, type SplitHistoryContext } from "./split";
+
+async function loadSplitHistoryContext(ctx: Context, h: Head): Promise<SplitHistoryContext> {
+  const { db, scope } = ctx;
+  const { tenantId: t, workspaceId: w } = scope;
+  const historicalTestFamilies = new Set<string>();
+  const historicalValidationFamilies = new Set<string>();
+  const workspaceTunedOrExposedFamilies = new Set<string>();
+
+  if (h.version > 1) {
+    const histRes = await db.query<{ family_key: string; partition: string }>(
+      `SELECT DISTINCT COALESCE(NULLIF(btrim(m.family_id), ''), rm.case_id::text) AS family_key,
+              rm.partition
+       FROM web.evalops_set_release_member rm
+       LEFT JOIN web.evalops_set_member m
+         ON m.tenant_id = rm.tenant_id
+        AND m.workspace_id = rm.workspace_id
+        AND m.membership_id = rm.membership_id
+       WHERE rm.tenant_id = $1
+         AND rm.workspace_id = $2
+         AND rm.set_id = $3
+         AND rm.version < $4`,
+      [t, w, h.set_id, h.version],
+    );
+    for (const r of histRes.rows) {
+      if (r.partition === "test") historicalTestFamilies.add(r.family_key);
+      else if (r.partition === "validation") historicalValidationFamilies.add(r.family_key);
+    }
+  }
+
+  const usageRes = await db.query<{ family_id: string }>(
+    `SELECT DISTINCT family_id
+     FROM web.evalops_family_usage
+     WHERE tenant_id = $1
+       AND workspace_id = $2
+       AND purpose IN ('tuning', 'exposed')`,
+    [t, w],
+  );
+  for (const r of usageRes.rows) {
+    if (r.family_id) workspaceTunedOrExposedFamilies.add(r.family_id);
+  }
+
+  return {
+    historicalTestFamilies,
+    historicalValidationFamilies,
+    workspaceTunedOrExposedFamilies,
+  };
+}
 
 export async function publish(
   ctx: Context,
@@ -23,7 +74,8 @@ export async function publish(
   const { db, scope, actor } = ctx;
   const blockers: string[] = [];
   const plan = normalizeSetPlan(h.plan);
-  const assigned = splitForPublish(h, rows);
+  const splitHistory = await loadSplitHistoryContext(ctx, h);
+  const assigned = splitForPublish(h, rows, splitHistory);
 
   if (rows.length === 0) blockers.push("至少需要一名成员。");
   if (rows.length < plan.min_cases)
@@ -60,6 +112,30 @@ export async function publish(
     }
   }
   const { tenantId: t, workspaceId: w } = scope;
+  let standard;
+  if (command.standardId !== undefined || command.standardVersion !== undefined) {
+    if (!command.standardId || !command.standardVersion)
+      reject("validation_failed", "请选择完整的标准版本。");
+    const { rows } = await db.query(
+      "SELECT 1 FROM web.evalops_standard_version WHERE tenant_id=$1 AND workspace_id=$2 AND standard_id=$3 AND version=$4 AND status='published' AND retired_at IS NULL FOR SHARE",
+      [t, w, command.standardId, command.standardVersion],
+    );
+    if (!rows.length) reject("conflict", "标准已停用或尚未发布。");
+    const {
+      versions: [v],
+    } = await readStandards(ctx, {
+      standardId: command.standardId,
+      version: command.standardVersion,
+    });
+    if (!canRunStandard(v.definition, h.invocation.method, h.invocation.version))
+      reject("validation_failed", "标准与当前评测对象不匹配。");
+    standard = {
+      standardId: v.standardId,
+      version: v.version,
+      name: v.definition.name,
+      dependencies: await verifyPublication(ctx, v),
+    };
+  }
   const manifest = {
     schema_version: 1,
     tenant_id: t,
@@ -85,6 +161,7 @@ export async function publish(
   };
   // Materialize only the claims needed for the historical view. Run answers and traces stay outside the release.
   const companion = {
+    ...(standard ? { standard } : {}),
     head: { ...h, status: "frozen" },
     rows: assigned.map((m) => ({
       ...m,

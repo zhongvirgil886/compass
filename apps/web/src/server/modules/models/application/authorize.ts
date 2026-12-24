@@ -20,7 +20,8 @@ export type ModelScope =
         | "evalops"
         | "contextops_read"
         | "contextops_admin"
-        | "schedule_manage";
+        | "schedule_manage"
+        | "analysis_feedback";
       tenantId: string;
       workspaceId: string;
     };
@@ -52,6 +53,8 @@ export function createModelAuthorizer(ctx: ModelAccessContext) {
     } else if (request.purpose === "contextops_admin") {
       if (!actor.isPlatformAdmin) reject("forbidden");
     } else if (request.purpose === "contextops_read") {
+      requirePermission(access, "module.analysis", scope);
+    } else if (request.purpose === "analysis_feedback") {
       requirePermission(access, "module.analysis", scope);
     } else if (request.purpose === "runtime_usage") {
       if (access.role !== "admin" || !access.memberId) reject("forbidden");

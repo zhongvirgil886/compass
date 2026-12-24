@@ -48,4 +48,6 @@
 
 - [第 36 课 · Agent 评测体系设计——从行业基准到全应用评测选点](lesson-36.md) · 选练起点 `lesson-35-checkpoint-20261213` · 对照 `lesson-36-checkpoint-20261217`
 - [第 37 课 · 可信评测集构建——业务抽样、AI 辅助标注与可复现环境](lesson-37.md) · 选练起点 `lesson-36-checkpoint-20261217` · 对照 `lesson-37-checkpoint-20261218`
-- [第 38 课 · 评测标准设计与治理——评分规则、裁判校准与版本演进](lesson-38.md) · 选练起点 `lesson-37-checkpoint-20261218`
+- [第 38 课 · 评测标准设计与治理——评分规则、裁判校准与版本演进](lesson-38.md) · 选练起点 `lesson-37-checkpoint-20261218` · 对照 `lesson-38-checkpoint-20261220`
+- [第 39 课 · EvalOps 系统实战——自动评测、问题诊断与调优实验](lesson-39.md) · 选练起点 `lesson-38-checkpoint-20261220` · 对照 `lesson-39-checkpoint-20261223`
+- [第 40 课 · 持续评测与受控进化——变更回归、线上观测与反馈迭代](lesson-40.md) · 选练起点 `lesson-39-checkpoint-20261223` · 对照 `lesson-40-checkpoint-20261223`

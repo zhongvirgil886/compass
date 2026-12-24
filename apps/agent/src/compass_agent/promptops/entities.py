@@ -78,7 +78,8 @@ class PromptGeneration(Base):
     __table_args__ = (
         UniqueConstraint("snapshot_no", name="uq_prompt_snapshot"),
         CheckConstraint(
-            "(action = 'file' AND snapshot_no IS NULL) OR (action IN ('all','restore') "
+            "(action = 'file' AND snapshot_no IS NULL) OR "
+            "(action IN ('all','restore','controlled_release','controlled_rollback') "
             "AND snapshot_no > 0 AND snapshot_no IS NOT NULL)",
             name="ck_prompt_snapshot",
         ),

@@ -13,6 +13,19 @@ export function evalClient(session: DocumentSession, scope: Scope) {
     get<T>(path: string, signal: AbortSignal) {
       return session.request<T>(url(path), "GET", undefined, { signal, retainOnNotFound: true });
     },
+    post<T>(
+      path: string,
+      body: unknown,
+      options?: AbortSignal | { signal?: AbortSignal; timeoutMs?: number },
+    ) {
+      const normalized = options instanceof AbortSignal ? { signal: options } : (options ?? {});
+      return session.request<T>(url(path), "POST", body, {
+        signal: normalized.signal,
+        timeoutMs: normalized.timeoutMs,
+        retainOnNotFound: true,
+        retainOnForbidden: true,
+      });
+    },
     writeStandard(command: StandardCommand, signal: AbortSignal) {
       return session.request<StandardRef>(url("standards"), "POST", command, {
         signal,
@@ -37,16 +50,95 @@ export function evalClient(session: DocumentSession, scope: Scope) {
         },
       );
     },
+    writeJob<T>(command: Record<string, unknown>, signal: AbortSignal) {
+      return session.request<T>(url("jobs"), "POST", command, {
+        signal,
+        retainOnNotFound: true,
+        retainOnForbidden: true,
+      });
+    },
+    writeReport<T>(command: Record<string, unknown>, signal: AbortSignal) {
+      return session.request<T>(url("reports"), "POST", command, {
+        signal,
+        retainOnNotFound: true,
+        retainOnForbidden: true,
+      });
+    },
+    streamJob<T>(jobId: string, onSnapshot: (data: T) => void, signal: AbortSignal) {
+      return session.streamRequest<void>(
+        url(`jobs/${encodeURIComponent(jobId)}/stream`),
+        {},
+        {
+          method: "GET",
+          signal,
+          timeoutMs: 600_000,
+          retainOnNotFound: true,
+          async consume(body, streamSignal) {
+            const reader = body.getReader();
+            const decoder = new TextDecoder();
+            let buffer = "";
+            let receivedDone = false;
+            try {
+              while (!streamSignal.aborted) {
+                const { value, done } = await reader.read();
+                if (done) break;
+                buffer += decoder.decode(value, { stream: true });
+                let idx = buffer.indexOf("\n\n");
+                while (idx !== -1) {
+                  const frame = buffer.slice(0, idx);
+                  buffer = buffer.slice(idx + 2);
+                  let eventName = "message";
+                  const dataLines: string[] = [];
+                  for (const line of frame.split("\n")) {
+                    if (line.startsWith("event:")) eventName = line.slice(6).trim();
+                    else if (line.startsWith("data:")) dataLines.push(line.slice(5).trim());
+                  }
+                  if (eventName === "snapshot" && dataLines.length) {
+                    try {
+                      onSnapshot(JSON.parse(dataLines.join("\n")) as T);
+                    } catch {
+                      // Ignore malformed frame
+                    }
+                  } else if (eventName === "done") {
+                    receivedDone = true;
+                    return;
+                  } else if (eventName === "error") {
+                    throw new Error(dataLines.join("\n") || "SSE stream error");
+                  }
+                  idx = buffer.indexOf("\n\n");
+                }
+              }
+              if (!receivedDone && !streamSignal.aborted) {
+                throw new Error("SSE stream closed unexpectedly");
+              }
+            } finally {
+              reader.releaseLock();
+            }
+          },
+        },
+      );
+    },
+    downloadText(filename: string, mimeType: string, content: string) {
+      session.download(new Blob([content], { type: mimeType }), filename);
+    },
   };
 }
 export type SetClient = ReturnType<typeof evalClient>;
+export type ExecClient = SetClient;
 export type Client = Pick<SetClient, "get" | "confirm">;
 export type RuleClient = Pick<SetClient, "get" | "writeStandard">;
 export type Address = Pick<EvalCase, "case_id" | "case_version">;
 export const address = ({ case_id, case_version }: Address) =>
   `cases/${encodeURIComponent(case_id)}/${case_version}`;
 export function messageFor(error: unknown) {
-  return error instanceof ApiError ? error.message : "来源暂不可用，请重试。";
+  if (error instanceof ApiError) return error.message;
+  if (
+    error instanceof DOMException &&
+    (error.name === "AbortError" || error.name === "TimeoutError")
+  ) {
+    return "请求等待超时，服务端可能仍在处理中，请稍后刷新查看结果。";
+  }
+  return "来源暂不可用，请重试。";
 }
 
 // 路径或代次变化后立即隐藏旧结果，清理时取消旧请求，防止晚到响应覆盖新选择。

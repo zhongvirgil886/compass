@@ -11,7 +11,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import AwareDatetime, BaseModel
 
-from . import items, maintenance, ops_routes, recall
+from . import eval_fixtures, items, maintenance, ops_routes, recall
 from .database import REVISION, ConfigurationError, connect
 
 app = FastAPI(title="Compass Memory", version="0.1.0", lifespan=maintenance.lifespan)
@@ -40,6 +40,8 @@ async def authorize(request: Request, call_next):
         if any(not identifier or len(identifier) > 128 for identifier in ids):
             return JSONResponse({"detail": "Missing or invalid Memory scope"}, status_code=403)
         path = request.url.path.rstrip("/")
+        if path.startswith(ops_routes.PREFIX + "/") and eval_fixtures.is_eval_workspace(ids[1]):
+            return JSONResponse({"detail": "Eval sandbox forbidden on ops routes"}, status_code=403)
         if (
             path.startswith(ops_routes.PREFIX + "/")
             and path != ops_routes.PREFIX + "/audit/events"
@@ -180,6 +182,28 @@ def update(item_id: UUID, body: items.EditItem, request: Request) -> items.ItemD
         return items.update_item(request.state.scope, item_id, body)
     except KeyError as exc:
         raise HTTPException(404, "Memory item unavailable") from exc
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+
+
+@app.post(INTERNAL + "/eval-sandbox/load")
+def eval_sandbox_load(
+    body: eval_fixtures.EvalSandboxLoadRequest, request: Request
+) -> eval_fixtures.EvalSandboxLoadResponse:
+    if not eval_fixtures.is_eval_workspace(request.state.scope.workspace_id):
+        raise HTTPException(403, "Eval sandbox requires eval: workspace prefix")
+    try:
+        return eval_fixtures.load_sandbox(request.state.scope, body)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+
+
+@app.delete(INTERNAL + "/eval-sandbox")
+def eval_sandbox_cleanup(request: Request) -> eval_fixtures.EvalSandboxCleanupResponse:
+    if not eval_fixtures.is_eval_workspace(request.state.scope.workspace_id):
+        raise HTTPException(403, "Eval sandbox requires eval: workspace prefix")
+    try:
+        return eval_fixtures.cleanup_sandbox(request.state.scope)
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from exc
 

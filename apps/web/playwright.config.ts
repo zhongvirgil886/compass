@@ -1,4 +1,5 @@
 import { defineConfig } from "@playwright/test";
+import { fileURLToPath } from "node:url";
 const port = Number(process.env.WEB_TEST_PORT ?? 8110);
 const baseURL = `http://127.0.0.1:${port}`;
 if (!Number.isInteger(port) || port < 1024 || port > 65535)
@@ -6,6 +7,11 @@ if (!Number.isInteger(port) || port < 1024 || port > 65535)
 const database = process.env.WEB_TEST_DATABASE_URL;
 if (!database || !/^\/compass_web_test_[a-z0-9_]+$/.test(new URL(database).pathname))
   throw new Error("A dedicated WEB_TEST_DATABASE_URL is required");
+if (process.env.WEB_TEST_EXTERNAL_SERVER !== "true") {
+  process.env.COMPASS_EVALOPS_MATERIALS ??= fileURLToPath(
+    new URL(`../../work/995-playwright/materials-${port}.json`, import.meta.url),
+  );
+}
 export default defineConfig({
   testDir: "./tests/e2e",
   fullyParallel: false,
@@ -24,7 +30,10 @@ export default defineConfig({
     process.env.WEB_TEST_EXTERNAL_SERVER === "true"
       ? undefined
       : {
-          command: `pnpm exec next dev --webpack --hostname 127.0.0.1 --port ${port}`,
+          command:
+            process.env.WEB_TEST_PRODUCTION_BUILD === "true"
+              ? `pnpm exec next start --hostname 127.0.0.1 --port ${port}`
+              : `pnpm exec next dev --webpack --hostname 127.0.0.1 --port ${port}`,
           url: `${baseURL}/healthz`,
           reuseExistingServer: false,
           timeout: 120000,

@@ -193,6 +193,8 @@ class Settings(BaseSettings):
     compass_tool_failure_mode: Literal["stop", "continue"] = "stop"
     compass_retail_run_scope: str = ""
     compass_retail_run_readonly_dsn: SecretStr = SecretStr("")
+    compass_evalops_worker_enabled: bool = True
+    compass_evalops_worker_concurrency: int = Field(default=4, ge=1, le=8)
 
     def retail_run_configuration(
         self,

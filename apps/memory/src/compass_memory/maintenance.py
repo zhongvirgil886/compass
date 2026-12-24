@@ -16,6 +16,8 @@ log = logging.getLogger(__name__)
 
 
 def maintain(scope, tasks):
+    if scope.workspace_id.startswith("eval:"):
+        return {"skipped": "eval_sandbox"}
     with connect() as db:
         locked = db.execute(
             "SELECT pg_try_advisory_xact_lock(hashtextextended(%s,0)) AS acquired",
@@ -118,7 +120,9 @@ def maintain(scope, tasks):
 def tick(consolidate):
     with connect() as db:
         scopes = db.execute("""SELECT DISTINCT tenant_id,workspace_id FROM memory_items
-            UNION SELECT DISTINCT tenant_id,workspace_id FROM memory_audit_events ORDER BY 1,
+            WHERE workspace_id NOT LIKE 'eval:%'
+            UNION SELECT DISTINCT tenant_id,workspace_id FROM memory_audit_events
+            WHERE workspace_id NOT LIKE 'eval:%' ORDER BY 1,
             2""").fetchall()
     for row in scopes:
         try:

@@ -1,0 +1,89 @@
+.analysis-run-footer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.analysis-run-feedback {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.analysis-run-feedback-actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.analysis-feedback-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12.5px;
+  padding: 4px 10px;
+  min-height: 30px;
+}
+
+.analysis-feedback-btn.is-active {
+  border-color: var(--primary);
+  color: var(--primary);
+  background: var(--primary-soft);
+}
+
+@media (pointer: coarse) {
+  .analysis-feedback-btn {
+    min-height: 44px;
+  }
+}
+
+.analysis-feedback-status {
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.analysis-feedback-popover {
+  max-width: 440px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.analysis-feedback-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.analysis-feedback-field label {
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.analysis-feedback-field select,
+.analysis-feedback-field textarea {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 6px 8px;
+  font-size: 13px;
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.analysis-feedback-form-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.analysis-feedback-error {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--danger);
+}

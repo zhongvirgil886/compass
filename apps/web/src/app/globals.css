@@ -27,7 +27,8 @@ body {
 [hidden] {
   display: none !important;
 }
-:where(.application, .dialog) :is(button, input, select, textarea) {
+:where(.application, .dialog, .login-page, .safe-state, .mobile-nav, .memory-filter-popover)
+  :is(button, input, select, textarea) {
   font: inherit;
 }
 a {
@@ -37,7 +38,8 @@ a {
 a:hover {
   text-decoration: underline;
 }
-:where(.application, .dialog) :is(button, .button) {
+:where(.application, .dialog, .login-page, .safe-state, .mobile-nav, .memory-filter-popover)
+  :is(button, .button) {
   display: inline-flex;
   gap: 8px;
   align-items: center;
@@ -54,11 +56,13 @@ a:hover {
   white-space: nowrap;
   text-decoration: none;
 }
-:where(.application, .dialog) :is(button, .button):hover {
+:where(.application, .dialog, .login-page, .safe-state, .mobile-nav, .memory-filter-popover)
+  :is(button, .button):hover {
   background: #174438;
   text-decoration: none;
 }
-:where(.application, .dialog) button:disabled {
+:where(.application, .dialog, .login-page, .safe-state, .mobile-nav, .memory-filter-popover)
+  button:disabled {
   opacity: 0.5;
   cursor: not-allowed;
 }
@@ -116,7 +120,7 @@ h3 {
 p + p {
   margin-top: 8px;
 }
-:where(.application, .dialog) label {
+:where(.application, .dialog, .login-page, .safe-state, .mobile-nav, .memory-filter-popover) label {
   display: flex;
   flex-direction: column;
   gap: 7px;
@@ -125,7 +129,8 @@ p + p {
   font-size: 13px;
   font-weight: 500;
 }
-:where(.application, .dialog) :is(input, select, textarea) {
+:where(.application, .dialog, .login-page, .safe-state, .mobile-nav, .memory-filter-popover)
+  :is(input, select, textarea) {
   width: 100%;
   min-height: 38px;
   border: 1px solid var(--border);
@@ -134,14 +139,17 @@ p + p {
   background: #fff;
   color: var(--ink);
 }
-:where(.application, .dialog) :is(input, textarea)::placeholder {
+:where(.application, .dialog, .login-page, .safe-state, .mobile-nav, .memory-filter-popover)
+  :is(input, textarea)::placeholder {
   color: #8b978f;
 }
-:where(.application, .dialog) textarea {
+:where(.application, .dialog, .login-page, .safe-state, .mobile-nav, .memory-filter-popover)
+  textarea {
   min-height: 90px;
   resize: vertical;
 }
-:where(.application, .dialog) input[type="checkbox"]:not(.ant-checkbox-input) {
+:where(.application, .dialog, .login-page, .safe-state, .mobile-nav, .memory-filter-popover)
+  input[type="checkbox"]:not(.ant-checkbox-input) {
   width: 16px;
   min-height: 16px;
   accent-color: var(--primary);
@@ -1449,7 +1457,8 @@ dd {
     min-width: 100px;
     font-size: 13px;
   }
-  :where(.application, .dialog) :is(input, select, textarea) {
+  :where(.application, .dialog, .login-page, .safe-state, .mobile-nav, .memory-filter-popover)
+    :is(input, select, textarea) {
     font-size: 16px;
   }
   .details {

@@ -1,10 +1,10 @@
 import {
-  Fields,
-  SetCandidate,
-  SetMember,
-  SetSummary,
-  SetDetail,
-  TestDistribution,
+  type Fields,
+  type SetCandidate,
+  type SetMember,
+  type SetSummary,
+  type SetDetail,
+  type TestDistribution,
   normalizeSetPlan,
 } from "../../../../contracts/evalops-sets";
 import { readiness } from "../../../../contracts/evalops-targets";
@@ -23,6 +23,12 @@ export type Context = {
   actor: string;
   scope: { tenantId: string; workspaceId: string };
   available: Awaited<ReturnType<ReturnType<typeof evalSources>["availability"]>>;
+};
+export type FrozenStandard = {
+  standardId: string;
+  version: number;
+  name: string;
+  dependencies: Record<string, string>;
 };
 export type Head = {
   set_id: string;
@@ -281,7 +287,7 @@ export async function snapshots(
   } = await ctx.db.query<{
     bundle_schema_version: number;
     manifest: Fields;
-    companion: { head: Head; rows: Member[] };
+    companion: { head: Head; rows: Member[]; standard?: FrozenStandard };
     content_digest: string;
   }>(
     `SELECT bundle_schema_version,manifest,companion,content_digest FROM web.evalops_set_release WHERE tenant_id=$1 AND workspace_id=$2 AND set_id=$3 AND version=$4`,
@@ -375,17 +381,22 @@ export async function detail(ctx: Context, h: Head, rows: Member[]): Promise<Set
     const history = new Map(usage.rows.map((row) => [row.family_id, row.purposes]));
     for (const member of members) member.usage = history.get(member.familyId);
   }
-  const versions = (
-    await ctx.db.query<{ version: number }>(
-      "SELECT version FROM web.evalops_set_release WHERE set_id=$1 ORDER BY version DESC",
-      [h.set_id],
+  const releases = (
+    await ctx.db.query<{ version: number; standard: FrozenStandard | null }>(
+      "SELECT version,companion->'standard' as standard FROM web.evalops_set_release WHERE tenant_id=$1 AND workspace_id=$2 AND set_id=$3 ORDER BY version DESC",
+      [ctx.scope.tenantId, ctx.scope.workspaceId, h.set_id],
     )
-  ).rows.map((v) => v.version);
+  ).rows;
+  const versions = releases.map((v) => v.version);
+  const ref = releases.find((v) => v.version === h.version)?.standard;
   return {
     ...summary(h, members, rows.length - members.length),
     members,
     testDistribution: testDistribution(members.filter((m) => m.partition === "test")),
     versions,
+    ...(ref
+      ? { standard: { standardId: ref.standardId, version: ref.version, name: ref.name } }
+      : {}),
     plan: normalizeSetPlan(h.plan),
     invocation: h.invocation,
     gaps: gaps(h, members),

@@ -62,6 +62,11 @@ MESSAGES = {
     "response_too_large": "模型输出超过本次显示上限。",
     "record_write_failed": "模型调用记录保存失败，请核对调用结果。",
     "unavailable": "模型服务配置或数据库暂不可用。",
+    "state_conflict": "当前状态不允许执行此操作。",
+    "judge_schema_invalid": "裁判模型输出不符合评分结构要求。",
+    "judge_timeout": "裁判模型调用超时，已转人工复核队列。",
+    "env_invalid": "评测运行环境或只读数据连接不可用。",
+    "contract_incompatible": "评测契约版本不兼容，请检查配置。",
     "internal_error": "模型调用暂时失败。",
 }
 

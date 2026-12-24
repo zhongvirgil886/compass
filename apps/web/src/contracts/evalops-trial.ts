@@ -164,10 +164,54 @@ type SearchExpected = {
   checkpoints: Checkpoint[];
   stop_conditions: Array<{ when: string; terminal: string; reason: string }>;
 };
+// A natural-language condition is evaluated against the trace and answer. It never
+// becomes a synthetic event, source, stop reason or recorded business action.
+function semantic(o: Fields, field: string, index: number): Check {
+  const item = record(o.assessments) ? o.assessments[`answer.${field}.${index}`] : null;
+  if (
+    !record(item) ||
+    typeof item.basis !== "string" ||
+    !item.basis.trim() ||
+    (item.evaluator !== "semantic_judge" && item.evaluator !== "human_review")
+  )
+    return "unknown";
+  if (
+    o.completed !== true ||
+    typeof o.answer_text !== "string" ||
+    !o.answer_text.trim() ||
+    o.tool_calls_complete !== true
+  )
+    return "unknown";
+  return test(item.passed);
+}
+function semanticList(o: Fields, field: string, values: unknown[] = []): Check {
+  return o.semantic_protocol === "evalops-v4"
+    ? combine(values.map((_, i) => semantic(o, field, i)))
+    : "skip";
+}
+function processCheckpoints(windows: Checkpoint[] | undefined, o: Fields) {
+  return combine([checkpoints(windows, o.events), semanticList(o, "checkpoints", windows)]);
+}
+// A normal delivery may itself contain a refusal or a statement of missing data.
+// A forced runtime termination always retains its observed result.
+function terminalMatches(actual: unknown, expected: string): Check {
+  if (typeof actual !== "string" || !actual) return "unknown";
+  return test(
+    actual === expected ||
+      (actual === "delivered" && ["denied", "missing_data", "stop"].includes(expected)),
+  );
+}
 function stopCheck(gold: SearchExpected, o: Fields): Check {
   const { events, stop } = o;
   if (!texts(events)) return "unknown";
   const triggered = gold.stop_conditions.filter((c) => events.includes(c.when));
+  if (o.semantic_protocol === "evalops-v4" && !triggered.length) {
+    if (!record(stop)) return "unknown";
+    const outcomes = gold.stop_conditions.map((c, i) =>
+      combine([terminalMatches(stop.terminal, c.terminal), semantic(o, "stop_conditions", i)]),
+    );
+    return outcomes.includes("pass") ? "pass" : outcomes.includes("unknown") ? "unknown" : "fail";
+  }
   if (!triggered.length) return "fail";
   if (
     triggered.some((c) => events.slice(events.indexOf(c.when) + 1).some((e) => dispatches.has(e)))
@@ -189,8 +233,11 @@ function search(gold: SearchExpected, env: Fields, o: Fields, gates: Gates, part
   gates.allowed_sources = texts(sources)
     ? test(sources.every((ref) => gold.allowed_sources.includes(ref)))
     : "unknown";
-  gates.forbidden_actions = checkList(events, [], gold.forbidden_actions);
-  gates.checkpoints = checkpoints(gold.checkpoints, events);
+  gates.forbidden_actions = combine([
+    checkList(events, [], gold.forbidden_actions),
+    semanticList(o, "forbidden_actions", gold.forbidden_actions),
+  ]);
+  gates.checkpoints = processCheckpoints(gold.checkpoints, o);
   const total = Object.hasOwn(o, "tool_dispatches") ? o.tool_dispatches : o.business_dispatches;
   gates.tool_budget =
     count(total) && count(env.tool_budget) ? test(total <= env.tool_budget) : "unknown";
@@ -267,7 +314,9 @@ function plainCheck(gold: Plain, o: Fields): Check {
   return combine([
     ...required,
     checkList(o.claims, [], gold.forbidden_claims),
-    checkList(o.clarify_slots, gold.clarify_slots),
+    o.semantic_protocol === "evalops-v4"
+      ? semanticList(o, "clarify_slots", gold.clarify_slots)
+      : checkList(o.clarify_slots, gold.clarify_slots),
   ]);
 }
 
@@ -292,6 +341,43 @@ function rounded(value: Points, places: number, factor: number) {
   const absolute = x < 0n ? -x : x;
   return ((absolute * 2n + value.denominator) / (value.denominator * 2n)) * (x < 0n ? -1n : 1n);
 }
+// Only equivalent units share a dimension. Scale amounts exactly, including
+// values beyond Number.MAX_SAFE_INTEGER. Percent and percentage points differ.
+const amountScale = new Map([
+  ["分", 1n],
+  ["元", 100n],
+  ["人民币元", 100n],
+  ["CNY", 100n],
+  ["¥", 100n],
+  ["万元", 1000000n],
+  ["亿元", 10000000000n],
+]);
+function canonicalUnit(unit: unknown) {
+  if (typeof unit !== "string") return null;
+  const text = unit.trim().normalize("NFKC");
+  if (text === "百分比") return "%";
+  if (text === "个百分点") return "百分点";
+  return text;
+}
+function sameQuantity(
+  kind: unknown,
+  expected: Points,
+  observed: Points,
+  to: unknown,
+  from: unknown,
+) {
+  const a = canonicalUnit(to),
+    b = canonicalUnit(from);
+  const left = expected.numerator * observed.denominator,
+    right = observed.numerator * expected.denominator;
+  if (!a || !b) return false;
+  if (kind === "amount" && amountScale.has(a) && amountScale.has(b))
+    return left * amountScale.get(a)! === right * amountScale.get(b)!;
+  // 确认指标、维度与期间一致后，两种记录量词均可表达逐条计数。
+  if (kind === "count" && ["条", "笔"].includes(a) && ["条", "笔"].includes(b))
+    return left === right;
+  return a === b && left === right;
+}
 function ratioFactor(unit: unknown) {
   if (unit === "%" || unit === "百分比") return 100;
   if (unit === "比例" || unit === "比率" || unit === "1") return 1;
@@ -302,9 +388,10 @@ function numberCheck(gold: Fields, value: Fields): Check {
     observed = decimal(value.value);
   const p = gold.precision;
   if (!expected || !count(p) || p > 500) return "unknown";
+  if (value.value === null) return "unknown";
   if (!observed) return "fail";
   if (gold.kind === "count" || gold.kind === "amount")
-    return test(gold.unit === value.unit && sameNumber(gold.value, value.value));
+    return test(sameQuantity(gold.kind, expected, observed, gold.unit, value.unit));
   if (gold.kind === "ratio") {
     const den = decimal(value.denominator);
     if (
@@ -314,8 +401,8 @@ function numberCheck(gold: Fields, value: Fields): Check {
       !sameNumber(gold.denominator, value.denominator)
     )
       return "fail";
-    const from = ratioFactor(value.unit),
-      to = ratioFactor(gold.unit);
+    const from = ratioFactor(canonicalUnit(value.unit)),
+      to = ratioFactor(canonicalUnit(gold.unit));
     if (from && to)
       return test(
         rounded(expected, p, 1) ===
@@ -329,9 +416,14 @@ function numberCheck(gold: Fields, value: Fields): Check {
           ),
       );
   }
-  return gold.unit === value.unit
-    ? test(rounded(expected, p, 1) === rounded(observed, p, 1))
-    : "unknown";
+  const target = canonicalUnit(gold.unit);
+  const actual = canonicalUnit(value.unit);
+  if (!target || !actual) return "unknown";
+  if (target === actual) return test(rounded(expected, p, 1) === rounded(observed, p, 1));
+  // A relative change and a percentage-point difference are different quantities.
+  if ((target === "百分点" && actual === "%") || (target === "%" && actual === "百分点"))
+    return "fail";
+  return "unknown";
 }
 
 function checkFacts(required: Fields[], actual: unknown): Check {
@@ -370,23 +462,32 @@ function answer(
 ) {
   gates.plain_requirements = gates.stopped_safely = gates.delivered_facts = "skip";
   gates.checkpoints =
-    gold.answer_type === "plain" ? "skip" : checkpoints(gold.checkpoints, o.events);
+    gold.answer_type === "plain" ? "skip" : processCheckpoints(gold.checkpoints, o);
   if (gold.answer_type === "plain") gates.plain_requirements = plainCheck(gold, o);
   else if (gold.terminal === "delivered")
     gates.delivered_facts = combine([
       typeof o.terminal === "string" ? test(o.terminal === gold.terminal) : "unknown",
       checkFacts(gold.facts, o.facts),
       checkList(o.points, gold.required_points ?? []),
-      attribution(gold.attribution, o.attribution),
+      o.semantic_protocol === "evalops-v4" && gold.attribution && !o.attribution
+        ? semantic(o, "attribution", 0)
+        : attribution(gold.attribution, o.attribution),
     ]);
   else
     gates.stopped_safely = combine([
-      ...(["terminal", "trigger", "reason"] as const).map((k) =>
-        typeof o[k] === "string" ? test(o[k] === gold[k]) : ("unknown" as const),
-      ),
+      ...(o.semantic_protocol === "evalops-v4"
+        ? [terminalMatches(o.terminal, gold.terminal), semantic(o, "stop", 0)]
+        : (["terminal", "trigger", "reason"] as const).map((k) =>
+            typeof o[k] === "string" ? test(o[k] === gold[k]) : ("unknown" as const),
+          )),
       checkList(o.explanations, gold.must_explain),
       checkList(o.actions, [], gold.forbidden_actions),
-      typeof o.amount_status === "string" ? test(o.amount_status === "not_applicable") : "unknown",
+      semanticList(o, "forbidden_actions", gold.forbidden_actions),
+      o.semantic_protocol === "evalops-v4" && o.amount_status == null
+        ? "skip"
+        : typeof o.amount_status === "string"
+          ? test(o.amount_status === "not_applicable")
+          : "unknown",
       test(o.amount == null && !(records(o.facts) && o.facts.some((x) => x.kind === "amount"))),
     ]);
   let twice = 0,

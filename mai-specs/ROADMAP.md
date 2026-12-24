@@ -25,8 +25,6 @@
 | 958  | [第 37 课｜可信评测集构建——业务抽样、AI 辅助标注与可复现环境](958-lesson-37-eval-dataset-construction/BRIEF.md)                                           | standard | P1     | 在 Web 落地通用评测集管理，基于 Case Pool 建设四份 Benchmark 数据，定义覆盖、分布与调用方法。                                                                                                                                                |
 | 957 | [第 38 课｜评测标准设计与治理——评分规则、裁判校准与版本演进](957-lesson-38-eval-governance-statistics/BRIEF.md) | standard | P1 | 为 JEV 意图分流、Memory Search、Agentic Search 和端到端回答定义评分规则，管理版本修订和第 39 课的固定引用。 |
 | 953 | [统一金标准与评测标准的数据模型](953-evalops-unified-models/BRIEF.md) | standard | P1 | 收敛金标准与通用评测标准的写入、样例和本机数据，保留回退备份。 |
-| 956 | [第 39 课｜EvalOps 系统实战——自动评测、问题诊断与调优实验](956-lesson-39-eval-diagnosis-experiments/BRIEF.md) | standard | P1 | 接入题集、评分器和应用快照，支持异步批测、失败恢复、同题对照、轨迹诊断与单变量调优。 |
-| 955 | [第 40 课｜持续评测与受控进化——变更回归、线上观测与反馈迭代](955-lesson-40-continuous-eval-release/BRIEF.md) | standard | P1 | 根据变更、定时计划与用户反馈触发回归，支持独立验收、灰度暂停、回退和失败样本回流。 |
 | 499 | [第 25 课练习｜长任务压缩与子任务交接](499-lesson-25-long-task-handoff/BRIEF.md) | standard | P1 | 月度经营分析长任务在压缩与恢复后不丢目标、不重做已完成工作；父 Run 把库存子任务交给 Child Run 时只传最小必要的上下文、权限与预算。 |
 
 ## 进行中
@@ -49,6 +47,8 @@
 
 | 需求 | 标题                                                                                        | 规格     | 优先级 | 说明                                                                                                                    |
 | ---- | ------------------------------------------------------------------------------------------- | -------- | ------ | ----------------------------------------------------------------------------------------------------------------------- |
+| 955 | [第 40 课｜持续评测与受控进化——变更回归、线上观测与反馈迭代](955-lesson-40-continuous-eval-release/BRIEF.md) | standard | P1 | Chat 反馈与 Badcase 问题中心、通用 LLM 诊断与防重洗晋升、PromptOps Default-Deny 白名单反思迭代、串行配对对比、Holdout 脱敏终检及单目标原子发布与精准回滚已交付。[跟练](../docs/guides/lessons/lesson-40.md) · [复验指南](../docs/guides/references/eval-evolution.md) |
+| 956 | [第 39 课｜EvalOps 系统实战——自动评测、问题诊断与调优实验](956-lesson-39-eval-diagnosis-experiments/BRIEF.md) | standard | P1 | 单评测集实验配置、异步试次队列与隔离沙箱、LLM Judge 判分与人工复核、多维可视化与业务维度交叉透视分析报告已交付。[跟练](../docs/guides/lessons/lesson-39.md) · [复验指南](../docs/guides/references/eval-experiments.md) |
 | 961 | [第 35 课｜MemoryOps](961-lesson-35-memoryops-self-evolution/BRIEF.md) | standard | P1 | 记忆运维台、六环节观测与 JEV 判别，整合、回滚、到期与主动遗忘。[跟练](../docs/guides/lessons/lesson-35.md) · [随课资料](961-lesson-35-memoryops-self-evolution/learning-materials/README.md) |
 | 963 | [第 33 课｜可信记忆写入与演化](963-lesson-33-memory-write-pipeline/BRIEF.md) | standard | P1 | AC-01～04、个人设置页及四张普通 Chat 题卡通过。已核对后台归档、撤销恢复与全国七区财务结果。 |
 | 964 | [第 32 课｜Memory 分层架构与独立服务边界](964-lesson-32-memory-layered-architecture/BRIEF.md) | standard | P1 | AC-01～07 通过。普通 Chat 四轮 177.981 秒，已验证个人隔离和逐条共享确认。 |

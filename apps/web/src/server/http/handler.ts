@@ -76,6 +76,10 @@ async function dispatchWebRequest(request: Request): Promise<Response> {
       return handleEvalOps(request, token, route, queryValues(url));
     }
     if (path[0] === "contextops") return handleContextOps(request, token, route, queryValues(url));
+    if (/^analysis\/runs\/[^/]+\/feedback$/.test(route)) {
+      const { handleAnalysisRunFeedback } = await import("./evalops-evolution-handler");
+      return handleAnalysisRunFeedback(request, token, route, queryValues(url));
+    }
     if (isDurableAnalysisRoute(route, request)) return handleDurableAnalysis(request, token);
     if (isAnalysisRunRoute(route)) return handleAnalysisRunRequest(request, token);
     if (isModelRoute(route)) return handleModelRequest(request, token);

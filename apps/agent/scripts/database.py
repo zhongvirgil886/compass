@@ -23,6 +23,7 @@ from compass_agent.dashboards.entities import (
     ReportAsset,
 )
 from compass_agent.data_connections.entities import DataConnection, RetailConnection
+from compass_agent.evalops.entities import EVALOPS_EXECUTION_TABLES
 from compass_agent.models import entities
 from compass_agent.plugins.entities import PluginCatalogItem
 from compass_agent.promptops.entities import PROMPT_TABLES
@@ -78,8 +79,10 @@ REVISIONS = {
     "0023": "0023_skill_observability_summary.py",
     "0024": "0024_dashboard_assets_and_skill_evolution.py",
     "0025": "0025_openai_decision.py",
+    "0026": "0026_evalops_execution.py",
+    "0027": "0027_promptops_controlled_release.py",
 }
-TARGET = "0025"
+TARGET = "0027"
 ASSET_TABLES = {
     m.__tablename__
     for m in (
@@ -224,6 +227,8 @@ def inspect_version(connection, *, legacy: bool = False) -> str:
         expected.add("plugin_catalog_item")
     if revision >= "0024":
         expected |= ASSET_TABLES
+    if revision >= "0026":
+        expected |= EVALOPS_EXECUTION_TABLES
     views = inspect(connection).get_view_names(schema="public")
     if views != ([SUMMARY_VIEW] if revision >= "0015" else []):
         raise DatabaseError("Agent view drift at current revision")
@@ -268,6 +273,8 @@ def inspect_version(connection, *, legacy: bool = False) -> str:
         if revision < TARGET:
             metadata = MetaData()
             for table in entities.Base.metadata.sorted_tables:
+                if revision < "0026" and table.name in EVALOPS_EXECUTION_TABLES:
+                    continue
                 if revision < "0024" and table.name in ASSET_TABLES:
                     continue
                 if revision < "0022" and table.name == PluginCatalogItem.__tablename__:
@@ -557,6 +564,12 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON dashboard_dataset_point, dashboard_datas
 GRANT USAGE ON SEQUENCE dashboard_dataset_point_id_seq TO {RUNTIME};
 GRANT SELECT, INSERT, UPDATE (is_active) ON skill_learned_version TO {RUNTIME};
 GRANT DELETE ON dashboard_asset TO {RUNTIME};"""
+    if target >= "0026":
+        rw_tables = "evalops_job_control, evalops_trial, evalops_trial_attempt"
+        grants += (
+            f"\nGRANT SELECT, INSERT, UPDATE ON {rw_tables} TO {RUNTIME};"
+            f"\nGRANT SELECT, INSERT ON evalops_observation TO {RUNTIME};"
+        )
     return grants
 
 
@@ -595,6 +608,8 @@ def sql_delivery(start: str, target: str = TARGET) -> str:
         "0023": "967",
         "0024": "966",
         "0025": "993",
+        "0026": "956",
+        "0027": "955",
     }[target]
     change = "transactional Retail copy" if target == "0006" else "additive schema"
     if target == "0018":
@@ -639,6 +654,8 @@ def write_sql(*, check: bool = False) -> None:
         "0021",
         "0022",
         "0023",
+        "0025",
+        "0026",
         TARGET,
     ):
         for start in REVISIONS:
@@ -647,7 +664,7 @@ def write_sql(*, check: bool = False) -> None:
     manifest = {
         "owner": "agent",
         "databaseKey": "main",
-        "feature": "966",
+        "feature": "955",
         "from": "empty",
         "to": TARGET,
         "engine": "PostgreSQL 17",

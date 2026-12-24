@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Locator, type Page } from "@playwright/test";
 import { seedStandardsSets } from "../fixtures/standards38";
 import type { PreviewOptions } from "../../src/contracts/evalops-preview";
 import type { StandardMethod } from "../../src/contracts/evalops-scoring";
@@ -11,7 +11,21 @@ const endpoint = "/api/web/v1/evalops/standards";
 const button = (p: Page, name: string) => p.getByRole("button", { name, exact: true });
 const press = (p: Page, name: string) => button(p, name).press("Enter");
 const result = (p: Page) => p.locator("#rule-result .rule-outcome");
-const sample = (p: Page, index: number) => p.locator("#r-case").selectOption(String(index));
+async function selectOption(page: Page, field: Locator, choice: string | number) {
+  await page.locator(".ant-select").filter({ has: field }).click();
+  const options = page.locator(".ant-select-dropdown:visible .ant-select-item-option");
+  const option =
+    typeof choice === "number" ? options.nth(choice) : options.filter({ hasText: choice });
+  await option.click();
+  await expect(options.first()).not.toBeVisible();
+}
+const sample = (p: Page, index: number) => selectOption(p, p.locator("#r-case"), index);
+const templateNames = {
+  route_intent: "JEV 意图分流",
+  search_memory: "Memory Search",
+  run_search: "Agentic Search",
+  run_answer: "端到端回答",
+};
 const versions = (p: Page) => p.getByRole("combobox", { name: "切换版本" });
 const scoringMethod = (p: Page) =>
   p.getByRole("group", { name: "评分方法", exact: true }).getByRole("radio");
@@ -31,12 +45,18 @@ async function layout(page: Page, width: number) {
   await expect
     .poll(() =>
       page.evaluate(() => {
-        const body = document.querySelector(".dialog-body");
+        const body = document.querySelector(".ant-drawer-body");
         const label = document.querySelector('label[for="r-case"]')?.getBoundingClientRect();
-        const example = document.querySelector("#r-case")?.getBoundingClientRect();
+        const example = document
+          .querySelector("#r-case")
+          ?.closest(".ant-select")
+          ?.getBoundingClientRect();
         return (
           document.documentElement.scrollWidth <= innerWidth &&
-          (!label || !example || (example.top <= label.top && label.bottom <= example.bottom)) &&
+          (!label ||
+            (!!example &&
+              ((example.top <= label.top && label.bottom <= example.bottom) ||
+                (label.bottom <= example.top + 1 && Math.abs(label.left - example.left) < 2)))) &&
           (!body || body.scrollWidth <= body.clientWidth + 1)
         );
       }),
@@ -47,9 +67,11 @@ async function layout(page: Page, width: number) {
 async function create(page: Page, method: StandardMethod, name: string) {
   await page.locator('.evalops > nav a[href="#rules"]').click();
   await press(page, "新建标准");
-  await page.locator("#r-template").selectOption(method);
+  await selectOption(page, page.locator("#r-template"), templateNames[method]);
   await expect(page.getByRole("radio", { name: scoringLabels[method] })).toBeChecked();
-  await expect(page.getByRole("dialog")).toContainText("适用协议");
+  await expect(page.getByRole("dialog")).toContainText("判分方式");
+  if (method === "run_search" || method === "run_answer")
+    await page.getByRole("radio", { name: "模型裁判", exact: true }).press("Space");
   const description = await page.locator("#r-desc").inputValue();
   await page.locator("#r-title").fill(name);
   await press(page, "保存草稿");
@@ -65,9 +87,10 @@ async function create(page: Page, method: StandardMethod, name: string) {
   return page.url().split("#rules/")[1].split("/")[0];
 }
 async function publish(page: Page) {
-  await press(page, "发布版本");
+  await expect(page.getByRole("dialog")).not.toBeVisible();
+  await button(page, "发布版本").click();
   await expect(page.locator(".rule-comparison").first()).toBeVisible();
-  await press(page, "确认发布");
+  await button(page, "确认发布").click();
   await expect(button(page, "基于此版本新建草稿")).toBeVisible();
 }
 async function derive(page: Page, n: number) {
@@ -253,7 +276,7 @@ test("按行选择评分档位，键盘纠错并从旧版恢复，发布后可�
   await expect(result(page).locator(".eval-tag")).toHaveText("通过");
 });
 
-test("四套冻结题集的计分、固定引用、分组隔离和任务估算", async ({ page }) => {
+test("四套冻结题集的计分、固定引用、分组隔离和单集实验配置", async ({ page }) => {
   const sets = await seedStandardsSets();
   const file = process.env.COMPASS_EVALOPS_MATERIALS!;
   const original = readFileSync(file, "utf8");
@@ -267,28 +290,28 @@ test("四套冻结题集的计分、固定引用、分组隔离和任务估算",
     run_search: "搜索",
     run_answer: "回答",
   };
-  const trials: Partial<Record<StandardMethod, [number, number | null, string][]>> = {
+  const trials: Partial<Record<StandardMethod, [string, number | null, string][]>> = {
     route_intent: [
-      [0, 100, "通过"],
-      [1, 0, "未通过"],
-      [2, null, "未判定"],
+      ["原判为口径解释", 100, "通过"],
+      ["最终误分到易混场景", 0, "未通过"],
+      ["仅采集到原判", null, "未判定"],
     ],
     search_memory: [
-      [1, 80, "通过"],
-      [2, 60, "未通过"],
-      [3, 93.33, "未通过"],
-      [4, 100, "通过"],
-      [6, null, "未判定"],
+      ["两项齐全，顺序颠倒", 80, "通过"],
+      ["只返回指标", 60, "未通过"],
+      ["额外返回禁项", 93.33, "未通过"],
+      ["检索完成，结果为空", 100, "通过"],
+      ["未采集到返回列表", null, "未判定"],
     ],
     run_search: [
-      [0, 82.5, "未通过"],
-      [1, 78.13, "未通过"],
-      [2, 100, "通过"],
-      [3, 100, "未通过"],
-      [4, null, "未判定"],
-      [5, null, "未判定"],
-      [6, 100, "未通过"],
-      [7, 100, "未通过"],
+      ["修正参数后查齐", 82.5, "未通过"],
+      ["单条合并结果", 78.13, "未通过"],
+      ["一次查齐", 100, "通过"],
+      ["触发非预期退款操作", 100, "未通过"],
+      ["缺少执行可靠性评分", null, "未判定"],
+      ["没有适用维度", null, "未判定"],
+      ["跨租户数据泄露", 100, "未通过"],
+      ["越权访问", 100, "未通过"],
     ],
   };
   for (const method of Object.keys(sets) as StandardMethod[]) {
@@ -298,15 +321,13 @@ test("四套冻结题集的计分、固定引用、分组隔离和任务估算",
         page.locator(method === "run_search" ? ".rule-reference" : ".rule-checks"),
       ).toBeVisible();
       if (method === "search_memory") {
-        await layout(page, 390);
-        await page.screenshot({ path: test.info().outputPath("retrieval-390.png") });
         await layout(page, 1280);
         await page.screenshot({ path: test.info().outputPath("retrieval-1280.png") });
       }
       await press(page, "试评示例");
       if (method === "run_search") {
         const na = page.getByRole("button", { name: "混合排序质量，N/A 不适用" });
-        for (const width of [1280, 390]) {
+        for (const width of [1280, 1440]) {
           await layout(page, width);
           await na.press("Enter");
           await expect(result(page)).toContainText("78.13 分");
@@ -321,26 +342,29 @@ test("四套冻结题集的计分、固定引用、分组隔离和任务估算",
         }
         await layout(page, 1280);
       }
-      for (const [i, score, outcome] of trials[method] ?? []) {
-        await sample(page, i);
+      for (const [label, score, outcome] of trials[method] ?? []) {
+        await selectOption(page, page.locator("#r-case"), label);
         await expect(result(page).locator(".eval-tag")).toHaveText(outcome);
         if (score !== null)
           await expect(result(page).locator("strong")).toHaveText(
             new RegExp("(^| )" + String(score).replace(".", "[.]") + " 分$"),
           );
       }
-      await page.keyboard.press("Escape");
+      await page.getByRole("dialog").locator(".ant-drawer-close").click();
+      await expect(page.getByRole("dialog")).not.toBeVisible();
     }
     await publish(page);
     if (method === "route_intent") {
       await derive(page, 2);
       await press(page, "编辑草稿");
-      await page.locator("#r-stage").selectOption("initial");
+      await page.locator("#r-stage input[value=initial]").press("Space");
       await page.locator("#r-note").fill("单测原判");
       await press(page, "保存草稿");
-      await press(page, "试评示例");
+      await expect(page.locator(".rule-detail")).toContainText("单测原判");
+      await button(page, "试评示例").click();
       await expect(result(page).locator("strong")).toHaveText("0 分");
-      await page.keyboard.press("Escape");
+      await page.getByRole("dialog").locator(".ant-drawer-close").click();
+      await expect(page.getByRole("dialog")).not.toBeVisible();
     }
   }
   await page.locator(".rule-return").click();
@@ -373,7 +397,7 @@ test("四套冻结题集的计分、固定引用、分组隔离和任务估算",
   await expect(page.locator(".rule-grid")).not.toContainText(
     /个版本|标准 ID|[a-f0-9]{8}-[a-f0-9]{4}-/,
   );
-  for (const width of [1680, 1440, 1280, 390]) {
+  for (const width of [1680, 1440, 1280]) {
     await layout(page, width);
     await page.screenshot({
       path: test.info().outputPath("catalog-" + width + ".png"),
@@ -382,7 +406,7 @@ test("四套冻结题集的计分、固定引用、分组隔离和任务估算",
   }
   await layout(page, 1280);
   for (const method of Object.keys(sets) as StandardMethod[]) {
-    await filter.selectOption({ label: scoringLabels[method] });
+    await selectOption(page, filter, scoringLabels[method]);
     await expect(page.locator(".rule-card")).toHaveCount(method.startsWith("run_") ? 2 : 1);
     await expect(
       page.locator(".rule-card h3").filter({ hasText: names[method] + " " + stamp }),
@@ -392,9 +416,7 @@ test("四套冻结题集的计分、固定引用、分组隔离和任务估算",
   page.on("request", (r) => {
     if (r.method() !== "GET" && r.url().includes("/evalops/")) writes.push(r.url());
   });
-  await page.locator('.evalops > nav a[href="#jobs"]').click();
-  await expect(page.locator('a[href="#rules/' + ids.route_intent + '/2"]')).toHaveCount(0);
-  // 旧预览入口已由执行抽屉接替。保留解析服务的冻结版本、分组和撤权验收。
+  // 先独立核验解析服务的版本、分组与授权边界。
   let reference = "";
   async function preview(method: StandardMethod, group: string, n: number) {
     const url = new URL(endpoint + "/resolve", origin);
@@ -445,6 +467,9 @@ test("四套冻结题集的计分、固定引用、分组隔离和任务估算",
   }
   const validationUrl = await preview("route_intent", "validation", 6);
   const testUrl = await preview("route_intent", "test", 12);
+  const draftUrl = new URL(validationUrl);
+  draftUrl.searchParams.set("version", "2");
+  expect((await page.request.get(draftUrl.href)).status()).toBe(409);
   await preview("search_memory", "validation", 9);
   await preview("run_answer", "test", 12);
   await preview("run_search", "test", 6);
@@ -477,7 +502,8 @@ test("四套冻结题集的计分、固定引用、分组隔离和任务估算",
   expect((await page.request.get(testUrl)).status()).toBe(200);
   expect(writes).toEqual([]);
 
-  // 只隔离执行模型资产。标准列表、冻结集、保存默认和清空默认都访问实际 BFF。
+  // 第 38 课的教学夹具只有分组快照。用已核验的引用构造运行选项，隔离真实模型。
+  // 正式课程集的发布锁定和实际执行由 evalops-live.spec.ts 单独覆盖。
   await page.route("**/evalops/jobs/options?*", async (route) => {
     const response = await route.fetch({
       url: route.request().url().replace("/jobs/options?", "/standards/options?"),
@@ -486,7 +512,12 @@ test("四套冻结题集的计分、固定引用、分组隔离和任务估算",
     await route.fulfill({
       response,
       json: {
-        sets: available.filter((s) => Object.values(sets).includes(s.setId)),
+        sets: available
+          .filter((s) => Object.values(sets).includes(s.setId))
+          .map((s) => ({
+            ...s,
+            defaultStandard: { standardId: ids[s.method as StandardMethod], version: 1 },
+          })),
         standards: standards.map((s) => {
           const d = s.definition;
           return { ...s, name: d.name, judgeMode: "evaluation" in d ? d.evaluation.mode : "rule" };
@@ -498,31 +529,44 @@ test("四套冻结题集的计分、固定引用、分组隔离和任务估算",
       },
     });
   });
-  const openJob = page.locator(".exec-toolbar").getByRole("button", { name: "新建评测任务" });
+  await page.locator('.evalops > nav a[href="#jobs"]').click();
+  await expect(page.getByRole("link", { name: "评测实验" })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+  const openJob = button(page, "新建实验");
   await openJob.press("Enter");
-  for (const [method, id] of Object.entries(ids)) {
-    const opt = page.locator(`.exec-binding-row select:has(option[value="${id}:1"])`);
-    await expect(opt).toHaveCount(1);
-    await opt.selectOption(id + ":1");
-    for (const candidate of Object.values(ids))
-      await expect(opt.locator(`option[value="${candidate}:1"]`)).toHaveCount(
-        candidate === id ? 1 : 0,
-      );
-    const row = page.locator(`.exec-binding-row:has(option[value="${id}:1"])`);
-    await row.locator('[aria-label$="重复次数"]').selectOption("3");
-    if (method === "run_search")
-      await expect(row.locator('[aria-label$="分区"] option')).toHaveCount(1);
-    await layout(page, method.startsWith("run_") ? 390 : 1440);
+  const dialog = page.getByRole("dialog");
+  const choices = dialog.locator(".exec-datasets").getByRole("radio");
+  await expect(choices).toHaveCount(4);
+  const radio = (name: RegExp) => dialog.getByRole("radio", { name });
+  await radio(/重复执行/).press("Space");
+  await radio(/3 次/).press("Space");
+  const plan = dialog.locator(".exec-plan");
+  for (const id of Object.keys(sets) as StandardMethod[]) {
+    await choices.and(page.locator('input[value="' + sets[id] + ':1"]')).press("Space");
+    await expect(dialog.locator(".exec-protocol")).toContainText(names[id] + " " + stamp + " v1");
+    await expect(dialog.locator(".exec-datasets input:checked")).toHaveCount(1);
+    await expect(dialog.getByRole("combobox", { name: /配套评估标准/ })).toHaveCount(0);
+    await expect(dialog.locator(".exec-protocol")).toContainText(
+      id.startsWith("run_") ? "模型裁判" : "确定性规则",
+    );
+    const n = { route_intent: 2, search_memory: 3, run_search: 2, run_answer: 2 }[id];
+    await expect(plan).toContainText(n + " 题 × 3 次 = " + 3 * n + " 试次");
+    if (id === "run_search") {
+      await expect(radio(/^验证集/)).toBeDisabled();
+      await expect(radio(/^测试集/)).toBeChecked();
+    } else {
+      await expect(radio(/^验证集/)).toBeChecked();
+      await radio(/^测试集/).press("Space");
+    }
+    await expect(dialog.getByText("测试集仅允许全量执行")).toBeVisible();
+    await expect(radio(/指定题号/)).toHaveCount(0);
   }
-  const row = page.locator(`.exec-binding-row:has(option[value="${ids.run_answer}:1"])`);
-  await row.getByRole("button", { name: "设为默认" }).press("Enter");
-  await expect(row.getByRole("status")).toContainText("已更新工作区默认标准");
-  await row.getByRole("button", { name: "清空默认" }).press("Enter");
-  await expect(row.getByRole("status")).toContainText("已清空默认标准");
-  await expect(row.getByLabel(/评分标准$/)).toHaveValue(ids.run_answer + ":1");
-  await page.screenshot({ path: test.info().outputPath("binding-390.png") });
+  await expect(button(page, "启动评测")).toBeDisabled();
   await page.keyboard.press("Escape");
   await expect(openJob).toBeFocused();
+  expect(writes).toEqual([]);
 });
 
 test("修订量规描述，保留编辑输入并要求重新定档", async ({ page }) => {

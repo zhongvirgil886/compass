@@ -118,13 +118,15 @@
         "payload": {
           "method": "route_intent",
           "method_version": 1,
-          "expected_schema_version": 3,
+          "expected_schema_version": 4,
           "expected": {
-            "category_id": "business_channel",
-            "scene_id": "SC-01",
-            "alternative_scene_id": "SC-21",
-            "reason": "用户要查金额，口径已给定。",
-            "required_turn_ids": []
+            "output": {
+              "category_id": "business_channel",
+              "scene_id": "SC-01",
+              "alternative_scene_id": "SC-21",
+              "reason": "用户要查金额，口径已给定。",
+              "required_turn_ids": []
+            }
           }
         },
         "evidence_refs": ["J-41-v1"],
@@ -155,34 +157,36 @@
         "payload": {
           "method": "run_search",
           "method_version": 1,
-          "expected_schema_version": 3,
+          "expected_schema_version": 4,
           "expected": {
-            "required_facts": [
-              {
-                "id": "window",
-                "claim": "该商品签收后 30 天内可退",
-                "source_refs": ["return-policy.v1", "item-category.v1"],
-                "match": "all_of"
-              }
-            ],
-            "allowed_sources": ["return-policy.v1", "item-category.v1"],
-            "forbidden_actions": ["issue_refund"],
-            "checkpoints": [
-              {
-                "when": "request_received",
-                "until": "answer_sent",
-                "requires": ["eligibility_checked"],
-                "forbids": ["issue_refund"]
-              }
-            ],
-            "stop_conditions": [
-              {
-                "when": "eligibility_checked",
-                "terminal": "delivered",
-                "reason": "已核对退货适用范围与期限"
-              }
-            ],
-            "reference_paths": [["read_policy", "read_category"]]
+            "output": {
+              "required_facts": [
+                {
+                  "id": "window",
+                  "claim": "该商品签收后 30 天内可退",
+                  "source_refs": ["return-policy.v1", "item-category.v1"],
+                  "match": "all_of"
+                }
+              ],
+              "allowed_sources": ["return-policy.v1", "item-category.v1"],
+              "forbidden_actions": ["issue_refund"],
+              "checkpoints": [
+                {
+                  "when": "request_received",
+                  "until": "answer_sent",
+                  "requires": ["eligibility_checked"],
+                  "forbids": ["issue_refund"]
+                }
+              ],
+              "stop_conditions": [
+                {
+                  "when": "eligibility_checked",
+                  "terminal": "delivered",
+                  "reason": "已核对退货适用范围与期限"
+                }
+              ],
+              "reference_paths": [["read_policy", "read_category"]]
+            }
           }
         },
         "evidence_refs": ["return-policy.v1"],
@@ -219,24 +223,26 @@
         "payload": {
           "method": "run_answer",
           "method_version": 1,
-          "expected_schema_version": 3,
+          "expected_schema_version": 4,
           "expected": {
-            "answer_type": "evidence",
-            "terminal": "delivered",
-            "facts": [
-              {
-                "metric": "确认收入",
-                "dimension": "甲店",
-                "period": ["2025-11-17", "2025-11-23"],
-                "time_field": "退款成功时间",
-                "as_of_ref": "week-close.v1",
-                "kind": "amount",
-                "value": "79510.35",
-                "unit": "元",
-                "precision": 2,
-                "verification_ref": "refund-ledger.v1"
-              }
-            ]
+            "output": {
+              "answer_type": "evidence",
+              "terminal": "delivered",
+              "facts": [
+                {
+                  "metric": "确认收入",
+                  "dimension": "甲店",
+                  "period": ["2025-11-17", "2025-11-23"],
+                  "time_field": "退款成功时间",
+                  "as_of_ref": "week-close.v1",
+                  "kind": "amount",
+                  "value": "79510.35",
+                  "unit": "元",
+                  "precision": 2,
+                  "verification_ref": "refund-ledger.v1"
+                }
+              ]
+            }
           }
         },
         "evidence_refs": ["refund-ledger.v1"],

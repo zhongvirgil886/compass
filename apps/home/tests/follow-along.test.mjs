@@ -119,11 +119,10 @@ test("chapter catalog, individual readers and checked-in guides agree", async (t
   const rows = JSON.parse(await readFile(path.join(source, "lessons/lessons.json"), "utf8"));
   assert.deepEqual(
     rows.map((x) => x.number),
-    Array.from({ length: 28 }, (_, i) => 11 + i),
+    Array.from({ length: 30 }, (_, i) => 11 + i),
   );
   for (const [i, row] of rows.entries()) {
-    if (row.number === 38 && row.completedTag === null) assert.equal(row, rows.at(-1));
-    else assert.ok(row.completedTag, "缺少完成标签 " + row.number);
+    assert.ok(row.completedTag, "缺少完成标签 " + row.number);
     assert.equal(row.baseTag, i ? rows[i - 1].completedTag : "v0.0.1");
   }
   const resources = JSON.parse(
@@ -158,6 +157,8 @@ test("chapter catalog, individual readers and checked-in guides agree", async (t
       if (n === 36) assert.match(topic, /重复入库并刷新列表/);
       if (n === 38) assert.match(topic, /评分标准试评与复验/);
       if (n === 37) assert.match(topic, /评测集构建与复验/);
+      if (n === 39) assert.match(topic, /评测实验运行与报告复验/);
+      if (n === 40) assert.match(topic, /持续评测与受控进化复验/);
     }
     assert.equal(await readFile(path.join(dir, file + ".md"), "utf8"), download);
     assert.match(page, /<h2>本课目标概述<\/h2>/);
@@ -214,7 +215,7 @@ test("chapter catalog, individual readers and checked-in guides agree", async (t
   const supplements = resources.filter((item) => item.guide);
   assert.deepEqual(
     supplements.map((item) => item.number),
-    [14, 35, 36, 37, 38],
+    [14, 35, 36, 37, 38, 39, 40],
   );
   const extras = supplements.map(({ guide }) => path.basename(guide.href));
   for (const extra of extras) assert.ok(!links.includes(extra));

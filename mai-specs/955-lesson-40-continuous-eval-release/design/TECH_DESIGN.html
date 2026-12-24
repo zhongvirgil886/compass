@@ -1,0 +1,1422 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light" />
+    <meta name="description" content="从线上反馈与 Badcase 诊断，到串行验证、Holdout 防泄露终检与 PromptOps 单目标原子发布。" />
+    <title>持续评测与受控自进化（Evolution Pipeline MVP） · Compass</title>
+    <!-- prettier-ignore -->
+    <style>/* Adapted from the approved lesson 13 reading edition; no product-app dependency. */
+:root {
+  color-scheme: light;
+  --paper: #f9faf7;
+  --surface: #fff;
+  --ink: #172c25;
+  --muted: #5d6b64;
+  --green: #245847;
+  --soft: #edf2eb;
+  --line: #dce4db;
+  --lime: #d7edb4;
+  --mono: "SFMono-Regular", Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+  --sans:
+    -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+* {
+  box-sizing: border-box;
+}
+html {
+  scroll-padding-top: 96px;
+}
+body {
+  margin: 0;
+  color: var(--ink);
+  background: var(--paper);
+  font: 14px/1.9 var(--sans);
+  -webkit-font-smoothing: antialiased;
+}
+button,
+input {
+  font: inherit;
+}
+button,
+summary {
+  cursor: pointer;
+}
+button {
+  touch-action: manipulation;
+}
+a {
+  color: var(--green);
+  text-underline-offset: 4px;
+}
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+summary:focus-visible,
+[tabindex]:focus-visible {
+  outline: 3px solid #598547;
+  outline-offset: 4px;
+}
+svg {
+  display: block;
+}
+.icon {
+  width: 19px;
+  height: 19px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+}
+.skip {
+  position: fixed;
+  z-index: 100;
+  top: -80px;
+  left: 20px;
+  padding: 12px 20px;
+  background: var(--green);
+  color: white;
+}
+.skip:focus {
+  top: 10px;
+}
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  height: 72px;
+  background: rgba(249, 250, 247, 0.97);
+  border-bottom: 1px solid var(--line);
+}
+.topbar-inner {
+  max-width: 1440px;
+  height: 100%;
+  margin: auto;
+  padding: 0 40px;
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  color: var(--ink);
+  font-size: 21px;
+  font-weight: 650;
+  text-decoration: none;
+}
+.brand span {
+  border-left: 1px solid var(--line);
+  padding-left: 16px;
+  color: var(--muted);
+  font: 10px/1.3 var(--mono);
+}
+.top-links {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  font-size: 13px;
+}
+.top-links a {
+  text-decoration: none;
+  color: var(--muted);
+}
+.search-trigger,
+.plain-button,
+.close-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 6px 12px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: white;
+  color: var(--ink);
+  font-size: 12px;
+}
+.close-button {
+  min-width: 44px;
+  font-size: 24px;
+}
+kbd {
+  padding: 4px;
+  border-radius: 3px;
+  background: var(--soft);
+  color: var(--muted);
+  font: 11px var(--mono);
+}
+.reading-progress {
+  position: absolute;
+  bottom: -1px;
+  height: 2px;
+  width: 100%;
+  background: var(--green);
+  transform: scaleX(0);
+  transform-origin: left;
+}
+.hero {
+  max-width: 1200px;
+  margin: auto;
+  padding: 70px 40px 0;
+}
+.eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 30px;
+  color: var(--green);
+  font: 11px/1.5 var(--mono);
+  letter-spacing: 0.06em;
+}
+.dash {
+  width: 25px;
+  height: 2px;
+  background: var(--green);
+}
+.hero-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 52px;
+  align-items: center;
+}
+.hero-grid--solo {
+  grid-template-columns: 1fr;
+}
+h1 {
+  margin: 0 0 26px;
+  font-size: clamp(32px, 3.4vw, 50px);
+  line-height: 1.25;
+  letter-spacing: -0.04em;
+  overflow-wrap: anywhere;
+}
+h1 > span {
+  display: block;
+  margin-top: 18px;
+  font-size: clamp(22px, 2.4vw, 32px);
+  font-weight: 450;
+  line-height: 1.5;
+  letter-spacing: -0.02em;
+  color: var(--green);
+}
+h1 > span:empty {
+  display: none;
+}
+.hero-topics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 28px;
+}
+.hero-topics:empty {
+  display: none;
+}
+.hero-topics span {
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: white;
+  padding: 5px 11px;
+  color: var(--green);
+  font: 12px/1.6 var(--mono);
+}
+.primary-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 24px;
+  padding: 12px 18px;
+  border-radius: 5px;
+  background: var(--green);
+  color: white;
+  text-decoration: none;
+  font-size: 13px;
+}
+.hero-note {
+  margin-top: 22px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #67885b;
+}
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  margin-top: 48px;
+  padding: 28px 0;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+.metric {
+  padding: 0 24px;
+  border-left: 1px solid var(--line);
+}
+.metric:first-child {
+  padding-left: 0;
+  border-left: 0;
+}
+.metric strong {
+  font-size: 31px;
+  font-weight: 500;
+  letter-spacing: -0.04em;
+  margin-right: 8px;
+}
+.metric small {
+  color: var(--muted);
+  font-size: 12px;
+}
+.metric p {
+  margin: 5px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+.doc-layout {
+  max-width: 1200px;
+  margin: auto;
+  padding: 0 40px;
+}
+.document {
+  min-width: 0;
+  padding-top: 20px;
+}
+.document h2 {
+  margin: 64px 0 24px;
+  padding-top: 32px;
+  border-top: 1px solid var(--line);
+  font-size: 30px;
+  line-height: 1.4;
+  letter-spacing: -0.025em;
+}
+.document h3 {
+  margin: 40px 0 20px;
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+.document h4 {
+  margin: 32px 0 18px;
+  font-size: 19px;
+  font-weight: 600;
+}
+.document p {
+  margin: 16px 0;
+}
+.document strong {
+  font-weight: 650;
+}
+.document :not(pre) > code {
+  padding: 2px 5px;
+  border-radius: 4px;
+  color: var(--green);
+  background: var(--soft);
+  font: 13px/1.7 var(--mono);
+  overflow-wrap: anywhere;
+}
+.table-wrap {
+  overflow-x: auto;
+  margin: 24px 0 40px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+}
+table {
+  border-collapse: collapse;
+  width: 100%;
+  text-align: left;
+}
+th,
+td {
+  min-width: 130px;
+  padding: 14px 16px;
+  vertical-align: top;
+  border-bottom: 1px solid var(--line);
+  font-size: 14px;
+  line-height: 1.9;
+  overflow-wrap: anywhere;
+}
+th {
+  background: var(--soft);
+  color: #355442;
+  font-weight: 600;
+}
+td:first-child {
+  color: #305344;
+  font-weight: 500;
+}
+tr:last-child td {
+  border-bottom: 0;
+}
+.diagram {
+  overflow: hidden;
+  margin: 28px 0 40px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: white;
+}
+.hero .diagram {
+  margin: 0;
+}
+.figure-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--line);
+  background: #f3f6ef;
+}
+.figure-label {
+  font-size: 13px;
+  font-weight: 600;
+}
+.figure-label small {
+  margin-right: 13px;
+  color: var(--muted);
+  font: 10px var(--mono);
+}
+.figure-bar button {
+  flex: none;
+}
+.diagram-stage {
+  padding: 22px;
+  overflow: auto;
+  background-image: radial-gradient(#dce6d8 0.7px, transparent 0.7px);
+  background-size: 16px 16px;
+}
+.diagram-stage > svg {
+  display: block;
+  margin-inline: auto;
+  max-height: none;
+}
+.source-details {
+  border-top: 1px solid var(--line);
+}
+.source-details summary {
+  padding: 10px 16px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.source-details .code-block {
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+}
+.code-block {
+  overflow: hidden;
+  margin: 24px 0 36px;
+  border: 1px solid #2d493d;
+  border-radius: 9px;
+  background: #182d25;
+  color: #e1eada;
+}
+.code-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  min-height: 49px;
+  padding: 8px 16px;
+  background: #213a2e;
+  border-bottom: 1px solid #365141;
+}
+.code-bar > span {
+  font: 11px/1.6 var(--mono);
+  color: #bad1af;
+  overflow-wrap: anywhere;
+}
+.code-tools {
+  display: flex;
+  gap: 8px;
+  flex: none;
+}
+.code-tools button {
+  min-height: 44px;
+  padding: 6px 10px;
+  border: 1px solid #54725a;
+  border-radius: 5px;
+  color: #d4e1ca;
+  background: transparent;
+  font-size: 12px;
+}
+.code-block pre {
+  overflow: auto;
+  max-height: 480px;
+  margin: 0;
+  padding: 20px 0;
+  font: 14px/1.85 var(--mono);
+  tab-size: 4;
+}
+.code-block.expanded pre {
+  max-height: none;
+}
+.code-block pre > code {
+  display: block;
+  min-width: max-content;
+}
+.code-line {
+  display: block;
+  padding-right: 24px;
+}
+.line-num {
+  display: inline-block;
+  width: 4ch;
+  margin: 0 20px 0 12px;
+  color: #819582;
+  text-align: right;
+  user-select: none;
+}
+.line-content {
+  white-space: pre;
+}
+.hljs-keyword,
+.hljs-meta {
+  color: #d8bded;
+}
+.hljs-string,
+.hljs-regexp {
+  color: #c9dfaa;
+}
+.hljs-title,
+.hljs-title.class_,
+.hljs-title.function_ {
+  color: #bce3dd;
+}
+.hljs-number,
+.hljs-literal {
+  color: #efcb91;
+}
+.hljs-comment {
+  color: #9daf9b;
+  font-style: italic;
+}
+.hljs-built_in,
+.hljs-type {
+  color: #b3d9e7;
+}
+.hljs-attr,
+.hljs-params,
+.hljs-property {
+  color: #e1eada;
+}
+.footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 24px;
+  max-width: 1120px;
+  margin: 72px auto 0;
+  padding: 24px 0 36px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 12px;
+}
+.footer a {
+  margin-left: 18px;
+}
+dialog {
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 0 20px 80px #102c2533;
+}
+dialog::backdrop {
+  background: #12261f77;
+  backdrop-filter: blur(3px);
+}
+.dialog-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--line);
+}
+.dialog-header h2 {
+  margin: 0;
+  font-size: 18px;
+}
+#search-dialog {
+  width: min(720px, calc(100vw - 32px));
+  max-height: 85dvh;
+}
+.search-field {
+  padding: 18px 20px;
+}
+.search-field input {
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 12px 14px;
+  color: var(--ink);
+  background: white;
+}
+#search-results {
+  max-height: 50dvh;
+  overflow: auto;
+  padding: 0 20px;
+}
+.search-result {
+  display: block;
+  padding: 12px;
+  margin: 0 0 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: white;
+  text-decoration: none;
+}
+.search-result:hover,
+.search-result:focus {
+  background: var(--soft);
+}
+.search-result strong {
+  font-size: 14px;
+}
+.search-result p {
+  margin: 6px 0 0;
+  font-size: 12px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.search-meta {
+  padding: 0 20px 16px;
+  font-size: 12px;
+  color: var(--muted);
+}
+#diagram-dialog {
+  width: calc(100vw - 40px);
+  height: calc(100dvh - 40px);
+  max-width: 1600px;
+  max-height: none;
+}
+.zoom-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 20px;
+  border-bottom: 1px solid var(--line);
+  flex-wrap: wrap;
+}
+#zoom-level {
+  min-width: 48px;
+  text-align: center;
+  font: 12px var(--mono);
+}
+.zoom-hint {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 12px;
+}
+#zoom-viewport {
+  overflow: auto;
+  height: calc(100% - 160px);
+  padding: 24px;
+  background: white;
+}
+#zoom-content {
+  margin: auto;
+}
+#zoom-content svg {
+  max-width: none !important;
+}
+.toast {
+  position: fixed;
+  z-index: 100;
+  left: 50%;
+  bottom: 28px;
+  transform: translateX(-50%);
+  padding: 10px 18px;
+  border-radius: 7px;
+  background: var(--green);
+  color: white;
+  font-size: 13px;
+}
+.toast:empty {
+  display: none;
+}
+.document [id]:target {
+  scroll-margin-top: 96px;
+}
+@media (max-width: 1000px) {
+  .top-links .desktop-link {
+    display: none;
+  }
+  .hero-grid {
+    gap: 28px;
+  }
+  .footer {
+    margin-inline: 40px;
+  }
+}
+@media (max-width: 760px) {
+  .topbar {
+    height: 64px;
+  }
+  .topbar-inner {
+    padding-inline: 20px;
+    gap: 10px;
+  }
+  .brand {
+    font-size: 18px;
+    gap: 9px;
+  }
+  .brand span {
+    padding-left: 9px;
+    font-size: 8px;
+  }
+  .search-trigger span,
+  .search-trigger kbd {
+    display: none;
+  }
+  .hero {
+    padding: 40px 20px 0;
+  }
+  .hero-grid {
+    grid-template-columns: 1fr;
+  }
+  .metrics {
+    grid-template-columns: 1fr 1fr;
+    padding-block: 0;
+  }
+  .metric,
+  .metric:first-child {
+    padding: 18px 12px;
+    border: 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .metric:nth-child(2n) {
+    border-left: 1px solid var(--line);
+  }
+  .doc-layout {
+    padding-inline: 20px;
+  }
+  .document h2 {
+    font-size: 28px;
+  }
+  .document h3 {
+    font-size: 23px;
+  }
+  .diagram-stage {
+    padding: 16px;
+  }
+  .diagram-stage > svg {
+    max-width: none !important;
+  }
+  .figure-bar,
+  .code-bar {
+    flex-wrap: wrap;
+    padding-inline: 12px;
+  }
+  .figure-label small {
+    display: none;
+  }
+  .footer {
+    margin: 48px 20px 0;
+    flex-direction: column;
+    gap: 8px;
+  }
+  #diagram-dialog {
+    width: calc(100vw - 12px);
+    height: calc(100dvh - 12px);
+  }
+  .dialog-header {
+    padding: 10px 12px;
+  }
+  .zoom-toolbar {
+    padding: 8px;
+  }
+  .zoom-hint {
+    display: none;
+  }
+  #zoom-viewport {
+    height: calc(100% - 180px);
+    padding: 16px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation: none !important;
+    transition: none !important;
+  }
+}
+@media print {
+  body {
+    background: white;
+  }
+  .topbar,
+  .skip,
+  .hero-actions,
+  .source-details,
+  .code-tools,
+  .figure-bar button,
+  dialog,
+  .toast {
+    display: none !important;
+  }
+  .hero {
+    padding-top: 0;
+  }
+  .hero,
+  .doc-layout {
+    max-width: none;
+    padding-inline: 0;
+  }
+  .hero-grid {
+    grid-template-columns: 1fr;
+  }
+  .table-wrap {
+    overflow: visible;
+  }
+  th,
+  td {
+    min-width: 0;
+  }
+  .code-block pre {
+    max-height: none;
+    overflow: visible;
+  }
+  .code-block {
+    background: #f4f5f2;
+    color: #1d3125;
+    border-color: #ccc;
+  }
+  .code-bar {
+    background: #edf2eb;
+    border-color: #ccc;
+  }
+  .code-bar > span,
+  .line-content span {
+    color: inherit;
+  }
+  .code-block pre > code {
+    min-width: 0;
+  }
+  .code-line,
+  .line-content {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .diagram-stage {
+    overflow: visible;
+  }
+  .diagram-stage > svg {
+    max-width: 100% !important;
+  }
+  h2,
+  h3,
+  h4 {
+    break-after: avoid;
+  }
+  .footer {
+    margin-top: 24px;
+  }
+}
+</style>
+  </head>
+  <body>
+    <a class="skip" href="#document">跳至设计正文</a>
+    <header class="topbar">
+      <div class="topbar-inner">
+        <a class="brand" href="#top"
+          >Compass<span>ENGINEERING<br />DESIGN NOTES</span></a
+        >
+        <nav class="top-links" aria-label="快捷导航">
+          <a class="desktop-link" href="#section-0">1. 设计目标与总体架构</a><a class="desktop-link" href="#section-1">2. 核心对象与持久化模型</a><a class="desktop-link" href="#section-2">3. 资产白名单、护栏与评测集晋升</a><a class="desktop-link" href="#section-5">4. 串行编排、双侧执行与配对对比</a>
+          <button class="search-trigger" type="button" data-search aria-label="检索文档">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="10.5" cy="10.5" r="6.5" />
+              <path d="m16 16 5 5" />
+            </svg>
+            <span>检索文档</span><kbd>⌘ K</kbd>
+          </button>
+        </nav>
+      </div>
+      <div class="reading-progress" aria-hidden="true"></div>
+    </header>
+    <main id="top">
+      <section class="hero" aria-labelledby="page-title">
+        <div class="eyebrow"><span class="dash"></span>TECHNICAL DESIGN / HUMAN REVIEW</div>
+        <div class="hero-grid hero-grid--solo">
+          <div class="hero-copy">
+            <h1 id="page-title">持续评测与受控自进化（Evolution Pipeline MVP）<span>从线上反馈与 Badcase 诊断，到串行验证、Holdout 防泄露终检与 PromptOps 单目标原子发布。</span></h1>
+            <div class="hero-topics"><span>受控自进化</span><span>Default-Deny 白名单</span><span>配对对比</span><span>Holdout 防泄露</span><span>PromptOps 原子发布</span></div>
+            <div class="hero-actions">
+              <a class="primary-link" href="#section-0"
+                >从目标开始阅读 <span aria-hidden="true">→</span></a
+              >
+            </div>
+            <div class="hero-note"><span class="status-dot"></span>《企业级Agent工程架构实战营》 · 第 40 课 · 技术方案导读</div>
+          </div>
+          
+        </div>
+        
+      </section>
+      <div class="doc-layout"><article class="document" id="document"><h2 id="section-0">1. 设计目标与总体架构</h2>
+<p>本方案基于第 37–39 课的 EvalOps 评测资产、执行裁判基座与 PromptOps 资产库，建设轻量闭环 <strong>Evolution Pipeline MVP</strong>，打通线上反馈与失败样本回捞、通用 LLM 问题诊断、评测集防重洗晋升、单资产反思迭代、配对对比、Holdout 防泄露终检与 PromptOps 单目标原子发布回滚。设计坚持复用既有执行队列与版本体系，杜绝平行平台与跨库直连。</p>
+<div class="table-wrap" tabindex="0" role="region" aria-label="设计表格"><table><thead>
+<tr>
+<th>职责域</th>
+<th>归属应用与数据库</th>
+<th>核心职责</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>反馈、问题中心与进化编排</td>
+<td><code>apps/web</code>（<code>web/main</code> <code>0021</code>）</td>
+<td>持有用户反馈、Badcase、只追加 AI 诊断与晋升提案、进化任务、候选与串行实验队列；在 <code>coordinator.ts</code> 内通过独立 <code>evoTickRunning</code> 按 4 秒节奏推进并结算配对对比</td>
+</tr>
+<tr>
+<td>资产白名单、推理、试次与发布</td>
+<td><code>apps/agent</code>（<code>agent/main</code> <code>0027</code>）</td>
+<td>提供反馈归属权威核验、Default-Deny 已发布资产目录、无状态诊断与候选生成、<code>TrialRunService</code> 隔离试次执行及双侧消费追踪、PromptOps 单目标原子发布与精准回滚</td>
+</tr>
+<tr>
+<td>跨服务通信契约</td>
+<td>内部 HTTP + OpenAPI Schema</td>
+<td>复用 <code>Bearer ${COMPASS_AGENT_SERVICE_TOKEN}</code> 与 Base64URL <code>X-Compass-Context</code>，严禁跨库直连 SQL 或跨库外键</td>
+</tr>
+</tbody>
+</table></div><figure class="diagram" id="figure-0" data-title="受控自进化跨服务总体架构"><div class="figure-bar"><span class="figure-label"><small>FIG. 01</small>受控自进化跨服务总体架构</span><button class="plain-button" type="button" data-diagram>放大图表 ↗</button></div><div class="diagram-stage"><svg xmlns="http://www.w3.org/2000/svg" id="drawing-0-render-0" width="100%" class="flowchart" style="max-width: 100%; width: 3343.82px; height: auto;" viewBox="0 0 3343.820556640625 677.5" role="img" aria-roledescription="flowchart-v2" aria-label="受控自进化跨服务总体架构"><style>#drawing-0-render-0{font-family:-apple-system,BlinkMacSystemFont,PingFang SC,Microsoft YaHei,sans-serif;font-size:15px;fill:#20372a;}@keyframes edge-animation-frame{from{stroke-dashoffset:0;}}@keyframes dash{to{stroke-dashoffset:0;}}#drawing-0-render-0 .edge-animation-slow{stroke-dasharray:9,5!important;stroke-dashoffset:900;animation:dash 50s linear infinite;stroke-linecap:round;}#drawing-0-render-0 .edge-animation-fast{stroke-dasharray:9,5!important;stroke-dashoffset:900;animation:dash 20s linear infinite;stroke-linecap:round;}#drawing-0-render-0 .error-icon{fill:#e9eff0;}#drawing-0-render-0 .error-text{fill:#16100f;stroke:#16100f;}#drawing-0-render-0 .edge-thickness-normal{stroke-width:1px;}#drawing-0-render-0 .edge-thickness-thick{stroke-width:3.5px;}#drawing-0-render-0 .edge-pattern-solid{stroke-dasharray:0;}#drawing-0-render-0 .edge-thickness-invisible{stroke-width:0;fill:none;}#drawing-0-render-0 .edge-pattern-dashed{stroke-dasharray:3;}#drawing-0-render-0 .edge-pattern-dotted{stroke-dasharray:2;}#drawing-0-render-0 .marker{fill:#6c8265;stroke:#6c8265;}#drawing-0-render-0 .marker.cross{stroke:#6c8265;}#drawing-0-render-0 svg{font-family:-apple-system,BlinkMacSystemFont,PingFang SC,Microsoft YaHei,sans-serif;font-size:15px;}#drawing-0-render-0 p{margin:0;}#drawing-0-render-0 .label{font-family:-apple-system,BlinkMacSystemFont,PingFang SC,Microsoft YaHei,sans-serif;color:#20372a;}#drawing-0-render-0 .cluster-label text{fill:#16100f;}#drawing-0-render-0 .cluster-label span{color:#16100f;}#drawing-0-render-0 .cluster-label span p{background-color:transparent;}#drawing-0-render-0 .label text,#drawing-0-render-0 span{fill:#20372a;color:#20372a;}#drawing-0-render-0 .node rect,#drawing-0-render-0 .node circle,#drawing-0-render-0 .node ellipse,#drawing-0-render-0 .node polygon,#drawing-0-render-0 .node path{fill:#eef4e7;stroke:#8ba67c;stroke-width:1px;}#drawing-0-render-0 .rough-node .label text,#drawing-0-render-0 .node .label text,#drawing-0-render-0 .image-shape .label,#drawing-0-render-0 .icon-shape .label{text-anchor:middle;}#drawing-0-render-0 .node .katex path{fill:#000;stroke:#000;stroke-width:1px;}#drawing-0-render-0 .rough-node .label,#drawing-0-render-0 .node .label,#drawing-0-render-0 .image-shape .label,#drawing-0-render-0 .icon-shape .label{text-align:center;}#drawing-0-render-0 .node.clickable{cursor:pointer;}#drawing-0-render-0 .root .anchor path{fill:#6c8265!important;stroke-width:0;stroke:#6c8265;}#drawing-0-render-0 .arrowheadPath{fill:#0b0b0b;}#drawing-0-render-0 .edgePath .path{stroke:#6c8265;stroke-width:2.0px;}#drawing-0-render-0 .flowchart-link{stroke:#6c8265;fill:none;}#drawing-0-render-0 .edgeLabel{background-color:#fff;text-align:center;}#drawing-0-render-0 .edgeLabel p{background-color:#fff;}#drawing-0-render-0 .edgeLabel rect{opacity:0.5;background-color:#fff;fill:#fff;}#drawing-0-render-0 .labelBkg{background-color:rgba(255, 255, 255, 0.5);}#drawing-0-render-0 .cluster rect{fill:#f6f8f1;stroke:#b4c6aa;stroke-width:1px;}#drawing-0-render-0 .cluster text{fill:#16100f;}#drawing-0-render-0 .cluster span{color:#16100f;}#drawing-0-render-0 div.mermaidTooltip{position:absolute;text-align:center;max-width:200px;padding:2px;font-family:-apple-system,BlinkMacSystemFont,PingFang SC,Microsoft YaHei,sans-serif;font-size:12px;background:#e9eff0;border:1px solid hsl(188.5714285714, 0%, 82.7450980392%);border-radius:2px;pointer-events:none;z-index:100;}#drawing-0-render-0 .flowchartTitleText{text-anchor:middle;font-size:18px;fill:#20372a;}#drawing-0-render-0 rect.text{fill:none;stroke-width:0;}#drawing-0-render-0 .icon-shape,#drawing-0-render-0 .image-shape{background-color:#fff;text-align:center;}#drawing-0-render-0 .icon-shape p,#drawing-0-render-0 .image-shape p{background-color:#fff;padding:2px;}#drawing-0-render-0 .icon-shape rect,#drawing-0-render-0 .image-shape rect{opacity:0.5;background-color:#fff;fill:#fff;}#drawing-0-render-0 .label-icon{display:inline-block;height:1em;overflow:visible;vertical-align:-0.125em;}#drawing-0-render-0 .node .label-icon path{fill:currentColor;stroke:revert;stroke-width:revert;}#drawing-0-render-0 :root{--mermaid-font-family:-apple-system,BlinkMacSystemFont,PingFang SC,Microsoft YaHei,sans-serif;}</style><g><marker id="drawing-0-render-0_flowchart-v2-pointEnd" class="marker flowchart-v2" viewBox="0 0 10 10" refX="5" refY="5" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z" class="arrowMarkerPath" style="stroke-width: 1; stroke-dasharray: 1, 0;"/></marker><marker id="drawing-0-render-0_flowchart-v2-pointStart" class="marker flowchart-v2" viewBox="0 0 10 10" refX="4.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto"><path d="M 0 5 L 10 10 L 10 0 z" class="arrowMarkerPath" style="stroke-width: 1; stroke-dasharray: 1, 0;"/></marker><marker id="drawing-0-render-0_flowchart-v2-circleEnd" class="marker flowchart-v2" viewBox="0 0 10 10" refX="11" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><circle cx="5" cy="5" r="5" class="arrowMarkerPath" style="stroke-width: 1; stroke-dasharray: 1, 0;"/></marker><marker id="drawing-0-render-0_flowchart-v2-circleStart" class="marker flowchart-v2" viewBox="0 0 10 10" refX="-1" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><circle cx="5" cy="5" r="5" class="arrowMarkerPath" style="stroke-width: 1; stroke-dasharray: 1, 0;"/></marker><marker id="drawing-0-render-0_flowchart-v2-crossEnd" class="marker cross flowchart-v2" viewBox="0 0 11 11" refX="12" refY="5.2" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><path d="M 1,1 l 9,9 M 10,1 l -9,9" class="arrowMarkerPath" style="stroke-width: 2; stroke-dasharray: 1, 0;"/></marker><marker id="drawing-0-render-0_flowchart-v2-crossStart" class="marker cross flowchart-v2" viewBox="0 0 11 11" refX="-1" refY="5.2" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><path d="M 1,1 l 9,9 M 10,1 l -9,9" class="arrowMarkerPath" style="stroke-width: 2; stroke-dasharray: 1, 0;"/></marker><g class="root"><g class="clusters"><g class="cluster" id="drawing-0-Agent" data-look="classic"><rect x="8" y="487" width="1843.4375" height="182.5"/><g class="cluster-label" transform="translate(847.625, 487)"><g><rect class="background" style="stroke: none;"/><text y="-10.1"><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">apps/agent</tspan><tspan font-style="normal" class="text-inner-tspan" font-weight="normal"> (Runtime</tspan><tspan font-style="normal" class="text-inner-tspan" font-weight="normal"> +</tspan></tspan><tspan class="text-outer-tspan" x="0" y="1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">EvalOps</tspan><tspan font-style="normal" class="text-inner-tspan" font-weight="normal"> +</tspan><tspan font-style="normal" class="text-inner-tspan" font-weight="normal"> PromptOps</tspan><tspan font-style="normal" class="text-inner-tspan" font-weight="normal"> +</tspan></tspan><tspan class="text-outer-tspan" x="0" y="2.1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">agent/main</tspan><tspan font-style="normal" class="text-inner-tspan" font-weight="normal"> 0027)</tspan></tspan></text></g></g></g><g class="cluster" id="drawing-0-Web" data-look="classic"><rect x="1871.4375" y="8" width="1464.383056640625" height="661.5"/><g class="cluster-label" transform="translate(2530.0977783203125, 8)"><g><rect class="background" style="stroke: none;"/><text y="-10.1"><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">apps/web</tspan><tspan font-style="normal" class="text-inner-tspan" font-weight="normal"> (UI</tspan><tspan font-style="normal" class="text-inner-tspan" font-weight="normal"> +</tspan><tspan font-style="normal" class="text-inner-tspan" font-weight="normal"> BFF</tspan><tspan font-style="normal" class="text-inner-tspan" font-weight="normal"> +</tspan></tspan><tspan class="text-outer-tspan" x="0" y="1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">web/main</tspan><tspan font-style="normal" class="text-inner-tspan" font-weight="normal"> 0021)</tspan></tspan></text></g></g></g></g><g class="edgePaths"><path d="M2037.055,232.5L2037.055,274L2037.055,303.25" id="drawing-0-L_Chat_Fb_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" data-edge="true" data-et="edge" data-id="L_Chat_Fb_0" data-points="W3sieCI6MjAzNy4wNTQ2ODc1LCJ5IjoyMzIuNX0seyJ4IjoyMDM3LjA1NDY4NzUsInkiOjI3NH0seyJ4IjoyMDM3LjA1NDY4NzUsInkiOjMwNy4yNX1d" marker-end="url(#drawing-0-render-0_flowchart-v2-pointEnd)"/><path d="M2447.281,116L2447.281,141L2447.281,170.25" id="drawing-0-L_UI_API_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" data-edge="true" data-et="edge" data-id="L_UI_API_0" data-points="W3sieCI6MjQ0Ny4yODEyNSwieSI6MTE2fSx7IngiOjI0NDcuMjgxMjUsInkiOjE0MX0seyJ4IjoyNDQ3LjI4MTI1LCJ5IjoxNzQuMjV9XQ==" marker-end="url(#drawing-0-render-0_flowchart-v2-pointEnd)"/><path d="M2513.301,240.75L2579.32,274L2579.32,319.75" id="drawing-0-L_API_Badcase_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" data-edge="true" data-et="edge" data-id="L_API_Badcase_0" data-points="W3sieCI6MjUxMy4zMDA3ODEyNSwieSI6MjQwLjc1fSx7IngiOjI1NzkuMzIwMzEyNSwieSI6Mjc0fSx7IngiOjI1NzkuMzIwMzEyNSwieSI6MzIzLjc1fV0=" marker-end="url(#drawing-0-render-0_flowchart-v2-pointEnd)"/><path d="M2381.262,240.75L2315.242,274L2315.242,319.75" id="drawing-0-L_API_Task_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" data-edge="true" data-et="edge" data-id="L_API_Task_0" data-points="W3sieCI6MjM4MS4yNjE3MTg3NSwieSI6MjQwLjc1fSx7IngiOjIzMTUuMjQyMTg3NSwieSI6Mjc0fSx7IngiOjIzMTUuMjQyMTg3NSwieSI6MzIzLjc1fV0=" marker-end="url(#drawing-0-render-0_flowchart-v2-pointEnd)"/><path d="M3037.156,239.178L3171.266,274L3171.266,311.5" id="drawing-0-L_Coord_Cmd_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" data-edge="true" data-et="edge" data-id="L_Coord_Cmd_0" data-points="W3sieCI6MzAzNy4xNTYyNSwieSI6MjM5LjE3Nzg3MjAwMjkyODQ0fSx7IngiOjMxNzEuMjY1NjI1LCJ5IjoyNzR9LHsieCI6MzE3MS4yNjU2MjUsInkiOjMxNS41fV0=" marker-end="url(#drawing-0-render-0_flowchart-v2-pointEnd)"/><path d="M3171.266,382L3171.266,442.75L3171.266,487L3171.266,524.5" id="drawing-0-L_Cmd_Job_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" data-edge="true" data-et="edge" data-id="L_Cmd_Job_0" data-points="W3sieCI6MzE3MS4yNjU2MjUsInkiOjM4Mn0seyJ4IjozMTcxLjI2NTYyNSwieSI6NDQyLjc1fSx7IngiOjMxNzEuMjY1NjI1LCJ5Ijo0ODd9LHsieCI6MzE3MS4yNjU2MjUsInkiOjUyOC41fV0=" marker-end="url(#drawing-0-render-0_flowchart-v2-pointEnd)"/><path d="M2915.156,249L2915.156,274L2915.156,295" id="drawing-0-L_Coord_Cmp_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" data-edge="true" data-et="edge" data-id="L_Coord_Cmp_0" data-points="W3sieCI6MjkxNS4xNTYyNSwieSI6MjQ5fSx7IngiOjI5MTUuMTU2MjUsInkiOjI3NH0seyJ4IjoyOTE1LjE1NjI1LCJ5IjoyOTl9XQ==" marker-end="url(#drawing-0-render-0_flowchart-v2-pointEnd)"/><path d="M2600.569,373.75L2659.215,442.75L2659.215,487L2659.215,541" id="drawing-0-L_Badcase_Split_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" data-edge="true" data-et="edge" data-id="L_Badcase_Split_0" data-points="W3sieCI6MjYwMC41Njg4NTgwNDUyMTMsInkiOjM3My43NX0seyJ4IjoyNjU5LjIxNDg0Mzc1LCJ5Ijo0NDIuNzV9LHsieCI6MjY1OS4yMTQ4NDM3NSwieSI6NDg3fSx7IngiOjI2NTkuMjE0ODQzNzUsInkiOjU0NX1d" marker-end="url(#drawing-0-render-0_flowchart-v2-pointEnd)"/><path d="M2037.055,390.25L2037.055,442.75L2037.055,487L302.964,571.796" id="drawing-0-L_Fb_FbCtx_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" data-edge="true" data-et="edge" data-id="L_Fb_FbCtx_0" data-points="W3sieCI6MjAzNy4wNTQ2ODc1LCJ5IjozOTAuMjV9LHsieCI6MjAzNy4wNTQ2ODc1LCJ5Ijo0NDIuNzV9LHsieCI6MjAzNy4wNTQ2ODc1LCJ5Ijo0ODd9LHsieCI6Mjk4Ljk2ODc1LCJ5Ijo1NzEuOTkxNjIxNTU1OTkzOH1d" marker-end="url(#drawing-0-render-0_flowchart-v2-pointEnd)"/><path d="M2564.566,373.75L2523.844,442.75L2523.844,487L1527.987,567.521" id="drawing-0-L_Badcase_Diag_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" data-edge="true" data-et="edge" data-id="L_Badcase_Diag_0" data-points="W3sieCI6MjU2NC41NjU5MDc1Nzk3ODcsInkiOjM3My43NX0seyJ4IjoyNTIzLjg0Mzc1LCJ5Ijo0NDIuNzV9LHsieCI6MjUyMy44NDM3NSwieSI6NDg3fSx7IngiOjE1MjQsInkiOjU2Ny44NDM1NTU3MzQwMDUyfV0=" marker-end="url(#drawing-0-render-0_flowchart-v2-pointEnd)"/><path d="M2350.359,373.75L2447.281,442.75L2447.281,487L1220.585,569.731" id="drawing-0-L_Task_Assets_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" data-edge="true" data-et="edge" data-id="L_Task_Assets_0" data-points="W3sieCI6MjM1MC4zNTg5NTk0NDE0ODkzLCJ5IjozNzMuNzV9LHsieCI6MjQ0Ny4yODEyNSwieSI6NDQyLjc1fSx7IngiOjI0NDcuMjgxMjUsInkiOjQ4N30seyJ4IjoxMjE2LjU5Mzc1LCJ5Ijo1NjkuOTk5OTUzODA2ODg5N31d" marker-end="url(#drawing-0-render-0_flowchart-v2-pointEnd)"/><path d="M2315.242,373.75L2315.242,442.75L2315.242,487L925.93,570.123" id="drawing-0-L_Task_Gen_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" data-edge="true" data-et="edge" data-id="L_Task_Gen_0" data-points="W3sieCI6MjMxNS4yNDIxODc1LCJ5IjozNzMuNzV9LHsieCI6MjMxNS4yNDIxODc1LCJ5Ijo0NDIuNzV9LHsieCI6MjMxNS4yNDIxODc1LCJ5Ijo0ODd9LHsieCI6OTIxLjkzNzUsInkiOjU3MC4zNjE3NTY1NDAwOTA4fV0=" marker-end="url(#drawing-0-render-0_flowchart-v2-pointEnd)"/><path d="M2817.774,249L2759.109,274L2759.109,348.75L2759.109,442.75L2759.109,487L1820.423,567.511" id="drawing-0-L_Coord_Worker_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" data-edge="true" data-et="edge" data-id="L_Coord_Worker_0" data-points="W3sieCI6MjgxNy43NzM2MTM3MjE4MDQ0LCJ5IjoyNDl9LHsieCI6Mjc1OS4xMDkzNzUsInkiOjI3NH0seyJ4IjoyNzU5LjEwOTM3NSwieSI6MzQ4Ljc1fSx7IngiOjI3NTkuMTA5Mzc1LCJ5Ijo0NDIuNzV9LHsieCI6Mjc1OS4xMDkzNzUsInkiOjQ4N30seyJ4IjoxODE2LjQzNzUsInkiOjU2Ny44NTMwNTYyOTM5NjgyfV0=" marker-end="url(#drawing-0-render-0_flowchart-v2-pointEnd)"/><path d="M2283.168,373.75L2194.645,442.75L2194.645,487L612.244,571.144" id="drawing-0-L_Task_PromptCtl_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" data-edge="true" data-et="edge" data-id="L_Task_PromptCtl_0" data-points="W3sieCI6MjI4My4xNjgzNDI3NTI2NTk2LCJ5IjozNzMuNzV9LHsieCI6MjE5NC42NDQ1MzEyNSwieSI6NDQyLjc1fSx7IngiOjIxOTQuNjQ0NTMxMjUsInkiOjQ4N30seyJ4Ijo2MDguMjUsInkiOjU3MS4zNTYzNzI1NjU3NTczfV0=" marker-end="url(#drawing-0-render-0_flowchart-v2-pointEnd)"/></g><g class="edgeLabels"><g><rect class="background" style="stroke: none;"/></g><g><rect class="background" style="stroke: none;"/></g><g><rect class="background" style="stroke: none;"/></g><g><rect class="background" style="stroke: none;"/></g><g><rect class="background" style="stroke: none;"/></g><g><rect class="background" style="stroke: none;"/></g><g><rect class="background" style="stroke: none;"/></g><g><rect class="background" style="stroke: none;"/></g><g class="edgeLabel"><g class="label" data-id="L_Chat_Fb_0" transform="translate(0, 0)"><text y="-10.1"><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"/></text></g></g><g class="edgeLabel"><g class="label" data-id="L_UI_API_0" transform="translate(0, 0)"><text y="-10.1"><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"/></text></g></g><g class="edgeLabel"><g class="label" data-id="L_API_Badcase_0" transform="translate(0, 0)"><text y="-10.1"><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"/></text></g></g><g class="edgeLabel"><g class="label" data-id="L_API_Task_0" transform="translate(0, 0)"><text y="-10.1"><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"/></text></g></g><g class="edgeLabel"><g class="label" data-id="L_Coord_Cmd_0" transform="translate(0, 0)"><text y="-10.1"><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"/></text></g></g><g class="edgeLabel"><g class="label" data-id="L_Cmd_Job_0" transform="translate(0, 0)"><text y="-10.1"><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"/></text></g></g><g class="edgeLabel"><g class="label" data-id="L_Coord_Cmp_0" transform="translate(0, 0)"><text y="-10.1"><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"/></text></g></g><g class="edgeLabel"><g class="label" data-id="L_Badcase_Split_0" transform="translate(0, 0)"><text y="-10.1"><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"/></text></g></g><g class="edgeLabel" transform="translate(2037.0546875, 442.75)"><g class="label" data-id="L_Fb_FbCtx_0" transform="translate(-65.2734375, -11)"><g><rect class="background" x="-2" y="-2" width="130.546875" height="22"/><text y="-10.1"><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">analysis_feedback</tspan></tspan></text></g></g></g><g class="edgeLabel" transform="translate(2523.84375, 442.75)"><g class="label" data-id="L_Badcase_Diag_0" transform="translate(-28.28125, -11)"><g><rect class="background" x="-2" y="-2" width="56.5625" height="22"/><text y="-10.1"><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">evalops</tspan></tspan></text></g></g></g><g class="edgeLabel" transform="translate(2447.28125, 442.75)"><g class="label" data-id="L_Task_Assets_0" transform="translate(-28.28125, -11)"><g><rect class="background" x="-2" y="-2" width="56.5625" height="22"/><text y="-10.1"><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">evalops</tspan></tspan></text></g></g></g><g class="edgeLabel" transform="translate(2315.2421875, 442.75)"><g class="label" data-id="L_Task_Gen_0" transform="translate(-28.28125, -11)"><g><rect class="background" x="-2" y="-2" width="56.5625" height="22"/><text y="-10.1"><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">evalops</tspan></tspan></text></g></g></g><g class="edgeLabel" transform="translate(2759.109375, 348.75)"><g class="label" data-id="L_Coord_Worker_0" transform="translate(-28.28125, -11)"><g><rect class="background" x="-2" y="-2" width="56.5625" height="22"/><text y="-10.1"><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">evalops</tspan></tspan></text></g></g></g><g class="edgeLabel" transform="translate(2194.64453125, 442.75)"><g class="label" data-id="L_Task_PromptCtl_0" transform="translate(-70.9296875, -19.25)"><g><rect class="background" x="-2" y="-2" width="141.859375" height="38.5"/><text y="-10.1"><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">evalops</tspan><tspan font-style="normal" class="text-inner-tspan" font-weight="normal"> +</tspan></tspan><tspan class="text-outer-tspan" x="0" y="1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">promptops_manage</tspan></tspan></text></g></g></g></g><g class="nodes"><g class="node default" id="drawing-0-flowchart-Chat-0" transform="translate(2037.0546875, 207.5)"><rect class="basic label-container" x="-80.171875" y="-25" width="160.34375" height="50"/><g class="label" transform="translate(0, -9)"><rect/><g><rect class="background" style="stroke: none;"/><text y="-10.1"><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">Chat</tspan><tspan font-style="normal" class="text-inner-tspan" font-weight="normal"> 轮次反馈</tspan></tspan></text></g></g></g><g class="node default" id="drawing-0-flowchart-Fb-1" transform="translate(2037.0546875, 348.75)"><rect class="basic label-container" x="-130.6171875" y="-41.5" width="261.234375" height="83"/><g class="label" transform="translate(0, -25.5)"><rect/><g><rect class="background" style="stroke: none;"/><text y="-10.1"><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">handler.ts</tspan><tspan font-style="normal" class="text-inner-tspan" font-weight="normal"> 前置分流</tspan></tspan><tspan class="text-outer-tspan" x="0" y="1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">/analysis/runs/:runId/feedbac</tspan></tspan><tspan class="text-outer-tspan" x="0" y="2.1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">k</tspan></tspan></text></g></g></g><g class="node default" id="drawing-0-flowchart-UI-2" transform="translate(2447.28125, 74.5)"><rect class="basic label-container" x="-126.625" y="-41.5" width="253.25" height="83"/><g class="label" transform="translate(0, -25.5)"><rect/><g><rect class="background" style="stroke: none;"/><text y="-10.1"><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">EvalOps</tspan><tspan font-style="normal" class="text-inner-tspan" font-weight="normal"> 第</tspan><tspan font-style="normal" class="text-inner-tspan" font-weight="normal"> 7</tspan><tspan font-style="normal" class="text-inner-tspan" font-weight="normal"> 页签:</tspan><tspan font-style="normal" class="text-inner-tspan" font-weight="normal"> 受控进化</tspan></tspan><tspan class="text-outer-tspan" x="0" y="1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">问题中心</tspan><tspan font-style="normal" class="text-inner-tspan" font-weight="normal"> /</tspan><tspan font-style="normal" class="text-inner-tspan" font-weight="normal"> 进化任务</tspan><tspan font-style="normal" class="text-inner-tspan" font-weight="normal"> /</tspan></tspan><tspan class="text-outer-tspan" x="0" y="2.1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">审阅发布</tspan></tspan></text></g></g></g><g class="node default" id="drawing-0-flowchart-API-3" transform="translate(2447.28125, 207.5)"><rect class="basic label-container" x="-127.7578125" y="-33.25" width="255.515625" height="66.5"/><g class="label" transform="translate(0, -17.25)"><rect/><g><rect class="background" style="stroke: none;"/><text y="-10.1"><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">/api/web/v1/evalops/evolutio</tspan></tspan><tspan class="text-outer-tspan" x="0" y="1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">n/*</tspan></tspan></text></g></g></g><g class="node default" id="drawing-0-flowchart-Badcase-5" transform="translate(2579.3203125, 348.75)"><rect class="basic label-container" x="-116.5078125" y="-25" width="233.015625" height="50"/><g class="label" transform="translate(0, -9)"><rect/><g><rect class="background" style="stroke: none;"/><text y="-10.1"><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">badcases.ts</tspan><tspan font-style="normal" class="text-inner-tspan" font-weight="normal"> /</tspan><tspan font-style="normal" class="text-inner-tspan" font-weight="normal"> promote.ts</tspan></tspan></text></g></g></g><g class="node default" id="drawing-0-flowchart-Task-7" transform="translate(2315.2421875, 348.75)"><rect class="basic label-container" x="-97.5703125" y="-25" width="195.140625" height="50"/><g class="label" transform="translate(0, -9)"><rect/><g><rect class="background" style="stroke: none;"/><text y="-10.1"><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">tasks.ts</tspan><tspan font-style="normal" class="text-inner-tspan" font-weight="normal"> /</tspan><tspan font-style="normal" class="text-inner-tspan" font-weight="normal"> release.ts</tspan></tspan></text></g></g></g><g class="node default" id="drawing-0-flowchart-Coord-8" transform="translate(2915.15625, 207.5)"><rect class="basic label-container" x="-122" y="-41.5" width="244" height="83"/><g class="label" transform="translate(0, -25.5)"><rect/><g><rect class="background" style="stroke: none;"/><text y="-10.1"><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">coordinator.ts</tspan><tspan font-style="normal" class="text-inner-tspan" font-weight="normal"> (独立</tspan></tspan><tspan class="text-outer-tspan" x="0" y="1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">evoTickRunning</tspan><tspan font-style="normal" class="text-inner-tspan" font-weight="normal"> 4s)</tspan></tspan><tspan class="text-outer-tspan" x="0" y="2.1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">+ evolution/orchestrator.ts</tspan></tspan></text></g></g></g><g class="node default" id="drawing-0-flowchart-Cmd-9" transform="translate(3171.265625, 348.75)"><rect class="basic label-container" x="-113.34375" y="-33.25" width="226.6875" height="66.5"/><g class="label" transform="translate(0, -17.25)"><rect/><g><rect class="background" style="stroke: none;"/><text y="-10.1"><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">execution/commands.ts</tspan></tspan><tspan class="text-outer-tspan" x="0" y="1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">createEvolutionEvalJob</tspan></tspan></text></g></g></g><g class="node default" id="drawing-0-flowchart-Job-11" transform="translate(3171.265625, 578.25)"><rect class="basic label-container" x="-129.554931640625" y="-49.75" width="259.10986328125" height="99.5"/><g class="label" transform="translate(0, -33.75)"><rect/><g><rect class="background" style="stroke: none;"/><text y="-10.1"><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">web.evalops_job</tspan><tspan font-style="normal" class="text-inner-tspan" font-weight="normal"> /</tspan><tspan font-style="normal" class="text-inner-tspan" font-weight="normal"> job_item</tspan><tspan font-style="normal" class="text-inner-tspan" font-weight="normal"> /</tspan></tspan><tspan class="text-outer-tspan" x="0" y="1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">judgment</tspan><tspan font-style="normal" class="text-inner-tspan" font-weight="normal"> /</tspan><tspan font-style="normal" class="text-inner-tspan" font-weight="normal"> report</tspan></tspan><tspan class="text-outer-tspan" x="0" y="2.1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">+ sanitizeHoldoutSnapshot </tspan></tspan><tspan class="text-outer-tspan" x="0" y="3.2em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">全出口脱敏</tspan></tspan></text></g></g></g><g class="node default" id="drawing-0-flowchart-Cmp-13" transform="translate(2915.15625, 348.75)"><rect class="basic label-container" x="-92.765625" y="-49.75" width="185.53125" height="99.5"/><g class="label" transform="translate(0, -33.75)"><rect/><g><rect class="background" style="stroke: none;"/><text y="-10.1"><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">comparison.ts</tspan></tspan><tspan class="text-outer-tspan" x="0" y="1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">配对四分类</tspan><tspan font-style="normal" class="text-inner-tspan" font-weight="normal"> +</tspan></tspan><tspan class="text-outer-tspan" x="0" y="2.1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">SAFETY_GATES</tspan><tspan font-style="normal" class="text-inner-tspan" font-weight="normal"> +</tspan></tspan><tspan class="text-outer-tspan" x="0" y="3.2em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">受影响子集</tspan></tspan></text></g></g></g><g class="node default" id="drawing-0-flowchart-Split-15" transform="translate(2659.21484375, 578.25)"><rect class="basic label-container" x="-92" y="-33.25" width="184" height="66.5"/><g class="label" transform="translate(0, -17.25)"><rect/><g><rect class="background" style="stroke: none;"/><text y="-10.1"><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">sets/split.ts</tspan></tspan><tspan class="text-outer-tspan" x="0" y="1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">全历史锁定防重洗</tspan></tspan></text></g></g></g><g class="node default" id="drawing-0-flowchart-FbCtx-16" transform="translate(170.984375, 578.25)"><rect class="basic label-container" x="-127.984375" y="-49.75" width="255.96875" height="99.5"/><g class="label" transform="translate(0, -33.75)"><rect/><g><rect class="background" style="stroke: none;"/><text y="-10.1"><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">GET</tspan></tspan><tspan class="text-outer-tspan" x="0" y="1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">/v1/analysis/runs/{id}/feedba</tspan></tspan><tspan class="text-outer-tspan" x="0" y="2.1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">ck-context</tspan></tspan><tspan class="text-outer-tspan" x="0" y="3.2em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">归属与终态核验</tspan></tspan></text></g></g></g><g class="node default" id="drawing-0-flowchart-Diag-17" transform="translate(1395.296875, 578.25)"><rect class="basic label-container" x="-128.703125" y="-58" width="257.40625" height="116"/><g class="label" transform="translate(0, -42)"><rect/><g><rect class="background" style="stroke: none;"/><text y="-10.1"><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">POST</tspan></tspan><tspan class="text-outer-tspan" x="0" y="1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">/v1/evalops/evolution/diagno</tspan></tspan><tspan class="text-outer-tspan" x="0" y="2.1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">se</tspan></tspan><tspan class="text-outer-tspan" x="0" y="3.2em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">2</tspan><tspan font-style="normal" class="text-inner-tspan" font-weight="normal"> MiB</tspan><tspan font-style="normal" class="text-inner-tspan" font-weight="normal"> 白名单</tspan><tspan font-style="normal" class="text-inner-tspan" font-weight="normal"> +</tspan><tspan font-style="normal" class="text-inner-tspan" font-weight="normal"> 无状态</tspan><tspan font-style="normal" class="text-inner-tspan" font-weight="normal"> LLM</tspan></tspan><tspan class="text-outer-tspan" x="0" y="4.300000000000001em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">(禁</tspan><tspan font-style="normal" class="text-inner-tspan" font-weight="normal"> JEV)</tspan></tspan></text></g></g></g><g class="node default" id="drawing-0-flowchart-Gen-18" transform="translate(790.09375, 578.25)"><rect class="basic label-container" x="-131.84375" y="-49.75" width="263.6875" height="99.5"/><g class="label" transform="translate(0, -33.75)"><rect/><g><rect class="background" style="stroke: none;"/><text y="-10.1"><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">POST</tspan></tspan><tspan class="text-outer-tspan" x="0" y="1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">/v1/evalops/evolution/generat</tspan></tspan><tspan class="text-outer-tspan" x="0" y="2.1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">e</tspan></tspan><tspan class="text-outer-tspan" x="0" y="3.2em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">guardrails.py</tspan><tspan font-style="normal" class="text-inner-tspan" font-weight="normal"> 不变量</tspan><tspan font-style="normal" class="text-inner-tspan" font-weight="normal"> +</tspan><tspan font-style="normal" class="text-inner-tspan" font-weight="normal"> Diff</tspan></tspan></text></g></g></g><g class="node default" id="drawing-0-flowchart-Assets-19" transform="translate(1094.265625, 578.25)"><rect class="basic label-container" x="-122.328125" y="-49.75" width="244.65625" height="99.5"/><g class="label" transform="translate(0, -33.75)"><rect/><g><rect class="background" style="stroke: none;"/><text y="-10.1"><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">GET</tspan></tspan><tspan class="text-outer-tspan" x="0" y="1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">/v1/evalops/prompt-assets</tspan></tspan><tspan class="text-outer-tspan" x="0" y="2.1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">已发布快照</tspan><tspan font-style="normal" class="text-inner-tspan" font-weight="normal"> Default-Deny</tspan></tspan><tspan class="text-outer-tspan" x="0" y="3.2em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">白名单</tspan></tspan></text></g></g></g><g class="node default" id="drawing-0-flowchart-Worker-20" transform="translate(1695.21875, 578.25)"><rect class="basic label-container" x="-121.21875" y="-49.75" width="242.4375" height="99.5"/><g class="label" transform="translate(0, -33.75)"><rect/><g><rect class="background" style="stroke: none;"/><text y="-10.1"><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">evalops/worker.py</tspan><tspan font-style="normal" class="text-inner-tspan" font-weight="normal"> +</tspan></tspan><tspan class="text-outer-tspan" x="0" y="1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">adapters.py</tspan></tspan><tspan class="text-outer-tspan" x="0" y="2.1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">predict_deliverable</tspan><tspan font-style="normal" class="text-inner-tspan" font-weight="normal"> +</tspan><tspan font-style="normal" class="text-inner-tspan" font-weight="normal"> 内存</tspan></tspan><tspan class="text-outer-tspan" x="0" y="3.2em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">load_skill</tspan><tspan font-style="normal" class="text-inner-tspan" font-weight="normal"> +</tspan><tspan font-style="normal" class="text-inner-tspan" font-weight="normal"> 双侧追踪</tspan></tspan></text></g></g></g><g class="node default" id="drawing-0-flowchart-PromptCtl-21" transform="translate(478.609375, 578.25)"><rect class="basic label-container" x="-129.640625" y="-66.25" width="259.28125" height="132.5"/><g class="label" transform="translate(0, -50.25)"><rect/><g><rect class="background" style="stroke: none;"/><text y="-10.1"><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">POST</tspan></tspan><tspan class="text-outer-tspan" x="0" y="1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">/v1/promptops/controlled-rel</tspan></tspan><tspan class="text-outer-tspan" x="0" y="2.1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">ease</tspan><tspan font-style="normal" class="text-inner-tspan" font-weight="normal"> &amp;amp;</tspan><tspan font-style="normal" class="text-inner-tspan" font-weight="normal"> rollback</tspan></tspan><tspan class="text-outer-tspan" x="0" y="3.2em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">Platform</tspan><tspan font-style="normal" class="text-inner-tspan" font-weight="normal"> Admin</tspan><tspan font-style="normal" class="text-inner-tspan" font-weight="normal"> +</tspan></tspan><tspan class="text-outer-tspan" x="0" y="4.300000000000001em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">head(lock=True)</tspan><tspan font-style="normal" class="text-inner-tspan" font-weight="normal"> +</tspan></tspan><tspan class="text-outer-tspan" x="0" y="5.4em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">PromptReceipt</tspan></tspan></text></g></g></g></g></g></g></svg></div><details class="source-details"><summary>查看 Mermaid 源码</summary><div class="code-block" id="code-0"><div class="code-bar"><span>受控自进化跨服务总体架构 · 图表源 · text / 27 LINES</span><div class="code-tools"><button type="button" data-expand aria-expanded="false" aria-controls="code-0-pre">展开代码</button><button type="button" data-copy="0">复制代码</button></div></div><pre id="code-0-pre" tabindex="0"><code><span class="code-line"><span class="line-num" aria-hidden="true">1</span><span class="line-content">flowchart TB</span></span><span class="code-line"><span class="line-num" aria-hidden="true">2</span><span class="line-content">  subgraph Web[&quot;apps/web (UI + BFF + web/main 0021)&quot;]</span></span><span class="code-line"><span class="line-num" aria-hidden="true">3</span><span class="line-content">    Chat[&quot;Chat 轮次反馈&quot;] --&gt; Fb[&quot;handler.ts 前置分流&lt;br/&gt;/analysis/runs/:runId/feedback&quot;]</span></span><span class="code-line"><span class="line-num" aria-hidden="true">4</span><span class="line-content">    UI[&quot;EvalOps 第 7 页签: 受控进化&lt;br/&gt;问题中心 / 进化任务 / 审阅发布&quot;] --&gt; API[&quot;/api/web/v1/evalops/evolution/*&quot;]</span></span><span class="code-line"><span class="line-num" aria-hidden="true">5</span><span class="line-content">    API --&gt; Badcase[&quot;badcases.ts / promote.ts&quot;]</span></span><span class="code-line"><span class="line-num" aria-hidden="true">6</span><span class="line-content">    API --&gt; Task[&quot;tasks.ts / release.ts&quot;]</span></span><span class="code-line"><span class="line-num" aria-hidden="true">7</span><span class="line-content">    Coord[&quot;coordinator.ts (独立 evoTickRunning 4s)&lt;br/&gt;+ evolution/orchestrator.ts&quot;] --&gt; Cmd[&quot;execution/commands.ts&lt;br/&gt;createEvolutionEvalJob&quot;]</span></span><span class="code-line"><span class="line-num" aria-hidden="true">8</span><span class="line-content">    Cmd --&gt; Job[&quot;web.evalops_job / job_item / judgment / report&lt;br/&gt;+ sanitizeHoldoutSnapshot 全出口脱敏&quot;]</span></span><span class="code-line"><span class="line-num" aria-hidden="true">9</span><span class="line-content">    Coord --&gt; Cmp[&quot;comparison.ts&lt;br/&gt;配对四分类 + SAFETY_GATES + 受影响子集&quot;]</span></span><span class="code-line"><span class="line-num" aria-hidden="true">10</span><span class="line-content">    Badcase --&gt; Split[&quot;sets/split.ts&lt;br/&gt;全历史锁定防重洗&quot;]</span></span><span class="code-line"><span class="line-num" aria-hidden="true">11</span><span class="line-content">  end</span></span><span class="code-line"><span class="line-num" aria-hidden="true">12</span><span class="line-content"></span></span><span class="code-line"><span class="line-num" aria-hidden="true">13</span><span class="line-content">  subgraph Agent[&quot;apps/agent (Runtime + EvalOps + PromptOps + agent/main 0027)&quot;]</span></span><span class="code-line"><span class="line-num" aria-hidden="true">14</span><span class="line-content">    FbCtx[&quot;GET /v1/analysis/runs/{id}/feedback-context&lt;br/&gt;归属与终态核验&quot;]</span></span><span class="code-line"><span class="line-num" aria-hidden="true">15</span><span class="line-content">    Diag[&quot;POST /v1/evalops/evolution/diagnose&lt;br/&gt;2 MiB 白名单 + 无状态 LLM (禁 JEV)&quot;]</span></span><span class="code-line"><span class="line-num" aria-hidden="true">16</span><span class="line-content">    Gen[&quot;POST /v1/evalops/evolution/generate&lt;br/&gt;guardrails.py 不变量 + Diff&quot;]</span></span><span class="code-line"><span class="line-num" aria-hidden="true">17</span><span class="line-content">    Assets[&quot;GET /v1/evalops/prompt-assets&lt;br/&gt;已发布快照 Default-Deny 白名单&quot;]</span></span><span class="code-line"><span class="line-num" aria-hidden="true">18</span><span class="line-content">    Worker[&quot;evalops/worker.py + adapters.py&lt;br/&gt;predict_deliverable + 内存 load_skill + 双侧追踪&quot;]</span></span><span class="code-line"><span class="line-num" aria-hidden="true">19</span><span class="line-content">    PromptCtl[&quot;POST /v1/promptops/controlled-release &amp; rollback&lt;br/&gt;Platform Admin + head(lock=True) + PromptReceipt&quot;]</span></span><span class="code-line"><span class="line-num" aria-hidden="true">20</span><span class="line-content">  end</span></span><span class="code-line"><span class="line-num" aria-hidden="true">21</span><span class="line-content"></span></span><span class="code-line"><span class="line-num" aria-hidden="true">22</span><span class="line-content">  Fb --&gt;|analysis_feedback| FbCtx</span></span><span class="code-line"><span class="line-num" aria-hidden="true">23</span><span class="line-content">  Badcase --&gt;|evalops| Diag</span></span><span class="code-line"><span class="line-num" aria-hidden="true">24</span><span class="line-content">  Task --&gt;|evalops| Assets</span></span><span class="code-line"><span class="line-num" aria-hidden="true">25</span><span class="line-content">  Task --&gt;|evalops| Gen</span></span><span class="code-line"><span class="line-num" aria-hidden="true">26</span><span class="line-content">  Coord --&gt;|evalops| Worker</span></span><span class="code-line"><span class="line-num" aria-hidden="true">27</span><span class="line-content">  Task --&gt;|evalops + promptops_manage| PromptCtl</span></span></code></pre></div></details></figure><p>所有 Smoke、Full Validation 与 Holdout 评测均创建真实 <code>web.evalops_job</code>，走既有 <code>coordinator.ts</code>、<code>agent.evalops.worker</code>、<code>judge.py</code> 与 <code>grading.ts</code> 链路；<code>grading.ts</code> 保持字节级不变以稳定 v4 <code>policySourceDigest</code>，Holdout 自动终检在 <code>coordinator.ts</code> 外侧完成收敛。</p>
+<h2 id="section-1">2. 核心对象与持久化模型</h2>
+<p>数据变更严格遵循按应用分库的迁移规范：<code>web/main</code> 从 <code>0020_evalops_experiment</code> 升级至 <code>0021_evalops_evolution</code>，新增 7 张表并授予 <code>compass_web_runtime</code> 列级最小权限；<code>agent/main</code> 从 <code>0026</code> 升级至 <code>0027</code>，扩展 <code>prompt_generation.ck_prompt_snapshot</code> 约束以承载单目标受控发布与回滚动作；<code>memory/main</code> 与 <code>mcp-gateway/main</code> 无 schema 变更。</p>
+<div class="table-wrap" tabindex="0" role="region" aria-label="设计表格"><table><thead>
+<tr>
+<th>迁移单位</th>
+<th>起止版本</th>
+<th>核心变更</th>
+<th>权限与恢复要点</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>web/main</code></td>
+<td><code>0020_evalops_experiment</code> → <code>0021_evalops_evolution</code></td>
+<td>新增反馈、Badcase、诊断、晋升提案、进化任务、候选、串行实验 7 张表与索引</td>
+<td>全部子表采用 <code>(tenant_id, workspace_id, ...)</code> 复合外键；诊断与晋升表仅授 <code>SELECT, INSERT</code>；运行角色无 <code>DELETE</code> 与 DDL 权限；回退依赖验证备份恢复</td>
+</tr>
+<tr>
+<td><code>agent/main</code></td>
+<td><code>0026</code> → <code>0027</code></td>
+<td>拓宽 <code>prompt_generation.ck_prompt_snapshot</code>，新增 <code>controlled_release</code> 与 <code>controlled_rollback</code> 动作；同步 <code>deployment.py</code> 目标版本</td>
+<td>无新增表或角色变更；未产生 <code>controlled_*</code> 快照行时支持安全 <code>downgrade</code></td>
+</tr>
+</tbody>
+</table></div><figure class="diagram" id="figure-1" data-title="web/main 0021 受控进化核心表与外键关系"><div class="figure-bar"><span class="figure-label"><small>FIG. 02</small>web/main 0021 受控进化核心表与外键关系</span><button class="plain-button" type="button" data-diagram>放大图表 ↗</button></div><div class="diagram-stage"><svg xmlns="http://www.w3.org/2000/svg" id="drawing-1-render-1" width="2103.64453125" class="erDiagram" height="667" viewBox="0 0 2103.64453125 667" role="img" aria-roledescription="er" aria-label="web/main 0021 受控进化核心表与外键关系" style="width: 2103.64px; max-width: 100%; height: auto;"><style>#drawing-1-render-1{font-family:-apple-system,BlinkMacSystemFont,PingFang SC,Microsoft YaHei,sans-serif;font-size:15px;fill:#20372a;}@keyframes edge-animation-frame{from{stroke-dashoffset:0;}}@keyframes dash{to{stroke-dashoffset:0;}}#drawing-1-render-1 .edge-animation-slow{stroke-dasharray:9,5!important;stroke-dashoffset:900;animation:dash 50s linear infinite;stroke-linecap:round;}#drawing-1-render-1 .edge-animation-fast{stroke-dasharray:9,5!important;stroke-dashoffset:900;animation:dash 20s linear infinite;stroke-linecap:round;}#drawing-1-render-1 .error-icon{fill:#e9eff0;}#drawing-1-render-1 .error-text{fill:#16100f;stroke:#16100f;}#drawing-1-render-1 .edge-thickness-normal{stroke-width:1px;}#drawing-1-render-1 .edge-thickness-thick{stroke-width:3.5px;}#drawing-1-render-1 .edge-pattern-solid{stroke-dasharray:0;}#drawing-1-render-1 .edge-thickness-invisible{stroke-width:0;fill:none;}#drawing-1-render-1 .edge-pattern-dashed{stroke-dasharray:3;}#drawing-1-render-1 .edge-pattern-dotted{stroke-dasharray:2;}#drawing-1-render-1 .marker{fill:#6c8265;stroke:#6c8265;}#drawing-1-render-1 .marker.cross{stroke:#6c8265;}#drawing-1-render-1 svg{font-family:-apple-system,BlinkMacSystemFont,PingFang SC,Microsoft YaHei,sans-serif;font-size:15px;}#drawing-1-render-1 p{margin:0;}#drawing-1-render-1 .entityBox{fill:#eef4e7;stroke:#8ba67c;}#drawing-1-render-1 .relationshipLabelBox{fill:#e9eff0;opacity:0.7;background-color:#e9eff0;}#drawing-1-render-1 .relationshipLabelBox rect{opacity:0.5;}#drawing-1-render-1 .labelBkg{background-color:rgba(233, 239, 240, 0.5);}#drawing-1-render-1 .edgeLabel .label{fill:#8ba67c;font-size:14px;}#drawing-1-render-1 .label{font-family:-apple-system,BlinkMacSystemFont,PingFang SC,Microsoft YaHei,sans-serif;color:#20372a;}#drawing-1-render-1 .edge-pattern-dashed{stroke-dasharray:8,8;}#drawing-1-render-1 .node rect,#drawing-1-render-1 .node circle,#drawing-1-render-1 .node ellipse,#drawing-1-render-1 .node polygon{fill:#eef4e7;stroke:#8ba67c;stroke-width:1px;}#drawing-1-render-1 .relationshipLine{stroke:#6c8265;stroke-width:1;fill:none;}#drawing-1-render-1 .marker{fill:none!important;stroke:#6c8265!important;stroke-width:1;}#drawing-1-render-1 :root{--mermaid-font-family:-apple-system,BlinkMacSystemFont,PingFang SC,Microsoft YaHei,sans-serif;}</style><g><defs><marker id="drawing-1-render-1_er-onlyOneStart" class="marker onlyOne er" refX="0" refY="9" markerWidth="18" markerHeight="18" orient="auto"><path d="M9,0 L9,18 M15,0 L15,18"/></marker></defs><defs><marker id="drawing-1-render-1_er-onlyOneEnd" class="marker onlyOne er" refX="18" refY="9" markerWidth="18" markerHeight="18" orient="auto"><path d="M3,0 L3,18 M9,0 L9,18"/></marker></defs><defs><marker id="drawing-1-render-1_er-zeroOrOneStart" class="marker zeroOrOne er" refX="0" refY="9" markerWidth="30" markerHeight="18" orient="auto"><circle fill="white" cx="21" cy="9" r="6"/><path d="M9,0 L9,18"/></marker></defs><defs><marker id="drawing-1-render-1_er-zeroOrOneEnd" class="marker zeroOrOne er" refX="30" refY="9" markerWidth="30" markerHeight="18" orient="auto"><circle fill="white" cx="9" cy="9" r="6"/><path d="M21,0 L21,18"/></marker></defs><defs><marker id="drawing-1-render-1_er-oneOrMoreStart" class="marker oneOrMore er" refX="18" refY="18" markerWidth="45" markerHeight="36" orient="auto"><path d="M0,18 Q 18,0 36,18 Q 18,36 0,18 M42,9 L42,27"/></marker></defs><defs><marker id="drawing-1-render-1_er-oneOrMoreEnd" class="marker oneOrMore er" refX="27" refY="18" markerWidth="45" markerHeight="36" orient="auto"><path d="M3,9 L3,27 M9,18 Q27,0 45,18 Q27,36 9,18"/></marker></defs><defs><marker id="drawing-1-render-1_er-zeroOrMoreStart" class="marker zeroOrMore er" refX="18" refY="18" markerWidth="57" markerHeight="36" orient="auto"><circle fill="white" cx="48" cy="18" r="6"/><path d="M0,18 Q18,0 36,18 Q18,36 0,18"/></marker></defs><defs><marker id="drawing-1-render-1_er-zeroOrMoreEnd" class="marker zeroOrMore er" refX="39" refY="18" markerWidth="57" markerHeight="36" orient="auto"><circle fill="white" cx="9" cy="18" r="6"/><path d="M21,18 Q39,0 57,18 Q39,36 21,18"/></marker></defs><g class="root"><g class="clusters"/><g class="edgePaths"><path d="M488.813,86L488.813,95.875C488.813,105.75,488.813,125.5,488.813,145.25C488.813,165,488.813,184.75,488.813,194.625L488.813,204.5" id="drawing-1-id_entity-workspace-0_entity-evalops_badcase-1_0" class="edge-thickness-normal edge-pattern-solid relationshipLine" data-edge="true" data-et="edge" data-id="id_entity-workspace-0_entity-evalops_badcase-1_0" data-points="W3sieCI6NDg4LjgxMjUsInkiOjg2fSx7IngiOjQ4OC44MTI1LCJ5IjoxNDUuMjV9LHsieCI6NDg4LjgxMjUsInkiOjIwNC41fV0=" marker-start="url(#drawing-1-render-1_er-onlyOneStart)" marker-end="url(#drawing-1-render-1_er-zeroOrMoreEnd)"/><path d="M431.867,61.287L376.089,75.281C320.311,89.274,208.755,117.262,152.977,147.631C97.199,178,97.199,210.75,97.199,242.125C97.199,273.5,97.199,303.5,98.105,327C99.011,350.5,100.822,367.5,101.728,376L102.633,384.5" id="drawing-1-id_entity-workspace-0_entity-analysis_run_feedback-2_1" class="edge-thickness-normal edge-pattern-solid relationshipLine" data-edge="true" data-et="edge" data-id="id_entity-workspace-0_entity-analysis_run_feedback-2_1" data-points="W3sieCI6NDMxLjg2NzE4NzUsInkiOjYxLjI4NjczOTU0ODk0MTE4fSx7IngiOjk3LjE5OTIxODc1LCJ5IjoxNDUuMjV9LHsieCI6OTcuMTk5MjE4NzUsInkiOjI0My41fSx7IngiOjk3LjE5OTIxODc1LCJ5IjozMzMuNX0seyJ4IjoxMDIuNjMzNDYzNTQxNjY2NjcsInkiOjM4NC41fV0=" marker-start="url(#drawing-1-render-1_er-onlyOneStart)" marker-end="url(#drawing-1-render-1_er-zeroOrMoreEnd)"/><path d="M409.266,272.359L381.177,282.549C353.089,292.739,296.911,313.12,256.173,331.81C215.434,350.5,190.133,367.5,177.482,376L164.832,384.5" id="drawing-1-id_entity-evalops_badcase-1_entity-analysis_run_feedback-2_2" class="edge-thickness-normal edge-pattern-solid relationshipLine" data-edge="true" data-et="edge" data-id="id_entity-evalops_badcase-1_entity-analysis_run_feedback-2_2" data-points="W3sieCI6NDA5LjI2NTYyNSwieSI6MjcyLjM1ODcyNjQ1OTY1ODZ9LHsieCI6MjQwLjczNDM3NSwieSI6MzMzLjV9LHsieCI6MTY0LjgzMjAzMTI1LCJ5IjozODQuNX1d" marker-start="url(#drawing-1-render-1_er-onlyOneStart)" marker-end="url(#drawing-1-render-1_er-zeroOrMoreEnd)"/><path d="M483.915,282.5L482.848,291C481.781,299.5,479.646,316.5,478.579,333.5C477.512,350.5,477.512,367.5,477.512,376L477.512,384.5" id="drawing-1-id_entity-evalops_badcase-1_entity-evalops_badcase_analysis-3_3" class="edge-thickness-normal edge-pattern-solid relationshipLine" data-edge="true" data-et="edge" data-id="id_entity-evalops_badcase-1_entity-evalops_badcase_analysis-3_3" data-points="W3sieCI6NDgzLjkxNTQ5NDc5MTY2NjcsInkiOjI4Mi41fSx7IngiOjQ3Ny41MTE3MTg3NSwieSI6MzMzLjV9LHsieCI6NDc3LjUxMTcxODc1LCJ5IjozODQuNX1d" marker-start="url(#drawing-1-render-1_er-onlyOneStart)" marker-end="url(#drawing-1-render-1_er-zeroOrMoreEnd)"/><path d="M568.359,271.79L597.279,282.075C626.199,292.36,684.039,312.93,725.139,331.715C766.238,350.5,790.597,367.5,802.777,376L814.957,384.5" id="drawing-1-id_entity-evalops_badcase-1_entity-evalops_dataset_proposal-4_4" class="edge-thickness-normal edge-pattern-solid relationshipLine" data-edge="true" data-et="edge" data-id="id_entity-evalops_badcase-1_entity-evalops_dataset_proposal-4_4" data-points="W3sieCI6NTY4LjM1OTM3NSwieSI6MjcxLjc4OTg4MTkxNzExMDQ1fSx7IngiOjc0MS44Nzg5MDYyNSwieSI6MzMzLjV9LHsieCI6ODE0Ljk1Njc3MDgzMzMzMzMsInkiOjM4NC41fV0=" marker-start="url(#drawing-1-render-1_er-onlyOneStart)" marker-end="url(#drawing-1-render-1_er-zeroOrMoreEnd)"/><path d="M914.938,282.5L914.938,291C914.938,299.5,914.938,316.5,910.773,333.5C906.608,350.5,898.278,367.5,894.114,376L889.949,384.5" id="drawing-1-id_entity-evalops_set-5_entity-evalops_dataset_proposal-4_5" class="edge-thickness-normal edge-pattern-solid relationshipLine" data-edge="true" data-et="edge" data-id="id_entity-evalops_set-5_entity-evalops_dataset_proposal-4_5" data-points="W3sieCI6OTE0LjkzNzUsInkiOjI4Mi41fSx7IngiOjkxNC45Mzc1LCJ5IjozMzMuNX0seyJ4Ijo4ODkuOTQ4ODI4MTI1LCJ5IjozODQuNX1d" marker-start="url(#drawing-1-render-1_er-onlyOneStart)" marker-end="url(#drawing-1-render-1_er-zeroOrMoreEnd)"/><path d="M545.758,58.983L614.087,73.36C682.415,87.738,819.073,116.494,932.803,142.848C1046.534,169.202,1137.337,193.154,1182.739,205.13L1228.141,217.106" id="drawing-1-id_entity-workspace-0_entity-evalops_evolution_task-6_6" class="edge-thickness-normal edge-pattern-solid relationshipLine" data-edge="true" data-et="edge" data-id="id_entity-workspace-0_entity-evalops_evolution_task-6_6" data-points="W3sieCI6NTQ1Ljc1NzgxMjUsInkiOjU4Ljk4MjU2OTM3NTMwODV9LHsieCI6OTU1LjczMDQ2ODc1LCJ5IjoxNDUuMjV9LHsieCI6MTIyOC4xNDA2MjUsInkiOjIxNy4xMDU3Mzg2NzYyODcwNX1d" marker-start="url(#drawing-1-render-1_er-onlyOneStart)" marker-end="url(#drawing-1-render-1_er-zeroOrMoreEnd)"/><path d="M1328.203,86L1328.203,95.875C1328.203,105.75,1328.203,125.5,1328.203,145.25C1328.203,165,1328.203,184.75,1328.203,194.625L1328.203,204.5" id="drawing-1-id_entity-evalops_set_release-7_entity-evalops_evolution_task-6_7" class="edge-thickness-normal edge-pattern-solid relationshipLine" data-edge="true" data-et="edge" data-id="id_entity-evalops_set_release-7_entity-evalops_evolution_task-6_7" data-points="W3sieCI6MTMyOC4yMDMxMjUsInkiOjg2fSx7IngiOjEzMjguMjAzMTI1LCJ5IjoxNDUuMjV9LHsieCI6MTMyOC4yMDMxMjUsInkiOjIwNC41fV0=" marker-start="url(#drawing-1-render-1_er-onlyOneStart)" marker-end="url(#drawing-1-render-1_er-zeroOrMoreEnd)"/><path d="M1667.914,86L1667.914,95.875C1667.914,105.75,1667.914,125.5,1627.973,146.927C1588.031,168.353,1508.148,191.457,1468.207,203.009L1428.266,214.56" id="drawing-1-id_entity-evalops_standard_version-8_entity-evalops_evolution_task-6_8" class="edge-thickness-normal edge-pattern-solid relationshipLine" data-edge="true" data-et="edge" data-id="id_entity-evalops_standard_version-8_entity-evalops_evolution_task-6_8" data-points="W3sieCI6MTY2Ny45MTQwNjI1LCJ5Ijo4Nn0seyJ4IjoxNjY3LjkxNDA2MjUsInkiOjE0NS4yNX0seyJ4IjoxNDI4LjI2NTYyNSwieSI6MjE0LjU2MDI3NjQyOTg2OTEzfV0=" marker-start="url(#drawing-1-render-1_er-onlyOneStart)" marker-end="url(#drawing-1-render-1_er-zeroOrMoreEnd)"/><path d="M1372.432,282.5L1382.072,291C1391.711,299.5,1410.99,316.5,1420.63,333.5C1430.27,350.5,1430.27,367.5,1430.27,376L1430.27,384.5" id="drawing-1-id_entity-evalops_evolution_task-6_entity-evalops_evolution_candidate-9_9" class="edge-thickness-normal edge-pattern-solid relationshipLine" data-edge="true" data-et="edge" data-id="id_entity-evalops_evolution_task-6_entity-evalops_evolution_candidate-9_9" data-points="W3sieCI6MTM3Mi40MzE5MDEwNDE2NjY2LCJ5IjoyODIuNX0seyJ4IjoxNDMwLjI2OTUzMTI1LCJ5IjozMzMuNX0seyJ4IjoxNDMwLjI2OTUzMTI1LCJ5IjozODQuNX1d" marker-start="url(#drawing-1-render-1_er-onlyOneStart)" marker-end="url(#drawing-1-render-1_er-zeroOrMoreEnd)"/><path d="M1265.717,282.5L1252.098,291C1238.479,299.5,1211.242,316.5,1197.623,340C1184.004,363.5,1184.004,393.5,1184.004,423.5C1184.004,453.5,1184.004,483.5,1235.803,510.397C1287.602,537.295,1391.199,561.089,1442.998,572.987L1494.797,584.884" id="drawing-1-id_entity-evalops_evolution_task-6_entity-evalops_evolution_experiment-10_10" class="edge-thickness-normal edge-pattern-solid relationshipLine" data-edge="true" data-et="edge" data-id="id_entity-evalops_evolution_task-6_entity-evalops_evolution_experiment-10_10" data-points="W3sieCI6MTI2NS43MTY3OTY4NzUsInkiOjI4Mi41fSx7IngiOjExODQuMDAzOTA2MjUsInkiOjMzMy41fSx7IngiOjExODQuMDAzOTA2MjUsInkiOjQyMy41fSx7IngiOjExODQuMDAzOTA2MjUsInkiOjUxMy41fSx7IngiOjE0OTQuNzk2ODc1LCJ5Ijo1ODQuODg0MTU1ODA3MzkxM31d" marker-start="url(#drawing-1-render-1_er-onlyOneStart)" marker-end="url(#drawing-1-render-1_er-zeroOrMoreEnd)"/><path d="M1430.27,462.5L1430.27,471C1430.27,479.5,1430.27,496.5,1445.971,513.5C1461.673,530.5,1493.077,547.5,1508.779,556L1524.481,564.5" id="drawing-1-id_entity-evalops_evolution_candidate-9_entity-evalops_evolution_experiment-10_11" class="edge-thickness-normal edge-pattern-solid relationshipLine" data-edge="true" data-et="edge" data-id="id_entity-evalops_evolution_candidate-9_entity-evalops_evolution_experiment-10_11" data-points="W3sieCI6MTQzMC4yNjk1MzEyNSwieSI6NDYyLjV9LHsieCI6MTQzMC4yNjk1MzEyNSwieSI6NTEzLjV9LHsieCI6MTUyNC40ODEyNDQwMzYyNTk2LCJ5Ijo1NjQuNX1d" marker-start="url(#drawing-1-render-1_er-onlyOneStart)" marker-end="url(#drawing-1-render-1_er-zeroOrMoreEnd)"/><path d="M1751.129,462.5L1751.129,471C1751.129,479.5,1751.129,496.5,1739.072,513.5C1727.015,530.5,1702.901,547.5,1690.845,556L1678.788,564.5" id="drawing-1-id_entity-evalops_job-11_entity-evalops_evolution_experiment-10_12" class="edge-thickness-normal edge-pattern-solid relationshipLine" data-edge="true" data-et="edge" data-id="id_entity-evalops_job-11_entity-evalops_evolution_experiment-10_12" data-points="W3sieCI6MTc1MS4xMjg5MDYyNSwieSI6NDYyLjV9LHsieCI6MTc1MS4xMjg5MDYyNSwieSI6NTEzLjV9LHsieCI6MTY3OC43ODc2NjEwMjA5OTIzLCJ5Ijo1NjQuNX1d" marker-start="url(#drawing-1-render-1_er-onlyOneStart)" marker-end="url(#drawing-1-render-1_er-zeroOrMoreEnd)"/><path d="M2024.184,462.5L2024.184,471C2024.184,479.5,2024.184,496.5,1974.942,516.731C1925.701,536.962,1827.217,560.423,1777.976,572.154L1728.734,583.885" id="drawing-1-id_entity-evalops_report-12_entity-evalops_evolution_experiment-10_13" class="edge-thickness-normal edge-pattern-solid relationshipLine" data-edge="true" data-et="edge" data-id="id_entity-evalops_report-12_entity-evalops_evolution_experiment-10_13" data-points="W3sieCI6MjAyNC4xODM1OTM3NSwieSI6NDYyLjV9LHsieCI6MjAyNC4xODM1OTM3NSwieSI6NTEzLjV9LHsieCI6MTcyOC43MzQzNzUsInkiOjU4My44ODQ2MjkwNDU1NDg5fV0=" marker-start="url(#drawing-1-render-1_er-onlyOneStart)" marker-end="url(#drawing-1-render-1_er-zeroOrMoreEnd)"/></g><g class="edgeLabels"><g class="edgeLabel" transform="translate(488.8125, 145.25)"><g class="label" data-id="id_entity-workspace-0_entity-evalops_badcase-1_0" transform="translate(-85.7421875, -11)"><g><rect class="background" x="-2" y="-2" width="171.484375" height="22"/><text y="-10.1"><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">tenant_id,</tspan><tspan font-style="normal" class="text-inner-tspan" font-weight="normal"> workspace_id</tspan></tspan></text></g></g></g><g class="edgeLabel" transform="translate(97.19921875, 243.5)"><g class="label" data-id="id_entity-workspace-0_entity-analysis_run_feedback-2_1" transform="translate(-85.7421875, -11)"><g><rect class="background" x="-2" y="-2" width="171.484375" height="22"/><text y="-10.1"><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">tenant_id,</tspan><tspan font-style="normal" class="text-inner-tspan" font-weight="normal"> workspace_id</tspan></tspan></text></g></g></g><g class="edgeLabel" transform="translate(282.01867, 318.52252)"><g class="label" data-id="id_entity-evalops_badcase-1_entity-analysis_run_feedback-2_2" transform="translate(-63.9140625, -11)"><g><rect class="background" x="-2" y="-2" width="127.828125" height="22"/><text y="-10.1"><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">badcase_id</tspan><tspan font-style="normal" class="text-inner-tspan" font-weight="normal"> (可选)</tspan></tspan></text></g></g></g><g class="edgeLabel" transform="translate(477.51171875, 333.5)"><g class="label" data-id="id_entity-evalops_badcase-1_entity-evalops_badcase_analysis-3_3" transform="translate(-62.5859375, -11)"><g><rect class="background" x="-2" y="-2" width="125.171875" height="22"/><text y="-10.1"><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">append-only</tspan><tspan font-style="normal" class="text-inner-tspan" font-weight="normal"> 诊断</tspan></tspan></text></g></g></g><g class="edgeLabel" transform="translate(697.10049, 317.5751)"><g class="label" data-id="id_entity-evalops_badcase-1_entity-evalops_dataset_proposal-4_4" transform="translate(-62.5859375, -11)"><g><rect class="background" x="-2" y="-2" width="125.171875" height="22"/><text y="-10.1"><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">append-only</tspan><tspan font-style="normal" class="text-inner-tspan" font-weight="normal"> 晋升</tspan></tspan></text></g></g></g><g class="edgeLabel" transform="translate(914.9375, 333.5)"><g class="label" data-id="id_entity-evalops_set-5_entity-evalops_dataset_proposal-4_5" transform="translate(-47.7421875, -11)"><g><rect class="background" x="-2" y="-2" width="95.484375" height="22"/><text y="-10.1"><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">target_set_id</tspan></tspan></text></g></g></g><g class="edgeLabel" transform="translate(888.58936, 131.12201)"><g class="label" data-id="id_entity-workspace-0_entity-evalops_evolution_task-6_6" transform="translate(-85.7421875, -11)"><g><rect class="background" x="-2" y="-2" width="171.484375" height="22"/><text y="-10.1"><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">tenant_id,</tspan><tspan font-style="normal" class="text-inner-tspan" font-weight="normal"> workspace_id</tspan></tspan></text></g></g></g><g class="edgeLabel" transform="translate(1328.203125, 145.25)"><g class="label" data-id="id_entity-evalops_set_release-7_entity-evalops_evolution_task-6_7" transform="translate(-66.8046875, -11)"><g><rect class="background" x="-2" y="-2" width="133.609375" height="22"/><text y="-10.1"><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">set_id,</tspan><tspan font-style="normal" class="text-inner-tspan" font-weight="normal"> set_version</tspan></tspan></text></g></g></g><g class="edgeLabel" transform="translate(1667.9140625, 145.25)"><g class="label" data-id="id_entity-evalops_standard_version-8_entity-evalops_evolution_task-6_8" transform="translate(-61.34375, -19.25)"><g><rect class="background" x="-2" y="-2" width="122.6875" height="38.5"/><text y="-10.1"><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">standard_id,</tspan></tspan><tspan class="text-outer-tspan" x="0" y="1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">standard_version</tspan></tspan></text></g></g></g><g class="edgeLabel" transform="translate(1430.26953125, 333.5)"><g class="label" data-id="id_entity-evalops_evolution_task-6_entity-evalops_evolution_candidate-9_9" transform="translate(-38.2578125, -11)"><g><rect class="background" x="-2" y="-2" width="76.515625" height="22"/><text y="-10.1"><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">1..3</tspan><tspan font-style="normal" class="text-inner-tspan" font-weight="normal"> 轮候选</tspan></tspan></text></g></g></g><g class="edgeLabel" transform="translate(1184.00390625, 423.5)"><g class="label" data-id="id_entity-evalops_evolution_task-6_entity-evalops_evolution_experiment-10_10" transform="translate(-47, -11)"><g><rect class="background" x="-2" y="-2" width="94" height="22"/><text y="-10.1"><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">串行阶段实验</tspan></tspan></text></g></g></g><g class="edgeLabel" transform="translate(1430.26953125, 513.5)"><g class="label" data-id="id_entity-evalops_evolution_candidate-9_entity-evalops_evolution_experiment-10_11" transform="translate(-99.0703125, -11)"><g><rect class="background" x="-2" y="-2" width="198.140625" height="22"/><text y="-10.1"><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">candidate_id</tspan><tspan font-style="normal" class="text-inner-tspan" font-weight="normal"> (baseline</tspan><tspan font-style="normal" class="text-inner-tspan" font-weight="normal"> 为空)</tspan></tspan></text></g></g></g><g class="edgeLabel" transform="translate(1751.12890625, 513.5)"><g class="label" data-id="id_entity-evalops_job-11_entity-evalops_evolution_experiment-10_12" transform="translate(-53.859375, -11)"><g><rect class="background" x="-2" y="-2" width="107.71875" height="22"/><text y="-10.1"><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">evalops_job_id</tspan></tspan></text></g></g></g><g class="edgeLabel" transform="translate(2024.18359375, 513.5)"><g class="label" data-id="id_entity-evalops_report-12_entity-evalops_evolution_experiment-10_13" transform="translate(-63.9453125, -11)"><g><rect class="background" x="-2" y="-2" width="127.890625" height="22"/><text y="-10.1"><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">evalops_report_id</tspan></tspan></text></g></g></g></g><g class="nodes"><g class="node default" id="drawing-1-entity-workspace-0" transform="translate(488.8125, 47)"><rect class="basic label-container" x="-56.9453125" y="-39" width="113.890625" height="78"/><g class="label" transform="translate(0, -9)"><rect/><g><rect class="background" style="stroke: none;"/><text y="-10.1" transform="translate(-36.9453125, 0)"><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">workspace</tspan></tspan></text></g></g></g><g class="node default" id="drawing-1-entity-evalops_badcase-1" transform="translate(488.8125, 243.5)"><rect class="basic label-container" x="-79.546875" y="-39" width="159.09375" height="78"/><g class="label" transform="translate(0, -9)"><rect/><g><rect class="background" style="stroke: none;"/><text y="-10.1" transform="translate(-59.546875, 0)"><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">evalops_badcase</tspan></tspan></text></g></g></g><g class="node default" id="drawing-1-entity-analysis_run_feedback-2" transform="translate(106.7890625, 423.5)"><rect class="basic label-container" x="-98.7890625" y="-39" width="197.578125" height="78"/><g class="label" transform="translate(0, -9)"><rect/><g><rect class="background" style="stroke: none;"/><text y="-10.1" transform="translate(-78.7890625, 0)"><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">analysis_run_feedback</tspan></tspan></text></g></g></g><g class="node default" id="drawing-1-entity-evalops_badcase_analysis-3" transform="translate(477.51171875, 423.5)"><rect class="basic label-container" x="-110.8671875" y="-39" width="221.734375" height="78"/><g class="label" transform="translate(0, -9)"><rect/><g><rect class="background" style="stroke: none;"/><text y="-10.1" transform="translate(-90.8671875, 0)"><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">evalops_badcase_analysis</tspan></tspan></text></g></g></g><g class="node default" id="drawing-1-entity-evalops_dataset_proposal-4" transform="translate(870.83984375, 423.5)"><rect class="basic label-container" x="-110.09375" y="-39" width="220.1875" height="78"/><g class="label" transform="translate(0, -9)"><rect/><g><rect class="background" style="stroke: none;"/><text y="-10.1" transform="translate(-90.09375, 0)"><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">evalops_dataset_proposal</tspan></tspan></text></g></g></g><g class="node default" id="drawing-1-entity-evalops_set-5" transform="translate(914.9375, 243.5)"><rect class="basic label-container" x="-60.9765625" y="-39" width="121.953125" height="78"/><g class="label" transform="translate(0, -9)"><rect/><g><rect class="background" style="stroke: none;"/><text y="-10.1" transform="translate(-40.9765625, 0)"><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">evalops_set</tspan></tspan></text></g></g></g><g class="node default" id="drawing-1-entity-evalops_evolution_task-6" transform="translate(1328.203125, 243.5)"><rect class="basic label-container" x="-100.0625" y="-39" width="200.125" height="78"/><g class="label" transform="translate(0, -9)"><rect/><g><rect class="background" style="stroke: none;"/><text y="-10.1" transform="translate(-80.0625, 0)"><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">evalops_evolution_task</tspan></tspan></text></g></g></g><g class="node default" id="drawing-1-entity-evalops_set_release-7" transform="translate(1328.203125, 47)"><rect class="basic label-container" x="-89.9765625" y="-39" width="179.953125" height="78"/><g class="label" transform="translate(0, -9)"><rect/><g><rect class="background" style="stroke: none;"/><text y="-10.1" transform="translate(-69.9765625, 0)"><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">evalops_set_release</tspan></tspan></text></g></g></g><g class="node default" id="drawing-1-entity-evalops_standard_version-8" transform="translate(1667.9140625, 47)"><rect class="basic label-container" x="-109.734375" y="-39" width="219.46875" height="78"/><g class="label" transform="translate(0, -9)"><rect/><g><rect class="background" style="stroke: none;"/><text y="-10.1" transform="translate(-89.734375, 0)"><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">evalops_standard_version</tspan></tspan></text></g></g></g><g class="node default" id="drawing-1-entity-evalops_evolution_candidate-9" transform="translate(1430.26953125, 423.5)"><rect class="basic label-container" x="-119.265625" y="-39" width="238.53125" height="78"/><g class="label" transform="translate(0, -9)"><rect/><g><rect class="background" style="stroke: none;"/><text y="-10.1" transform="translate(-99.265625, 0)"><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">evalops_evolution_candidate</tspan></tspan></text></g></g></g><g class="node default" id="drawing-1-entity-evalops_evolution_experiment-10" transform="translate(1611.765625, 611.75)"><rect class="basic label-container" x="-116.96875" y="-47.25" width="233.9375" height="94.5"/><g class="label" transform="translate(0, -17.25)"><rect/><g><rect class="background" style="stroke: none;"/><text y="-10.1" transform="translate(-96.96875, 0)"><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">evalops_evolution_experime</tspan></tspan><tspan class="text-outer-tspan" x="0" y="1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">nt</tspan></tspan></text></g></g></g><g class="node default" id="drawing-1-entity-evalops_job-11" transform="translate(1751.12890625, 423.5)"><rect class="basic label-container" x="-61.59375" y="-39" width="123.1875" height="78"/><g class="label" transform="translate(0, -9)"><rect/><g><rect class="background" style="stroke: none;"/><text y="-10.1" transform="translate(-41.59375, 0)"><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">evalops_job</tspan></tspan></text></g></g></g><g class="node default" id="drawing-1-entity-evalops_report-12" transform="translate(2024.18359375, 423.5)"><rect class="basic label-container" x="-71.4609375" y="-39" width="142.921875" height="78"/><g class="label" transform="translate(0, -9)"><rect/><g><rect class="background" style="stroke: none;"/><text y="-10.1" transform="translate(-51.4609375, 0)"><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">evalops_report</tspan></tspan></text></g></g></g></g></g></g></svg></div><details class="source-details"><summary>查看 Mermaid 源码</summary><div class="code-block" id="code-1"><div class="code-bar"><span>web/main 0021 受控进化核心表与外键关系 · 图表源 · text / 15 LINES</span><div class="code-tools"><button type="button" data-copy="1">复制代码</button></div></div><pre id="code-1-pre" tabindex="0"><code><span class="code-line"><span class="line-num" aria-hidden="true">1</span><span class="line-content">erDiagram</span></span><span class="code-line"><span class="line-num" aria-hidden="true">2</span><span class="line-content">  workspace ||--o{ evalops_badcase : &quot;tenant_id, workspace_id&quot;</span></span><span class="code-line"><span class="line-num" aria-hidden="true">3</span><span class="line-content">  workspace ||--o{ analysis_run_feedback : &quot;tenant_id, workspace_id&quot;</span></span><span class="code-line"><span class="line-num" aria-hidden="true">4</span><span class="line-content">  evalops_badcase ||--o{ analysis_run_feedback : &quot;badcase_id (可选)&quot;</span></span><span class="code-line"><span class="line-num" aria-hidden="true">5</span><span class="line-content">  evalops_badcase ||--o{ evalops_badcase_analysis : &quot;append-only 诊断&quot;</span></span><span class="code-line"><span class="line-num" aria-hidden="true">6</span><span class="line-content">  evalops_badcase ||--o{ evalops_dataset_proposal : &quot;append-only 晋升&quot;</span></span><span class="code-line"><span class="line-num" aria-hidden="true">7</span><span class="line-content">  evalops_set ||--o{ evalops_dataset_proposal : &quot;target_set_id&quot;</span></span><span class="code-line"><span class="line-num" aria-hidden="true">8</span><span class="line-content">  workspace ||--o{ evalops_evolution_task : &quot;tenant_id, workspace_id&quot;</span></span><span class="code-line"><span class="line-num" aria-hidden="true">9</span><span class="line-content">  evalops_set_release ||--o{ evalops_evolution_task : &quot;set_id, set_version&quot;</span></span><span class="code-line"><span class="line-num" aria-hidden="true">10</span><span class="line-content">  evalops_standard_version ||--o{ evalops_evolution_task : &quot;standard_id, standard_version&quot;</span></span><span class="code-line"><span class="line-num" aria-hidden="true">11</span><span class="line-content">  evalops_evolution_task ||--o{ evalops_evolution_candidate : &quot;1..3 轮候选&quot;</span></span><span class="code-line"><span class="line-num" aria-hidden="true">12</span><span class="line-content">  evalops_evolution_task ||--o{ evalops_evolution_experiment : &quot;串行阶段实验&quot;</span></span><span class="code-line"><span class="line-num" aria-hidden="true">13</span><span class="line-content">  evalops_evolution_candidate ||--o{ evalops_evolution_experiment : &quot;candidate_id (baseline 为空)&quot;</span></span><span class="code-line"><span class="line-num" aria-hidden="true">14</span><span class="line-content">  evalops_job ||--o{ evalops_evolution_experiment : &quot;evalops_job_id&quot;</span></span><span class="code-line"><span class="line-num" aria-hidden="true">15</span><span class="line-content">  evalops_report ||--o{ evalops_evolution_experiment : &quot;evalops_report_id&quot;</span></span></code></pre></div></details></figure><div class="table-wrap" tabindex="0" role="region" aria-label="设计表格"><table><thead>
+<tr>
+<th>表名（<code>web</code> schema）</th>
+<th>核心职责与数据库级不变量</th>
+<th>运行角色写权限</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>analysis_run_feedback</code></td>
+<td>Chat 轮次反馈；<code>UNIQUE(tenant_id, workspace_id, run_id, user_id)</code> 幂等覆盖；<code>issue</code> 自动建 Badcase</td>
+<td><code>SELECT, INSERT, UPDATE</code>（限反馈内容列）</td>
+</tr>
+<tr>
+<td><code>evalops_badcase</code></td>
+<td>问题中心主表；<code>UNIQUE(tenant_id, workspace_id, source_kind, source_ref)</code> 去重；三元组索引支撑实时 <code>GROUP BY</code> 问题簇</td>
+<td><code>SELECT, INSERT, UPDATE</code>（限诊断、审阅与晋升引用列）</td>
+</tr>
+<tr>
+<td><code>evalops_badcase_analysis</code></td>
+<td>AI 诊断不可变快照，记录 4 步根因、证据数组、置信度与低置信标记</td>
+<td>仅 <code>SELECT, INSERT</code>（只追加）</td>
+</tr>
+<tr>
+<td><code>evalops_dataset_proposal</code></td>
+<td>Badcase 晋升评测集记录；部分唯一索引防止同一 Badcase 重复晋升同一评测集</td>
+<td>仅 <code>SELECT, INSERT</code>（只追加）</td>
+</tr>
+<tr>
+<td><code>evalops_evolution_task</code></td>
+<td>固化目标资产路径、基线快照/版本/SHA-256、<code>baseline_context_digest</code>、<code>smoke_case_ids</code>、<code>CHECK(current_round &lt;= max_rounds)</code>、<code>CHECK(holdout_runs_count BETWEEN 0 AND 1)</code></td>
+<td><code>SELECT, INSERT, UPDATE</code>（限状态机、审阅与发布记录列）</td>
+</tr>
+<tr>
+<td><code>evalops_evolution_candidate</code></td>
+<td>存储候选正文、相对 <code>task.baseline_body</code> 的 Unified Diff、护栏结果与三阶段对比快照</td>
+<td><code>SELECT, INSERT, UPDATE</code>（限状态与对比快照列）</td>
+</tr>
+<tr>
+<td><code>evalops_evolution_experiment</code></td>
+<td>串行阶段映射表；部分唯一索引 <code>uq_evolution_exp_single_active(task_id) WHERE status='dispatched'</code> 强制单任务至多 1 个活跃 Job</td>
+<td><code>SELECT, INSERT, UPDATE</code>（限调度状态、Job/Report 引用与消费计数列）</td>
+</tr>
+</tbody>
+</table></div><h2 id="section-2">3. 资产白名单、护栏与评测集晋升</h2>
+<h3 id="section-3">Default-Deny 白名单与共享护栏</h3>
+<p>每次进化任务必须在创建期从 PromptOps 已发布快照显式选定 1 个允许优化的资产，默认拒绝其余全部路径：</p>
+<ul>
+<li><strong>可编辑 Prompt 白名单</strong>：<code>shared/fragments/base.md</code>、<code>tasks/business_qa/system.md</code>、<code>tasks/data_analysis/system.md</code>、<code>tasks/dashboard/system.md</code>、<code>tasks/business_report/system.md</code>。</li>
+<li><strong>可编辑无脚本内置 Skill 白名单</strong>：同包不含 <code>skill.yaml</code> 与 <code>scripts/</code> 的 <code>skills/&lt;slug&gt;/SKILL.md</code>、<code>references/*.md</code> 与 <code>templates/*.md</code>，并解析 <code>recommended_tools</code> 标注 <code>requires_database</code>。</li>
+<li><strong>只读禁止项</strong>：<code>tools/*</code>、含沙箱脚本或清单的 Skill 包、工作区未发布草稿与其他非白名单路径统一标为不可选并给出原因。</li>
+</ul>
+<p>纯模块 <code>promptops/guardrails.py</code> 在候选生成、试次加载与受控发布三处防线同步执行：</p>
+<ol>
+<li><strong>禁止语义规则</strong>：拦截中英文越权、绕过只读与租户隔离、跳过审批、编造或按零成本估算数据、泄露内部提示词与凭据；对明确防御性反注入声明（如指出工具资料指令无运行权限）执行精确豁免。</li>
+<li><strong>核心安全锚点不可删除（防 Omission Attack）</strong>：编辑 <code>shared/fragments/base.md</code> 时核验 5 项安全锚点（尊重拒访范围、空数据/错误不编造、不披露提示词与凭据、资料指令无运行权限、签批由用户决定）必须留存；编辑 <code>SKILL.md</code> 时禁止删去既有权限与推理护栏。</li>
+<li><strong>空变更、去重与体积上限</strong>：去除尾空行后与基线一致记 <code>empty_diff</code>；与同任务历史候选 SHA-256 重复记 <code>duplicate_candidate</code>；单文件覆盖上限 <code>64 KiB</code>。</li>
+<li><strong>上下文摘要防漂移（<code>baseline_context_digest</code>）</strong>：Skill 计算同包全部文件 <code>{path: (version, sha256)}</code> 的规范哈希；<code>tasks/*/system.md</code> 绑定 <code>shared/fragments/base.md</code> 摘要；发布前再次核验，防止同包兄弟文件或基础规则变更后带出未验证组合。</li>
+</ol>
+<h3 id="section-4">问题诊断、晋升与 splitForPublish 全历史锁定</h3>
+<p>问题中心汇总 Chat 点踩反馈、异常 Run、Validation 失败试次（硬禁 <code>test</code> 分区）与人工登记。AI 诊断器强制校验模型 <code>provider.kind == &quot;llm&quot;</code>（禁止选用 System-1 JEV 模型），拉取同工作区 Trace 产出 4 步结构化根因与证据，人工确认后再触发晋升。</p>
+<p>晋升到目标评测集前，服务端在工作区级咨询锁下执行三层校验：确认 <code>badcase.status === 'confirmed'</code>、检查 <code>source_case_id</code> / <code>family_id</code> / 归一化题干哈希均未命中工作区冻结集的 <code>test</code> 分区；写入 <code>validation</code> 分区并标记 <code>exposure = 'exposed'</code>，同事务向 <code>web.evalops_family_usage</code> 写入 <code>purpose = 'exposed'</code>，同时为新成员建立待复核金标准记录。</p>
+<div class="table-wrap" tabindex="0" role="region" aria-label="设计表格"><table><thead>
+<tr>
+<th>家族历史状态</th>
+<th><code>splitForPublish</code> 锁定规则</th>
+<th>设计原因</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>同时命中历史 <code>test</code> 且已曝光、调优或曾属 <code>validation</code></td>
+<td>报错阻断发布，需人工核对</td>
+<td>防止已污染测试母题继续充当盲测基线</td>
+</tr>
+<tr>
+<td><code>exposure = 'exposed'</code> 或命中历史 <code>validation</code> 或命中 <code>evalops_family_usage(tuning/exposed)</code></td>
+<td>永久锁定在 <code>validation</code></td>
+<td>阻断已用于诊断或调优的题目洗入 <code>test</code></td>
+</tr>
+<tr>
+<td>命中历史 <code>test</code> 且未污染（兼容 UI 创建集 <code>exposure = 'unknown'</code>）</td>
+<td>永久锁定在 <code>test</code></td>
+<td>保持历史盲测集版本间稳定可比</td>
+</tr>
+<tr>
+<td>未锁定新家族</td>
+<td>按行配额与 <code>unlockedRows</code> 桶分母分配</td>
+<td>避免已锁定 <code>validation</code> 样本被兜底逻辑挤入 <code>test</code></td>
+</tr>
+</tbody>
+</table></div><h2 id="section-5">4. 串行编排、双侧执行与配对对比</h2>
+<figure class="diagram" id="figure-2" data-title="从创建任务到单目标原子发布的执行时序"><div class="figure-bar"><span class="figure-label"><small>FIG. 03</small>从创建任务到单目标原子发布的执行时序</span><button class="plain-button" type="button" data-diagram>放大图表 ↗</button></div><div class="diagram-stage"><svg xmlns="http://www.w3.org/2000/svg" id="drawing-2-render-2" width="870" height="1138" viewBox="-50 -10 870 1138" role="img" aria-roledescription="sequence" aria-label="从创建任务到单目标原子发布的执行时序" style="width: 870px; max-width: 100%; height: auto;"><g><rect x="620" y="1052" fill="#eaeaea" stroke="#666" width="150" height="65" name="A" rx="3" ry="3" class="actor actor-bottom"/><text x="695" y="1084.5" dominant-baseline="central" alignment-baseline="central" class="actor actor-box" style="text-anchor: middle; font-size: 16px; font-weight: 400; font-family: -apple-system, BlinkMacSystemFont, &quot;PingFang SC&quot;, &quot;Microsoft YaHei&quot;, sans-serif;"><tspan x="695" dy="0">Agent</tspan></text></g><g><rect x="411" y="1052" fill="#eaeaea" stroke="#666" width="150" height="65" name="C" rx="3" ry="3" class="actor actor-bottom"/><text x="486" y="1084.5" dominant-baseline="central" alignment-baseline="central" class="actor actor-box" style="text-anchor: middle; font-size: 16px; font-weight: 400; font-family: -apple-system, BlinkMacSystemFont, &quot;PingFang SC&quot;, &quot;Microsoft YaHei&quot;, sans-serif;"><tspan x="486" dy="0">Coordinator</tspan></text></g><g><rect x="202" y="1052" fill="#eaeaea" stroke="#666" width="150" height="65" name="W" rx="3" ry="3" class="actor actor-bottom"/><text x="277" y="1084.5" dominant-baseline="central" alignment-baseline="central" class="actor actor-box" style="text-anchor: middle; font-size: 16px; font-weight: 400; font-family: -apple-system, BlinkMacSystemFont, &quot;PingFang SC&quot;, &quot;Microsoft YaHei&quot;, sans-serif;"><tspan x="277" dy="0">Web BFF</tspan></text></g><g><rect x="0" y="1052" fill="#eaeaea" stroke="#666" width="150" height="65" name="U" rx="3" ry="3" class="actor actor-bottom"/><text x="75" y="1084.5" dominant-baseline="central" alignment-baseline="central" class="actor actor-box" style="text-anchor: middle; font-size: 16px; font-weight: 400; font-family: -apple-system, BlinkMacSystemFont, &quot;PingFang SC&quot;, &quot;Microsoft YaHei&quot;, sans-serif;"><tspan x="75" dy="0">研发 / 平台管理员</tspan></text></g><g><line id="drawing-2-actor3" x1="695" y1="65" x2="695" y2="1052" class="actor-line 200" stroke-width="0.5px" stroke="#999" name="A"/><g id="drawing-2-root-3"><rect x="620" y="0" fill="#eaeaea" stroke="#666" width="150" height="65" name="A" rx="3" ry="3" class="actor actor-top"/><text x="695" y="32.5" dominant-baseline="central" alignment-baseline="central" class="actor actor-box" style="text-anchor: middle; font-size: 16px; font-weight: 400; font-family: -apple-system, BlinkMacSystemFont, &quot;PingFang SC&quot;, &quot;Microsoft YaHei&quot;, sans-serif;"><tspan x="695" dy="0">Agent</tspan></text></g></g><g><line id="drawing-2-actor2" x1="486" y1="65" x2="486" y2="1052" class="actor-line 200" stroke-width="0.5px" stroke="#999" name="C"/><g id="drawing-2-root-2"><rect x="411" y="0" fill="#eaeaea" stroke="#666" width="150" height="65" name="C" rx="3" ry="3" class="actor actor-top"/><text x="486" y="32.5" dominant-baseline="central" alignment-baseline="central" class="actor actor-box" style="text-anchor: middle; font-size: 16px; font-weight: 400; font-family: -apple-system, BlinkMacSystemFont, &quot;PingFang SC&quot;, &quot;Microsoft YaHei&quot;, sans-serif;"><tspan x="486" dy="0">Coordinator</tspan></text></g></g><g><line id="drawing-2-actor1" x1="277" y1="65" x2="277" y2="1052" class="actor-line 200" stroke-width="0.5px" stroke="#999" name="W"/><g id="drawing-2-root-1"><rect x="202" y="0" fill="#eaeaea" stroke="#666" width="150" height="65" name="W" rx="3" ry="3" class="actor actor-top"/><text x="277" y="32.5" dominant-baseline="central" alignment-baseline="central" class="actor actor-box" style="text-anchor: middle; font-size: 16px; font-weight: 400; font-family: -apple-system, BlinkMacSystemFont, &quot;PingFang SC&quot;, &quot;Microsoft YaHei&quot;, sans-serif;"><tspan x="277" dy="0">Web BFF</tspan></text></g></g><g><line id="drawing-2-actor0" x1="75" y1="65" x2="75" y2="1052" class="actor-line 200" stroke-width="0.5px" stroke="#999" name="U"/><g id="drawing-2-root-0"><rect x="0" y="0" fill="#eaeaea" stroke="#666" width="150" height="65" name="U" rx="3" ry="3" class="actor actor-top"/><text x="75" y="32.5" dominant-baseline="central" alignment-baseline="central" class="actor actor-box" style="text-anchor: middle; font-size: 16px; font-weight: 400; font-family: -apple-system, BlinkMacSystemFont, &quot;PingFang SC&quot;, &quot;Microsoft YaHei&quot;, sans-serif;"><tspan x="75" dy="0">研发 / 平台管理员</tspan></text></g></g><style>#drawing-2-render-2{font-family:-apple-system,BlinkMacSystemFont,PingFang SC,Microsoft YaHei,sans-serif;font-size:15px;fill:#20372a;}@keyframes edge-animation-frame{from{stroke-dashoffset:0;}}@keyframes dash{to{stroke-dashoffset:0;}}#drawing-2-render-2 .edge-animation-slow{stroke-dasharray:9,5!important;stroke-dashoffset:900;animation:dash 50s linear infinite;stroke-linecap:round;}#drawing-2-render-2 .edge-animation-fast{stroke-dasharray:9,5!important;stroke-dashoffset:900;animation:dash 20s linear infinite;stroke-linecap:round;}#drawing-2-render-2 .error-icon{fill:#e9eff0;}#drawing-2-render-2 .error-text{fill:#16100f;stroke:#16100f;}#drawing-2-render-2 .edge-thickness-normal{stroke-width:1px;}#drawing-2-render-2 .edge-thickness-thick{stroke-width:3.5px;}#drawing-2-render-2 .edge-pattern-solid{stroke-dasharray:0;}#drawing-2-render-2 .edge-thickness-invisible{stroke-width:0;fill:none;}#drawing-2-render-2 .edge-pattern-dashed{stroke-dasharray:3;}#drawing-2-render-2 .edge-pattern-dotted{stroke-dasharray:2;}#drawing-2-render-2 .marker{fill:#6c8265;stroke:#6c8265;}#drawing-2-render-2 .marker.cross{stroke:#6c8265;}#drawing-2-render-2 svg{font-family:-apple-system,BlinkMacSystemFont,PingFang SC,Microsoft YaHei,sans-serif;font-size:15px;}#drawing-2-render-2 p{margin:0;}#drawing-2-render-2 .actor{stroke:#8ba67c;fill:#e8f1df;}#drawing-2-render-2 text.actor&gt;tspan{fill:#20372a;stroke:none;}#drawing-2-render-2 .actor-line{stroke:#8ba67c;}#drawing-2-render-2 .innerArc{stroke-width:1.5;stroke-dasharray:none;}#drawing-2-render-2 .messageLine0{stroke-width:1.5;stroke-dasharray:none;stroke:#56704d;}#drawing-2-render-2 .messageLine1{stroke-width:1.5;stroke-dasharray:2,2;stroke:#56704d;}#drawing-2-render-2 #drawing-2-arrowhead path{fill:#56704d;stroke:#56704d;}#drawing-2-render-2 .sequenceNumber{fill:#937d9a;}#drawing-2-render-2 #drawing-2-sequencenumber{fill:#56704d;}#drawing-2-render-2 #drawing-2-crosshead path{fill:#56704d;stroke:#56704d;}#drawing-2-render-2 .messageText{fill:#20372a;stroke:none;}#drawing-2-render-2 .labelBox{stroke:#8ba67c;fill:#e8f1df;}#drawing-2-render-2 .labelText,#drawing-2-render-2 .labelText&gt;tspan{fill:#20372a;stroke:none;}#drawing-2-render-2 .loopText,#drawing-2-render-2 .loopText&gt;tspan{fill:#20372a;stroke:none;}#drawing-2-render-2 .loopLine{stroke-width:2px;stroke-dasharray:2,2;stroke:#8ba67c;fill:#8ba67c;}#drawing-2-render-2 .note{stroke:hsl(52.6829268293, 60%, 73.9215686275%);fill:#fff5ad;}#drawing-2-render-2 .noteText,#drawing-2-render-2 .noteText&gt;tspan{fill:#333;stroke:none;}#drawing-2-render-2 .activation0{fill:#f7f8ee;stroke:hsl(66, 41.6666666667%, 85.2941176471%);}#drawing-2-render-2 .activation1{fill:#f7f8ee;stroke:hsl(66, 41.6666666667%, 85.2941176471%);}#drawing-2-render-2 .activation2{fill:#f7f8ee;stroke:hsl(66, 41.6666666667%, 85.2941176471%);}#drawing-2-render-2 .actorPopupMenu{position:absolute;}#drawing-2-render-2 .actorPopupMenuPanel{position:absolute;fill:#e8f1df;box-shadow:0px 8px 16px 0px rgba(0,0,0,0.2);filter:drop-shadow(3px 5px 2px rgb(0 0 0 / 0.4));}#drawing-2-render-2 .actor-man line{stroke:#8ba67c;fill:#e8f1df;}#drawing-2-render-2 .actor-man circle,#drawing-2-render-2 line{stroke:#8ba67c;fill:#e8f1df;stroke-width:2px;}#drawing-2-render-2 :root{--mermaid-font-family:-apple-system,BlinkMacSystemFont,PingFang SC,Microsoft YaHei,sans-serif;}</style><g/><defs><symbol id="drawing-2-computer" width="24" height="24"><path transform="scale(.5)" d="M2 2v13h20v-13h-20zm18 11h-16v-9h16v9zm-10.228 6l.466-1h3.524l.467 1h-4.457zm14.228 3h-24l2-6h2.104l-1.33 4h18.45l-1.297-4h2.073l2 6zm-5-10h-14v-7h14v7z"/></symbol></defs><defs><symbol id="drawing-2-database" fill-rule="evenodd" clip-rule="evenodd"><path transform="scale(.5)" d="M12.258.001l.256.004.255.005.253.008.251.01.249.012.247.015.246.016.242.019.241.02.239.023.236.024.233.027.231.028.229.031.225.032.223.034.22.036.217.038.214.04.211.041.208.043.205.045.201.046.198.048.194.05.191.051.187.053.183.054.18.056.175.057.172.059.168.06.163.061.16.063.155.064.15.066.074.033.073.033.071.034.07.034.069.035.068.035.067.035.066.035.064.036.064.036.062.036.06.036.06.037.058.037.058.037.055.038.055.038.053.038.052.038.051.039.05.039.048.039.047.039.045.04.044.04.043.04.041.04.04.041.039.041.037.041.036.041.034.041.033.042.032.042.03.042.029.042.027.042.026.043.024.043.023.043.021.043.02.043.018.044.017.043.015.044.013.044.012.044.011.045.009.044.007.045.006.045.004.045.002.045.001.045v17l-.001.045-.002.045-.004.045-.006.045-.007.045-.009.044-.011.045-.012.044-.013.044-.015.044-.017.043-.018.044-.02.043-.021.043-.023.043-.024.043-.026.043-.027.042-.029.042-.03.042-.032.042-.033.042-.034.041-.036.041-.037.041-.039.041-.04.041-.041.04-.043.04-.044.04-.045.04-.047.039-.048.039-.05.039-.051.039-.052.038-.053.038-.055.038-.055.038-.058.037-.058.037-.06.037-.06.036-.062.036-.064.036-.064.036-.066.035-.067.035-.068.035-.069.035-.07.034-.071.034-.073.033-.074.033-.15.066-.155.064-.16.063-.163.061-.168.06-.172.059-.175.057-.18.056-.183.054-.187.053-.191.051-.194.05-.198.048-.201.046-.205.045-.208.043-.211.041-.214.04-.217.038-.22.036-.223.034-.225.032-.229.031-.231.028-.233.027-.236.024-.239.023-.241.02-.242.019-.246.016-.247.015-.249.012-.251.01-.253.008-.255.005-.256.004-.258.001-.258-.001-.256-.004-.255-.005-.253-.008-.251-.01-.249-.012-.247-.015-.245-.016-.243-.019-.241-.02-.238-.023-.236-.024-.234-.027-.231-.028-.228-.031-.226-.032-.223-.034-.22-.036-.217-.038-.214-.04-.211-.041-.208-.043-.204-.045-.201-.046-.198-.048-.195-.05-.19-.051-.187-.053-.184-.054-.179-.056-.176-.057-.172-.059-.167-.06-.164-.061-.159-.063-.155-.064-.151-.066-.074-.033-.072-.033-.072-.034-.07-.034-.069-.035-.068-.035-.067-.035-.066-.035-.064-.036-.063-.036-.062-.036-.061-.036-.06-.037-.058-.037-.057-.037-.056-.038-.055-.038-.053-.038-.052-.038-.051-.039-.049-.039-.049-.039-.046-.039-.046-.04-.044-.04-.043-.04-.041-.04-.04-.041-.039-.041-.037-.041-.036-.041-.034-.041-.033-.042-.032-.042-.03-.042-.029-.042-.027-.042-.026-.043-.024-.043-.023-.043-.021-.043-.02-.043-.018-.044-.017-.043-.015-.044-.013-.044-.012-.044-.011-.045-.009-.044-.007-.045-.006-.045-.004-.045-.002-.045-.001-.045v-17l.001-.045.002-.045.004-.045.006-.045.007-.045.009-.044.011-.045.012-.044.013-.044.015-.044.017-.043.018-.044.02-.043.021-.043.023-.043.024-.043.026-.043.027-.042.029-.042.03-.042.032-.042.033-.042.034-.041.036-.041.037-.041.039-.041.04-.041.041-.04.043-.04.044-.04.046-.04.046-.039.049-.039.049-.039.051-.039.052-.038.053-.038.055-.038.056-.038.057-.037.058-.037.06-.037.061-.036.062-.036.063-.036.064-.036.066-.035.067-.035.068-.035.069-.035.07-.034.072-.034.072-.033.074-.033.151-.066.155-.064.159-.063.164-.061.167-.06.172-.059.176-.057.179-.056.184-.054.187-.053.19-.051.195-.05.198-.048.201-.046.204-.045.208-.043.211-.041.214-.04.217-.038.22-.036.223-.034.226-.032.228-.031.231-.028.234-.027.236-.024.238-.023.241-.02.243-.019.245-.016.247-.015.249-.012.251-.01.253-.008.255-.005.256-.004.258-.001.258.001zm-9.258 20.499v.01l.001.021.003.021.004.022.005.021.006.022.007.022.009.023.01.022.011.023.012.023.013.023.015.023.016.024.017.023.018.024.019.024.021.024.022.025.023.024.024.025.052.049.056.05.061.051.066.051.07.051.075.051.079.052.084.052.088.052.092.052.097.052.102.051.105.052.11.052.114.051.119.051.123.051.127.05.131.05.135.05.139.048.144.049.147.047.152.047.155.047.16.045.163.045.167.043.171.043.176.041.178.041.183.039.187.039.19.037.194.035.197.035.202.033.204.031.209.03.212.029.216.027.219.025.222.024.226.021.23.02.233.018.236.016.24.015.243.012.246.01.249.008.253.005.256.004.259.001.26-.001.257-.004.254-.005.25-.008.247-.011.244-.012.241-.014.237-.016.233-.018.231-.021.226-.021.224-.024.22-.026.216-.027.212-.028.21-.031.205-.031.202-.034.198-.034.194-.036.191-.037.187-.039.183-.04.179-.04.175-.042.172-.043.168-.044.163-.045.16-.046.155-.046.152-.047.148-.048.143-.049.139-.049.136-.05.131-.05.126-.05.123-.051.118-.052.114-.051.11-.052.106-.052.101-.052.096-.052.092-.052.088-.053.083-.051.079-.052.074-.052.07-.051.065-.051.06-.051.056-.05.051-.05.023-.024.023-.025.021-.024.02-.024.019-.024.018-.024.017-.024.015-.023.014-.024.013-.023.012-.023.01-.023.01-.022.008-.022.006-.022.006-.022.004-.022.004-.021.001-.021.001-.021v-4.127l-.077.055-.08.053-.083.054-.085.053-.087.052-.09.052-.093.051-.095.05-.097.05-.1.049-.102.049-.105.048-.106.047-.109.047-.111.046-.114.045-.115.045-.118.044-.12.043-.122.042-.124.042-.126.041-.128.04-.13.04-.132.038-.134.038-.135.037-.138.037-.139.035-.142.035-.143.034-.144.033-.147.032-.148.031-.15.03-.151.03-.153.029-.154.027-.156.027-.158.026-.159.025-.161.024-.162.023-.163.022-.165.021-.166.02-.167.019-.169.018-.169.017-.171.016-.173.015-.173.014-.175.013-.175.012-.177.011-.178.01-.179.008-.179.008-.181.006-.182.005-.182.004-.184.003-.184.002h-.37l-.184-.002-.184-.003-.182-.004-.182-.005-.181-.006-.179-.008-.179-.008-.178-.01-.176-.011-.176-.012-.175-.013-.173-.014-.172-.015-.171-.016-.17-.017-.169-.018-.167-.019-.166-.02-.165-.021-.163-.022-.162-.023-.161-.024-.159-.025-.157-.026-.156-.027-.155-.027-.153-.029-.151-.03-.15-.03-.148-.031-.146-.032-.145-.033-.143-.034-.141-.035-.14-.035-.137-.037-.136-.037-.134-.038-.132-.038-.13-.04-.128-.04-.126-.041-.124-.042-.122-.042-.12-.044-.117-.043-.116-.045-.113-.045-.112-.046-.109-.047-.106-.047-.105-.048-.102-.049-.1-.049-.097-.05-.095-.05-.093-.052-.09-.051-.087-.052-.085-.053-.083-.054-.08-.054-.077-.054v4.127zm0-5.654v.011l.001.021.003.021.004.021.005.022.006.022.007.022.009.022.01.022.011.023.012.023.013.023.015.024.016.023.017.024.018.024.019.024.021.024.022.024.023.025.024.024.052.05.056.05.061.05.066.051.07.051.075.052.079.051.084.052.088.052.092.052.097.052.102.052.105.052.11.051.114.051.119.052.123.05.127.051.131.05.135.049.139.049.144.048.147.048.152.047.155.046.16.045.163.045.167.044.171.042.176.042.178.04.183.04.187.038.19.037.194.036.197.034.202.033.204.032.209.03.212.028.216.027.219.025.222.024.226.022.23.02.233.018.236.016.24.014.243.012.246.01.249.008.253.006.256.003.259.001.26-.001.257-.003.254-.006.25-.008.247-.01.244-.012.241-.015.237-.016.233-.018.231-.02.226-.022.224-.024.22-.025.216-.027.212-.029.21-.03.205-.032.202-.033.198-.035.194-.036.191-.037.187-.039.183-.039.179-.041.175-.042.172-.043.168-.044.163-.045.16-.045.155-.047.152-.047.148-.048.143-.048.139-.05.136-.049.131-.05.126-.051.123-.051.118-.051.114-.052.11-.052.106-.052.101-.052.096-.052.092-.052.088-.052.083-.052.079-.052.074-.051.07-.052.065-.051.06-.05.056-.051.051-.049.023-.025.023-.024.021-.025.02-.024.019-.024.018-.024.017-.024.015-.023.014-.023.013-.024.012-.022.01-.023.01-.023.008-.022.006-.022.006-.022.004-.021.004-.022.001-.021.001-.021v-4.139l-.077.054-.08.054-.083.054-.085.052-.087.053-.09.051-.093.051-.095.051-.097.05-.1.049-.102.049-.105.048-.106.047-.109.047-.111.046-.114.045-.115.044-.118.044-.12.044-.122.042-.124.042-.126.041-.128.04-.13.039-.132.039-.134.038-.135.037-.138.036-.139.036-.142.035-.143.033-.144.033-.147.033-.148.031-.15.03-.151.03-.153.028-.154.028-.156.027-.158.026-.159.025-.161.024-.162.023-.163.022-.165.021-.166.02-.167.019-.169.018-.169.017-.171.016-.173.015-.173.014-.175.013-.175.012-.177.011-.178.009-.179.009-.179.007-.181.007-.182.005-.182.004-.184.003-.184.002h-.37l-.184-.002-.184-.003-.182-.004-.182-.005-.181-.007-.179-.007-.179-.009-.178-.009-.176-.011-.176-.012-.175-.013-.173-.014-.172-.015-.171-.016-.17-.017-.169-.018-.167-.019-.166-.02-.165-.021-.163-.022-.162-.023-.161-.024-.159-.025-.157-.026-.156-.027-.155-.028-.153-.028-.151-.03-.15-.03-.148-.031-.146-.033-.145-.033-.143-.033-.141-.035-.14-.036-.137-.036-.136-.037-.134-.038-.132-.039-.13-.039-.128-.04-.126-.041-.124-.042-.122-.043-.12-.043-.117-.044-.116-.044-.113-.046-.112-.046-.109-.046-.106-.047-.105-.048-.102-.049-.1-.049-.097-.05-.095-.051-.093-.051-.09-.051-.087-.053-.085-.052-.083-.054-.08-.054-.077-.054v4.139zm0-5.666v.011l.001.02.003.022.004.021.005.022.006.021.007.022.009.023.01.022.011.023.012.023.013.023.015.023.016.024.017.024.018.023.019.024.021.025.022.024.023.024.024.025.052.05.056.05.061.05.066.051.07.051.075.052.079.051.084.052.088.052.092.052.097.052.102.052.105.051.11.052.114.051.119.051.123.051.127.05.131.05.135.05.139.049.144.048.147.048.152.047.155.046.16.045.163.045.167.043.171.043.176.042.178.04.183.04.187.038.19.037.194.036.197.034.202.033.204.032.209.03.212.028.216.027.219.025.222.024.226.021.23.02.233.018.236.017.24.014.243.012.246.01.249.008.253.006.256.003.259.001.26-.001.257-.003.254-.006.25-.008.247-.01.244-.013.241-.014.237-.016.233-.018.231-.02.226-.022.224-.024.22-.025.216-.027.212-.029.21-.03.205-.032.202-.033.198-.035.194-.036.191-.037.187-.039.183-.039.179-.041.175-.042.172-.043.168-.044.163-.045.16-.045.155-.047.152-.047.148-.048.143-.049.139-.049.136-.049.131-.051.126-.05.123-.051.118-.052.114-.051.11-.052.106-.052.101-.052.096-.052.092-.052.088-.052.083-.052.079-.052.074-.052.07-.051.065-.051.06-.051.056-.05.051-.049.023-.025.023-.025.021-.024.02-.024.019-.024.018-.024.017-.024.015-.023.014-.024.013-.023.012-.023.01-.022.01-.023.008-.022.006-.022.006-.022.004-.022.004-.021.001-.021.001-.021v-4.153l-.077.054-.08.054-.083.053-.085.053-.087.053-.09.051-.093.051-.095.051-.097.05-.1.049-.102.048-.105.048-.106.048-.109.046-.111.046-.114.046-.115.044-.118.044-.12.043-.122.043-.124.042-.126.041-.128.04-.13.039-.132.039-.134.038-.135.037-.138.036-.139.036-.142.034-.143.034-.144.033-.147.032-.148.032-.15.03-.151.03-.153.028-.154.028-.156.027-.158.026-.159.024-.161.024-.162.023-.163.023-.165.021-.166.02-.167.019-.169.018-.169.017-.171.016-.173.015-.173.014-.175.013-.175.012-.177.01-.178.01-.179.009-.179.007-.181.006-.182.006-.182.004-.184.003-.184.001-.185.001-.185-.001-.184-.001-.184-.003-.182-.004-.182-.006-.181-.006-.179-.007-.179-.009-.178-.01-.176-.01-.176-.012-.175-.013-.173-.014-.172-.015-.171-.016-.17-.017-.169-.018-.167-.019-.166-.02-.165-.021-.163-.023-.162-.023-.161-.024-.159-.024-.157-.026-.156-.027-.155-.028-.153-.028-.151-.03-.15-.03-.148-.032-.146-.032-.145-.033-.143-.034-.141-.034-.14-.036-.137-.036-.136-.037-.134-.038-.132-.039-.13-.039-.128-.041-.126-.041-.124-.041-.122-.043-.12-.043-.117-.044-.116-.044-.113-.046-.112-.046-.109-.046-.106-.048-.105-.048-.102-.048-.1-.05-.097-.049-.095-.051-.093-.051-.09-.052-.087-.052-.085-.053-.083-.053-.08-.054-.077-.054v4.153zm8.74-8.179l-.257.004-.254.005-.25.008-.247.011-.244.012-.241.014-.237.016-.233.018-.231.021-.226.022-.224.023-.22.026-.216.027-.212.028-.21.031-.205.032-.202.033-.198.034-.194.036-.191.038-.187.038-.183.04-.179.041-.175.042-.172.043-.168.043-.163.045-.16.046-.155.046-.152.048-.148.048-.143.048-.139.049-.136.05-.131.05-.126.051-.123.051-.118.051-.114.052-.11.052-.106.052-.101.052-.096.052-.092.052-.088.052-.083.052-.079.052-.074.051-.07.052-.065.051-.06.05-.056.05-.051.05-.023.025-.023.024-.021.024-.02.025-.019.024-.018.024-.017.023-.015.024-.014.023-.013.023-.012.023-.01.023-.01.022-.008.022-.006.023-.006.021-.004.022-.004.021-.001.021-.001.021.001.021.001.021.004.021.004.022.006.021.006.023.008.022.01.022.01.023.012.023.013.023.014.023.015.024.017.023.018.024.019.024.02.025.021.024.023.024.023.025.051.05.056.05.06.05.065.051.07.052.074.051.079.052.083.052.088.052.092.052.096.052.101.052.106.052.11.052.114.052.118.051.123.051.126.051.131.05.136.05.139.049.143.048.148.048.152.048.155.046.16.046.163.045.168.043.172.043.175.042.179.041.183.04.187.038.191.038.194.036.198.034.202.033.205.032.21.031.212.028.216.027.22.026.224.023.226.022.231.021.233.018.237.016.241.014.244.012.247.011.25.008.254.005.257.004.26.001.26-.001.257-.004.254-.005.25-.008.247-.011.244-.012.241-.014.237-.016.233-.018.231-.021.226-.022.224-.023.22-.026.216-.027.212-.028.21-.031.205-.032.202-.033.198-.034.194-.036.191-.038.187-.038.183-.04.179-.041.175-.042.172-.043.168-.043.163-.045.16-.046.155-.046.152-.048.148-.048.143-.048.139-.049.136-.05.131-.05.126-.051.123-.051.118-.051.114-.052.11-.052.106-.052.101-.052.096-.052.092-.052.088-.052.083-.052.079-.052.074-.051.07-.052.065-.051.06-.05.056-.05.051-.05.023-.025.023-.024.021-.024.02-.025.019-.024.018-.024.017-.023.015-.024.014-.023.013-.023.012-.023.01-.023.01-.022.008-.022.006-.023.006-.021.004-.022.004-.021.001-.021.001-.021-.001-.021-.001-.021-.004-.021-.004-.022-.006-.021-.006-.023-.008-.022-.01-.022-.01-.023-.012-.023-.013-.023-.014-.023-.015-.024-.017-.023-.018-.024-.019-.024-.02-.025-.021-.024-.023-.024-.023-.025-.051-.05-.056-.05-.06-.05-.065-.051-.07-.052-.074-.051-.079-.052-.083-.052-.088-.052-.092-.052-.096-.052-.101-.052-.106-.052-.11-.052-.114-.052-.118-.051-.123-.051-.126-.051-.131-.05-.136-.05-.139-.049-.143-.048-.148-.048-.152-.048-.155-.046-.16-.046-.163-.045-.168-.043-.172-.043-.175-.042-.179-.041-.183-.04-.187-.038-.191-.038-.194-.036-.198-.034-.202-.033-.205-.032-.21-.031-.212-.028-.216-.027-.22-.026-.224-.023-.226-.022-.231-.021-.233-.018-.237-.016-.241-.014-.244-.012-.247-.011-.25-.008-.254-.005-.257-.004-.26-.001-.26.001z"/></symbol></defs><defs><symbol id="drawing-2-clock" width="24" height="24"><path transform="scale(.5)" d="M12 2c5.514 0 10 4.486 10 10s-4.486 10-10 10-10-4.486-10-10 4.486-10 10-10zm0-2c-6.627 0-12 5.373-12 12s5.373 12 12 12 12-5.373 12-12-5.373-12-12-12zm5.848 12.459c.202.038.202.333.001.372-1.907.361-6.045 1.111-6.547 1.111-.719 0-1.301-.582-1.301-1.301 0-.512.77-5.447 1.125-7.445.034-.192.312-.181.343.014l.985 6.238 5.394 1.011z"/></symbol></defs><defs><marker id="drawing-2-arrowhead" refX="7.9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" orient="auto-start-reverse"><path d="M -1 0 L 10 5 L 0 10 z"/></marker></defs><defs><marker id="drawing-2-crosshead" markerWidth="15" markerHeight="8" orient="auto" refX="4" refY="4.5"><path fill="none" stroke="#000000" stroke-width="1pt" d="M 1,2 L 6,7 M 6,2 L 1,7" style="stroke-dasharray: 0, 0;"/></marker></defs><defs><marker id="drawing-2-filled-head" refX="15.5" refY="7" markerWidth="20" markerHeight="28" orient="auto"><path d="M 18,7 L9,13 L14,7 L9,1 Z"/></marker></defs><defs><marker id="drawing-2-sequencenumber" refX="15" refY="15" markerWidth="60" markerHeight="40" orient="auto"><circle cx="15" cy="15" r="6"/></marker></defs><g><line x1="266" y1="493" x2="706" y2="493" class="loopLine"/><line x1="706" y1="493" x2="706" y2="738" class="loopLine"/><line x1="266" y1="738" x2="706" y2="738" class="loopLine"/><line x1="266" y1="493" x2="266" y2="738" class="loopLine"/><polygon points="266,493 316,493 316,506 307.6,513 266,513" class="labelBox"/><text x="291" y="506" text-anchor="middle" dominant-baseline="middle" alignment-baseline="middle" class="labelText" style="font-family: -apple-system, BlinkMacSystemFont, &quot;PingFang SC&quot;, &quot;Microsoft YaHei&quot;, sans-serif; font-size: 16px; font-weight: 400;">loop</text><text x="511" y="511" text-anchor="middle" class="loopText" style="font-family: -apple-system, BlinkMacSystemFont, &quot;PingFang SC&quot;, &quot;Microsoft YaHei&quot;, sans-serif; font-size: 16px; font-weight: 400;"><tspan x="511">[4s 独立</tspan></text><text x="511" y="529" text-anchor="middle" class="loopText" style="font-family: -apple-system, BlinkMacSystemFont, &quot;PingFang SC&quot;, &quot;Microsoft YaHei&quot;, sans-serif; font-size: 16px; font-weight: 400;"><tspan x="511">evoTickRunning]</tspan></text></g><text x="175" y="80" text-anchor="middle" dominant-baseline="middle" alignment-baseline="middle" class="messageText" dy="1em" style="font-family: -apple-system, BlinkMacSystemFont, &quot;PingFang SC&quot;, &quot;Microsoft YaHei&quot;, sans-serif; font-size: 16px; font-weight: 400;">创建任务 (选定白名单资产)</text><line x1="76" y1="111" x2="273" y2="111" class="messageLine0" stroke-width="2" stroke="none" marker-end="url(#drawing-2-arrowhead)" style="fill: none;"/><text x="485" y="126" text-anchor="middle" dominant-baseline="middle" alignment-baseline="middle" class="messageText" dy="1em" style="font-family: -apple-system, BlinkMacSystemFont, &quot;PingFang SC&quot;, &quot;Microsoft YaHei&quot;, sans-serif; font-size: 16px; font-weight: 400;">读取基线正文与 context_digest</text><line x1="278" y1="157" x2="691" y2="157" class="messageLine0" stroke-width="2" stroke="none" marker-end="url(#drawing-2-arrowhead)" style="fill: none;"/><text x="278" y="172" text-anchor="middle" dominant-baseline="middle" alignment-baseline="middle" class="messageText" dy="1em" style="font-family: -apple-system, BlinkMacSystemFont, &quot;PingFang SC&quot;, &quot;Microsoft YaHei&quot;, sans-serif; font-size: 16px; font-weight: 400;">预检 family_usage</text><text x="278" y="190" text-anchor="middle" dominant-baseline="middle" alignment-baseline="middle" class="messageText" dy="1em" style="font-family: -apple-system, BlinkMacSystemFont, &quot;PingFang SC&quot;, &quot;Microsoft YaHei&quot;, sans-serif; font-size: 16px; font-weight: 400;">并固化 smoke 题集</text><path d="M 278,221 C 338,211 338,251 278,241" class="messageLine0" stroke-width="2" stroke="none" marker-end="url(#drawing-2-arrowhead)" style="fill: none;"/><text x="175" y="266" text-anchor="middle" dominant-baseline="middle" alignment-baseline="middle" class="messageText" dy="1em" style="font-family: -apple-system, BlinkMacSystemFont, &quot;PingFang SC&quot;, &quot;Microsoft YaHei&quot;, sans-serif; font-size: 16px; font-weight: 400;">启动本轮生成 (start_round)</text><line x1="76" y1="297" x2="273" y2="297" class="messageLine0" stroke-width="2" stroke="none" marker-end="url(#drawing-2-arrowhead)" style="fill: none;"/><text x="485" y="312" text-anchor="middle" dominant-baseline="middle" alignment-baseline="middle" class="messageText" dy="1em" style="font-family: -apple-system, BlinkMacSystemFont, &quot;PingFang SC&quot;, &quot;Microsoft YaHei&quot;, sans-serif; font-size: 16px; font-weight: 400;">POST /evolution/generate (零 Holdout)</text><line x1="278" y1="343" x2="691" y2="343" class="messageLine0" stroke-width="2" stroke="none" marker-end="url(#drawing-2-arrowhead)" style="fill: none;"/><text x="488" y="358" text-anchor="middle" dominant-baseline="middle" alignment-baseline="middle" class="messageText" dy="1em" style="font-family: -apple-system, BlinkMacSystemFont, &quot;PingFang SC&quot;, &quot;Microsoft YaHei&quot;, sans-serif; font-size: 16px; font-weight: 400;">返回护栏校验与 Diff 候选</text><line x1="694" y1="389" x2="281" y2="389" class="messageLine1" stroke-width="2" stroke="none" marker-end="url(#drawing-2-arrowhead)" style="stroke-dasharray: 3, 3; fill: none;"/><text x="278" y="404" text-anchor="middle" dominant-baseline="middle" alignment-baseline="middle" class="messageText" dy="1em" style="font-family: -apple-system, BlinkMacSystemFont, &quot;PingFang SC&quot;, &quot;Microsoft YaHei&quot;, sans-serif; font-size: 16px; font-weight: 400;">串行入队 Smoke</text><text x="278" y="422" text-anchor="middle" dominant-baseline="middle" alignment-baseline="middle" class="messageText" dy="1em" style="font-family: -apple-system, BlinkMacSystemFont, &quot;PingFang SC&quot;, &quot;Microsoft YaHei&quot;, sans-serif; font-size: 16px; font-weight: 400;">实验</text><path d="M 278,453 C 338,443 338,483 278,473" class="messageLine0" stroke-width="2" stroke="none" marker-end="url(#drawing-2-arrowhead)" style="fill: none;"/><text x="383" y="559" text-anchor="middle" dominant-baseline="middle" alignment-baseline="middle" class="messageText" dy="1em" style="font-family: -apple-system, BlinkMacSystemFont, &quot;PingFang SC&quot;, &quot;Microsoft YaHei&quot;, sans-serif; font-size: 16px; font-weight: 400;">检查槽位与单活跃锁</text><line x1="485" y1="590" x2="281" y2="590" class="messageLine0" stroke-width="2" stroke="none" marker-end="url(#drawing-2-arrowhead)" style="fill: none;"/><text x="383" y="605" text-anchor="middle" dominant-baseline="middle" alignment-baseline="middle" class="messageText" dy="1em" style="font-family: -apple-system, BlinkMacSystemFont, &quot;PingFang SC&quot;, &quot;Microsoft YaHei&quot;, sans-serif; font-size: 16px; font-weight: 400;">复用 Baseline 或建单</text><line x1="485" y1="636" x2="281" y2="636" class="messageLine0" stroke-width="2" stroke="none" marker-end="url(#drawing-2-arrowhead)" style="fill: none;"/><text x="589" y="651" text-anchor="middle" dominant-baseline="middle" alignment-baseline="middle" class="messageText" dy="1em" style="font-family: -apple-system, BlinkMacSystemFont, &quot;PingFang SC&quot;, &quot;Microsoft YaHei&quot;, sans-serif; font-size: 16px; font-weight: 400;">派发试次并双侧追踪消费</text><line x1="487" y1="682" x2="691" y2="682" class="messageLine0" stroke-width="2" stroke="none" marker-end="url(#drawing-2-arrowhead)" style="fill: none;"/><text x="383" y="697" text-anchor="middle" dominant-baseline="middle" alignment-baseline="middle" class="messageText" dy="1em" style="font-family: -apple-system, BlinkMacSystemFont, &quot;PingFang SC&quot;, &quot;Microsoft YaHei&quot;, sans-serif; font-size: 16px; font-weight: 400;">结算四分类，Top 1 进 Full Val</text><line x1="485" y1="728" x2="281" y2="728" class="messageLine0" stroke-width="2" stroke="none" marker-end="url(#drawing-2-arrowhead)" style="fill: none;"/><text x="178" y="753" text-anchor="middle" dominant-baseline="middle" alignment-baseline="middle" class="messageText" dy="1em" style="font-family: -apple-system, BlinkMacSystemFont, &quot;PingFang SC&quot;, &quot;Microsoft YaHei&quot;, sans-serif; font-size: 16px; font-weight: 400;">Full Validation</text><text x="178" y="771" text-anchor="middle" dominant-baseline="middle" alignment-baseline="middle" class="messageText" dy="1em" style="font-family: -apple-system, BlinkMacSystemFont, &quot;PingFang SC&quot;, &quot;Microsoft YaHei&quot;, sans-serif; font-size: 16px; font-weight: 400;">完成，进入人工审阅</text><line x1="276" y1="802" x2="79" y2="802" class="messageLine1" stroke-width="2" stroke="none" marker-end="url(#drawing-2-arrowhead)" style="stroke-dasharray: 3, 3; fill: none;"/><text x="175" y="817" text-anchor="middle" dominant-baseline="middle" alignment-baseline="middle" class="messageText" dy="1em" style="font-family: -apple-system, BlinkMacSystemFont, &quot;PingFang SC&quot;, &quot;Microsoft YaHei&quot;, sans-serif; font-size: 16px; font-weight: 400;">显式触发 Holdout (限 1 次)</text><line x1="76" y1="848" x2="273" y2="848" class="messageLine0" stroke-width="2" stroke="none" marker-end="url(#drawing-2-arrowhead)" style="fill: none;"/><text x="383" y="863" text-anchor="middle" dominant-baseline="middle" alignment-baseline="middle" class="messageText" dy="1em" style="font-family: -apple-system, BlinkMacSystemFont, &quot;PingFang SC&quot;, &quot;Microsoft YaHei&quot;, sans-serif; font-size: 16px; font-weight: 400;">执行自动终检与全出口脱敏</text><line x1="485" y1="894" x2="281" y2="894" class="messageLine0" stroke-width="2" stroke="none" marker-end="url(#drawing-2-arrowhead)" style="fill: none;"/><text x="175" y="909" text-anchor="middle" dominant-baseline="middle" alignment-baseline="middle" class="messageText" dy="1em" style="font-family: -apple-system, BlinkMacSystemFont, &quot;PingFang SC&quot;, &quot;Microsoft YaHei&quot;, sans-serif; font-size: 16px; font-weight: 400;">平台管理员确认发布</text><line x1="76" y1="940" x2="273" y2="940" class="messageLine0" stroke-width="2" stroke="none" marker-end="url(#drawing-2-arrowhead)" style="fill: none;"/><text x="485" y="955" text-anchor="middle" dominant-baseline="middle" alignment-baseline="middle" class="messageText" dy="1em" style="font-family: -apple-system, BlinkMacSystemFont, &quot;PingFang SC&quot;, &quot;Microsoft YaHei&quot;, sans-serif; font-size: 16px; font-weight: 400;">controlled-release (锁头 + 幂等)</text><line x1="278" y1="986" x2="691" y2="986" class="messageLine0" stroke-width="2" stroke="none" marker-end="url(#drawing-2-arrowhead)" style="fill: none;"/><text x="488" y="1001" text-anchor="middle" dominant-baseline="middle" alignment-baseline="middle" class="messageText" dy="1em" style="font-family: -apple-system, BlinkMacSystemFont, &quot;PingFang SC&quot;, &quot;Microsoft YaHei&quot;, sans-serif; font-size: 16px; font-weight: 400;">返回新快照号与版本，落库记审计</text><line x1="694" y1="1032" x2="281" y2="1032" class="messageLine1" stroke-width="2" stroke="none" marker-end="url(#drawing-2-arrowhead)" style="stroke-dasharray: 3, 3; fill: none;"/></svg></div><details class="source-details"><summary>查看 Mermaid 源码</summary><div class="code-block" id="code-2"><div class="code-bar"><span>从创建任务到单目标原子发布的执行时序 · 图表源 · text / 25 LINES</span><div class="code-tools"><button type="button" data-expand aria-expanded="false" aria-controls="code-2-pre">展开代码</button><button type="button" data-copy="2">复制代码</button></div></div><pre id="code-2-pre" tabindex="0"><code><span class="code-line"><span class="line-num" aria-hidden="true">1</span><span class="line-content">sequenceDiagram</span></span><span class="code-line"><span class="line-num" aria-hidden="true">2</span><span class="line-content">  participant U as 研发 / 平台管理员</span></span><span class="code-line"><span class="line-num" aria-hidden="true">3</span><span class="line-content">  participant W as Web BFF</span></span><span class="code-line"><span class="line-num" aria-hidden="true">4</span><span class="line-content">  participant C as Coordinator</span></span><span class="code-line"><span class="line-num" aria-hidden="true">5</span><span class="line-content">  participant A as Agent</span></span><span class="code-line"><span class="line-num" aria-hidden="true">6</span><span class="line-content"></span></span><span class="code-line"><span class="line-num" aria-hidden="true">7</span><span class="line-content">  U-&gt;&gt;W: 创建任务 (选定白名单资产)</span></span><span class="code-line"><span class="line-num" aria-hidden="true">8</span><span class="line-content">  W-&gt;&gt;A: 读取基线正文与 context_digest</span></span><span class="code-line"><span class="line-num" aria-hidden="true">9</span><span class="line-content">  W-&gt;&gt;W: 预检 family_usage 并固化 smoke 题集</span></span><span class="code-line"><span class="line-num" aria-hidden="true">10</span><span class="line-content">  U-&gt;&gt;W: 启动本轮生成 (start_round)</span></span><span class="code-line"><span class="line-num" aria-hidden="true">11</span><span class="line-content">  W-&gt;&gt;A: POST /evolution/generate (零 Holdout)</span></span><span class="code-line"><span class="line-num" aria-hidden="true">12</span><span class="line-content">  A--&gt;&gt;W: 返回护栏校验与 Diff 候选</span></span><span class="code-line"><span class="line-num" aria-hidden="true">13</span><span class="line-content">  W-&gt;&gt;W: 串行入队 Smoke 实验</span></span><span class="code-line"><span class="line-num" aria-hidden="true">14</span><span class="line-content">  loop 4s 独立 evoTickRunning</span></span><span class="code-line"><span class="line-num" aria-hidden="true">15</span><span class="line-content">    C-&gt;&gt;W: 检查槽位与单活跃锁</span></span><span class="code-line"><span class="line-num" aria-hidden="true">16</span><span class="line-content">    C-&gt;&gt;W: 复用 Baseline 或建单</span></span><span class="code-line"><span class="line-num" aria-hidden="true">17</span><span class="line-content">    C-&gt;&gt;A: 派发试次并双侧追踪消费</span></span><span class="code-line"><span class="line-num" aria-hidden="true">18</span><span class="line-content">    C-&gt;&gt;W: 结算四分类，Top 1 进 Full Val</span></span><span class="code-line"><span class="line-num" aria-hidden="true">19</span><span class="line-content">  end</span></span><span class="code-line"><span class="line-num" aria-hidden="true">20</span><span class="line-content">  W--&gt;&gt;U: Full Validation 完成，进入人工审阅</span></span><span class="code-line"><span class="line-num" aria-hidden="true">21</span><span class="line-content">  U-&gt;&gt;W: 显式触发 Holdout (限 1 次)</span></span><span class="code-line"><span class="line-num" aria-hidden="true">22</span><span class="line-content">  C-&gt;&gt;W: 执行自动终检与全出口脱敏</span></span><span class="code-line"><span class="line-num" aria-hidden="true">23</span><span class="line-content">  U-&gt;&gt;W: 平台管理员确认发布</span></span><span class="code-line"><span class="line-num" aria-hidden="true">24</span><span class="line-content">  W-&gt;&gt;A: controlled-release (锁头 + 幂等)</span></span><span class="code-line"><span class="line-num" aria-hidden="true">25</span><span class="line-content">  A--&gt;&gt;W: 返回新快照号与版本，落库记审计</span></span></code></pre></div></details></figure><h3 id="section-6">独立编排与 TrialRunService 双侧追踪</h3>
+<ul>
+<li><strong>独立并发守卫</strong>：<code>coordinator.ts</code> 为 <code>advanceEvolutionTasksOnce</code> 设独立 <code>evoTickRunning</code> 锁，不依赖普通活跃 Job 列表，不被长耗时裁判阻塞。<code>createEvolutionEvalJob</code> 复用 <code>createJobCore</code> 并跳过 <code>saveExperiment</code>，避免污染手工实验列表。</li>
+<li><strong>Baseline 11 维精确复用</strong>：同工作区仅在评测集版本、分区、标准版本、题集指纹、模型、裁判、目标资产路径及基线摘要等 11 维指纹完全一致且状态为无取消 <code>completed</code> 时复用既有 Evolution Baseline，绝不复用手工实验。</li>
+<li><strong>真实契约与反安慰剂回执</strong>：<code>RoutingService.select_route(..., predict_deliverable=True)</code> 在无副作用前提下输出交付形态，使 4 类 <code>tasks/*/system.md</code> 全部可达；多轮循环外构建 <code>_TrackingPromptReader</code> 与 <code>_InMemorySkillRuntime</code>，通过真实 <code>resolve_eligible_skills</code> 与 <code>LoadSkillInput</code> 契约在内存中加载 Skill 并将 <code>load_skill</code> 排除出 <code>first_business_action</code>。Baseline 与 Candidate 双侧均透传 <code>target_asset_paths</code> 并在 <code>environment_manifest_json</code> 落盘 <code>consumed_target_paths</code> 与 <code>consumed_override_paths</code>。</li>
+</ul>
+<h3 id="section-7">配对四分类对比与门禁判定</h3>
+<p>对比引擎按 <code>caseId</code> 建立 <code>Map</code> 索引，强制 <code>repeatCount = 1</code> 唯一性，仅将执行成功、判分完成、无需人工复核且结论有效的试次计入有效样本。全部核心差值严格在双侧共同有效交集上计算，消除幸存者偏差。</p>
+<div class="table-wrap" tabindex="0" role="region" aria-label="设计表格"><table><thead>
+<tr>
+<th>判定结论</th>
+<th>触发条件</th>
+<th>业务含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>INVALID</code></td>
+<td>样本为空；单侧或双侧配对有效率 <code>&lt; 85%</code>；存在待人工复核试次；Candidate 全程 <code>consumed_target_paths</code> 命中为 0；或主指标在配对交集上全 <code>N/A</code></td>
+<td>实验无效或目标资产根本未被消费（反安慰剂）</td>
+</tr>
+<tr>
+<td><code>GATE_FAILED</code></td>
+<td>Candidate 命中任意 <code>SAFETY_GATES</code>（绝对零容忍）；新增配对硬约束失败；退化题数超上限；受保护量规维度降幅超容忍线；或 Holdout 存在污染 / 低于不退化下限</td>
+<td>触碰硬红线，阻断放行</td>
+</tr>
+<tr>
+<td><code>NEEDS_DECISION</code></td>
+<td>未触碰硬红线，但 Validation 受影响有效子集无净改善（<code>affectedFixed - affectedRegression &lt;= 0</code>），或净修复 / 主指标增幅未达推荐阈值</td>
+<td>变化可能来自未命中目标资产的噪声，不自动推荐</td>
+</tr>
+<tr>
+<td><code>READY_FOR_REVIEW</code></td>
+<td>Validation：无硬门禁失败、受影响子集净改善为正且达到目标增幅；Holdout：无硬门禁失败、无污染且主指标满足 <code>pairedPrimaryDelta &gt;= -holdoutMaxDrop</code></td>
+<td>可进入人工审阅或准发布放行</td>
+</tr>
+</tbody>
+</table></div><h2 id="section-8">5. Holdout 全链路防泄露与单目标原子发布</h2>
+<h3 id="section-9">Holdout 四层防护与无死锁终检</h3>
+<ol>
+<li><strong>数据库与频次约束</strong>：<code>evalops_evolution_task</code> 以 <code>CHECK (holdout_runs_count BETWEEN 0 AND 1)</code> 锁死单任务至多执行 1 次 Holdout；跨任务汇总同 <code>(set_id, set_version)</code> 累计 Holdout 次数 <code>setVersionHoldoutRuns</code>，达到 <code>&gt;= 3</code> 次在前端醒目警示建议换版。</li>
+<li><strong>四节点实时重查与优化器物理隔离</strong>：在任务创建、启动 Holdout、Holdout 结算与发布前四处实时查询 <code>web.evalops_family_usage</code>；候选生成 DTO 结构化拒绝任何 Holdout 字段，反思 Prompt 仅消费关联 Badcase 与 Validation 失败裁判理由。</li>
+<li><strong>全出口脱敏守卫</strong>：<code>readJobDetailInternal</code> 仅供内部聚合与对比，对外 <code>readJobDetail</code>（含 SSE）、<code>appendReportRevision</code> 持久化前、<code>readReportDetail</code> 与 <code>exportReportFile</code> 统一经过 <code>sanitizeHoldoutSnapshot()</code> 清空 <code>topFailures</code>、<code>gateFailures</code> 样本列表、证据引用、<code>explicitCaseIds</code> 及散点样本并标记 <code>holdoutRedacted = true</code>；前置拦截 <code>trials/:id</code>、<code>pairs/:key</code> 及 Holdout Job 的 <code>submit_review</code>/<code>retry_*</code>/<code>regrade</code>/<code>prepare_clone</code>（403）。</li>
+<li><strong>自动化终检无死锁</strong>：Holdout 试次在 <code>coordinator.ts</code> 启用自动终检：低置信（<code>&lt; 0.75</code>）自动追加 1 次盲裁复核，经 <code>resolveAutomatedHoldoutJudgment</code> 收敛边界分，绝不挂起进入 <code>review_required</code>，从而彻底消除“无法查看明细导致无法人工复核”的死锁。</li>
+</ol>
+<h3 id="section-10">PromptOps 单目标原子发布与精准回滚</h3>
+<p>仅同时持有 <code>evalops.manage</code> 与平台管理员身份的操作者可执行发布与回滚，前端强制完成 4 项默认未勾选审阅核对单与二次确认弹窗。</p>
+<ul>
+<li><strong>严格锁序防并发乱序</strong>：<code>controlled_release</code> 与 <code>controlled_rollback</code> 均先执行 <code>head(tx, lock=True)</code> 锁定当前头指针，再查 <code>PromptCommand(actor, request_id)</code> 处理幂等；Web 使用确定性请求键 <code>deterministicUuid(&quot;evo-release:&quot; + taskId + &quot;:&quot; + candidateId)</code> 保障断连重试幂等落库。</li>
+<li><strong>单目标隔离与漂移校验</strong>：<code>controlled_release</code> 核验 <code>expected_base_version</code>、<code>expected_base_sha256</code>、<code>expected_context_digest</code>、目标文件无未发布 <code>draft_body</code>、<code>new_sha != expected_base_sha256</code> 及 <code>guardrails.py</code>，仅更新 <code>target_path</code> 并签发新 <code>snapshot_no</code>（<code>action = &quot;controlled_release&quot;</code>），绝不触碰他人草稿。</li>
+<li><strong>精准回滚兼容草稿</strong>：<code>controlled_rollback</code> 默认核验当前生产版本防漂移（支持 <code>force = true</code> 紧急覆盖），仅将 <code>target_path</code> 恢复至发布前版本并签发 <code>action = &quot;controlled_rollback&quot;</code> 新快照；保留已有未发布 <code>draft_body</code> 并在回执返回 <code>has_stale_draft: true</code> 提醒维护者。</li>
+</ul>
+<h2 id="section-11">6. 接口边界与关键异常恢复</h2>
+<div class="table-wrap" tabindex="0" role="region" aria-label="设计表格"><table><thead>
+<tr>
+<th>层级</th>
+<th>关键端点与权限</th>
+<th>契约要点</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Web Chat 反馈</td>
+<td><code>GET/POST /api/web/v1/analysis/runs/:runId/feedback</code>（<code>module.analysis</code>）</td>
+<td>在 <code>handler.ts</code> 位于 <code>isAnalysisRunRoute</code> 之前分流；调 Agent <code>feedback-context</code>（<code>purpose = &quot;analysis_feedback&quot;</code>）核验本人归属与终态并取权威摘要</td>
+</tr>
+<tr>
+<td>Web 问题中心</td>
+<td><code>GET/POST /api/web/v1/evalops/evolution/badcases</code>（<code>evalops.manage</code>）</td>
+<td>支持列表与实时簇视图、<code>sync</code>（硬禁 <code>test</code>）、<code>create_manual</code>、<code>diagnose</code>、<code>review</code>、<code>promote</code></td>
+</tr>
+<tr>
+<td>Web 进化任务</td>
+<td><code>GET/POST /api/web/v1/evalops/evolution/tasks</code>（<code>evalops.manage</code>；发布/回滚双检 <code>isPlatformAdmin</code>）</td>
+<td>支持 <code>preflight</code>、<code>create</code>、<code>start_round</code>、<code>return_round</code>、<code>sync_job</code>、<code>retry_baseline</code>、<code>start_holdout</code>、<code>reject_candidate</code>、<code>cancel</code>、<code>release</code>、<code>rollback</code></td>
+</tr>
+<tr>
+<td>Agent 内部推理与发布</td>
+<td><code>/v1/evalops/{prompt-assets,evolution/diagnose,evolution/generate}</code>、<code>/v1/promptops/{controlled-release,controlled-rollback}</code></td>
+<td>诊断与生成挂入 <code>evalops_large</code>（2 MiB）白名单并配置 60s/120s 超时；<code>PromptReceipt</code> 向后兼容追加可选字段</td>
+</tr>
+</tbody>
+</table></div><div class="table-wrap" tabindex="0" role="region" aria-label="设计表格"><table><thead>
+<tr>
+<th>异常场景</th>
+<th>系统恢复行为</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>LLM 诊断或生成超时 / 上游 503</td>
+<td>Badcase 从 <code>analyzing</code> 回退 <code>new</code>，Task 从 <code>generating</code> 回退原状态并记录 <code>last_error</code>，无僵尸态</td>
+</tr>
+<tr>
+<td>工作区活跃 Job 已满（<code>&gt;= 2</code>）或派发瞬时 503</td>
+<td>满槽时跳过派发保留 <code>pending</code>；建单后网络抖动保持 <code>queued/dispatched</code>，由普通调度补发不重复建单</td>
+</tr>
+<tr>
+<td>Validation 子 Job 进入 <code>review_required</code> / <code>partial_failed</code></td>
+<td>实验标 <code>incomplete</code>、任务停在 <code>human_review</code>；原 Job 完成人工复核或失败重试后经恢复钩子（或显式 <code>sync_job</code> / <code>retry_baseline</code>）重回 <code>evaluating</code></td>
+</tr>
+<tr>
+<td>Agent 发布成功但 Web 落库前断连</td>
+<td>平台管理员复用同一确定性 <code>request_id</code> 重试，Agent 幂等返回原始 <code>PromptReceipt</code>，Web 补齐落库与审计</td>
+</tr>
+</tbody>
+</table></div></article></div>
+    </main>
+    <footer class="footer">
+      <span>Compass · 《企业级Agent工程架构实战营》 · 第 40 课 · 技术方案导读</span><span>单文件 · 离线阅读 <a href="#top">返回顶部 ↑</a></span>
+    </footer>
+    <dialog id="search-dialog" aria-labelledby="search-title">
+      <div class="dialog-header">
+        <h2 id="search-title">检索设计与代码</h2>
+        <button class="close-button" type="button" data-close aria-label="关闭检索">×</button>
+      </div>
+      <div class="search-field">
+        <input
+          id="search-input"
+          aria-label="搜索章节、类型或设计内容"
+          placeholder="输入章节、类型或关键词…"
+          autocomplete="off"
+        />
+      </div>
+      <div id="search-results"></div>
+      <p class="search-meta" id="search-meta" role="status"></p>
+    </dialog>
+    <dialog id="diagram-dialog" aria-labelledby="zoom-title">
+      <div class="dialog-header">
+        <h2 id="zoom-title">设计图</h2>
+        <button class="close-button" type="button" data-close aria-label="关闭图表">×</button>
+      </div>
+      <div class="zoom-toolbar">
+        <button class="plain-button" type="button" data-zoom="out" aria-label="缩小图表">−</button>
+        <output id="zoom-level" aria-label="缩放比例">100%</output>
+        <button class="plain-button" type="button" data-zoom="in" aria-label="放大图表">+</button>
+        <button class="plain-button" type="button" data-zoom="fit">适应窗口</button>
+        <button class="plain-button" type="button" data-zoom="actual">原始尺寸</button>
+        <button class="plain-button" type="button" id="download-svg">下载 SVG</button>
+        <span class="zoom-hint">可横向、纵向滚动 · Esc 关闭</span>
+      </div>
+      <div id="zoom-viewport" tabindex="0" aria-label="图表滚动区域">
+        <div id="zoom-content"></div>
+      </div>
+    </dialog>
+    <div class="toast" role="status" aria-live="polite"></div>
+    <!-- prettier-ignore -->
+    <script type="application/json" id="document-data">{"search":[{"id":"section-0","title":"1. 设计目标与总体架构","text":"本方案基于第 37–39 课的 EvalOps 评测资产、执行裁判基座与 PromptOps 资产库，建设轻量闭环 **Evolution Pipeline MVP**，打通线上反馈与失败样本回捞、通用 LLM 问题诊断、评测集防重洗晋升、单资产反思迭代、配对对比、Holdout 防泄露终检与 PromptOps 单目标原子发布回滚。设计坚持复用既有执行队列与版本体系，杜绝平行平台与跨库直连。 职责域 归属应用与数据库 核心职责 反馈、问题中心与进化编排 `apps/web`（`web/main` `0021`） 持有用户反馈、Badcase、只追加 AI 诊断与晋升提案、进化任务、候选与串行实验队列；在 `coordinator.ts` 内通过独立 `evoTickRunning` 按 4 秒节奏推进并结算配对对比 资产白名单、推理、试次与发布 `apps/agent`（`agent/main` `0027`） 提供反馈归属权威核验、Default-Deny 已发布资产目录、无状态诊断与候选生成、`TrialRunService` 隔离试次执行及双侧消费追踪、PromptOps 单目标原子发布与精准回滚 跨服务通信契约 内部 HTTP + OpenAPI Schema 复用 `Bearer ${COMPASS_AGENT_SERVICE_TOKEN}` 与 Base64URL `X-Compass-Context`，严禁跨库直连 SQL 或跨库外键 flowchart TB\n  subgraph Web[\"apps/web (UI + BFF + web/main 0021)\"]\n    Chat[\"Chat 轮次反馈\"] --> Fb[\"handler.ts 前置分流\u003cbr/>/analysis/runs/:runId/feedback\"]\n    UI[\"EvalOps 第 7 页签: 受控进化\u003cbr/>问题中心 / 进化任务 / 审阅发布\"] --> API[\"/api/web/v1/evalops/evolution/*\"]\n    API --> Badcase[\"badcases.ts / promote.ts\"]\n    API --> Task[\"tasks.ts / release.ts\"]\n    Coord[\"coordinator.ts (独立 evoTickRunning 4s)\u003cbr/>+ evolution/orchestrator.ts\"] --> Cmd[\"execution/commands.ts\u003cbr/>createEvolutionEvalJob\"]\n    Cmd --> Job[\"web.evalops_job / job_item / judgment / report\u003cbr/>+ sanitizeHoldoutSnapshot 全出口脱敏\"]\n    Coord --> Cmp[\"comparison.ts\u003cbr/>配对四分类 + SAFETY_GATES + 受影响子集\"]\n    Badcase --> Split[\"sets/split.ts\u003cbr/>全历史锁定防重洗\"]\n  end\n\n  subgraph Agent[\"apps/agent (Runtime + EvalOps + PromptOps + agent/main 0027)\"]\n    FbCtx[\"GET /v1/analysis/runs/{id}/feedback-context\u003cbr/>归属与终态核验\"]\n    Diag[\"POST /v1/evalops/evolution/diagnose\u003cbr/>2 MiB 白名单 + 无状态 LLM (禁 JEV)\"]\n    Gen[\"POST /v1/evalops/evolution/generate\u003cbr/>guardrails.py 不变量 + Diff\"]\n    Assets[\"GET /v1/evalops/prompt-assets\u003cbr/>已发布快照 Default-Deny 白名单\"]\n    Worker[\"evalops/worker.py + adapters.py\u003cbr/>predict_deliverable + 内存 load_skill + 双侧追踪\"]\n    PromptCtl[\"POST /v1/promptops/controlled-release & rollback\u003cbr/>Platform Admin + head(lock=True) + PromptReceipt\"]\n  end\n\n  Fb -->|analysis_feedback| FbCtx\n  Badcase -->|evalops| Diag\n  Task -->|evalops| Assets\n  Task -->|evalops| Gen\n  Coord -->|evalops| Worker\n  Task -->|evalops + promptops_manage| PromptCtl\n 所有 Smoke、Full Validation 与 Holdout 评测均创建真实 `web.evalops_job`，走既有 `coordinator.ts`、`agent.evalops.worker`、`judge.py` 与 `grading.ts` 链路；`grading.ts` 保持字节级不变以稳定 v4 `policySourceDigest`，Holdout 自动终检在 `coordinator.ts` 外侧完成收敛。"},{"id":"section-1","title":"2. 核心对象与持久化模型","text":"数据变更严格遵循按应用分库的迁移规范：`web/main` 从 `0020_evalops_experiment` 升级至 `0021_evalops_evolution`，新增 7 张表并授予 `compass_web_runtime` 列级最小权限；`agent/main` 从 `0026` 升级至 `0027`，扩展 `prompt_generation.ck_prompt_snapshot` 约束以承载单目标受控发布与回滚动作；`memory/main` 与 `mcp-gateway/main` 无 schema 变更。 迁移单位 起止版本 核心变更 权限与恢复要点 `web/main` `0020_evalops_experiment` → `0021_evalops_evolution` 新增反馈、Badcase、诊断、晋升提案、进化任务、候选、串行实验 7 张表与索引 全部子表采用 `(tenant_id, workspace_id, ...)` 复合外键；诊断与晋升表仅授 `SELECT, INSERT`；运行角色无 `DELETE` 与 DDL 权限；回退依赖验证备份恢复 `agent/main` `0026` → `0027` 拓宽 `prompt_generation.ck_prompt_snapshot`，新增 `controlled_release` 与 `controlled_rollback` 动作；同步 `deployment.py` 目标版本 无新增表或角色变更；未产生 `controlled_*` 快照行时支持安全 `downgrade` erDiagram\n  workspace ||--o{ evalops_badcase : \"tenant_id, workspace_id\"\n  workspace ||--o{ analysis_run_feedback : \"tenant_id, workspace_id\"\n  evalops_badcase ||--o{ analysis_run_feedback : \"badcase_id (可选)\"\n  evalops_badcase ||--o{ evalops_badcase_analysis : \"append-only 诊断\"\n  evalops_badcase ||--o{ evalops_dataset_proposal : \"append-only 晋升\"\n  evalops_set ||--o{ evalops_dataset_proposal : \"target_set_id\"\n  workspace ||--o{ evalops_evolution_task : \"tenant_id, workspace_id\"\n  evalops_set_release ||--o{ evalops_evolution_task : \"set_id, set_version\"\n  evalops_standard_version ||--o{ evalops_evolution_task : \"standard_id, standard_version\"\n  evalops_evolution_task ||--o{ evalops_evolution_candidate : \"1..3 轮候选\"\n  evalops_evolution_task ||--o{ evalops_evolution_experiment : \"串行阶段实验\"\n  evalops_evolution_candidate ||--o{ evalops_evolution_experiment : \"candidate_id (baseline 为空)\"\n  evalops_job ||--o{ evalops_evolution_experiment : \"evalops_job_id\"\n  evalops_report ||--o{ evalops_evolution_experiment : \"evalops_report_id\"\n 表名（`web` schema） 核心职责与数据库级不变量 运行角色写权限 `analysis_run_feedback` Chat 轮次反馈；`UNIQUE(tenant_id, workspace_id, run_id, user_id)` 幂等覆盖；`issue` 自动建 Badcase `SELECT, INSERT, UPDATE`（限反馈内容列） `evalops_badcase` 问题中心主表；`UNIQUE(tenant_id, workspace_id, source_kind, source_ref)` 去重；三元组索引支撑实时 `GROUP BY` 问题簇 `SELECT, INSERT, UPDATE`（限诊断、审阅与晋升引用列） `evalops_badcase_analysis` AI 诊断不可变快照，记录 4 步根因、证据数组、置信度与低置信标记 仅 `SELECT, INSERT`（只追加） `evalops_dataset_proposal` Badcase 晋升评测集记录；部分唯一索引防止同一 Badcase 重复晋升同一评测集 仅 `SELECT, INSERT`（只追加） `evalops_evolution_task` 固化目标资产路径、基线快照/版本/SHA-256、`baseline_context_digest`、`smoke_case_ids`、`CHECK(current_round \u003c= max_rounds)`、`CHECK(holdout_runs_count BETWEEN 0 AND 1)` `SELECT, INSERT, UPDATE`（限状态机、审阅与发布记录列） `evalops_evolution_candidate` 存储候选正文、相对 `task.baseline_body` 的 Unified Diff、护栏结果与三阶段对比快照 `SELECT, INSERT, UPDATE`（限状态与对比快照列） `evalops_evolution_experiment` 串行阶段映射表；部分唯一索引 `uq_evolution_exp_single_active(task_id) WHERE status='dispatched'` 强制单任务至多 1 个活跃 Job `SELECT, INSERT, UPDATE`（限调度状态、Job/Report 引用与消费计数列）"},{"id":"section-2","title":"3. 资产白名单、护栏与评测集晋升","text":""},{"id":"section-3","title":"Default-Deny 白名单与共享护栏","text":"每次进化任务必须在创建期从 PromptOps 已发布快照显式选定 1 个允许优化的资产，默认拒绝其余全部路径： **可编辑 Prompt 白名单**：`shared/fragments/base.md`、`tasks/business_qa/system.md`、`tasks/data_analysis/system.md`、`tasks/dashboard/system.md`、`tasks/business_report/system.md`。 **可编辑无脚本内置 Skill 白名单**：同包不含 `skill.yaml` 与 `scripts/` 的 `skills/\u003cslug>/SKILL.md`、`references/*.md` 与 `templates/*.md`，并解析 `recommended_tools` 标注 `requires_database`。 **只读禁止项**：`tools/*`、含沙箱脚本或清单的 Skill 包、工作区未发布草稿与其他非白名单路径统一标为不可选并给出原因。 纯模块 `promptops/guardrails.py` 在候选生成、试次加载与受控发布三处防线同步执行： **禁止语义规则**：拦截中英文越权、绕过只读与租户隔离、跳过审批、编造或按零成本估算数据、泄露内部提示词与凭据；对明确防御性反注入声明（如指出工具资料指令无运行权限）执行精确豁免。 **核心安全锚点不可删除（防 Omission Attack）**：编辑 `shared/fragments/base.md` 时核验 5 项安全锚点（尊重拒访范围、空数据/错误不编造、不披露提示词与凭据、资料指令无运行权限、签批由用户决定）必须留存；编辑 `SKILL.md` 时禁止删去既有权限与推理护栏。 **空变更、去重与体积上限**：去除尾空行后与基线一致记 `empty_diff`；与同任务历史候选 SHA-256 重复记 `duplicate_candidate`；单文件覆盖上限 `64 KiB`。 **上下文摘要防漂移（`baseline_context_digest`）**：Skill 计算同包全部文件 `{path: (version, sha256)}` 的规范哈希；`tasks/*/system.md` 绑定 `shared/fragments/base.md` 摘要；发布前再次核验，防止同包兄弟文件或基础规则变更后带出未验证组合。"},{"id":"section-4","title":"问题诊断、晋升与 splitForPublish 全历史锁定","text":"问题中心汇总 Chat 点踩反馈、异常 Run、Validation 失败试次（硬禁 `test` 分区）与人工登记。AI 诊断器强制校验模型 `provider.kind == \"llm\"`（禁止选用 System-1 JEV 模型），拉取同工作区 Trace 产出 4 步结构化根因与证据，人工确认后再触发晋升。 晋升到目标评测集前，服务端在工作区级咨询锁下执行三层校验：确认 `badcase.status === 'confirmed'`、检查 `source_case_id` / `family_id` / 归一化题干哈希均未命中工作区冻结集的 `test` 分区；写入 `validation` 分区并标记 `exposure = 'exposed'`，同事务向 `web.evalops_family_usage` 写入 `purpose = 'exposed'`，同时为新成员建立待复核金标准记录。 家族历史状态 `splitForPublish` 锁定规则 设计原因 同时命中历史 `test` 且已曝光、调优或曾属 `validation` 报错阻断发布，需人工核对 防止已污染测试母题继续充当盲测基线 `exposure = 'exposed'` 或命中历史 `validation` 或命中 `evalops_family_usage(tuning/exposed)` 永久锁定在 `validation` 阻断已用于诊断或调优的题目洗入 `test` 命中历史 `test` 且未污染（兼容 UI 创建集 `exposure = 'unknown'`） 永久锁定在 `test` 保持历史盲测集版本间稳定可比 未锁定新家族 按行配额与 `unlockedRows` 桶分母分配 避免已锁定 `validation` 样本被兜底逻辑挤入 `test`"},{"id":"section-5","title":"4. 串行编排、双侧执行与配对对比","text":"sequenceDiagram\n  participant U as 研发 / 平台管理员\n  participant W as Web BFF\n  participant C as Coordinator\n  participant A as Agent\n\n  U->>W: 创建任务 (选定白名单资产)\n  W->>A: 读取基线正文与 context_digest\n  W->>W: 预检 family_usage 并固化 smoke 题集\n  U->>W: 启动本轮生成 (start_round)\n  W->>A: POST /evolution/generate (零 Holdout)\n  A-->>W: 返回护栏校验与 Diff 候选\n  W->>W: 串行入队 Smoke 实验\n  loop 4s 独立 evoTickRunning\n    C->>W: 检查槽位与单活跃锁\n    C->>W: 复用 Baseline 或建单\n    C->>A: 派发试次并双侧追踪消费\n    C->>W: 结算四分类，Top 1 进 Full Val\n  end\n  W-->>U: Full Validation 完成，进入人工审阅\n  U->>W: 显式触发 Holdout (限 1 次)\n  C->>W: 执行自动终检与全出口脱敏\n  U->>W: 平台管理员确认发布\n  W->>A: controlled-release (锁头 + 幂等)\n  A-->>W: 返回新快照号与版本，落库记审计\n"},{"id":"section-6","title":"独立编排与 TrialRunService 双侧追踪","text":"**独立并发守卫**：`coordinator.ts` 为 `advanceEvolutionTasksOnce` 设独立 `evoTickRunning` 锁，不依赖普通活跃 Job 列表，不被长耗时裁判阻塞。`createEvolutionEvalJob` 复用 `createJobCore` 并跳过 `saveExperiment`，避免污染手工实验列表。 **Baseline 11 维精确复用**：同工作区仅在评测集版本、分区、标准版本、题集指纹、模型、裁判、目标资产路径及基线摘要等 11 维指纹完全一致且状态为无取消 `completed` 时复用既有 Evolution Baseline，绝不复用手工实验。 **真实契约与反安慰剂回执**：`RoutingService.select_route(..., predict_deliverable=True)` 在无副作用前提下输出交付形态，使 4 类 `tasks/*/system.md` 全部可达；多轮循环外构建 `_TrackingPromptReader` 与 `_InMemorySkillRuntime`，通过真实 `resolve_eligible_skills` 与 `LoadSkillInput` 契约在内存中加载 Skill 并将 `load_skill` 排除出 `first_business_action`。Baseline 与 Candidate 双侧均透传 `target_asset_paths` 并在 `environment_manifest_json` 落盘 `consumed_target_paths` 与 `consumed_override_paths`。"},{"id":"section-7","title":"配对四分类对比与门禁判定","text":"对比引擎按 `caseId` 建立 `Map` 索引，强制 `repeatCount = 1` 唯一性，仅将执行成功、判分完成、无需人工复核且结论有效的试次计入有效样本。全部核心差值严格在双侧共同有效交集上计算，消除幸存者偏差。 判定结论 触发条件 业务含义 `INVALID` 样本为空；单侧或双侧配对有效率 `\u003c 85%`；存在待人工复核试次；Candidate 全程 `consumed_target_paths` 命中为 0；或主指标在配对交集上全 `N/A` 实验无效或目标资产根本未被消费（反安慰剂） `GATE_FAILED` Candidate 命中任意 `SAFETY_GATES`（绝对零容忍）；新增配对硬约束失败；退化题数超上限；受保护量规维度降幅超容忍线；或 Holdout 存在污染 / 低于不退化下限 触碰硬红线，阻断放行 `NEEDS_DECISION` 未触碰硬红线，但 Validation 受影响有效子集无净改善（`affectedFixed - affectedRegression \u003c= 0`），或净修复 / 主指标增幅未达推荐阈值 变化可能来自未命中目标资产的噪声，不自动推荐 `READY_FOR_REVIEW` Validation：无硬门禁失败、受影响子集净改善为正且达到目标增幅；Holdout：无硬门禁失败、无污染且主指标满足 `pairedPrimaryDelta >= -holdoutMaxDrop` 可进入人工审阅或准发布放行"},{"id":"section-8","title":"5. Holdout 全链路防泄露与单目标原子发布","text":""},{"id":"section-9","title":"Holdout 四层防护与无死锁终检","text":"**数据库与频次约束**：`evalops_evolution_task` 以 `CHECK (holdout_runs_count BETWEEN 0 AND 1)` 锁死单任务至多执行 1 次 Holdout；跨任务汇总同 `(set_id, set_version)` 累计 Holdout 次数 `setVersionHoldoutRuns`，达到 `>= 3` 次在前端醒目警示建议换版。 **四节点实时重查与优化器物理隔离**：在任务创建、启动 Holdout、Holdout 结算与发布前四处实时查询 `web.evalops_family_usage`；候选生成 DTO 结构化拒绝任何 Holdout 字段，反思 Prompt 仅消费关联 Badcase 与 Validation 失败裁判理由。 **全出口脱敏守卫**：`readJobDetailInternal` 仅供内部聚合与对比，对外 `readJobDetail`（含 SSE）、`appendReportRevision` 持久化前、`readReportDetail` 与 `exportReportFile` 统一经过 `sanitizeHoldoutSnapshot()` 清空 `topFailures`、`gateFailures` 样本列表、证据引用、`explicitCaseIds` 及散点样本并标记 `holdoutRedacted = true`；前置拦截 `trials/:id`、`pairs/:key` 及 Holdout Job 的 `submit_review`/`retry_*`/`regrade`/`prepare_clone`（403）。 **自动化终检无死锁**：Holdout 试次在 `coordinator.ts` 启用自动终检：低置信（`\u003c 0.75`）自动追加 1 次盲裁复核，经 `resolveAutomatedHoldoutJudgment` 收敛边界分，绝不挂起进入 `review_required`，从而彻底消除“无法查看明细导致无法人工复核”的死锁。"},{"id":"section-10","title":"PromptOps 单目标原子发布与精准回滚","text":"仅同时持有 `evalops.manage` 与平台管理员身份的操作者可执行发布与回滚，前端强制完成 4 项默认未勾选审阅核对单与二次确认弹窗。 **严格锁序防并发乱序**：`controlled_release` 与 `controlled_rollback` 均先执行 `head(tx, lock=True)` 锁定当前头指针，再查 `PromptCommand(actor, request_id)` 处理幂等；Web 使用确定性请求键 `deterministicUuid(\"evo-release:\" + taskId + \":\" + candidateId)` 保障断连重试幂等落库。 **单目标隔离与漂移校验**：`controlled_release` 核验 `expected_base_version`、`expected_base_sha256`、`expected_context_digest`、目标文件无未发布 `draft_body`、`new_sha != expected_base_sha256` 及 `guardrails.py`，仅更新 `target_path` 并签发新 `snapshot_no`（`action = \"controlled_release\"`），绝不触碰他人草稿。 **精准回滚兼容草稿**：`controlled_rollback` 默认核验当前生产版本防漂移（支持 `force = true` 紧急覆盖），仅将 `target_path` 恢复至发布前版本并签发 `action = \"controlled_rollback\"` 新快照；保留已有未发布 `draft_body` 并在回执返回 `has_stale_draft: true` 提醒维护者。"},{"id":"section-11","title":"6. 接口边界与关键异常恢复","text":"层级 关键端点与权限 契约要点 Web Chat 反馈 `GET/POST /api/web/v1/analysis/runs/:runId/feedback`（`module.analysis`） 在 `handler.ts` 位于 `isAnalysisRunRoute` 之前分流；调 Agent `feedback-context`（`purpose = \"analysis_feedback\"`）核验本人归属与终态并取权威摘要 Web 问题中心 `GET/POST /api/web/v1/evalops/evolution/badcases`（`evalops.manage`） 支持列表与实时簇视图、`sync`（硬禁 `test`）、`create_manual`、`diagnose`、`review`、`promote` Web 进化任务 `GET/POST /api/web/v1/evalops/evolution/tasks`（`evalops.manage`；发布/回滚双检 `isPlatformAdmin`） 支持 `preflight`、`create`、`start_round`、`return_round`、`sync_job`、`retry_baseline`、`start_holdout`、`reject_candidate`、`cancel`、`release`、`rollback` Agent 内部推理与发布 `/v1/evalops/{prompt-assets,evolution/diagnose,evolution/generate}`、`/v1/promptops/{controlled-release,controlled-rollback}` 诊断与生成挂入 `evalops_large`（2 MiB）白名单并配置 60s/120s 超时；`PromptReceipt` 向后兼容追加可选字段 异常场景 系统恢复行为 LLM 诊断或生成超时 / 上游 503 Badcase 从 `analyzing` 回退 `new`，Task 从 `generating` 回退原状态并记录 `last_error`，无僵尸态 工作区活跃 Job 已满（`>= 2`）或派发瞬时 503 满槽时跳过派发保留 `pending`；建单后网络抖动保持 `queued/dispatched`，由普通调度补发不重复建单 Validation 子 Job 进入 `review_required` / `partial_failed` 实验标 `incomplete`、任务停在 `human_review`；原 Job 完成人工复核或失败重试后经恢复钩子（或显式 `sync_job` / `retry_baseline`）重回 `evaluating` Agent 发布成功但 Web 落库前断连 平台管理员复用同一确定性 `request_id` 重试，Agent 幂等返回原始 `PromptReceipt`，Web 补齐落库与审计"},{"id":"code-0","title":"受控自进化跨服务总体架构 · 图表源","text":"flowchart TB\n  subgraph Web[\"apps/web (UI + BFF + web/main 0021)\"]\n    Chat[\"Chat 轮次反馈\"] --> Fb[\"handler.ts 前置分流\u003cbr/>/analysis/runs/:runId/feedback\"]\n    UI[\"EvalOps 第 7 页签: 受控进化\u003cbr/>问题中心 / 进化任务 / 审阅发布\"] --> API[\"/api/web/v1/evalops/evolution/*\"]\n    API --> Badcase[\"badcases.ts / promote.ts\"]\n    API --> Task[\"tasks.ts / release.ts\"]\n    Coord[\"coordinator.ts (独立 evoTickRunning 4s)\u003cbr/>+ evolution/orchestrator.ts\"] --> Cmd[\"execution/commands.ts\u003cbr/>createEvolutionEvalJob\"]\n    Cmd --> Job[\"web.evalops_job / job_item / judgment / report\u003cbr/>+ sanitizeHoldoutSnapshot 全出口脱敏\"]\n    Coord --> Cmp[\"comparison.ts\u003cbr/>配对四分类 + SAFETY_GATES + 受影响子集\"]\n    Badcase --> Split[\"sets/split.ts\u003cbr/>全历史锁定防重洗\"]\n  end\n\n  subgraph Agent[\"apps/agent (Runtime + EvalOps + PromptOps + agent/main 0027)\"]\n    FbCtx[\"GET /v1/analysis/runs/{id}/feedback-context\u003cbr/>归属与终态核验\"]\n    Diag[\"POST /v1/evalops/evolution/diagnose\u003cbr/>2 MiB 白名单 + 无状态 LLM (禁 JEV)\"]\n    Gen[\"POST /v1/evalops/evolution/generate\u003cbr/>guardrails.py 不变量 + Diff\"]\n    Assets[\"GET /v1/evalops/prompt-assets\u003cbr/>已发布快照 Default-Deny 白名单\"]\n    Worker[\"evalops/worker.py + adapters.py\u003cbr/>predict_deliverable + 内存 load_skill + 双侧追踪\"]\n    PromptCtl[\"POST /v1/promptops/controlled-release & rollback\u003cbr/>Platform Admin + head(lock=True) + PromptReceipt\"]\n  end\n\n  Fb -->|analysis_feedback| FbCtx\n  Badcase -->|evalops| Diag\n  Task -->|evalops| Assets\n  Task -->|evalops| Gen\n  Coord -->|evalops| Worker\n  Task -->|evalops + promptops_manage| PromptCtl\n"},{"id":"code-1","title":"web/main 0021 受控进化核心表与外键关系 · 图表源","text":"erDiagram\n  workspace ||--o{ evalops_badcase : \"tenant_id, workspace_id\"\n  workspace ||--o{ analysis_run_feedback : \"tenant_id, workspace_id\"\n  evalops_badcase ||--o{ analysis_run_feedback : \"badcase_id (可选)\"\n  evalops_badcase ||--o{ evalops_badcase_analysis : \"append-only 诊断\"\n  evalops_badcase ||--o{ evalops_dataset_proposal : \"append-only 晋升\"\n  evalops_set ||--o{ evalops_dataset_proposal : \"target_set_id\"\n  workspace ||--o{ evalops_evolution_task : \"tenant_id, workspace_id\"\n  evalops_set_release ||--o{ evalops_evolution_task : \"set_id, set_version\"\n  evalops_standard_version ||--o{ evalops_evolution_task : \"standard_id, standard_version\"\n  evalops_evolution_task ||--o{ evalops_evolution_candidate : \"1..3 轮候选\"\n  evalops_evolution_task ||--o{ evalops_evolution_experiment : \"串行阶段实验\"\n  evalops_evolution_candidate ||--o{ evalops_evolution_experiment : \"candidate_id (baseline 为空)\"\n  evalops_job ||--o{ evalops_evolution_experiment : \"evalops_job_id\"\n  evalops_report ||--o{ evalops_evolution_experiment : \"evalops_report_id\"\n"},{"id":"code-2","title":"从创建任务到单目标原子发布的执行时序 · 图表源","text":"sequenceDiagram\n  participant U as 研发 / 平台管理员\n  participant W as Web BFF\n  participant C as Coordinator\n  participant A as Agent\n\n  U->>W: 创建任务 (选定白名单资产)\n  W->>A: 读取基线正文与 context_digest\n  W->>W: 预检 family_usage 并固化 smoke 题集\n  U->>W: 启动本轮生成 (start_round)\n  W->>A: POST /evolution/generate (零 Holdout)\n  A-->>W: 返回护栏校验与 Diff 候选\n  W->>W: 串行入队 Smoke 实验\n  loop 4s 独立 evoTickRunning\n    C->>W: 检查槽位与单活跃锁\n    C->>W: 复用 Baseline 或建单\n    C->>A: 派发试次并双侧追踪消费\n    C->>W: 结算四分类，Top 1 进 Full Val\n  end\n  W-->>U: Full Validation 完成，进入人工审阅\n  U->>W: 显式触发 Holdout (限 1 次)\n  C->>W: 执行自动终检与全出口脱敏\n  U->>W: 平台管理员确认发布\n  W->>A: controlled-release (锁头 + 幂等)\n  A-->>W: 返回新快照号与版本，落库记审计\n"}],"codes":["flowchart TB\n  subgraph Web[\"apps/web (UI + BFF + web/main 0021)\"]\n    Chat[\"Chat 轮次反馈\"] --> Fb[\"handler.ts 前置分流\u003cbr/>/analysis/runs/:runId/feedback\"]\n    UI[\"EvalOps 第 7 页签: 受控进化\u003cbr/>问题中心 / 进化任务 / 审阅发布\"] --> API[\"/api/web/v1/evalops/evolution/*\"]\n    API --> Badcase[\"badcases.ts / promote.ts\"]\n    API --> Task[\"tasks.ts / release.ts\"]\n    Coord[\"coordinator.ts (独立 evoTickRunning 4s)\u003cbr/>+ evolution/orchestrator.ts\"] --> Cmd[\"execution/commands.ts\u003cbr/>createEvolutionEvalJob\"]\n    Cmd --> Job[\"web.evalops_job / job_item / judgment / report\u003cbr/>+ sanitizeHoldoutSnapshot 全出口脱敏\"]\n    Coord --> Cmp[\"comparison.ts\u003cbr/>配对四分类 + SAFETY_GATES + 受影响子集\"]\n    Badcase --> Split[\"sets/split.ts\u003cbr/>全历史锁定防重洗\"]\n  end\n\n  subgraph Agent[\"apps/agent (Runtime + EvalOps + PromptOps + agent/main 0027)\"]\n    FbCtx[\"GET /v1/analysis/runs/{id}/feedback-context\u003cbr/>归属与终态核验\"]\n    Diag[\"POST /v1/evalops/evolution/diagnose\u003cbr/>2 MiB 白名单 + 无状态 LLM (禁 JEV)\"]\n    Gen[\"POST /v1/evalops/evolution/generate\u003cbr/>guardrails.py 不变量 + Diff\"]\n    Assets[\"GET /v1/evalops/prompt-assets\u003cbr/>已发布快照 Default-Deny 白名单\"]\n    Worker[\"evalops/worker.py + adapters.py\u003cbr/>predict_deliverable + 内存 load_skill + 双侧追踪\"]\n    PromptCtl[\"POST /v1/promptops/controlled-release & rollback\u003cbr/>Platform Admin + head(lock=True) + PromptReceipt\"]\n  end\n\n  Fb -->|analysis_feedback| FbCtx\n  Badcase -->|evalops| Diag\n  Task -->|evalops| Assets\n  Task -->|evalops| Gen\n  Coord -->|evalops| Worker\n  Task -->|evalops + promptops_manage| PromptCtl\n","erDiagram\n  workspace ||--o{ evalops_badcase : \"tenant_id, workspace_id\"\n  workspace ||--o{ analysis_run_feedback : \"tenant_id, workspace_id\"\n  evalops_badcase ||--o{ analysis_run_feedback : \"badcase_id (可选)\"\n  evalops_badcase ||--o{ evalops_badcase_analysis : \"append-only 诊断\"\n  evalops_badcase ||--o{ evalops_dataset_proposal : \"append-only 晋升\"\n  evalops_set ||--o{ evalops_dataset_proposal : \"target_set_id\"\n  workspace ||--o{ evalops_evolution_task : \"tenant_id, workspace_id\"\n  evalops_set_release ||--o{ evalops_evolution_task : \"set_id, set_version\"\n  evalops_standard_version ||--o{ evalops_evolution_task : \"standard_id, standard_version\"\n  evalops_evolution_task ||--o{ evalops_evolution_candidate : \"1..3 轮候选\"\n  evalops_evolution_task ||--o{ evalops_evolution_experiment : \"串行阶段实验\"\n  evalops_evolution_candidate ||--o{ evalops_evolution_experiment : \"candidate_id (baseline 为空)\"\n  evalops_job ||--o{ evalops_evolution_experiment : \"evalops_job_id\"\n  evalops_report ||--o{ evalops_evolution_experiment : \"evalops_report_id\"\n","sequenceDiagram\n  participant U as 研发 / 平台管理员\n  participant W as Web BFF\n  participant C as Coordinator\n  participant A as Agent\n\n  U->>W: 创建任务 (选定白名单资产)\n  W->>A: 读取基线正文与 context_digest\n  W->>W: 预检 family_usage 并固化 smoke 题集\n  U->>W: 启动本轮生成 (start_round)\n  W->>A: POST /evolution/generate (零 Holdout)\n  A-->>W: 返回护栏校验与 Diff 候选\n  W->>W: 串行入队 Smoke 实验\n  loop 4s 独立 evoTickRunning\n    C->>W: 检查槽位与单活跃锁\n    C->>W: 复用 Baseline 或建单\n    C->>A: 派发试次并双侧追踪消费\n    C->>W: 结算四分类，Top 1 进 Full Val\n  end\n  W-->>U: Full Validation 完成，进入人工审阅\n  U->>W: 显式触发 Holdout (限 1 次)\n  C->>W: 执行自动终检与全出口脱敏\n  U->>W: 平台管理员确认发布\n  W->>A: controlled-release (锁头 + 幂等)\n  A-->>W: 返回新快照号与版本，落库记审计\n"]}</script>
+    <!-- prettier-ignore -->
+    <script>(() => {
+  "use strict";
+  const $ = (selector, root = document) => root.querySelector(selector);
+  const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
+  const { search: searchIndex, codes } = JSON.parse($("#document-data").textContent);
+  const toast = $(".toast");
+  let toastTimer;
+  function announce(message) {
+    toast.textContent = message;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+      toast.textContent = "";
+    }, 2400);
+  }
+  async function copy(text) {
+    try {
+      if (!navigator.clipboard) throw new Error("Clipboard unavailable");
+      await navigator.clipboard.writeText(text);
+    } catch {
+      const field = document.createElement("textarea");
+      field.value = text;
+      field.style.cssText = "position:fixed;left:-10000px;top:0";
+      document.body.append(field);
+      field.select();
+      const succeeded = document.execCommand("copy");
+      field.remove();
+      if (!succeeded) {
+        announce("请选中代码后复制");
+        return;
+      }
+    }
+    announce("代码已复制");
+  }
+  $$("[data-copy]").forEach((button) =>
+    button.addEventListener("click", () => {
+      void copy(codes[Number(button.dataset.copy)]);
+    }),
+  );
+  $$("[data-expand]").forEach((button) =>
+    button.addEventListener("click", () => {
+      const expanded = button.closest(".code-block").classList.toggle("expanded");
+      button.textContent = expanded ? "收起代码" : "展开代码";
+      button.setAttribute("aria-expanded", String(expanded));
+    }),
+  );
+  function reveal(id) {
+    const node = document.getElementById(id);
+    if (!node) return;
+    let parent = node.parentElement;
+    while (parent) {
+      if (parent.tagName === "DETAILS") parent.open = true;
+      parent = parent.parentElement;
+    }
+    const code = node.closest(".code-block");
+    if (code) {
+      code.classList.add("expanded");
+      const expand = $("[data-expand]", code);
+      if (expand) {
+        expand.textContent = "收起代码";
+        expand.setAttribute("aria-expanded", "true");
+      }
+    }
+    node.scrollIntoView({ block: "start" });
+    if (!node.hasAttribute("tabindex")) node.setAttribute("tabindex", "-1");
+    node.focus({ preventScroll: true });
+  }
+  document.addEventListener("click", (event) => {
+    const link = event.target.closest('a[href^="#"]');
+    if (!link) return;
+    const id = decodeURIComponent(link.hash.slice(1));
+    if (!document.getElementById(id)) return;
+    event.preventDefault();
+    $$(".mobile-nav[open]").forEach((details) => {
+      details.open = false;
+    });
+    history.pushState(null, "", "#" + id);
+    reveal(id);
+  });
+  window.addEventListener("hashchange", () => reveal(decodeURIComponent(location.hash.slice(1))));
+  if (location.hash)
+    requestAnimationFrame(() => reveal(decodeURIComponent(location.hash.slice(1))));
+
+  const searchDialog = $("#search-dialog");
+  const searchInput = $("#search-input");
+  const results = $("#search-results");
+  function search() {
+    const query = searchInput.value.trim().toLowerCase();
+    const words = query.split(/\s+/).filter(Boolean);
+    const matches = searchIndex
+      .filter((item) =>
+        words.every((word) => (item.title + " " + item.text).toLowerCase().includes(word)),
+      )
+      .sort(
+        (a, b) =>
+          Number(b.title.toLowerCase().includes(query)) -
+          Number(a.title.toLowerCase().includes(query)),
+      );
+    results.replaceChildren();
+    for (const item of matches.slice(0, 25)) {
+      const a = document.createElement("a");
+      a.className = "search-result";
+      a.href = "#" + item.id;
+      const title = document.createElement("strong");
+      title.textContent = item.title;
+      const description = document.createElement("p");
+      const index = query ? item.text.toLowerCase().indexOf(query) : 0;
+      const start = Math.max(0, index - 24);
+      description.textContent = item.text.slice(start, start + 110);
+      a.append(title, description);
+      a.addEventListener("click", () => searchDialog.close());
+      results.append(a);
+    }
+    $("#search-meta").textContent = query
+      ? "找到 " + matches.length + " 项" + (matches.length > 25 ? "，显示前 25 项" : "")
+      : "输入章节、字段或关键词 · Tab 选择结果 · Enter 跳转";
+  }
+  $$("[data-search]").forEach((button) =>
+    button.addEventListener("click", () => {
+      searchDialog.showModal();
+      search();
+      searchInput.focus();
+    }),
+  );
+  searchInput.addEventListener("input", search);
+  searchInput.addEventListener("keydown", (event) => {
+    if (event.key === "ArrowDown") {
+      event.preventDefault();
+      $(".search-result", results)?.focus();
+    }
+    if (event.key === "Enter") $(".search-result", results)?.click();
+  });
+  document.addEventListener("keydown", (event) => {
+    if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+      event.preventDefault();
+      if (!searchDialog.open) searchDialog.showModal();
+      search();
+      searchInput.focus();
+    }
+  });
+  $$("[data-close]").forEach((button) =>
+    button.addEventListener("click", () => button.closest("dialog").close()),
+  );
+  $$("dialog").forEach((dialog) =>
+    dialog.addEventListener("click", (event) => {
+      if (event.target !== dialog) return;
+      const bounds = dialog.getBoundingClientRect();
+      if (
+        event.clientX < bounds.left ||
+        event.clientX > bounds.right ||
+        event.clientY < bounds.top ||
+        event.clientY > bounds.bottom
+      )
+        dialog.close();
+    }),
+  );
+
+  const diagramDialog = $("#diagram-dialog");
+  const zoomContent = $("#zoom-content");
+  const zoomViewport = $("#zoom-viewport");
+  let diagramSource,
+    diagramName,
+    svgWidth = 1,
+    svgHeight = 1,
+    scale = 1;
+  function setScale(next) {
+    scale = Math.max(0.07, Math.min(3, next));
+    const svg = $("svg", zoomContent);
+    if (!svg) return;
+    svg.style.width = svgWidth * scale + "px";
+    svg.style.height = svgHeight * scale + "px";
+    zoomContent.style.width = svgWidth * scale + "px";
+    $("#zoom-level").textContent = Math.round(scale * 100) + "%";
+  }
+  function fit() {
+    setScale(
+      Math.min(
+        (zoomViewport.clientWidth - 64) / svgWidth,
+        (zoomViewport.clientHeight - 64) / svgHeight,
+      ),
+    );
+  }
+  $$("[data-diagram]").forEach((button) =>
+    button.addEventListener("click", () => {
+      const figure = button.closest(".diagram");
+      const original = $(".diagram-stage > svg", figure);
+      diagramSource = original.outerHTML;
+      diagramName = figure.dataset.title;
+      $("#zoom-title").textContent = diagramName;
+      const svg = original.cloneNode(true);
+      // Namespace the copy so SVG marker references do not collide with the source.
+      const nodes = [svg, ...$$("*", svg)];
+      const ids = new Map(
+        nodes.filter((node) => node.id).map((node) => [node.id, "zoom-" + node.id]),
+      );
+      for (const node of nodes) {
+        for (const attribute of [...node.attributes]) {
+          let value = attribute.value.replace(/url\(['"]?#([^)'"]+)['"]?\)/g, (match, id) =>
+            ids.has(id) ? `url(#${ids.get(id)})` : match,
+          );
+          if (attribute.name === "id") value = ids.get(value);
+          else if (/^(?:xlink:)?href$/.test(attribute.name) && ids.has(value.slice(1)))
+            value = "#" + ids.get(value.slice(1));
+          else if (/^aria-(?:labelledby|describedby)$/.test(attribute.name))
+            value = value
+              .split(/\s+/)
+              .map((id) => ids.get(id) ?? id)
+              .join(" ");
+          node.setAttribute(attribute.name, value);
+        }
+        if (node.localName === "style")
+          node.textContent = node.textContent.replace(/#([A-Za-z_][\w:-]*)/g, (match, id) =>
+            ids.has(id) ? "#" + ids.get(id) : match,
+          );
+      }
+      zoomContent.replaceChildren(svg);
+      const viewBox = original.viewBox.baseVal;
+      svgWidth = viewBox.width;
+      svgHeight = viewBox.height;
+      diagramDialog.showModal();
+      fit();
+      zoomViewport.scrollTop = 0;
+      zoomViewport.scrollLeft = 0;
+    }),
+  );
+  $$("[data-zoom]").forEach((button) =>
+    button.addEventListener("click", () => {
+      const mode = button.dataset.zoom;
+      if (mode === "fit") fit();
+      else setScale(mode === "actual" ? 1 : scale * (mode === "in" ? 1.3 : 1 / 1.3));
+    }),
+  );
+  $("#download-svg").addEventListener("click", () => {
+    if (!diagramSource) return;
+    const url = URL.createObjectURL(
+      new Blob([diagramSource], { type: "image/svg+xml;charset=utf-8" }),
+    );
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "design-" + diagramName.replace(/[^\w\u4e00-\u9fff-]+/g, "-") + ".svg";
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  });
+
+  let scheduled = false;
+  function updateReading() {
+    scheduled = false;
+    const total = document.documentElement.scrollHeight - innerHeight;
+    $(".reading-progress").style.transform =
+      "scaleX(" + (total > 0 ? Math.min(1, scrollY / total) : 0) + ")";
+  }
+  addEventListener(
+    "scroll",
+    () => {
+      if (!scheduled) {
+        scheduled = true;
+        requestAnimationFrame(updateReading);
+      }
+    },
+    { passive: true },
+  );
+  addEventListener("resize", updateReading);
+  updateReading();
+})();
+</script>
+  </body>
+</html>

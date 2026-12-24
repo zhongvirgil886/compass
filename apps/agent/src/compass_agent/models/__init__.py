@@ -28,3 +28,14 @@ class RoutingGrant:
     call_id: UUID
     provider_id: UUID
     kind: Literal["generate", "decision"]
+
+
+@dataclass(frozen=True, slots=True)
+class EvalGrant:
+    """In-process EvalOps permission for enabled providers without chat_visible."""
+
+    actor_user_id: UUID
+    scope: object
+    call_id: UUID
+    provider_id: UUID
+    kind: Literal["generate", "decision"]

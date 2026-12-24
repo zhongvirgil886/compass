@@ -1,0 +1,1456 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="description" content="跟随一次实验，读懂保存、调度与按题聚合。" />
+    <title>实验保存、独立试次和判分的代码设计 · Compass</title>
+    <!-- prettier-ignore -->
+    <style>/* Adapted from the approved lesson 13 reading edition; no product-app dependency. */
+:root {
+  color-scheme: light;
+  --paper: #f9faf7;
+  --surface: #fff;
+  --ink: #172c25;
+  --muted: #5d6b64;
+  --green: #245847;
+  --soft: #edf2eb;
+  --line: #dce4db;
+  --lime: #d7edb4;
+  --mono: "SFMono-Regular", Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+  --sans:
+    -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+* {
+  box-sizing: border-box;
+}
+html {
+  scroll-padding-top: 96px;
+}
+body {
+  margin: 0;
+  color: var(--ink);
+  background: var(--paper);
+  font: 14px/1.9 var(--sans);
+  -webkit-font-smoothing: antialiased;
+}
+button,
+input {
+  font: inherit;
+}
+button,
+summary {
+  cursor: pointer;
+}
+button {
+  touch-action: manipulation;
+}
+a {
+  color: var(--green);
+  text-underline-offset: 4px;
+}
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+summary:focus-visible,
+[tabindex]:focus-visible {
+  outline: 3px solid #598547;
+  outline-offset: 4px;
+}
+svg {
+  display: block;
+}
+.icon {
+  width: 19px;
+  height: 19px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+}
+.skip {
+  position: fixed;
+  z-index: 100;
+  top: -80px;
+  left: 20px;
+  padding: 12px 20px;
+  background: var(--green);
+  color: white;
+}
+.skip:focus {
+  top: 10px;
+}
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  height: 72px;
+  background: rgba(249, 250, 247, 0.97);
+  border-bottom: 1px solid var(--line);
+}
+.topbar-inner {
+  max-width: 1440px;
+  height: 100%;
+  margin: auto;
+  padding: 0 40px;
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  color: var(--ink);
+  font-size: 21px;
+  font-weight: 650;
+  text-decoration: none;
+}
+.brand span {
+  border-left: 1px solid var(--line);
+  padding-left: 16px;
+  color: var(--muted);
+  font: 10px/1.3 var(--mono);
+}
+.top-links {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  font-size: 13px;
+}
+.top-links a {
+  text-decoration: none;
+  color: var(--muted);
+}
+.search-trigger,
+.plain-button,
+.close-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 6px 12px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: white;
+  color: var(--ink);
+  font-size: 12px;
+}
+.close-button {
+  min-width: 44px;
+  font-size: 24px;
+}
+kbd {
+  padding: 4px;
+  border-radius: 3px;
+  background: var(--soft);
+  color: var(--muted);
+  font: 11px var(--mono);
+}
+.reading-progress {
+  position: absolute;
+  bottom: -1px;
+  height: 2px;
+  width: 100%;
+  background: var(--green);
+  transform: scaleX(0);
+  transform-origin: left;
+}
+.hero {
+  max-width: 1200px;
+  margin: auto;
+  padding: 70px 40px 0;
+}
+.eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 30px;
+  color: var(--green);
+  font: 11px/1.5 var(--mono);
+  letter-spacing: 0.06em;
+}
+.dash {
+  width: 25px;
+  height: 2px;
+  background: var(--green);
+}
+.hero-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 52px;
+  align-items: center;
+}
+.hero-grid--solo {
+  grid-template-columns: 1fr;
+}
+h1 {
+  margin: 0 0 26px;
+  font-size: clamp(32px, 3.4vw, 50px);
+  line-height: 1.25;
+  letter-spacing: -0.04em;
+  overflow-wrap: anywhere;
+}
+h1 > span {
+  display: block;
+  margin-top: 18px;
+  font-size: clamp(22px, 2.4vw, 32px);
+  font-weight: 450;
+  line-height: 1.5;
+  letter-spacing: -0.02em;
+  color: var(--green);
+}
+h1 > span:empty {
+  display: none;
+}
+.hero-topics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 28px;
+}
+.hero-topics:empty {
+  display: none;
+}
+.hero-topics span {
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: white;
+  padding: 5px 11px;
+  color: var(--green);
+  font: 12px/1.6 var(--mono);
+}
+.primary-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 24px;
+  padding: 12px 18px;
+  border-radius: 5px;
+  background: var(--green);
+  color: white;
+  text-decoration: none;
+  font-size: 13px;
+}
+.hero-note {
+  margin-top: 22px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #67885b;
+}
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  margin-top: 48px;
+  padding: 28px 0;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+.metric {
+  padding: 0 24px;
+  border-left: 1px solid var(--line);
+}
+.metric:first-child {
+  padding-left: 0;
+  border-left: 0;
+}
+.metric strong {
+  font-size: 31px;
+  font-weight: 500;
+  letter-spacing: -0.04em;
+  margin-right: 8px;
+}
+.metric small {
+  color: var(--muted);
+  font-size: 12px;
+}
+.metric p {
+  margin: 5px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+.doc-layout {
+  max-width: 1200px;
+  margin: auto;
+  padding: 0 40px;
+}
+.document {
+  min-width: 0;
+  padding-top: 20px;
+}
+.document h2 {
+  margin: 64px 0 24px;
+  padding-top: 32px;
+  border-top: 1px solid var(--line);
+  font-size: 30px;
+  line-height: 1.4;
+  letter-spacing: -0.025em;
+}
+.document h3 {
+  margin: 40px 0 20px;
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+.document h4 {
+  margin: 32px 0 18px;
+  font-size: 19px;
+  font-weight: 600;
+}
+.document p {
+  margin: 16px 0;
+}
+.document strong {
+  font-weight: 650;
+}
+.document :not(pre) > code {
+  padding: 2px 5px;
+  border-radius: 4px;
+  color: var(--green);
+  background: var(--soft);
+  font: 13px/1.7 var(--mono);
+  overflow-wrap: anywhere;
+}
+.table-wrap {
+  overflow-x: auto;
+  margin: 24px 0 40px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+}
+table {
+  border-collapse: collapse;
+  width: 100%;
+  text-align: left;
+}
+th,
+td {
+  min-width: 130px;
+  padding: 14px 16px;
+  vertical-align: top;
+  border-bottom: 1px solid var(--line);
+  font-size: 14px;
+  line-height: 1.9;
+  overflow-wrap: anywhere;
+}
+th {
+  background: var(--soft);
+  color: #355442;
+  font-weight: 600;
+}
+td:first-child {
+  color: #305344;
+  font-weight: 500;
+}
+tr:last-child td {
+  border-bottom: 0;
+}
+.diagram {
+  overflow: hidden;
+  margin: 28px 0 40px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: white;
+}
+.hero .diagram {
+  margin: 0;
+}
+.figure-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--line);
+  background: #f3f6ef;
+}
+.figure-label {
+  font-size: 13px;
+  font-weight: 600;
+}
+.figure-label small {
+  margin-right: 13px;
+  color: var(--muted);
+  font: 10px var(--mono);
+}
+.figure-bar button {
+  flex: none;
+}
+.diagram-stage {
+  padding: 22px;
+  overflow: auto;
+  background-image: radial-gradient(#dce6d8 0.7px, transparent 0.7px);
+  background-size: 16px 16px;
+}
+.diagram-stage > svg {
+  display: block;
+  margin-inline: auto;
+  max-height: none;
+}
+.source-details {
+  border-top: 1px solid var(--line);
+}
+.source-details summary {
+  padding: 10px 16px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.source-details .code-block {
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+}
+.code-block {
+  overflow: hidden;
+  margin: 24px 0 36px;
+  border: 1px solid #2d493d;
+  border-radius: 9px;
+  background: #182d25;
+  color: #e1eada;
+}
+.code-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  min-height: 49px;
+  padding: 8px 16px;
+  background: #213a2e;
+  border-bottom: 1px solid #365141;
+}
+.code-bar > span {
+  font: 11px/1.6 var(--mono);
+  color: #bad1af;
+  overflow-wrap: anywhere;
+}
+.code-tools {
+  display: flex;
+  gap: 8px;
+  flex: none;
+}
+.code-tools button {
+  min-height: 44px;
+  padding: 6px 10px;
+  border: 1px solid #54725a;
+  border-radius: 5px;
+  color: #d4e1ca;
+  background: transparent;
+  font-size: 12px;
+}
+.code-block pre {
+  overflow: auto;
+  max-height: 480px;
+  margin: 0;
+  padding: 20px 0;
+  font: 14px/1.85 var(--mono);
+  tab-size: 4;
+}
+.code-block.expanded pre {
+  max-height: none;
+}
+.code-block pre > code {
+  display: block;
+  min-width: max-content;
+}
+.code-line {
+  display: block;
+  padding-right: 24px;
+}
+.line-num {
+  display: inline-block;
+  width: 4ch;
+  margin: 0 20px 0 12px;
+  color: #819582;
+  text-align: right;
+  user-select: none;
+}
+.line-content {
+  white-space: pre;
+}
+.hljs-keyword,
+.hljs-meta {
+  color: #d8bded;
+}
+.hljs-string,
+.hljs-regexp {
+  color: #c9dfaa;
+}
+.hljs-title,
+.hljs-title.class_,
+.hljs-title.function_ {
+  color: #bce3dd;
+}
+.hljs-number,
+.hljs-literal {
+  color: #efcb91;
+}
+.hljs-comment {
+  color: #9daf9b;
+  font-style: italic;
+}
+.hljs-built_in,
+.hljs-type {
+  color: #b3d9e7;
+}
+.hljs-attr,
+.hljs-params,
+.hljs-property {
+  color: #e1eada;
+}
+.footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 24px;
+  max-width: 1120px;
+  margin: 72px auto 0;
+  padding: 24px 0 36px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 12px;
+}
+.footer a {
+  margin-left: 18px;
+}
+dialog {
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 0 20px 80px #102c2533;
+}
+dialog::backdrop {
+  background: #12261f77;
+  backdrop-filter: blur(3px);
+}
+.dialog-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--line);
+}
+.dialog-header h2 {
+  margin: 0;
+  font-size: 18px;
+}
+#search-dialog {
+  width: min(720px, calc(100vw - 32px));
+  max-height: 85dvh;
+}
+.search-field {
+  padding: 18px 20px;
+}
+.search-field input {
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 12px 14px;
+  color: var(--ink);
+  background: white;
+}
+#search-results {
+  max-height: 50dvh;
+  overflow: auto;
+  padding: 0 20px;
+}
+.search-result {
+  display: block;
+  padding: 12px;
+  margin: 0 0 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: white;
+  text-decoration: none;
+}
+.search-result:hover,
+.search-result:focus {
+  background: var(--soft);
+}
+.search-result strong {
+  font-size: 14px;
+}
+.search-result p {
+  margin: 6px 0 0;
+  font-size: 12px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.search-meta {
+  padding: 0 20px 16px;
+  font-size: 12px;
+  color: var(--muted);
+}
+#diagram-dialog {
+  width: calc(100vw - 40px);
+  height: calc(100dvh - 40px);
+  max-width: 1600px;
+  max-height: none;
+}
+.zoom-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 20px;
+  border-bottom: 1px solid var(--line);
+  flex-wrap: wrap;
+}
+#zoom-level {
+  min-width: 48px;
+  text-align: center;
+  font: 12px var(--mono);
+}
+.zoom-hint {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 12px;
+}
+#zoom-viewport {
+  overflow: auto;
+  height: calc(100% - 160px);
+  padding: 24px;
+  background: white;
+}
+#zoom-content {
+  margin: auto;
+}
+#zoom-content svg {
+  max-width: none !important;
+}
+.toast {
+  position: fixed;
+  z-index: 100;
+  left: 50%;
+  bottom: 28px;
+  transform: translateX(-50%);
+  padding: 10px 18px;
+  border-radius: 7px;
+  background: var(--green);
+  color: white;
+  font-size: 13px;
+}
+.toast:empty {
+  display: none;
+}
+.document [id]:target {
+  scroll-margin-top: 96px;
+}
+@media (max-width: 1000px) {
+  .top-links .desktop-link {
+    display: none;
+  }
+  .hero-grid {
+    gap: 28px;
+  }
+  .footer {
+    margin-inline: 40px;
+  }
+}
+@media (max-width: 760px) {
+  .topbar {
+    height: 64px;
+  }
+  .topbar-inner {
+    padding-inline: 20px;
+    gap: 10px;
+  }
+  .brand {
+    font-size: 18px;
+    gap: 9px;
+  }
+  .brand span {
+    padding-left: 9px;
+    font-size: 8px;
+  }
+  .search-trigger span,
+  .search-trigger kbd {
+    display: none;
+  }
+  .hero {
+    padding: 40px 20px 0;
+  }
+  .hero-grid {
+    grid-template-columns: 1fr;
+  }
+  .metrics {
+    grid-template-columns: 1fr 1fr;
+    padding-block: 0;
+  }
+  .metric,
+  .metric:first-child {
+    padding: 18px 12px;
+    border: 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .metric:nth-child(2n) {
+    border-left: 1px solid var(--line);
+  }
+  .doc-layout {
+    padding-inline: 20px;
+  }
+  .document h2 {
+    font-size: 28px;
+  }
+  .document h3 {
+    font-size: 23px;
+  }
+  .diagram-stage {
+    padding: 16px;
+  }
+  .diagram-stage > svg {
+    max-width: none !important;
+  }
+  .figure-bar,
+  .code-bar {
+    flex-wrap: wrap;
+    padding-inline: 12px;
+  }
+  .figure-label small {
+    display: none;
+  }
+  .footer {
+    margin: 48px 20px 0;
+    flex-direction: column;
+    gap: 8px;
+  }
+  #diagram-dialog {
+    width: calc(100vw - 12px);
+    height: calc(100dvh - 12px);
+  }
+  .dialog-header {
+    padding: 10px 12px;
+  }
+  .zoom-toolbar {
+    padding: 8px;
+  }
+  .zoom-hint {
+    display: none;
+  }
+  #zoom-viewport {
+    height: calc(100% - 180px);
+    padding: 16px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation: none !important;
+    transition: none !important;
+  }
+}
+@media print {
+  body {
+    background: white;
+  }
+  .topbar,
+  .skip,
+  .hero-actions,
+  .source-details,
+  .code-tools,
+  .figure-bar button,
+  dialog,
+  .toast {
+    display: none !important;
+  }
+  .hero {
+    padding-top: 0;
+  }
+  .hero,
+  .doc-layout {
+    max-width: none;
+    padding-inline: 0;
+  }
+  .hero-grid {
+    grid-template-columns: 1fr;
+  }
+  .table-wrap {
+    overflow: visible;
+  }
+  th,
+  td {
+    min-width: 0;
+  }
+  .code-block pre {
+    max-height: none;
+    overflow: visible;
+  }
+  .code-block {
+    background: #f4f5f2;
+    color: #1d3125;
+    border-color: #ccc;
+  }
+  .code-bar {
+    background: #edf2eb;
+    border-color: #ccc;
+  }
+  .code-bar > span,
+  .line-content span {
+    color: inherit;
+  }
+  .code-block pre > code {
+    min-width: 0;
+  }
+  .code-line,
+  .line-content {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .diagram-stage {
+    overflow: visible;
+  }
+  .diagram-stage > svg {
+    max-width: 100% !important;
+  }
+  h2,
+  h3,
+  h4 {
+    break-after: avoid;
+  }
+  .footer {
+    margin-top: 24px;
+  }
+}
+</style>
+  <!-- prettier-ignore --><style id="course-reader">.lesson-heading {
+  width: min(100%, 1200px);
+  margin: auto;
+  padding: 30px 40px 20px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(200px, 255px);
+  grid-template-areas: "title cover" "controls cover";
+  align-items: center;
+  gap: 12px 40px;
+}
+.lesson-number {
+  margin: 0 0 6px;
+  color: var(--green);
+  font-weight: 650;
+}
+.lesson-heading h1 {
+  margin: 0;
+  font-size: clamp(31px, 3.5vw, 48px);
+}
+.lesson-question {
+  margin: 8px 0 0;
+  font-size: clamp(16px, 1.6vw, 20px);
+  color: var(--muted);
+}
+.lesson-cover {
+  grid-area: cover;
+  justify-self: end;
+  width: 100%;
+}
+.lesson-cover summary {
+  position: relative;
+  display: block;
+  width: 100%;
+  color: var(--green);
+}
+.lesson-cover summary::-webkit-details-marker {
+  display: none;
+}
+.lesson-cover img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.lesson-cover summary span {
+  display: block;
+  margin-top: 2px;
+  text-align: right;
+  font-size: 12px;
+}
+.lesson-cover .cover-close,
+.lesson-cover[open] .cover-open {
+  display: none;
+}
+.lesson-cover[open] .cover-close {
+  display: block;
+}
+.lesson-heading:has(.lesson-cover[open]) {
+  grid-template-columns: 1fr;
+  grid-template-areas: "title" "controls" "cover";
+}
+.lesson-cover[open] {
+  max-width: 960px;
+  justify-self: start;
+}
+.lesson-controls {
+  grid-area: controls;
+  display: flex;
+  align-items: start;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+}
+.lesson-toc {
+  position: relative;
+}
+.lesson-toc summary {
+  padding: 8px 14px;
+  min-height: 44px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--surface);
+  line-height: 26px;
+}
+.lesson-toc nav {
+  position: absolute;
+  z-index: 4;
+  width: min(350px, 85vw);
+  max-height: 60vh;
+  overflow-y: auto;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  box-shadow: 0 8px 24px #172c2521;
+}
+.lesson-toc nav a {
+  display: block;
+  padding: 5px 10px;
+  text-decoration: none;
+}
+.lesson-toc nav a:hover,
+.lesson-toc nav a:focus-visible {
+  background: var(--soft);
+}
+.document {
+  padding-top: 0;
+  font-size: 15px;
+}
+.document > h2:first-child {
+  margin: 0 0 10px;
+  padding-top: 20px;
+}
+.document > h2:first-child + ul {
+  margin: 0;
+  padding-left: 1.5em;
+}
+.document > h2:first-child + ul li {
+  padding: 2px 0;
+}
+.document > h2:first-child + ul li::marker {
+  color: var(--green);
+}
+.document > h2:first-child + ul + h2 {
+  margin-top: 26px;
+  padding-top: 22px;
+}
+.document h2 + .diagram {
+  margin-top: 12px;
+}
+.diagram-stage:focus-visible {
+  outline-offset: -4px;
+}
+@media screen and (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --paper: #15201b;
+    --surface: #1b2b23;
+    --ink: #e6eee7;
+    --muted: #b0c1b5;
+    --green: #aed3b8;
+    --soft: #263a2f;
+    --line: #3b5042;
+  }
+  .topbar,
+  .search-trigger,
+  .plain-button,
+  .close-button,
+  .search-result,
+  .search-field input,
+  .source-details {
+    background: var(--surface);
+  }
+  .figure-bar {
+    background: var(--soft);
+  }
+  th,
+  td:first-child {
+    color: var(--ink);
+  }
+  .diagram-stage,
+  #zoom-viewport {
+    color-scheme: light;
+    background-color: #f8faf7;
+  }
+  .toast {
+    color: var(--paper);
+  }
+}
+@media (max-width: 760px) {
+  .lesson-heading {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "title title" "controls cover";
+    gap: 10px;
+    padding: 20px 20px 16px;
+  }
+  .lesson-heading > div:first-child {
+    grid-area: title;
+  }
+  .lesson-cover:not([open]) img {
+    display: none;
+  }
+  .lesson-cover summary span {
+    margin: 0;
+    padding: 10px 0;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .lesson-controls {
+    gap: 6px;
+  }
+}
+@media print {
+  .lesson-heading {
+    display: block;
+    padding: 0 0 16px;
+  }
+  .lesson-cover,
+  .lesson-controls {
+    display: none;
+  }
+}
+.document h2 {
+  margin-top: 38px;
+}
+.document h3 {
+  margin: 24px 0 10px;
+  font-size: clamp(18px, 2.1vw, 22px);
+}
+.document .diagram,
+.document .table-wrap,
+.document > .code-block {
+  margin-block: 12px 20px;
+}
+.document .table-wrap td {
+  vertical-align: top;
+}
+.document .table-wrap td:first-child {
+  min-width: 9em;
+}
+
+.lesson-heading:not(:has(.lesson-cover)) {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "title" "controls";
+}
+.lesson-toc nav {
+  max-width: calc(100vw - 42px);
+}
+.lesson-controls .plain-button {
+  min-height: 44px;
+}
+.document h2,
+.document h3,
+.lesson-heading {
+  overflow-wrap: anywhere;
+}
+@media print {
+  .document .table-wrap {
+    overflow: visible;
+  }
+}
+</style></head>
+  <body>
+    <a class="skip" href="#document">跳至设计正文</a>
+    <header class="topbar">
+      <div class="topbar-inner">
+        <a class="brand" href="#top"
+          >Compass<span>ENGINEERING<br />DESIGN NOTES</span></a
+        >
+        <nav class="top-links" aria-label="快捷导航">
+          <a class="desktop-link" href="#section-0">1. 读写契约</a><a class="desktop-link" href="#section-1">2. 实验定义与事务</a><a class="desktop-link" href="#section-2">3. 从题目到试次</a><a class="desktop-link" href="#section-4">4. 结果怎样成为报告</a>
+          <button class="search-trigger" type="button" data-search aria-label="检索文档">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="10.5" cy="10.5" r="6.5" />
+              <path d="m16 16 5 5" />
+            </svg>
+            <span>检索文档</span><kbd>⌘ K</kbd>
+          </button>
+        </nav>
+      </div>
+      <div class="reading-progress" aria-hidden="true"></div>
+    </header>
+    <main id="top">
+      <header class="lesson-heading" aria-labelledby="page-title">
+    <div><p class="lesson-number">第 39 课 · 技术方案</p><h1 id="page-title">实验保存、独立试次和判分的代码设计</h1><p class="lesson-question">跟随一次实验，读懂保存、调度与按题聚合。</p></div>
+    <div class="lesson-controls"><details class="lesson-toc"><summary>章节目录</summary><nav aria-label="章节目录"><a href="#section-0">1. 读写契约</a><a href="#section-1">2. 实验定义与事务</a><a href="#section-2">3. 从题目到试次</a><a href="#section-4">4. 结果怎样成为报告</a><a href="#section-5">5. 改造和验证顺序</a><a href="#section-6">6. 复审约束</a></nav></details><button class="plain-button" type="button" data-search>检索文档</button></div></header>
+      <div class="doc-layout"><article class="document" id="document"><h2 id="section-0">1. 读写契约</h2>
+<div class="table-wrap" tabindex="0" role="region" aria-label="设计表格"><table><thead>
+<tr>
+<th>入口</th>
+<th>实现责任</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>sets/publish.ts</code></td>
+<td>预检、发布接收成对的 standardId 和 standardVersion，核对发布记录、方法与版本，在 companion 内固定引用与摘要。预检和提交采用相同的摘要算法。</td>
+</tr>
+<tr>
+<td><code>execution/experiments.ts</code></td>
+<td>读取可见版本和不可用原因，验证唯一配套标准，按工作区保存和列出实验。</td>
+</tr>
+<tr>
+<td><code>execution/commands.ts</code></td>
+<td>严格解析命令，拒绝多集和比较，先命中幂等请求，再保存实验、运行及试次。</td>
+</tr>
+<tr>
+<td><code>execution/preflight.ts</code></td>
+<td>逐题核对 v4、材料、输入、授权和分区。对实际入选题估算预算。</td>
+</tr>
+<tr>
+<td><code>execution/coordinator.ts</code></td>
+<td>派发题设和目标，区分每题重复序号与网络尝试。</td>
+</tr>
+<tr>
+<td><code>execution/report.ts</code></td>
+<td>按题聚合，按运行生成分析快照，支持 Markdown 与 JSON。</td>
+</tr>
+</tbody>
+</table></div><p>GET <code>jobs/options</code> 返回评测集候选、锁定的标准引用、不可用原因、可选验证题号及可用模型。GET <code>jobs/experiments</code> 返回实验列表。POST <code>jobs</code> 以 action 区分 save_experiment、preflight、create、prepare_clone、cancel 和 retry_failed。创建和预检共用输入，实验名称与说明在保存和启动时提交。</p>
+<div class="code-block" id="code-0"><div class="code-bar"><span>1. 读写契约 · typescript / 21 LINES</span><div class="code-tools"><button type="button" data-copy="0">复制代码</button></div></div><pre id="code-0-pre" tabindex="0"><code><span class="code-line"><span class="line-num" aria-hidden="true">1</span><span class="line-content"><span class="hljs-keyword">type</span> <span class="hljs-title class_">ExperimentInput</span> = {</span></span><span class="code-line"><span class="line-num" aria-hidden="true">2</span><span class="line-content">  <span class="hljs-attr">mode</span>: <span class="hljs-string">&quot;single&quot;</span>;</span></span><span class="code-line"><span class="line-num" aria-hidden="true">3</span><span class="line-content">  <span class="hljs-attr">bindings</span>: [</span></span><span class="code-line"><span class="line-num" aria-hidden="true">4</span><span class="line-content">    {</span></span><span class="code-line"><span class="line-num" aria-hidden="true">5</span><span class="line-content">      <span class="hljs-attr">setId</span>: <span class="hljs-built_in">string</span>;</span></span><span class="code-line"><span class="line-num" aria-hidden="true">6</span><span class="line-content">      <span class="hljs-attr">setVersion</span>: <span class="hljs-built_in">number</span>;</span></span><span class="code-line"><span class="line-num" aria-hidden="true">7</span><span class="line-content">      <span class="hljs-attr">standardId</span>: <span class="hljs-built_in">string</span>;</span></span><span class="code-line"><span class="line-num" aria-hidden="true">8</span><span class="line-content">      <span class="hljs-attr">standardVersion</span>: <span class="hljs-built_in">number</span>;</span></span><span class="code-line"><span class="line-num" aria-hidden="true">9</span><span class="line-content">      <span class="hljs-attr">partition</span>: <span class="hljs-string">&quot;validation&quot;</span> | <span class="hljs-string">&quot;test&quot;</span>;</span></span><span class="code-line"><span class="line-num" aria-hidden="true">10</span><span class="line-content">      <span class="hljs-attr">sampleStrategy</span>: <span class="hljs-string">&quot;full&quot;</span> | <span class="hljs-string">&quot;stratified_cap&quot;</span> | <span class="hljs-string">&quot;explicit_ids&quot;</span>;</span></span><span class="code-line"><span class="line-num" aria-hidden="true">11</span><span class="line-content">      <span class="hljs-attr">sampleSeed</span>?: <span class="hljs-built_in">string</span>;</span></span><span class="code-line"><span class="line-num" aria-hidden="true">12</span><span class="line-content">      <span class="hljs-attr">sampleCap</span>?: <span class="hljs-built_in">number</span>;</span></span><span class="code-line"><span class="line-num" aria-hidden="true">13</span><span class="line-content">      <span class="hljs-attr">explicitCaseIds</span>?: <span class="hljs-built_in">string</span>[];</span></span><span class="code-line"><span class="line-num" aria-hidden="true">14</span><span class="line-content">      <span class="hljs-attr">repeatCount</span>: <span class="hljs-number">1</span> | <span class="hljs-number">2</span> | <span class="hljs-number">3</span>;</span></span><span class="code-line"><span class="line-num" aria-hidden="true">15</span><span class="line-content">      <span class="hljs-attr">metrics</span>: (<span class="hljs-string">&quot;pass_rate&quot;</span> | <span class="hljs-string">&quot;mean_score&quot;</span> | <span class="hljs-string">&quot;pass_at_k&quot;</span> | <span class="hljs-string">&quot;pass_pow_k&quot;</span>)[];</span></span><span class="code-line"><span class="line-num" aria-hidden="true">16</span><span class="line-content">    },</span></span><span class="code-line"><span class="line-num" aria-hidden="true">17</span><span class="line-content">  ];</span></span><span class="code-line"><span class="line-num" aria-hidden="true">18</span><span class="line-content">  <span class="hljs-attr">targetA</span>: <span class="hljs-title class_">EvalTargetConfig</span>;</span></span><span class="code-line"><span class="line-num" aria-hidden="true">19</span><span class="line-content">  <span class="hljs-attr">judgeProviderId</span>?: <span class="hljs-built_in">string</span> | <span class="hljs-literal">null</span>;</span></span><span class="code-line"><span class="line-num" aria-hidden="true">20</span><span class="line-content">  <span class="hljs-attr">budget</span>: <span class="hljs-title class_">EvalJobBudget</span>;</span></span><span class="code-line"><span class="line-num" aria-hidden="true">21</span><span class="line-content">};</span></span></code></pre></div><p>服务端负责约束集合长度、枚举、互斥字段及标准匹配。判分方式从发布定义推导。验证题号在预检时重新求交并核对数量。测试集拒绝抽样参数。单次模式不接受 K 指标。模型裁判需要可用模型，E02 的 <code>memory_top_k</code> 只覆盖送往适配器的检索参数。</p>
+<h2 id="section-1">2. 实验定义与事务</h2>
+<p><code>web.evalops_experiment</code> 存当前配方和 revision。运行的 <code>target_config</code> 记录实验 ID、修订号和说明。绑定与题目快照存储实际配置、金标和执行计划。修改实验不会更新历史绑定。数据库所有者执行 0020 迁移，运行角色无删除和 DDL 权限。</p>
+<figure class="diagram" id="figure-0" data-title="启动事务"><div class="figure-bar"><span class="figure-label"><small>FIG. 01</small>启动事务</span><button class="plain-button" type="button" data-diagram>放大图表 ↗</button></div><div class="diagram-stage"><svg xmlns="http://www.w3.org/2000/svg" id="drawing-0-render-0" width="100%" class="flowchart" style="max-width: 100%; width: 427.812px; height: auto;" viewBox="0 0 427.8125 793" role="img" aria-roledescription="flowchart-v2" aria-label="启动事务"><style>#drawing-0-render-0{font-family:-apple-system,BlinkMacSystemFont,PingFang SC,Microsoft YaHei,sans-serif;font-size:15px;fill:#20372a;}@keyframes edge-animation-frame{from{stroke-dashoffset:0;}}@keyframes dash{to{stroke-dashoffset:0;}}#drawing-0-render-0 .edge-animation-slow{stroke-dasharray:9,5!important;stroke-dashoffset:900;animation:dash 50s linear infinite;stroke-linecap:round;}#drawing-0-render-0 .edge-animation-fast{stroke-dasharray:9,5!important;stroke-dashoffset:900;animation:dash 20s linear infinite;stroke-linecap:round;}#drawing-0-render-0 .error-icon{fill:#e9eff0;}#drawing-0-render-0 .error-text{fill:#16100f;stroke:#16100f;}#drawing-0-render-0 .edge-thickness-normal{stroke-width:1px;}#drawing-0-render-0 .edge-thickness-thick{stroke-width:3.5px;}#drawing-0-render-0 .edge-pattern-solid{stroke-dasharray:0;}#drawing-0-render-0 .edge-thickness-invisible{stroke-width:0;fill:none;}#drawing-0-render-0 .edge-pattern-dashed{stroke-dasharray:3;}#drawing-0-render-0 .edge-pattern-dotted{stroke-dasharray:2;}#drawing-0-render-0 .marker{fill:#6c8265;stroke:#6c8265;}#drawing-0-render-0 .marker.cross{stroke:#6c8265;}#drawing-0-render-0 svg{font-family:-apple-system,BlinkMacSystemFont,PingFang SC,Microsoft YaHei,sans-serif;font-size:15px;}#drawing-0-render-0 p{margin:0;}#drawing-0-render-0 .label{font-family:-apple-system,BlinkMacSystemFont,PingFang SC,Microsoft YaHei,sans-serif;color:#20372a;}#drawing-0-render-0 .cluster-label text{fill:#16100f;}#drawing-0-render-0 .cluster-label span{color:#16100f;}#drawing-0-render-0 .cluster-label span p{background-color:transparent;}#drawing-0-render-0 .label text,#drawing-0-render-0 span{fill:#20372a;color:#20372a;}#drawing-0-render-0 .node rect,#drawing-0-render-0 .node circle,#drawing-0-render-0 .node ellipse,#drawing-0-render-0 .node polygon,#drawing-0-render-0 .node path{fill:#eef4e7;stroke:#8ba67c;stroke-width:1px;}#drawing-0-render-0 .rough-node .label text,#drawing-0-render-0 .node .label text,#drawing-0-render-0 .image-shape .label,#drawing-0-render-0 .icon-shape .label{text-anchor:middle;}#drawing-0-render-0 .node .katex path{fill:#000;stroke:#000;stroke-width:1px;}#drawing-0-render-0 .rough-node .label,#drawing-0-render-0 .node .label,#drawing-0-render-0 .image-shape .label,#drawing-0-render-0 .icon-shape .label{text-align:center;}#drawing-0-render-0 .node.clickable{cursor:pointer;}#drawing-0-render-0 .root .anchor path{fill:#6c8265!important;stroke-width:0;stroke:#6c8265;}#drawing-0-render-0 .arrowheadPath{fill:#0b0b0b;}#drawing-0-render-0 .edgePath .path{stroke:#6c8265;stroke-width:2.0px;}#drawing-0-render-0 .flowchart-link{stroke:#6c8265;fill:none;}#drawing-0-render-0 .edgeLabel{background-color:#fff;text-align:center;}#drawing-0-render-0 .edgeLabel p{background-color:#fff;}#drawing-0-render-0 .edgeLabel rect{opacity:0.5;background-color:#fff;fill:#fff;}#drawing-0-render-0 .labelBkg{background-color:rgba(255, 255, 255, 0.5);}#drawing-0-render-0 .cluster rect{fill:#f6f8f1;stroke:#b4c6aa;stroke-width:1px;}#drawing-0-render-0 .cluster text{fill:#16100f;}#drawing-0-render-0 .cluster span{color:#16100f;}#drawing-0-render-0 div.mermaidTooltip{position:absolute;text-align:center;max-width:200px;padding:2px;font-family:-apple-system,BlinkMacSystemFont,PingFang SC,Microsoft YaHei,sans-serif;font-size:12px;background:#e9eff0;border:1px solid hsl(188.5714285714, 0%, 82.7450980392%);border-radius:2px;pointer-events:none;z-index:100;}#drawing-0-render-0 .flowchartTitleText{text-anchor:middle;font-size:18px;fill:#20372a;}#drawing-0-render-0 rect.text{fill:none;stroke-width:0;}#drawing-0-render-0 .icon-shape,#drawing-0-render-0 .image-shape{background-color:#fff;text-align:center;}#drawing-0-render-0 .icon-shape p,#drawing-0-render-0 .image-shape p{background-color:#fff;padding:2px;}#drawing-0-render-0 .icon-shape rect,#drawing-0-render-0 .image-shape rect{opacity:0.5;background-color:#fff;fill:#fff;}#drawing-0-render-0 .label-icon{display:inline-block;height:1em;overflow:visible;vertical-align:-0.125em;}#drawing-0-render-0 .node .label-icon path{fill:currentColor;stroke:revert;stroke-width:revert;}#drawing-0-render-0 :root{--mermaid-font-family:-apple-system,BlinkMacSystemFont,PingFang SC,Microsoft YaHei,sans-serif;}</style><g><marker id="drawing-0-render-0_flowchart-v2-pointEnd" class="marker flowchart-v2" viewBox="0 0 10 10" refX="5" refY="5" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z" class="arrowMarkerPath" style="stroke-width: 1; stroke-dasharray: 1, 0;"/></marker><marker id="drawing-0-render-0_flowchart-v2-pointStart" class="marker flowchart-v2" viewBox="0 0 10 10" refX="4.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto"><path d="M 0 5 L 10 10 L 10 0 z" class="arrowMarkerPath" style="stroke-width: 1; stroke-dasharray: 1, 0;"/></marker><marker id="drawing-0-render-0_flowchart-v2-circleEnd" class="marker flowchart-v2" viewBox="0 0 10 10" refX="11" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><circle cx="5" cy="5" r="5" class="arrowMarkerPath" style="stroke-width: 1; stroke-dasharray: 1, 0;"/></marker><marker id="drawing-0-render-0_flowchart-v2-circleStart" class="marker flowchart-v2" viewBox="0 0 10 10" refX="-1" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><circle cx="5" cy="5" r="5" class="arrowMarkerPath" style="stroke-width: 1; stroke-dasharray: 1, 0;"/></marker><marker id="drawing-0-render-0_flowchart-v2-crossEnd" class="marker cross flowchart-v2" viewBox="0 0 11 11" refX="12" refY="5.2" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><path d="M 1,1 l 9,9 M 10,1 l -9,9" class="arrowMarkerPath" style="stroke-width: 2; stroke-dasharray: 1, 0;"/></marker><marker id="drawing-0-render-0_flowchart-v2-crossStart" class="marker cross flowchart-v2" viewBox="0 0 11 11" refX="-1" refY="5.2" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><path d="M 1,1 l 9,9 M 10,1 l -9,9" class="arrowMarkerPath" style="stroke-width: 2; stroke-dasharray: 1, 0;"/></marker><g class="root"><g class="clusters"/><g class="edgePaths"><path d="M198.25,58L198.25,83L198.25,104" id="drawing-0-L_A_B_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" data-edge="true" data-et="edge" data-id="L_A_B_0" data-points="W3sieCI6MTk4LjI1LCJ5Ijo1OH0seyJ4IjoxOTguMjUsInkiOjgzfSx7IngiOjE5OC4yNSwieSI6MTA4fV0=" marker-end="url(#drawing-0-render-0_flowchart-v2-pointEnd)"/><path d="M159.543,224.293L85,299L85,331" id="drawing-0-L_B_C_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" data-edge="true" data-et="edge" data-id="L_B_C_0" data-points="W3sieCI6MTU5LjU0MjcyMzI2MzUwNjA4LCJ5IjoyMjQuMjkyNzIzMjYzNTA2MDh9LHsieCI6ODUsInkiOjI5OX0seyJ4Ijo4NSwieSI6MzM1fV0=" marker-end="url(#drawing-0-render-0_flowchart-v2-pointEnd)"/><path d="M236.957,224.293L311.5,299L311.5,331" id="drawing-0-L_B_D_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" data-edge="true" data-et="edge" data-id="L_B_D_0" data-points="W3sieCI6MjM2Ljk1NzI3NjczNjQ5MzkyLCJ5IjoyMjQuMjkyNzIzMjYzNTA2MDh9LHsieCI6MzExLjUsInkiOjI5OX0seyJ4IjozMTEuNSwieSI6MzM1fV0=" marker-end="url(#drawing-0-render-0_flowchart-v2-pointEnd)"/><path d="M311.5,385L311.5,410L311.5,431" id="drawing-0-L_D_E_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" data-edge="true" data-et="edge" data-id="L_D_E_0" data-points="W3sieCI6MzExLjUsInkiOjM4NX0seyJ4IjozMTEuNSwieSI6NDEwfSx7IngiOjMxMS41LCJ5Ijo0MzV9XQ==" marker-end="url(#drawing-0-render-0_flowchart-v2-pointEnd)"/><path d="M311.5,485L311.5,510L311.5,531" id="drawing-0-L_E_F_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" data-edge="true" data-et="edge" data-id="L_E_F_0" data-points="W3sieCI6MzExLjUsInkiOjQ4NX0seyJ4IjozMTEuNSwieSI6NTEwfSx7IngiOjMxMS41LCJ5Ijo1MzV9XQ==" marker-end="url(#drawing-0-render-0_flowchart-v2-pointEnd)"/><path d="M311.5,585L311.5,610L311.5,631" id="drawing-0-L_F_H_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" data-edge="true" data-et="edge" data-id="L_F_H_0" data-points="W3sieCI6MzExLjUsInkiOjU4NX0seyJ4IjozMTEuNSwieSI6NjEwfSx7IngiOjMxMS41LCJ5Ijo2MzV9XQ==" marker-end="url(#drawing-0-render-0_flowchart-v2-pointEnd)"/><path d="M311.5,685L311.5,710L311.5,731" id="drawing-0-L_H_I_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" data-edge="true" data-et="edge" data-id="L_H_I_0" data-points="W3sieCI6MzExLjUsInkiOjY4NX0seyJ4IjozMTEuNSwieSI6NzEwfSx7IngiOjMxMS41LCJ5Ijo3MzV9XQ==" marker-end="url(#drawing-0-render-0_flowchart-v2-pointEnd)"/></g><g class="edgeLabels"><g><rect class="background" style="stroke: none;"/></g><g><rect class="background" style="stroke: none;"/></g><g><rect class="background" style="stroke: none;"/></g><g><rect class="background" style="stroke: none;"/></g><g><rect class="background" style="stroke: none;"/></g><g class="edgeLabel"><g class="label" data-id="L_A_B_0" transform="translate(0, 0)"><text y="-10.1"><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"/></text></g></g><g class="edgeLabel" transform="translate(85, 299)"><g class="label" data-id="L_B_C_0" transform="translate(-9.5, -11)"><g><rect class="background" x="-2" y="-2" width="19" height="22"/><text y="-10.1"><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">是</tspan></tspan></text></g></g></g><g class="edgeLabel" transform="translate(311.5, 299)"><g class="label" data-id="L_B_D_0" transform="translate(-9.5, -11)"><g><rect class="background" x="-2" y="-2" width="19" height="22"/><text y="-10.1"><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">否</tspan></tspan></text></g></g></g><g class="edgeLabel"><g class="label" data-id="L_D_E_0" transform="translate(0, 0)"><text y="-10.1"><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"/></text></g></g><g class="edgeLabel"><g class="label" data-id="L_E_F_0" transform="translate(0, 0)"><text y="-10.1"><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"/></text></g></g><g class="edgeLabel"><g class="label" data-id="L_F_H_0" transform="translate(0, 0)"><text y="-10.1"><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"/></text></g></g><g class="edgeLabel"><g class="label" data-id="L_H_I_0" transform="translate(0, 0)"><text y="-10.1"><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"/></text></g></g></g><g class="nodes"><g class="node default" id="drawing-0-flowchart-A-0" transform="translate(198.25, 33)"><rect class="basic label-container" x="-99.5" y="-25" width="199" height="50"/><g class="label" transform="translate(0, -9)"><rect/><g><rect class="background" style="stroke: none;"/><text y="-10.1"><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">校验工作区及写权限</tspan></tspan></text></g></g></g><g class="node default" id="drawing-0-flowchart-B-1" transform="translate(198.25, 185.5)"><polygon points="77.5,0 155,-77.5 77.5,-155 0,-77.5" class="label-container" transform="translate(-77, 77.5)"/><g class="label" transform="translate(0, -9)"><rect/><g><rect class="background" style="stroke: none;"/><text y="-10.1"><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">已处理的请求键</tspan></tspan></text></g></g></g><g class="node default" id="drawing-0-flowchart-C-3" transform="translate(85, 360)"><rect class="basic label-container" x="-77" y="-25" width="154" height="50"/><g class="label" transform="translate(0, -9)"><rect/><g><rect class="background" style="stroke: none;"/><text y="-10.1"><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">返回已有运行</tspan></tspan></text></g></g></g><g class="node default" id="drawing-0-flowchart-D-5" transform="translate(311.5, 360)"><rect class="basic label-container" x="-99.5" y="-25" width="199" height="50"/><g class="label" transform="translate(0, -9)"><rect/><g><rect class="background" style="stroke: none;"/><text y="-10.1"><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">复核冻结清单和选题</tspan></tspan></text></g></g></g><g class="node default" id="drawing-0-flowchart-E-7" transform="translate(311.5, 460)"><rect class="basic label-container" x="-84.5" y="-25" width="169" height="50"/><g class="label" transform="translate(0, -9)"><rect/><g><rect class="background" style="stroke: none;"/><text y="-10.1"><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">检查实验修订号</tspan></tspan></text></g></g></g><g class="node default" id="drawing-0-flowchart-F-9" transform="translate(311.5, 560)"><rect class="basic label-container" x="-99.5" y="-25" width="199" height="50"/><g class="label" transform="translate(0, -9)"><rect/><g><rect class="background" style="stroke: none;"/><text y="-10.1"><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">保存实验及运行快照</tspan></tspan></text></g></g></g><g class="node default" id="drawing-0-flowchart-H-11" transform="translate(311.5, 660)"><rect class="basic label-container" x="-108.3125" y="-25" width="216.625" height="50"/><g class="label" transform="translate(0, -9)"><rect/><g><rect class="background" style="stroke: none;"/><text y="-10.1"><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">逐题生成</tspan><tspan font-style="normal" class="text-inner-tspan" font-weight="normal"> K</tspan><tspan font-style="normal" class="text-inner-tspan" font-weight="normal"> 个独立试次</tspan></tspan></text></g></g></g><g class="node default" id="drawing-0-flowchart-I-13" transform="translate(311.5, 760)"><rect class="basic label-container" x="-92" y="-25" width="184" height="50"/><g class="label" transform="translate(0, -9)"><rect/><g><rect class="background" style="stroke: none;"/><text y="-10.1"><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">提交后交给协调器</tspan></tspan></text></g></g></g></g></g></g></svg></div><details class="source-details"><summary>查看 Mermaid 源码</summary><div class="code-block" id="code-1"><div class="code-bar"><span>启动事务 · 图表源 · text / 8 LINES</span><div class="code-tools"><button type="button" data-copy="1">复制代码</button></div></div><pre id="code-1-pre" tabindex="0"><code><span class="code-line"><span class="line-num" aria-hidden="true">1</span><span class="line-content">flowchart TD</span></span><span class="code-line"><span class="line-num" aria-hidden="true">2</span><span class="line-content">  A[&quot;校验工作区及写权限&quot;] --&gt; B{&quot;已处理的请求键&quot;}</span></span><span class="code-line"><span class="line-num" aria-hidden="true">3</span><span class="line-content">  B --&gt;|是| C[&quot;返回已有运行&quot;]</span></span><span class="code-line"><span class="line-num" aria-hidden="true">4</span><span class="line-content">  B --&gt;|否| D[&quot;复核冻结清单和选题&quot;]</span></span><span class="code-line"><span class="line-num" aria-hidden="true">5</span><span class="line-content">  D --&gt; E[&quot;检查实验修订号&quot;]</span></span><span class="code-line"><span class="line-num" aria-hidden="true">6</span><span class="line-content">  E --&gt; F[&quot;保存实验及运行快照&quot;]</span></span><span class="code-line"><span class="line-num" aria-hidden="true">7</span><span class="line-content">  F --&gt; H[&quot;逐题生成 K 个独立试次&quot;]</span></span><span class="code-line"><span class="line-num" aria-hidden="true">8</span><span class="line-content">  H --&gt; I[&quot;提交后交给协调器&quot;]</span></span></code></pre></div></details></figure><p>更新时先在当前工作区锁定实验。旧版编辑冲突返回可恢复错误。未更改的配方复跑沿用修订号。save_experiment 只写定义。创建同时固化标准依赖，检查失败时事务整体回滚。独立创建请求使用新的幂等键。</p>
+<h2 id="section-2">3. 从题目到试次</h2>
+<div class="code-block" id="code-2"><div class="code-bar"><span>3. 从题目到试次 · typescript / 8 LINES</span><div class="code-tools"><button type="button" data-copy="2">复制代码</button></div></div><pre id="code-2-pre" tabindex="0"><code><span class="code-line"><span class="line-num" aria-hidden="true">1</span><span class="line-content"><span class="hljs-keyword">function</span> <span class="hljs-title function_">expandTrials</span>(<span class="hljs-params"><span class="hljs-attr">caseIds</span>: <span class="hljs-built_in">string</span>[], <span class="hljs-attr">k</span>: <span class="hljs-built_in">number</span></span>) {</span></span><span class="code-line"><span class="line-num" aria-hidden="true">2</span><span class="line-content">  <span class="hljs-keyword">return</span> caseIds.<span class="hljs-title function_">flatMap</span>(<span class="hljs-function">(<span class="hljs-params">caseId</span>) =&gt;</span></span></span><span class="code-line"><span class="line-num" aria-hidden="true">3</span><span class="line-content">    <span class="hljs-title class_">Array</span>.<span class="hljs-title function_">from</span>({ <span class="hljs-attr">length</span>: k }, <span class="hljs-function">(<span class="hljs-params">_, index</span>) =&gt;</span> ({</span></span><span class="code-line"><span class="line-num" aria-hidden="true">4</span><span class="line-content">      caseId,</span></span><span class="code-line"><span class="line-num" aria-hidden="true">5</span><span class="line-content">      <span class="hljs-attr">repeatIndex</span>: index + <span class="hljs-number">1</span>,</span></span><span class="code-line"><span class="line-num" aria-hidden="true">6</span><span class="line-content">    })),</span></span><span class="code-line"><span class="line-num" aria-hidden="true">7</span><span class="line-content">  );</span></span><span class="code-line"><span class="line-num" aria-hidden="true">8</span><span class="line-content">}</span></span></code></pre></div><p>服务端使用固定种子对每层排序，再轮询抽取。Agent 的领取和写回沿用租约机制。调度重试只增加 attempt，终判使用同一试次最近有效结果。执行失败和业务答错分开保存。E02 沙箱按试次装载和清理，另存 item_id、version 映射。原始材料引用不得作为 Memory 的未知写入参数。</p>
+<h3 id="section-3">资料的两个读取入口</h3>
+<p><code>sets/materials.ts</code> 的 <code>readMaterials</code> 给核验侧返回登记原文。<code>readRuntimeMaterials</code> 只处理题设 <code>fixture_refs</code>，读取明确授权的 <code>runtimeText</code>，校验 <code>runtimeDigest</code>、可见范围、有效期、分区和长度。预检把各题摘要固化到 <code>sourceDigestByCaseId</code>，协调器派发前重新读取。被测侧收到的 <code>source_materials</code> 只含 ref 与 text。缺少执行授权的材料保留核验用途。</p>
+<p><code>adapters.py</code> 对搜索、回答固定关闭线上长期记忆，并记录实际提供的资料、工具回执和多轮澄清。<code>sources</code> 记录本次提供的资料引用，<code>tool_sources</code> 记录工具名称。<code>judge.py</code> 对 <code>evalops-v4</code> 观测按条件逐项返回判断。<code>grading.ts</code> 只接受已观察来源，<code>evalops-trial.ts</code> 独立核对结构化门槛，文字条件按编号关联判定。缺少完整轨迹或语义依据时转入复核。实际运行状态、工具行为和预算由程序核对。</p>
+<p><code>queue.py</code> 在候选任务限额前排除没有可领取试次、仍在退避和并发已满的任务。已结束任务不会占满候选窗口。Memory 试次按实际检索 Top K 派发、判分、复核和重评。清扫失败返回执行错误。</p>
+<h2 id="section-4">4. 结果怎样成为报告</h2>
+<figure class="diagram" id="figure-1" data-title="从执行到修订"><div class="figure-bar"><span class="figure-label"><small>FIG. 02</small>从执行到修订</span><button class="plain-button" type="button" data-diagram>放大图表 ↗</button></div><div class="diagram-stage"><svg xmlns="http://www.w3.org/2000/svg" id="drawing-1-render-1" width="100%" class="flowchart" style="max-width: 100%; width: 875px; height: auto;" viewBox="0 0 875 166" role="img" aria-roledescription="flowchart-v2" aria-label="从执行到修订"><style>#drawing-1-render-1{font-family:-apple-system,BlinkMacSystemFont,PingFang SC,Microsoft YaHei,sans-serif;font-size:15px;fill:#20372a;}@keyframes edge-animation-frame{from{stroke-dashoffset:0;}}@keyframes dash{to{stroke-dashoffset:0;}}#drawing-1-render-1 .edge-animation-slow{stroke-dasharray:9,5!important;stroke-dashoffset:900;animation:dash 50s linear infinite;stroke-linecap:round;}#drawing-1-render-1 .edge-animation-fast{stroke-dasharray:9,5!important;stroke-dashoffset:900;animation:dash 20s linear infinite;stroke-linecap:round;}#drawing-1-render-1 .error-icon{fill:#e9eff0;}#drawing-1-render-1 .error-text{fill:#16100f;stroke:#16100f;}#drawing-1-render-1 .edge-thickness-normal{stroke-width:1px;}#drawing-1-render-1 .edge-thickness-thick{stroke-width:3.5px;}#drawing-1-render-1 .edge-pattern-solid{stroke-dasharray:0;}#drawing-1-render-1 .edge-thickness-invisible{stroke-width:0;fill:none;}#drawing-1-render-1 .edge-pattern-dashed{stroke-dasharray:3;}#drawing-1-render-1 .edge-pattern-dotted{stroke-dasharray:2;}#drawing-1-render-1 .marker{fill:#6c8265;stroke:#6c8265;}#drawing-1-render-1 .marker.cross{stroke:#6c8265;}#drawing-1-render-1 svg{font-family:-apple-system,BlinkMacSystemFont,PingFang SC,Microsoft YaHei,sans-serif;font-size:15px;}#drawing-1-render-1 p{margin:0;}#drawing-1-render-1 .label{font-family:-apple-system,BlinkMacSystemFont,PingFang SC,Microsoft YaHei,sans-serif;color:#20372a;}#drawing-1-render-1 .cluster-label text{fill:#16100f;}#drawing-1-render-1 .cluster-label span{color:#16100f;}#drawing-1-render-1 .cluster-label span p{background-color:transparent;}#drawing-1-render-1 .label text,#drawing-1-render-1 span{fill:#20372a;color:#20372a;}#drawing-1-render-1 .node rect,#drawing-1-render-1 .node circle,#drawing-1-render-1 .node ellipse,#drawing-1-render-1 .node polygon,#drawing-1-render-1 .node path{fill:#eef4e7;stroke:#8ba67c;stroke-width:1px;}#drawing-1-render-1 .rough-node .label text,#drawing-1-render-1 .node .label text,#drawing-1-render-1 .image-shape .label,#drawing-1-render-1 .icon-shape .label{text-anchor:middle;}#drawing-1-render-1 .node .katex path{fill:#000;stroke:#000;stroke-width:1px;}#drawing-1-render-1 .rough-node .label,#drawing-1-render-1 .node .label,#drawing-1-render-1 .image-shape .label,#drawing-1-render-1 .icon-shape .label{text-align:center;}#drawing-1-render-1 .node.clickable{cursor:pointer;}#drawing-1-render-1 .root .anchor path{fill:#6c8265!important;stroke-width:0;stroke:#6c8265;}#drawing-1-render-1 .arrowheadPath{fill:#0b0b0b;}#drawing-1-render-1 .edgePath .path{stroke:#6c8265;stroke-width:2.0px;}#drawing-1-render-1 .flowchart-link{stroke:#6c8265;fill:none;}#drawing-1-render-1 .edgeLabel{background-color:#fff;text-align:center;}#drawing-1-render-1 .edgeLabel p{background-color:#fff;}#drawing-1-render-1 .edgeLabel rect{opacity:0.5;background-color:#fff;fill:#fff;}#drawing-1-render-1 .labelBkg{background-color:rgba(255, 255, 255, 0.5);}#drawing-1-render-1 .cluster rect{fill:#f6f8f1;stroke:#b4c6aa;stroke-width:1px;}#drawing-1-render-1 .cluster text{fill:#16100f;}#drawing-1-render-1 .cluster span{color:#16100f;}#drawing-1-render-1 div.mermaidTooltip{position:absolute;text-align:center;max-width:200px;padding:2px;font-family:-apple-system,BlinkMacSystemFont,PingFang SC,Microsoft YaHei,sans-serif;font-size:12px;background:#e9eff0;border:1px solid hsl(188.5714285714, 0%, 82.7450980392%);border-radius:2px;pointer-events:none;z-index:100;}#drawing-1-render-1 .flowchartTitleText{text-anchor:middle;font-size:18px;fill:#20372a;}#drawing-1-render-1 rect.text{fill:none;stroke-width:0;}#drawing-1-render-1 .icon-shape,#drawing-1-render-1 .image-shape{background-color:#fff;text-align:center;}#drawing-1-render-1 .icon-shape p,#drawing-1-render-1 .image-shape p{background-color:#fff;padding:2px;}#drawing-1-render-1 .icon-shape rect,#drawing-1-render-1 .image-shape rect{opacity:0.5;background-color:#fff;fill:#fff;}#drawing-1-render-1 .label-icon{display:inline-block;height:1em;overflow:visible;vertical-align:-0.125em;}#drawing-1-render-1 .node .label-icon path{fill:currentColor;stroke:revert;stroke-width:revert;}#drawing-1-render-1 :root{--mermaid-font-family:-apple-system,BlinkMacSystemFont,PingFang SC,Microsoft YaHei,sans-serif;}</style><g><marker id="drawing-1-render-1_flowchart-v2-pointEnd" class="marker flowchart-v2" viewBox="0 0 10 10" refX="5" refY="5" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z" class="arrowMarkerPath" style="stroke-width: 1; stroke-dasharray: 1, 0;"/></marker><marker id="drawing-1-render-1_flowchart-v2-pointStart" class="marker flowchart-v2" viewBox="0 0 10 10" refX="4.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto"><path d="M 0 5 L 10 10 L 10 0 z" class="arrowMarkerPath" style="stroke-width: 1; stroke-dasharray: 1, 0;"/></marker><marker id="drawing-1-render-1_flowchart-v2-circleEnd" class="marker flowchart-v2" viewBox="0 0 10 10" refX="11" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><circle cx="5" cy="5" r="5" class="arrowMarkerPath" style="stroke-width: 1; stroke-dasharray: 1, 0;"/></marker><marker id="drawing-1-render-1_flowchart-v2-circleStart" class="marker flowchart-v2" viewBox="0 0 10 10" refX="-1" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><circle cx="5" cy="5" r="5" class="arrowMarkerPath" style="stroke-width: 1; stroke-dasharray: 1, 0;"/></marker><marker id="drawing-1-render-1_flowchart-v2-crossEnd" class="marker cross flowchart-v2" viewBox="0 0 11 11" refX="12" refY="5.2" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><path d="M 1,1 l 9,9 M 10,1 l -9,9" class="arrowMarkerPath" style="stroke-width: 2; stroke-dasharray: 1, 0;"/></marker><marker id="drawing-1-render-1_flowchart-v2-crossStart" class="marker cross flowchart-v2" viewBox="0 0 11 11" refX="-1" refY="5.2" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><path d="M 1,1 l 9,9 M 10,1 l -9,9" class="arrowMarkerPath" style="stroke-width: 2; stroke-dasharray: 1, 0;"/></marker><g class="root"><g class="clusters"/><g class="edgePaths"><path d="M100.734,83L125.734,83L146.734,83" id="drawing-1-L_T_E_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" data-edge="true" data-et="edge" data-id="L_T_E_0" data-points="W3sieCI6MTAwLjczNDM3NSwieSI6ODN9LHsieCI6MTI1LjczNDM3NSwieSI6ODN9LHsieCI6MTUwLjczNDM3NSwieSI6ODN9XQ==" marker-end="url(#drawing-1-render-1_flowchart-v2-pointEnd)"/><path d="M273.719,58L323.047,33L344.047,33" id="drawing-1-L_E_J_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" data-edge="true" data-et="edge" data-id="L_E_J_0" data-points="W3sieCI6MjczLjcxODc1LCJ5Ijo1OH0seyJ4IjozMjMuMDQ2ODc1LCJ5IjozM30seyJ4IjozNDguMDQ2ODc1LCJ5IjozM31d" marker-end="url(#drawing-1-render-1_flowchart-v2-pointEnd)"/><path d="M487.047,33L512.047,33L533.047,33" id="drawing-1-L_J_G_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" data-edge="true" data-et="edge" data-id="L_J_G_0" data-points="W3sieCI6NDg3LjA0Njg3NSwieSI6MzN9LHsieCI6NTEyLjA0Njg3NSwieSI6MzN9LHsieCI6NTM3LjA0Njg3NSwieSI6MzN9XQ==" marker-end="url(#drawing-1-render-1_flowchart-v2-pointEnd)"/><path d="M686.016,33L711.016,33L733.141,33" id="drawing-1-L_G_R_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" data-edge="true" data-et="edge" data-id="L_G_R_0" data-points="W3sieCI6Njg2LjAxNTYyNSwieSI6MzN9LHsieCI6NzExLjAxNTYyNSwieSI6MzN9LHsieCI6NzM3LjE0MDYyNSwieSI6MzN9XQ==" marker-end="url(#drawing-1-render-1_flowchart-v2-pointEnd)"/><path d="M273.719,108L323.047,133L344.047,133" id="drawing-1-L_E_H_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" data-edge="true" data-et="edge" data-id="L_E_H_0" data-points="W3sieCI6MjczLjcxODc1LCJ5IjoxMDh9LHsieCI6MzIzLjA0Njg3NSwieSI6MTMzfSx7IngiOjM0OC4wNDY4NzUsInkiOjEzM31d" marker-end="url(#drawing-1-render-1_flowchart-v2-pointEnd)"/><path d="M487.047,133L512.047,133L545.531,133" id="drawing-1-L_H_N_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" data-edge="true" data-et="edge" data-id="L_H_N_0" data-points="W3sieCI6NDg3LjA0Njg3NSwieSI6MTMzfSx7IngiOjUxMi4wNDY4NzUsInkiOjEzM30seyJ4Ijo1NDkuNTMxMjUsInkiOjEzM31d" marker-end="url(#drawing-1-render-1_flowchart-v2-pointEnd)"/><path d="M673.531,133L711.016,133L732.016,133" id="drawing-1-L_N_S_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" data-edge="true" data-et="edge" data-id="L_N_S_0" data-points="W3sieCI6NjczLjUzMTI1LCJ5IjoxMzN9LHsieCI6NzExLjAxNTYyNSwieSI6MTMzfSx7IngiOjczNi4wMTU2MjUsInkiOjEzM31d" marker-end="url(#drawing-1-render-1_flowchart-v2-pointEnd)"/></g><g class="edgeLabels"><g><rect class="background" style="stroke: none;"/></g><g><rect class="background" style="stroke: none;"/></g><g><rect class="background" style="stroke: none;"/></g><g><rect class="background" style="stroke: none;"/></g><g><rect class="background" style="stroke: none;"/></g><g><rect class="background" style="stroke: none;"/></g><g><rect class="background" style="stroke: none;"/></g><g class="edgeLabel"><g class="label" data-id="L_T_E_0" transform="translate(0, 0)"><text y="-10.1"><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"/></text></g></g><g class="edgeLabel"><g class="label" data-id="L_E_J_0" transform="translate(0, 0)"><text y="-10.1"><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"/></text></g></g><g class="edgeLabel"><g class="label" data-id="L_J_G_0" transform="translate(0, 0)"><text y="-10.1"><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"/></text></g></g><g class="edgeLabel"><g class="label" data-id="L_G_R_0" transform="translate(0, 0)"><text y="-10.1"><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"/></text></g></g><g class="edgeLabel"><g class="label" data-id="L_E_H_0" transform="translate(0, 0)"><text y="-10.1"><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"/></text></g></g><g class="edgeLabel"><g class="label" data-id="L_H_N_0" transform="translate(0, 0)"><text y="-10.1"><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"/></text></g></g><g class="edgeLabel"><g class="label" data-id="L_N_S_0" transform="translate(0, 0)"><text y="-10.1"><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"/></text></g></g></g><g class="nodes"><g class="node default" id="drawing-1-flowchart-T-0" transform="translate(54.3671875, 83)"><rect class="basic label-container" x="-46.3671875" y="-25" width="92.734375" height="50"/><g class="label" transform="translate(0, -9)"><rect/><g><rect class="background" style="stroke: none;"/><text y="-10.1"><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">Trial</tspan></tspan></text></g></g></g><g class="node default" id="drawing-1-flowchart-E-1" transform="translate(224.390625, 83)"><rect class="basic label-container" x="-73.65625" y="-25" width="147.3125" height="50"/><g class="label" transform="translate(0, -9)"><rect/><g><rect class="background" style="stroke: none;"/><text y="-10.1"><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">Observation</tspan></tspan></text></g></g></g><g class="node default" id="drawing-1-flowchart-J-3" transform="translate(417.546875, 33)"><rect class="basic label-container" x="-69.5" y="-25" width="139" height="50"/><g class="label" transform="translate(0, -9)"><rect/><g><rect class="background" style="stroke: none;"/><text y="-10.1"><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">规则或量规</tspan></tspan></text></g></g></g><g class="node default" id="drawing-1-flowchart-G-5" transform="translate(611.53125, 33)"><rect class="basic label-container" x="-74.484375" y="-25" width="148.96875" height="50"/><g class="label" transform="translate(0, -9)"><rect/><g><rect class="background" style="stroke: none;"/><text y="-10.1"><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">Grading</tspan><tspan font-style="normal" class="text-inner-tspan" font-weight="normal"> Run</tspan></tspan></text></g></g></g><g class="node default" id="drawing-1-flowchart-R-7" transform="translate(801.5078125, 33)"><rect class="basic label-container" x="-64.3671875" y="-25" width="128.734375" height="50"/><g class="label" transform="translate(0, -9)"><rect/><g><rect class="background" style="stroke: none;"/><text y="-10.1"><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">报告</tspan><tspan font-style="normal" class="text-inner-tspan" font-weight="normal"> rev.1</tspan></tspan></text></g></g></g><g class="node default" id="drawing-1-flowchart-H-9" transform="translate(417.546875, 133)"><rect class="basic label-container" x="-69.5" y="-25" width="139" height="50"/><g class="label" transform="translate(0, -9)"><rect/><g><rect class="background" style="stroke: none;"/><text y="-10.1"><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">复核或重评</tspan></tspan></text></g></g></g><g class="node default" id="drawing-1-flowchart-N-11" transform="translate(611.53125, 133)"><rect class="basic label-container" x="-62" y="-25" width="124" height="50"/><g class="label" transform="translate(0, -9)"><rect/><g><rect class="background" style="stroke: none;"/><text y="-10.1"><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">新增判分</tspan></tspan></text></g></g></g><g class="node default" id="drawing-1-flowchart-S-13" transform="translate(801.5078125, 133)"><rect class="basic label-container" x="-65.4921875" y="-25" width="130.984375" height="50"/><g class="label" transform="translate(0, -9)"><rect/><g><rect class="background" style="stroke: none;"/><text y="-10.1"><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">报告</tspan><tspan font-style="normal" class="text-inner-tspan" font-weight="normal"> rev.2</tspan></tspan></text></g></g></g></g></g></g></svg></div><details class="source-details"><summary>查看 Mermaid 源码</summary><div class="code-block" id="code-3"><div class="code-bar"><span>从执行到修订 · 图表源 · text / 8 LINES</span><div class="code-tools"><button type="button" data-copy="3">复制代码</button></div></div><pre id="code-3-pre" tabindex="0"><code><span class="code-line"><span class="line-num" aria-hidden="true">1</span><span class="line-content">flowchart LR</span></span><span class="code-line"><span class="line-num" aria-hidden="true">2</span><span class="line-content">  T[&quot;Trial&quot;] --&gt; E[&quot;Observation&quot;]</span></span><span class="code-line"><span class="line-num" aria-hidden="true">3</span><span class="line-content">  E --&gt; J[&quot;规则或量规&quot;]</span></span><span class="code-line"><span class="line-num" aria-hidden="true">4</span><span class="line-content">  J --&gt; G[&quot;Grading Run&quot;]</span></span><span class="code-line"><span class="line-num" aria-hidden="true">5</span><span class="line-content">  G --&gt; R[&quot;报告 rev.1&quot;]</span></span><span class="code-line"><span class="line-num" aria-hidden="true">6</span><span class="line-content">  E --&gt; H[&quot;复核或重评&quot;]</span></span><span class="code-line"><span class="line-num" aria-hidden="true">7</span><span class="line-content">  H --&gt; N[&quot;新增判分&quot;]</span></span><span class="code-line"><span class="line-num" aria-hidden="true">8</span><span class="line-content">  N --&gt; S[&quot;报告 rev.2&quot;]</span></span></code></pre></div></details></figure><p>只读取冻结的 v4 定义与 <code>expected.output</code>。原生方法通过各自的计算器核对，声明式规则继续核查字段、轨迹和前置条件。系统事实优先，裁判不可改写，裁判只为授权维度给出档位。缺项、不可评和基础设施异常需单独标记。重评复用观测，禁止在分析层重放业务调用。</p>
+<div class="code-block" id="code-4"><div class="code-bar"><span>4. 结果怎样成为报告 · typescript / 6 LINES</span><div class="code-tools"><button type="button" data-copy="4">复制代码</button></div></div><pre id="code-4-pre" tabindex="0"><code><span class="code-line"><span class="line-num" aria-hidden="true">1</span><span class="line-content"><span class="hljs-keyword">function</span> <span class="hljs-title function_">completeCase</span>(<span class="hljs-params"><span class="hljs-attr">verdicts</span>: (<span class="hljs-string">&quot;passed&quot;</span> | <span class="hljs-string">&quot;failed&quot;</span>)[]</span>) {</span></span><span class="code-line"><span class="line-num" aria-hidden="true">2</span><span class="line-content">  <span class="hljs-keyword">return</span> {</span></span><span class="code-line"><span class="line-num" aria-hidden="true">3</span><span class="line-content">    <span class="hljs-attr">passAtK</span>: verdicts.<span class="hljs-title function_">some</span>(<span class="hljs-function">(<span class="hljs-params">v</span>) =&gt;</span> v === <span class="hljs-string">&quot;passed&quot;</span>),</span></span><span class="code-line"><span class="line-num" aria-hidden="true">4</span><span class="line-content">    <span class="hljs-attr">passPowK</span>: verdicts.<span class="hljs-title function_">every</span>(<span class="hljs-function">(<span class="hljs-params">v</span>) =&gt;</span> v === <span class="hljs-string">&quot;passed&quot;</span>),</span></span><span class="code-line"><span class="line-num" aria-hidden="true">5</span><span class="line-content">  };</span></span><span class="code-line"><span class="line-num" aria-hidden="true">6</span><span class="line-content">}</span></span></code></pre></div><p>Pass@K 取同一题各次结果的逻辑或，Pass^K 取逻辑与。上述函数仅处理已核对序号且已判齐的非空分组。缺题、缺序号、重复序号与待复核应先处理。每题权重相同，分母取题数。切片单列去重题数与试次数。可用性理由、选中指标、抽样、目标和版本写入快照。报告组件与导出读相同快照，禁止写死单次采样。</p>
+<h2 id="section-5">5. 改造和验证顺序</h2>
+<p>先备份、恢复演练，校验 DDL 和发布绑定，再接入单集实验、运行时和分析。仅对选定课程工作区执行四套资产重建。检查 292 道参考内容和配套标准后，分别在浏览器启动小范围实验、检查分区、复跑、导出和修订。真实模型、合成故障与单测各自记录覆盖。</p>
+<h2 id="section-6">6. 复审约束</h2>
+<p>原生方法的字段定义校验参考答案结构，具体观测由适配器投影。显式比较和过程约束优先。启动幂等限定工作区和配置指纹，同键异参返回冲突。显式模型、快照和标准失效时拒绝静默替换。</p>
+</article></div>
+    </main>
+    <footer class="footer">
+      <span>Compass · 《企业级Agent工程架构实战营》 · 第 39 课 · 代码设计阅读版</span><span>单文件 · 离线阅读 <a href="#top">返回顶部 ↑</a></span>
+    </footer>
+    <dialog id="search-dialog" aria-labelledby="search-title">
+      <div class="dialog-header">
+        <h2 id="search-title">检索设计与代码</h2>
+        <button class="close-button" type="button" data-close aria-label="关闭检索">×</button>
+      </div>
+      <div class="search-field">
+        <input
+          id="search-input"
+          aria-label="搜索章节、类型或设计内容"
+          placeholder="输入章节、类型或关键词…"
+          autocomplete="off"
+        />
+      </div>
+      <div id="search-results"></div>
+      <p class="search-meta" id="search-meta" role="status"></p>
+    </dialog>
+    <dialog id="diagram-dialog" aria-labelledby="zoom-title">
+      <div class="dialog-header">
+        <h2 id="zoom-title">设计图</h2>
+        <button class="close-button" type="button" data-close aria-label="关闭图表">×</button>
+      </div>
+      <div class="zoom-toolbar">
+        <button class="plain-button" type="button" data-zoom="out" aria-label="缩小图表">−</button>
+        <output id="zoom-level" aria-label="缩放比例">100%</output>
+        <button class="plain-button" type="button" data-zoom="in" aria-label="放大图表">+</button>
+        <button class="plain-button" type="button" data-zoom="fit">适应窗口</button>
+        <button class="plain-button" type="button" data-zoom="actual">原始尺寸</button>
+        <button class="plain-button" type="button" id="download-svg">下载 SVG</button>
+        <span class="zoom-hint">可横向、纵向滚动 · Esc 关闭</span>
+      </div>
+      <div id="zoom-viewport" tabindex="0" aria-label="图表滚动区域">
+        <div id="zoom-content"></div>
+      </div>
+    </dialog>
+    <div class="toast" role="status" aria-live="polite"></div>
+    <!-- prettier-ignore -->
+    <script type="application/json" id="document-data">{"search":[{"id":"section-0","title":"1. 读写契约","text":"入口 实现责任 `sets/publish.ts` 预检、发布接收成对的 standardId 和 standardVersion，核对发布记录、方法与版本，在 companion 内固定引用与摘要。预检和提交采用相同的摘要算法。 `execution/experiments.ts` 读取可见版本和不可用原因，验证唯一配套标准，按工作区保存和列出实验。 `execution/commands.ts` 严格解析命令，拒绝多集和比较，先命中幂等请求，再保存实验、运行及试次。 `execution/preflight.ts` 逐题核对 v4、材料、输入、授权和分区。对实际入选题估算预算。 `execution/coordinator.ts` 派发题设和目标，区分每题重复序号与网络尝试。 `execution/report.ts` 按题聚合，按运行生成分析快照，支持 Markdown 与 JSON。 GET `jobs/options` 返回评测集候选、锁定的标准引用、不可用原因、可选验证题号及可用模型。GET `jobs/experiments` 返回实验列表。POST `jobs` 以 action 区分 save_experiment、preflight、create、prepare_clone、cancel 和 retry_failed。创建和预检共用输入，实验名称与说明在保存和启动时提交。 type ExperimentInput = {\n  mode: \"single\";\n  bindings: [\n    {\n      setId: string;\n      setVersion: number;\n      standardId: string;\n      standardVersion: number;\n      partition: \"validation\" | \"test\";\n      sampleStrategy: \"full\" | \"stratified_cap\" | \"explicit_ids\";\n      sampleSeed?: string;\n      sampleCap?: number;\n      explicitCaseIds?: string[];\n      repeatCount: 1 | 2 | 3;\n      metrics: (\"pass_rate\" | \"mean_score\" | \"pass_at_k\" | \"pass_pow_k\")[];\n    },\n  ];\n  targetA: EvalTargetConfig;\n  judgeProviderId?: string | null;\n  budget: EvalJobBudget;\n};\n 服务端负责约束集合长度、枚举、互斥字段及标准匹配。判分方式从发布定义推导。验证题号在预检时重新求交并核对数量。测试集拒绝抽样参数。单次模式不接受 K 指标。模型裁判需要可用模型，E02 的 `memory_top_k` 只覆盖送往适配器的检索参数。"},{"id":"section-1","title":"2. 实验定义与事务","text":"`web.evalops_experiment` 存当前配方和 revision。运行的 `target_config` 记录实验 ID、修订号和说明。绑定与题目快照存储实际配置、金标和执行计划。修改实验不会更新历史绑定。数据库所有者执行 0020 迁移，运行角色无删除和 DDL 权限。 flowchart TD\n  A[\"校验工作区及写权限\"] --> B{\"已处理的请求键\"}\n  B -->|是| C[\"返回已有运行\"]\n  B -->|否| D[\"复核冻结清单和选题\"]\n  D --> E[\"检查实验修订号\"]\n  E --> F[\"保存实验及运行快照\"]\n  F --> H[\"逐题生成 K 个独立试次\"]\n  H --> I[\"提交后交给协调器\"]\n 更新时先在当前工作区锁定实验。旧版编辑冲突返回可恢复错误。未更改的配方复跑沿用修订号。save_experiment 只写定义。创建同时固化标准依赖，检查失败时事务整体回滚。独立创建请求使用新的幂等键。"},{"id":"section-2","title":"3. 从题目到试次","text":"function expandTrials(caseIds: string[], k: number) {\n  return caseIds.flatMap((caseId) =>\n    Array.from({ length: k }, (_, index) => ({\n      caseId,\n      repeatIndex: index + 1,\n    })),\n  );\n}\n 服务端使用固定种子对每层排序，再轮询抽取。Agent 的领取和写回沿用租约机制。调度重试只增加 attempt，终判使用同一试次最近有效结果。执行失败和业务答错分开保存。E02 沙箱按试次装载和清理，另存 item_id、version 映射。原始材料引用不得作为 Memory 的未知写入参数。"},{"id":"section-3","title":"资料的两个读取入口","text":"`sets/materials.ts` 的 `readMaterials` 给核验侧返回登记原文。`readRuntimeMaterials` 只处理题设 `fixture_refs`，读取明确授权的 `runtimeText`，校验 `runtimeDigest`、可见范围、有效期、分区和长度。预检把各题摘要固化到 `sourceDigestByCaseId`，协调器派发前重新读取。被测侧收到的 `source_materials` 只含 ref 与 text。缺少执行授权的材料保留核验用途。 `adapters.py` 对搜索、回答固定关闭线上长期记忆，并记录实际提供的资料、工具回执和多轮澄清。`sources` 记录本次提供的资料引用，`tool_sources` 记录工具名称。`judge.py` 对 `evalops-v4` 观测按条件逐项返回判断。`grading.ts` 只接受已观察来源，`evalops-trial.ts` 独立核对结构化门槛，文字条件按编号关联判定。缺少完整轨迹或语义依据时转入复核。实际运行状态、工具行为和预算由程序核对。 `queue.py` 在候选任务限额前排除没有可领取试次、仍在退避和并发已满的任务。已结束任务不会占满候选窗口。Memory 试次按实际检索 Top K 派发、判分、复核和重评。清扫失败返回执行错误。"},{"id":"section-4","title":"4. 结果怎样成为报告","text":"flowchart LR\n  T[\"Trial\"] --> E[\"Observation\"]\n  E --> J[\"规则或量规\"]\n  J --> G[\"Grading Run\"]\n  G --> R[\"报告 rev.1\"]\n  E --> H[\"复核或重评\"]\n  H --> N[\"新增判分\"]\n  N --> S[\"报告 rev.2\"]\n 只读取冻结的 v4 定义与 `expected.output`。原生方法通过各自的计算器核对，声明式规则继续核查字段、轨迹和前置条件。系统事实优先，裁判不可改写，裁判只为授权维度给出档位。缺项、不可评和基础设施异常需单独标记。重评复用观测，禁止在分析层重放业务调用。 function completeCase(verdicts: (\"passed\" | \"failed\")[]) {\n  return {\n    passAtK: verdicts.some((v) => v === \"passed\"),\n    passPowK: verdicts.every((v) => v === \"passed\"),\n  };\n}\n Pass@K 取同一题各次结果的逻辑或，Pass^K 取逻辑与。上述函数仅处理已核对序号且已判齐的非空分组。缺题、缺序号、重复序号与待复核应先处理。每题权重相同，分母取题数。切片单列去重题数与试次数。可用性理由、选中指标、抽样、目标和版本写入快照。报告组件与导出读相同快照，禁止写死单次采样。"},{"id":"section-5","title":"5. 改造和验证顺序","text":"先备份、恢复演练，校验 DDL 和发布绑定，再接入单集实验、运行时和分析。仅对选定课程工作区执行四套资产重建。检查 292 道参考内容和配套标准后，分别在浏览器启动小范围实验、检查分区、复跑、导出和修订。真实模型、合成故障与单测各自记录覆盖。"},{"id":"section-6","title":"6. 复审约束","text":"原生方法的字段定义校验参考答案结构，具体观测由适配器投影。显式比较和过程约束优先。启动幂等限定工作区和配置指纹，同键异参返回冲突。显式模型、快照和标准失效时拒绝静默替换。"},{"id":"code-0","title":"1. 读写契约","text":"type ExperimentInput = {\n  mode: \"single\";\n  bindings: [\n    {\n      setId: string;\n      setVersion: number;\n      standardId: string;\n      standardVersion: number;\n      partition: \"validation\" | \"test\";\n      sampleStrategy: \"full\" | \"stratified_cap\" | \"explicit_ids\";\n      sampleSeed?: string;\n      sampleCap?: number;\n      explicitCaseIds?: string[];\n      repeatCount: 1 | 2 | 3;\n      metrics: (\"pass_rate\" | \"mean_score\" | \"pass_at_k\" | \"pass_pow_k\")[];\n    },\n  ];\n  targetA: EvalTargetConfig;\n  judgeProviderId?: string | null;\n  budget: EvalJobBudget;\n};\n"},{"id":"code-1","title":"启动事务 · 图表源","text":"flowchart TD\n  A[\"校验工作区及写权限\"] --> B{\"已处理的请求键\"}\n  B -->|是| C[\"返回已有运行\"]\n  B -->|否| D[\"复核冻结清单和选题\"]\n  D --> E[\"检查实验修订号\"]\n  E --> F[\"保存实验及运行快照\"]\n  F --> H[\"逐题生成 K 个独立试次\"]\n  H --> I[\"提交后交给协调器\"]\n"},{"id":"code-2","title":"3. 从题目到试次","text":"function expandTrials(caseIds: string[], k: number) {\n  return caseIds.flatMap((caseId) =>\n    Array.from({ length: k }, (_, index) => ({\n      caseId,\n      repeatIndex: index + 1,\n    })),\n  );\n}\n"},{"id":"code-3","title":"从执行到修订 · 图表源","text":"flowchart LR\n  T[\"Trial\"] --> E[\"Observation\"]\n  E --> J[\"规则或量规\"]\n  J --> G[\"Grading Run\"]\n  G --> R[\"报告 rev.1\"]\n  E --> H[\"复核或重评\"]\n  H --> N[\"新增判分\"]\n  N --> S[\"报告 rev.2\"]\n"},{"id":"code-4","title":"4. 结果怎样成为报告","text":"function completeCase(verdicts: (\"passed\" | \"failed\")[]) {\n  return {\n    passAtK: verdicts.some((v) => v === \"passed\"),\n    passPowK: verdicts.every((v) => v === \"passed\"),\n  };\n}\n"}],"codes":["type ExperimentInput = {\n  mode: \"single\";\n  bindings: [\n    {\n      setId: string;\n      setVersion: number;\n      standardId: string;\n      standardVersion: number;\n      partition: \"validation\" | \"test\";\n      sampleStrategy: \"full\" | \"stratified_cap\" | \"explicit_ids\";\n      sampleSeed?: string;\n      sampleCap?: number;\n      explicitCaseIds?: string[];\n      repeatCount: 1 | 2 | 3;\n      metrics: (\"pass_rate\" | \"mean_score\" | \"pass_at_k\" | \"pass_pow_k\")[];\n    },\n  ];\n  targetA: EvalTargetConfig;\n  judgeProviderId?: string | null;\n  budget: EvalJobBudget;\n};\n","flowchart TD\n  A[\"校验工作区及写权限\"] --> B{\"已处理的请求键\"}\n  B -->|是| C[\"返回已有运行\"]\n  B -->|否| D[\"复核冻结清单和选题\"]\n  D --> E[\"检查实验修订号\"]\n  E --> F[\"保存实验及运行快照\"]\n  F --> H[\"逐题生成 K 个独立试次\"]\n  H --> I[\"提交后交给协调器\"]\n","function expandTrials(caseIds: string[], k: number) {\n  return caseIds.flatMap((caseId) =>\n    Array.from({ length: k }, (_, index) => ({\n      caseId,\n      repeatIndex: index + 1,\n    })),\n  );\n}\n","flowchart LR\n  T[\"Trial\"] --> E[\"Observation\"]\n  E --> J[\"规则或量规\"]\n  J --> G[\"Grading Run\"]\n  G --> R[\"报告 rev.1\"]\n  E --> H[\"复核或重评\"]\n  H --> N[\"新增判分\"]\n  N --> S[\"报告 rev.2\"]\n","function completeCase(verdicts: (\"passed\" | \"failed\")[]) {\n  return {\n    passAtK: verdicts.some((v) => v === \"passed\"),\n    passPowK: verdicts.every((v) => v === \"passed\"),\n  };\n}\n"]}</script>
+    <!-- prettier-ignore -->
+    <script>(() => {
+  "use strict";
+  const $ = (selector, root = document) => root.querySelector(selector);
+  const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
+  const { search: searchIndex, codes } = JSON.parse($("#document-data").textContent);
+  const toast = $(".toast");
+  let toastTimer;
+  function announce(message) {
+    toast.textContent = message;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+      toast.textContent = "";
+    }, 2400);
+  }
+  async function copy(text) {
+    try {
+      if (!navigator.clipboard) throw new Error("Clipboard unavailable");
+      await navigator.clipboard.writeText(text);
+    } catch {
+      const field = document.createElement("textarea");
+      field.value = text;
+      field.style.cssText = "position:fixed;left:-10000px;top:0";
+      document.body.append(field);
+      field.select();
+      const succeeded = document.execCommand("copy");
+      field.remove();
+      if (!succeeded) {
+        announce("请选中代码后复制");
+        return;
+      }
+    }
+    announce("代码已复制");
+  }
+  $$("[data-copy]").forEach((button) =>
+    button.addEventListener("click", () => {
+      void copy(codes[Number(button.dataset.copy)]);
+    }),
+  );
+  $$("[data-expand]").forEach((button) =>
+    button.addEventListener("click", () => {
+      const expanded = button.closest(".code-block").classList.toggle("expanded");
+      button.textContent = expanded ? "收起代码" : "展开代码";
+      button.setAttribute("aria-expanded", String(expanded));
+    }),
+  );
+  function reveal(id) {
+    const node = document.getElementById(id);
+    if (!node) return;
+    let parent = node.parentElement;
+    while (parent) {
+      if (parent.tagName === "DETAILS") parent.open = true;
+      parent = parent.parentElement;
+    }
+    const code = node.closest(".code-block");
+    if (code) {
+      code.classList.add("expanded");
+      const expand = $("[data-expand]", code);
+      if (expand) {
+        expand.textContent = "收起代码";
+        expand.setAttribute("aria-expanded", "true");
+      }
+    }
+    node.scrollIntoView({ block: "start" });
+    if (!node.hasAttribute("tabindex")) node.setAttribute("tabindex", "-1");
+    node.focus({ preventScroll: true });
+  }
+  document.addEventListener("click", (event) => {
+    const link = event.target.closest('a[href^="#"]');
+    if (!link) return;
+    const id = decodeURIComponent(link.hash.slice(1));
+    if (!document.getElementById(id)) return;
+    event.preventDefault();
+    $$(".mobile-nav[open]").forEach((details) => {
+      details.open = false;
+    });
+    history.pushState(null, "", "#" + id);
+    reveal(id);
+  });
+  window.addEventListener("hashchange", () => reveal(decodeURIComponent(location.hash.slice(1))));
+  if (location.hash)
+    requestAnimationFrame(() => reveal(decodeURIComponent(location.hash.slice(1))));
+
+  const searchDialog = $("#search-dialog");
+  const searchInput = $("#search-input");
+  const results = $("#search-results");
+  function search() {
+    const query = searchInput.value.trim().toLowerCase();
+    const words = query.split(/\s+/).filter(Boolean);
+    const matches = searchIndex
+      .filter((item) =>
+        words.every((word) => (item.title + " " + item.text).toLowerCase().includes(word)),
+      )
+      .sort(
+        (a, b) =>
+          Number(b.title.toLowerCase().includes(query)) -
+          Number(a.title.toLowerCase().includes(query)),
+      );
+    results.replaceChildren();
+    for (const item of matches.slice(0, 25)) {
+      const a = document.createElement("a");
+      a.className = "search-result";
+      a.href = "#" + item.id;
+      const title = document.createElement("strong");
+      title.textContent = item.title;
+      const description = document.createElement("p");
+      const index = query ? item.text.toLowerCase().indexOf(query) : 0;
+      const start = Math.max(0, index - 24);
+      description.textContent = item.text.slice(start, start + 110);
+      a.append(title, description);
+      a.addEventListener("click", () => searchDialog.close());
+      results.append(a);
+    }
+    $("#search-meta").textContent = query
+      ? "找到 " + matches.length + " 项" + (matches.length > 25 ? "，显示前 25 项" : "")
+      : "输入章节、字段或关键词 · Tab 选择结果 · Enter 跳转";
+  }
+  $$("[data-search]").forEach((button) =>
+    button.addEventListener("click", () => {
+      searchDialog.showModal();
+      search();
+      searchInput.focus();
+    }),
+  );
+  searchInput.addEventListener("input", search);
+  searchInput.addEventListener("keydown", (event) => {
+    if (event.key === "ArrowDown") {
+      event.preventDefault();
+      $(".search-result", results)?.focus();
+    }
+    if (event.key === "Enter") $(".search-result", results)?.click();
+  });
+  document.addEventListener("keydown", (event) => {
+    if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+      event.preventDefault();
+      if (!searchDialog.open) searchDialog.showModal();
+      search();
+      searchInput.focus();
+    }
+  });
+  $$("[data-close]").forEach((button) =>
+    button.addEventListener("click", () => button.closest("dialog").close()),
+  );
+  $$("dialog").forEach((dialog) =>
+    dialog.addEventListener("click", (event) => {
+      if (event.target !== dialog) return;
+      const bounds = dialog.getBoundingClientRect();
+      if (
+        event.clientX < bounds.left ||
+        event.clientX > bounds.right ||
+        event.clientY < bounds.top ||
+        event.clientY > bounds.bottom
+      )
+        dialog.close();
+    }),
+  );
+
+  const diagramDialog = $("#diagram-dialog");
+  const zoomContent = $("#zoom-content");
+  const zoomViewport = $("#zoom-viewport");
+  let diagramSource,
+    diagramName,
+    svgWidth = 1,
+    svgHeight = 1,
+    scale = 1;
+  function setScale(next) {
+    scale = Math.max(0.07, Math.min(3, next));
+    const svg = $("svg", zoomContent);
+    if (!svg) return;
+    svg.style.width = svgWidth * scale + "px";
+    svg.style.height = svgHeight * scale + "px";
+    zoomContent.style.width = svgWidth * scale + "px";
+    $("#zoom-level").textContent = Math.round(scale * 100) + "%";
+  }
+  function fit() {
+    setScale(
+      Math.min(
+        (zoomViewport.clientWidth - 64) / svgWidth,
+        (zoomViewport.clientHeight - 64) / svgHeight,
+      ),
+    );
+  }
+  $$("[data-diagram]").forEach((button) =>
+    button.addEventListener("click", () => {
+      const figure = button.closest(".diagram");
+      const original = $(".diagram-stage > svg", figure);
+      diagramSource = original.outerHTML;
+      diagramName = figure.dataset.title;
+      $("#zoom-title").textContent = diagramName;
+      const svg = original.cloneNode(true);
+      // Namespace the copy so SVG marker references do not collide with the source.
+      const nodes = [svg, ...$$("*", svg)];
+      const ids = new Map(
+        nodes.filter((node) => node.id).map((node) => [node.id, "zoom-" + node.id]),
+      );
+      for (const node of nodes) {
+        for (const attribute of [...node.attributes]) {
+          let value = attribute.value.replace(/url\(['"]?#([^)'"]+)['"]?\)/g, (match, id) =>
+            ids.has(id) ? `url(#${ids.get(id)})` : match,
+          );
+          if (attribute.name === "id") value = ids.get(value);
+          else if (/^(?:xlink:)?href$/.test(attribute.name) && ids.has(value.slice(1)))
+            value = "#" + ids.get(value.slice(1));
+          else if (/^aria-(?:labelledby|describedby)$/.test(attribute.name))
+            value = value
+              .split(/\s+/)
+              .map((id) => ids.get(id) ?? id)
+              .join(" ");
+          node.setAttribute(attribute.name, value);
+        }
+        if (node.localName === "style")
+          node.textContent = node.textContent.replace(/#([A-Za-z_][\w:-]*)/g, (match, id) =>
+            ids.has(id) ? "#" + ids.get(id) : match,
+          );
+      }
+      zoomContent.replaceChildren(svg);
+      const viewBox = original.viewBox.baseVal;
+      svgWidth = viewBox.width;
+      svgHeight = viewBox.height;
+      diagramDialog.showModal();
+      fit();
+      zoomViewport.scrollTop = 0;
+      zoomViewport.scrollLeft = 0;
+    }),
+  );
+  $$("[data-zoom]").forEach((button) =>
+    button.addEventListener("click", () => {
+      const mode = button.dataset.zoom;
+      if (mode === "fit") fit();
+      else setScale(mode === "actual" ? 1 : scale * (mode === "in" ? 1.3 : 1 / 1.3));
+    }),
+  );
+  $("#download-svg").addEventListener("click", () => {
+    if (!diagramSource) return;
+    const url = URL.createObjectURL(
+      new Blob([diagramSource], { type: "image/svg+xml;charset=utf-8" }),
+    );
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "design-" + diagramName.replace(/[^\w\u4e00-\u9fff-]+/g, "-") + ".svg";
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  });
+
+  let scheduled = false;
+  function updateReading() {
+    scheduled = false;
+    const total = document.documentElement.scrollHeight - innerHeight;
+    $(".reading-progress").style.transform =
+      "scaleX(" + (total > 0 ? Math.min(1, scrollY / total) : 0) + ")";
+  }
+  addEventListener(
+    "scroll",
+    () => {
+      if (!scheduled) {
+        scheduled = true;
+        requestAnimationFrame(updateReading);
+      }
+    },
+    { passive: true },
+  );
+  addEventListener("resize", updateReading);
+  updateReading();
+})();
+</script>
+  <script>(() => {
+    const menu = document.querySelector(".lesson-toc");
+    menu.addEventListener("click", (event) => { if (event.target.closest("a")) menu.open = false; });
+    document.addEventListener("keydown", (event) => { if (event.key === "Escape" && menu.open) { menu.open = false; menu.querySelector("summary").focus(); } });
+    document.addEventListener("pointerdown", (event) => { if (menu.open && !menu.contains(event.target)) menu.open = false; });
+  })()</script></body>
+</html>

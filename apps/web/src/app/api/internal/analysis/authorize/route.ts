@@ -15,6 +15,7 @@ const input = z.strictObject({
     ]),
     purpose: z.enum([
       "chat",
+      "analysis_feedback",
       "runtime_usage",
       "runtime_diagnostics",
       "evalops",

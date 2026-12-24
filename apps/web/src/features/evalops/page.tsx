@@ -1,24 +1,39 @@
 "use client";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { ConfigProvider } from "antd";
-import { BookOpen, ClipboardCheck, Database, Folder } from "lucide-react";
+import {
+  BookOpen,
+  ClipboardCheck,
+  Database,
+  FileText,
+  Folder,
+  Play,
+  RefreshCw,
+} from "lucide-react";
 import { useDocumentSession } from "@/components/shell/session-boundary";
 import type { PagePayload } from "@/contracts/page";
 import { evalClient, type Scope } from "./client";
 import { Dictionary } from "./dictionary";
 import { Pool, initial } from "./pool";
 import { Rules } from "./rules";
+import { EvolutionRoot } from "./evolution/evolution-root";
+import { Jobs } from "./jobs";
+import { Reports } from "./reports";
 import { Sets } from "./sets";
 import { evalopsAntTheme } from "./set-common";
 import "./evalops.css";
 import "./sets.css";
 import "./rules.css";
+import "./eval-exec.css";
 
 const sections = [
   ["pool", "候选样本库", Database],
   ["dictionary", "特征字典", BookOpen],
   ["sets", "评测集", Folder],
   ["rules", "评估标准", ClipboardCheck],
+  ["jobs", "评测运行", Play],
+  ["reports", "分析报告", FileText],
+  ["evolution", "受控进化", RefreshCw],
 ] as const;
 function listen(handler: () => void) {
   window.addEventListener("hashchange", handler);
@@ -80,12 +95,29 @@ export function EvalOpsPage({ scope }: { payload: PagePayload; scope: Scope }) {
             view={detailTab}
             version={version}
           />
-        ) : (
+        ) : id === "rules" ? (
           <Rules
             key={[tenantId, workspaceId].join("/")}
             client={client}
             id={param}
             version={detailTab}
+          />
+        ) : id === "jobs" ? (
+          <Jobs
+            client={client}
+            key={[tenantId, workspaceId, param, detailTab, version].join("/")}
+            view={param}
+            param={detailTab}
+            version={version}
+          />
+        ) : id === "reports" ? (
+          <Reports client={client} reportId={param} />
+        ) : (
+          <EvolutionRoot
+            key={[tenantId, workspaceId].join("/")}
+            client={client}
+            subtab={param}
+            itemId={detailTab}
           />
         )}
       </section>

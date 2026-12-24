@@ -4,7 +4,6 @@ import { validateExtension } from "../../../../contracts/evalops-checks";
 import {
   supportsExpectations,
   validateExpectations,
-  type GoldExtensions,
 } from "../../../../contracts/evalops-expectations";
 import expectations from "../../../../contracts/evalops-expectations.schema.json";
 import { createHash } from "node:crypto";
@@ -18,6 +17,8 @@ import genericGoldSchema from "./gold-expected-v4.schema.json";
 import casePackageSchema from "./offline-package-v3.schema.json";
 import packageSchema from "./offline-package-v1.schema.json";
 import { reject } from "../../../platform/errors";
+import { methodOutputSchema } from "../../../../contracts/evalops-method-schema";
+import type { StandardMethod } from "../../../../contracts/evalops-scoring";
 import type { SetInvocation } from "../../../../contracts/evalops-output-schema";
 import type { Fields } from "../../../../contracts/evalops-sets";
 
@@ -61,9 +62,13 @@ export type ImportCase = {
   );
 };
 type Item = { item_id: string; version: number };
-type Expected = GoldExtensions & {
-  checks?: import("../../../../contracts/evalops-checks").GoldCheck[];
-  expected_action?: Record<string, unknown>;
+type Expected = Fields & {
+  output: Fields;
+  trajectory?: Fields[];
+  state?: Fields;
+  constraints?: Fields[];
+};
+type NativeOutput = {
   answer_type?: string;
   pair_id?: string;
   required_turn_ids?: string[];
@@ -147,6 +152,22 @@ const checkMaterials = ajv.compile<Pick<ImportMember, "environment" | "script">>
   properties: { environment, script },
   required: ["environment", "script"],
 });
+// Native calculators share these field definitions. The submitted envelope is always v4.
+const nativeMethods: StandardMethod[] = [
+  "route_intent",
+  "search_memory",
+  "run_search",
+  "run_answer",
+];
+const nativeSchemas = new Map(
+  nativeMethods.map((method) => [method as string, digest(methodOutputSchema(method))]),
+);
+const nativeOutputs = new Map(
+  [...nativeMethods, "manual"].map((method) => [
+    method,
+    ajv.compile<NativeOutput>({ $ref: "gold-expected-v1.schema.json#/$defs/" + method }),
+  ]),
+);
 const checkGold = ajv.getSchema("gold-expected-v1.schema.json")!;
 const checkExtendedGold = ajv.compile<{ method: string; expected: Record<string, unknown> }>(
   extendedGoldSchema,
@@ -316,7 +337,7 @@ export function plannedInput(
 }
 
 function checkMember(m: ImportMember, set: ImportSet, c: ImportCase, path: string) {
-  const { environment: env, proposal } = m;
+  const { proposal } = m;
   const { method, version } = set.invocation;
   const checked = plannedInput(set, m);
   if (checked.reason) invalid(path, checked.reason);
@@ -327,28 +348,62 @@ function checkMember(m: ImportMember, set: ImportSet, c: ImportCase, path: strin
   const { payload, evidence_refs: refs, checks } = proposal;
   if (payload.expected_schema_version !== 4)
     invalid(path + "/proposal/payload/expected_schema_version", "新导入的金标准必须使用 v4。");
-  if (!validateGold(payload))
-    invalid(path + "/proposal/payload", "请核对金标协议、检查项与预期动作。");
-  if (payload.expected.checks)
-    invalid(
-      path + "/proposal/payload/expected/checks",
-      "旧检查项须先复核并拆分为单题预期和通用评分规则。",
-    );
-  const x = payload.expected;
-  if (
-    payload.method !== method ||
-    payload.method_version !== version ||
-    (payload.expected_schema_version !== 4 &&
-      (x.answer_type !== m.answer_type || x.pair_id !== m.pair_id))
-  )
+  if (!isV4Gold(payload)) invalid(path + "/proposal/payload", "请核对金标协议、检查项与预期动作。");
+  if (payload.method !== method || payload.method_version !== version)
     invalid(path + "/proposal/payload", "建议与成员的调用配置不一致。");
   if (checks.some((check) => !refs.includes(check.ref)))
     invalid(path + "/proposal/checks", "找不到核验依据。");
-  const body = path + "/proposal/payload/expected";
-  if (x.required_turn_ids?.some((id) => !c.visible_input.history.some((t) => t.turn_id === id)))
+  checkReference(
+    set.invocation,
+    m,
+    c.visible_input.history,
+    payload.expected,
+    refs,
+    path + "/proposal/payload/expected",
+  );
+}
+
+// Recheck editable references on confirmation and publication as well as import.
+export function checkReference(
+  invocation: SetInvocation,
+  member: { environment: Fields; answer_type?: string | null; pair_id?: string | null },
+  history: { turn_id?: string }[],
+  expected: Fields,
+  refs: string[],
+  path = "/expected",
+) {
+  const { method, output_schema } = invocation;
+  const env = member.environment as ImportMember["environment"];
+  const state = expected.state;
+  if (state && typeof state === "object") {
+    for (const key of Object.keys(state)) {
+      const probe = key.replace(/^\//, "").split(/[./]/)[0];
+      if (!supportsExpectations(method) || !env.state_probes?.includes(probe))
+        invalid(path + "/state", "请先在回放输入中开启对应的状态采集。");
+    }
+  }
+  const body = path + "/output";
+  const x = expected.output;
+  if (
+    x == null ||
+    (typeof x === "string" && !x.trim()) ||
+    (typeof x === "object" && !Array.isArray(x) && !Object.keys(x).length)
+  )
+    invalid(body, "请填写预期输出。");
+  if (output_schema && digest(output_schema) !== nativeSchemas.get(method)) return;
+  const validate = nativeOutputs.get(method);
+  if (!validate) return;
+  if (env.fixture_refs?.length && !refs.length) invalid(path, "请引用本题的核验依据。");
+  if (!validate(x)) invalid(body, "预期输出与该场景的字段定义不一致。");
+  if (
+    x.answer_type !== (member.answer_type ?? undefined) ||
+    x.pair_id !== (member.pair_id ?? undefined)
+  )
+    invalid(body, "建议与成员的调用配置不一致。");
+  if (x.required_turn_ids?.some((id) => !history.some((t) => t.turn_id === id)))
     invalid(body + "/required_turn_ids", "前文不存在。");
   if (method === "run_search") {
-    if (x.allowed_sources?.some((id) => !env.fixture_refs.includes(id)))
+    if (x.allowed_sources?.some((id) => !env.fixture_refs?.includes(id)))
       invalid(body + "/allowed_sources", "引用超出题设范围。");
     unique(x.required_facts ?? [], (f) => f.id, body + "/required_facts");
     if (x.required_facts?.some((f) => f.source_refs.some((id) => !x.allowed_sources?.includes(id))))

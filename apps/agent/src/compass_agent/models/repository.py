@@ -25,7 +25,7 @@ from compass_agent.llm.contracts import (
 )
 from compass_agent.llm.errors import RuntimeFailure
 from compass_agent.llm.policy import CallPolicy
-from compass_agent.models import PreparedCall, RoutingGrant
+from compass_agent.models import EvalGrant, PreparedCall, RoutingGrant
 from compass_agent.models.budgets import budget_profile
 from compass_agent.models.entities import ModelCall, ModelChange, Provider
 from compass_agent.models.errors import ModelError
@@ -464,7 +464,20 @@ class ModelRepository:
                 ):
                     raise ModelError("model_unavailable", 409)
                 if grant is not None:
-                    if (
+                    if isinstance(grant, EvalGrant):
+                        if (
+                            grant.actor_user_id != context.actor_user_id
+                            or grant.scope != context.scope
+                            or grant.call_id != call_id
+                            or grant.provider_id != provider_id
+                            or grant.kind != request.kind
+                            or context.purpose != "evalops"
+                            or not isinstance(context.scope, TenantScope)
+                            or not row.enabled
+                            or (row.kind == "decision") != (request.kind == "decision")
+                        ):
+                            raise ModelError("forbidden", 403)
+                    elif (
                         not isinstance(grant, RoutingGrant)
                         or grant.actor_user_id != context.actor_user_id
                         or grant.scope != context.scope

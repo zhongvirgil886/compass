@@ -1,0 +1,1221 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>第 39 课 · 自动评测、问题诊断与多维可视化分析报告 · SDD 全链路踩坑与调优复盘</title>
+    <style>
+      :root {
+        --bg: #f8f9f6;
+        --surface: #ffffff;
+        --surface-soft: #f2f5f0;
+        --surface-warm: #fffaf5;
+        --surface-green: #f3faf5;
+        --border: #e5eae2;
+        --border-strong: #cdd6c9;
+        --ink: #16211c;
+        --ink-secondary: #485951;
+        --ink-muted: #75877e;
+        --accent: #14532d;
+        --accent-mid: #166534;
+        --accent-soft: #dcfce7;
+        --warn: #9a3412;
+        --warn-mid: #c2410c;
+        --warn-soft: #ffedd5;
+        --danger: #b91c1c;
+        --danger-soft: #fee2e2;
+        --blue: #1e40af;
+        --blue-soft: #dbeafe;
+        --purple: #5b21b6;
+        --purple-soft: #ede9fe;
+        --amber-hl: #fef08a;
+        --green-hl: #bbf7d0;
+        --radius: 16px;
+        --radius-sm: 10px;
+        --font-sans:
+          -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei",
+          "Segoe UI", sans-serif;
+        --font-serif: "Songti SC", "Noto Serif SC", Georgia, serif;
+        --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      html {
+        scroll-behavior: smooth;
+      }
+      body {
+        font-family: var(--font-sans);
+        background: var(--bg);
+        color: var(--ink);
+        line-height: 1.82;
+        font-size: 15.5px;
+        letter-spacing: 0.01em;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      /* Inline Editorial Highlights & Wavy Underlines */
+      .hl-green {
+        background: linear-gradient(180deg, transparent 52%, rgba(187, 247, 208, 0.85) 52%);
+        padding: 0 3px;
+        font-weight: 600;
+        color: var(--ink);
+        border-radius: 2px;
+      }
+      .hl-amber {
+        background: linear-gradient(180deg, transparent 48%, rgba(254, 240, 138, 0.9) 48%);
+        padding: 0 3px;
+        font-weight: 600;
+        color: var(--ink);
+        border-radius: 2px;
+      }
+      .hl-pill {
+        display: inline-block;
+        background: var(--accent-soft);
+        color: var(--accent);
+        font-weight: 700;
+        font-size: 0.92em;
+        padding: 1px 8px;
+        border-radius: 6px;
+        margin: 0 2px;
+        font-variant-numeric: tabular-nums;
+      }
+      .hl-pill-warn {
+        display: inline-block;
+        background: var(--danger-soft);
+        color: var(--danger);
+        font-weight: 700;
+        font-size: 0.92em;
+        padding: 1px 8px;
+        border-radius: 6px;
+        margin: 0 2px;
+        font-variant-numeric: tabular-nums;
+      }
+      .wavy-warn {
+        text-decoration: underline wavy #dc2626;
+        text-decoration-thickness: 1.6px;
+        text-underline-offset: 4px;
+        font-weight: 600;
+        color: #7f1d1d;
+      }
+      .wavy-accent {
+        text-decoration: underline wavy #15803d;
+        text-decoration-thickness: 1.6px;
+        text-underline-offset: 4px;
+        font-weight: 600;
+        color: var(--accent);
+      }
+      code {
+        font-family: var(--font-mono);
+        font-size: 0.84em;
+        background: rgba(22, 33, 28, 0.055);
+        color: #1f3328;
+        padding: 2px 6px;
+        border-radius: 5px;
+      }
+
+      /* Sticky Topbar (auto-hidden inside Home /resources iframe) */
+      .topbar {
+        position: sticky;
+        top: 0;
+        z-index: 100;
+        background: rgba(248, 249, 246, 0.9);
+        backdrop-filter: blur(12px);
+        border-bottom: 1px solid var(--border);
+      }
+      .topbar-inner {
+        max-width: 980px;
+        margin: 0 auto;
+        padding: 12px 24px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+        flex-wrap: wrap;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-weight: 700;
+        font-size: 14px;
+        color: var(--ink);
+        text-decoration: none;
+      }
+      .brand-mark {
+        width: 26px;
+        height: 26px;
+        border-radius: 7px;
+        background: var(--accent);
+        color: #fff;
+        display: grid;
+        place-items: center;
+        font-size: 12.5px;
+        font-weight: 800;
+      }
+      .nav-pills {
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
+      }
+      .nav-pill {
+        padding: 5px 12px;
+        border-radius: 999px;
+        font-size: 13px;
+        font-weight: 500;
+        color: var(--ink-secondary);
+        text-decoration: none;
+        border: 1px solid transparent;
+        transition: all 0.15s;
+      }
+      .nav-pill:hover {
+        background: var(--surface);
+        border-color: var(--border);
+        color: var(--ink);
+      }
+      .nav-pill.active {
+        background: var(--accent);
+        color: #fff;
+      }
+
+      /* Optimal Editorial Container */
+      .container {
+        max-width: 980px;
+        margin: 0 auto;
+        padding: 40px 28px 96px;
+      }
+
+      /* Badges */
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 3px 10px;
+        border-radius: 999px;
+        font-size: 12px;
+        font-weight: 600;
+        line-height: 1.4;
+        white-space: nowrap;
+      }
+      .badge-green {
+        background: var(--accent-soft);
+        color: var(--accent);
+      }
+      .badge-warn {
+        background: var(--warn-soft);
+        color: var(--warn);
+      }
+      .badge-blue {
+        background: var(--blue-soft);
+        color: var(--blue);
+      }
+      .badge-purple {
+        background: var(--purple-soft);
+        color: var(--purple);
+      }
+      .badge-gray {
+        background: var(--surface-soft);
+        color: var(--ink-secondary);
+      }
+      .badge-p0 {
+        background: var(--danger-soft);
+        color: var(--danger);
+      }
+      .badge-p1 {
+        background: var(--warn-soft);
+        color: var(--warn);
+      }
+
+      /* Hero */
+      .hero {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 20px;
+        padding: 42px 44px;
+        margin-bottom: 48px;
+      }
+      .hero-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+        margin-bottom: 18px;
+      }
+      .hero-kicker {
+        font-size: 12.5px;
+        font-weight: 700;
+        color: var(--accent-mid);
+        letter-spacing: 0.04em;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .hero h1 {
+        font-family: var(--font-serif);
+        font-size: 32px;
+        line-height: 1.32;
+        font-weight: 700;
+        letter-spacing: -0.01em;
+        margin-bottom: 16px;
+        color: var(--ink);
+      }
+      .hero-tldr {
+        font-size: 16px;
+        color: var(--ink-secondary);
+        line-height: 1.85;
+        margin-bottom: 30px;
+        max-width: 780px;
+      }
+      .kpi-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 16px;
+        padding-top: 26px;
+        border-top: 1px solid var(--border);
+      }
+      .kpi-card {
+        padding: 4px 0;
+      }
+      .kpi-num {
+        font-size: 24px;
+        font-weight: 800;
+        color: var(--ink);
+        font-variant-numeric: tabular-nums;
+        line-height: 1.25;
+        margin-bottom: 6px;
+      }
+      .kpi-label {
+        font-size: 12.8px;
+        color: var(--ink-muted);
+        line-height: 1.5;
+      }
+
+      /* Chapter Section Header */
+      .chapter {
+        margin-bottom: 52px;
+        scroll-margin-top: 72px;
+      }
+      .chapter-head {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 14px;
+        flex-wrap: wrap;
+        margin-bottom: 20px;
+        padding-bottom: 12px;
+        border-bottom: 1px solid var(--border);
+      }
+      .chapter-title-wrap {
+        display: flex;
+        align-items: baseline;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+      .chapter-num {
+        font-family: var(--font-mono);
+        font-size: 13px;
+        font-weight: 700;
+        color: var(--accent-mid);
+        letter-spacing: 0.06em;
+      }
+      .chapter-title {
+        font-family: var(--font-serif);
+        font-size: 22px;
+        font-weight: 700;
+        color: var(--ink);
+      }
+
+      /* Visual Canvas Card */
+      .canvas-card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 28px 30px;
+      }
+      .svg-wrap {
+        width: 100%;
+        overflow-x: auto;
+      }
+      .svg-wrap svg {
+        display: block;
+        margin: 0 auto;
+        max-width: 100%;
+        height: auto;
+      }
+
+      /* Stage Tabs */
+      .stage-tabs {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+        margin-bottom: 24px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 10px 14px;
+      }
+      .tab-list {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      .tab-btn {
+        padding: 8px 16px;
+        border-radius: 9px;
+        border: 1px solid transparent;
+        background: transparent;
+        color: var(--ink-secondary);
+        font-size: 13.8px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.16s ease;
+      }
+      .tab-btn:hover {
+        background: var(--surface-soft);
+        color: var(--ink);
+      }
+      .tab-btn.active {
+        background: var(--accent);
+        color: #fff;
+      }
+      .tab-btn.expand-all {
+        border-color: var(--border);
+        font-size: 13px;
+        padding: 7px 13px;
+      }
+      .tab-btn.expand-all.active {
+        background: var(--ink);
+        border-color: var(--ink);
+        color: #fff;
+      }
+
+      /* Stage Panel */
+      .stage-panel {
+        display: none;
+        margin-bottom: 32px;
+      }
+      .stage-panel.active {
+        display: block;
+      }
+      .stage-meta-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+        margin-bottom: 18px;
+      }
+      .stage-subtitle {
+        font-size: 16.5px;
+        font-weight: 700;
+        color: var(--ink);
+      }
+
+      /* Two-Column Spacious Contrast */
+      .contrast-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 22px;
+      }
+      .contrast-col {
+        border-radius: var(--radius);
+        padding: 26px 26px 28px;
+        border: 1px solid var(--border);
+      }
+      .contrast-col.pitfall {
+        background: var(--surface-warm);
+        border-color: #f2dcc6;
+      }
+      .contrast-col.tuning {
+        background: var(--surface-green);
+        border-color: #cde8d5;
+      }
+      .col-header {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 13.5px;
+        font-weight: 800;
+        letter-spacing: 0.03em;
+        margin-bottom: 20px;
+        padding-bottom: 10px;
+        border-bottom: 1px dashed rgba(22, 33, 28, 0.12);
+      }
+      .pitfall .col-header {
+        color: var(--warn);
+      }
+      .tuning .col-header {
+        color: var(--accent);
+      }
+
+      /* Short-Phrase Mini Cards */
+      .point-stack {
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+      }
+      .point-card {
+        background: var(--surface);
+        border: 1px solid rgba(22, 33, 28, 0.07);
+        border-radius: 12px;
+        padding: 18px 20px;
+      }
+      .point-title {
+        font-size: 15px;
+        font-weight: 700;
+        color: var(--ink);
+        margin-bottom: 10px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+        line-height: 1.45;
+      }
+      .short-bullets {
+        list-style: none;
+        display: flex;
+        flex-direction: column;
+        gap: 7px;
+      }
+      .short-bullets li {
+        position: relative;
+        padding-left: 16px;
+        font-size: 14px;
+        line-height: 1.7;
+        color: var(--ink-secondary);
+      }
+      .short-bullets li::before {
+        content: "";
+        position: absolute;
+        left: 2px;
+        top: 10px;
+        width: 5px;
+        height: 5px;
+        border-radius: 50%;
+      }
+      .pitfall .short-bullets li::before {
+        background: var(--warn-mid);
+      }
+      .tuning .short-bullets li::before {
+        background: var(--accent-mid);
+      }
+
+      .stage-next-row {
+        display: flex;
+        justify-content: flex-end;
+        margin-top: 18px;
+      }
+      .next-stage-btn {
+        background: var(--surface);
+        border: 1px solid var(--border-strong);
+        color: var(--ink);
+        font-size: 13.5px;
+        font-weight: 600;
+        padding: 8px 16px;
+        border-radius: 999px;
+        cursor: pointer;
+        transition: all 0.15s;
+      }
+      .next-stage-btn:hover {
+        border-color: var(--accent);
+        color: var(--accent);
+      }
+
+      /* Visual Before -> After Diff List (replaces dense table) */
+      .diff-list {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+      .diff-row {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 20px 24px;
+        display: grid;
+        grid-template-columns: 150px 1fr 34px 1fr;
+        align-items: center;
+        gap: 16px;
+      }
+      .diff-key {
+        font-weight: 700;
+        font-size: 14.5px;
+        color: var(--ink);
+      }
+      .diff-before {
+        background: var(--surface-warm);
+        border: 1px solid #f4dec8;
+        border-radius: 10px;
+        padding: 12px 15px;
+        font-size: 13.8px;
+        line-height: 1.65;
+        color: #7c2d12;
+      }
+      .diff-arrow {
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        background: var(--accent-soft);
+        color: var(--accent);
+        display: grid;
+        place-items: center;
+        font-weight: 800;
+        font-size: 15px;
+        justify-self: center;
+      }
+      .diff-after {
+        background: var(--surface-green);
+        border: 1px solid #cde8d5;
+        border-radius: 10px;
+        padding: 12px 15px;
+        font-size: 13.8px;
+        line-height: 1.65;
+        color: var(--accent);
+        font-weight: 500;
+      }
+
+      /* Editorial Quotes */
+      .quotes-stack {
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+      }
+      .quote-card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-left: 4px solid var(--accent);
+        border-radius: 14px;
+        padding: 24px 28px;
+      }
+      .quote-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        margin-bottom: 12px;
+        flex-wrap: wrap;
+      }
+      .quote-src {
+        font-size: 12.5px;
+        font-weight: 700;
+        color: var(--accent-mid);
+        letter-spacing: 0.02em;
+      }
+      .quote-text {
+        font-family: var(--font-serif);
+        font-size: 16.5px;
+        line-height: 1.8;
+        color: var(--ink);
+        margin-bottom: 14px;
+      }
+      .quote-impact {
+        display: inline-block;
+        font-size: 13.5px;
+        color: var(--ink-secondary);
+        background: var(--surface-soft);
+        padding: 6px 12px;
+        border-radius: 8px;
+      }
+      .quote-impact strong {
+        color: var(--accent);
+      }
+
+      /* Evidence Grid */
+      .evidence-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 14px;
+      }
+      .ev-card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 18px 20px;
+      }
+      .ev-label {
+        font-size: 12.5px;
+        font-weight: 700;
+        color: var(--ink-muted);
+        margin-bottom: 6px;
+      }
+      .ev-val {
+        font-size: 14.5px;
+        color: var(--ink);
+        line-height: 1.65;
+        font-variant-numeric: tabular-nums;
+      }
+
+      /* Pager */
+      .pager {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        margin-top: 40px;
+        padding-top: 24px;
+        border-top: 1px solid var(--border);
+        flex-wrap: wrap;
+      }
+      .pager a {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 10px 18px;
+        border-radius: 10px;
+        border: 1px solid var(--border);
+        background: var(--surface);
+        color: var(--ink);
+        text-decoration: none;
+        font-size: 13.8px;
+        font-weight: 600;
+        transition: all 0.15s;
+      }
+      .pager a:hover {
+        border-color: var(--accent-mid);
+        color: var(--accent);
+      }
+
+      @media (max-width: 860px) {
+        .hero {
+          padding: 28px 24px;
+        }
+        .kpi-grid {
+          grid-template-columns: repeat(2, 1fr);
+        }
+        .contrast-grid {
+          grid-template-columns: 1fr;
+        }
+        .diff-row {
+          grid-template-columns: 1fr;
+          gap: 10px;
+        }
+        .diff-arrow {
+          transform: rotate(90deg);
+        }
+        .evidence-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+      @media print {
+        .topbar,
+        .stage-tabs,
+        .stage-next-row,
+        .pager {
+          display: none !important;
+        }
+        .stage-panel {
+          display: block !important;
+          break-inside: avoid;
+        }
+        body {
+          background: #fff;
+        }
+      }
+
+      html {
+        scroll-padding-top: 90px;
+      }
+      .tab-btn,
+      .next-stage-btn,
+      .nav-pill {
+        min-height: 44px;
+      }
+      .nav-pill {
+        display: flex;
+        align-items: center;
+      }
+      .svg-wrap svg {
+        min-width: 750px;
+      }
+      .case-note {
+        margin-top: 16px;
+        color: var(--ink-secondary);
+      }
+      button:focus-visible,
+      a:focus-visible,
+      .svg-wrap:focus-visible {
+        outline: 3px solid #39765b;
+        outline-offset: 3px;
+      }
+      .stage-tabs,
+      .tab-list {
+        flex-wrap: wrap;
+      }
+      .hero h1 {
+        text-wrap: balance;
+      }
+      @media (max-width: 680px) {
+        .container {
+          padding: 24px 18px 50px;
+        }
+        .topbar-inner {
+          padding: 8px 18px;
+        }
+        .nav-pills {
+          display: none;
+        }
+        .hero {
+          padding: 22px 18px;
+          margin-bottom: 32px;
+        }
+        .hero h1 {
+          font-size: 26px;
+        }
+        .kpi-num {
+          font-size: 21px;
+        }
+        .chapter-title {
+          font-size: 20px;
+        }
+        .canvas-card {
+          padding: 12px;
+        }
+        .stage-tabs {
+          display: block;
+        }
+        .tab-list {
+          display: grid;
+          grid-template-columns: 1fr;
+        }
+        .tab-btn {
+          width: 100%;
+        }
+        .expand-all {
+          margin-top: 8px;
+        }
+        .contrast-col {
+          padding: 18px;
+        }
+        .diff-row {
+          gap: 4px;
+        }
+        .diff-arrow {
+          justify-self: start;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        html {
+          scroll-behavior: auto;
+        }
+        * {
+          transition: none !important;
+        }
+      }
+      @media print {
+        .svg-wrap svg {
+          min-width: 0;
+        }
+        .chapter,
+        .point-card,
+        .canvas-card {
+          break-inside: avoid;
+        }
+        .stage-panel {
+          break-inside: auto;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand"><span class="brand-mark">39</span> Compass SDD 复盘</div>
+        <nav class="nav-pills" aria-label="页内导航">
+          <a href="#path" class="nav-pill">协作路径</a
+          ><a href="#stages-anchor" class="nav-pill active">三阶段复盘</a
+          ><a href="#verify" class="nav-pill">验收结果</a>
+        </nav>
+      </div>
+    </header>
+    <main class="container" id="start">
+      <section class="hero">
+        <div class="hero-top">
+          <div class="hero-kicker">LESSON 39 · SDD 全链路踩坑与调优复盘</div>
+          <span class="badge badge-green">Antigravity × Codex 接力</span>
+        </div>
+        <h1>第 39 课 · 自动评测、问题诊断与多维可视化分析报告</h1>
+        <p class="hero-tldr">
+          先在 Antigravity 完成高保真原型与四集 12 题小样本首跑，再因第 38 课升级 v4 切入 Codex 重构为<span class="hl-green">单评测集实验</span>，用 <code>gpt-6.1-sol</code> 连续跑完 5 轮共 900 次验证试次把通过题数从 135/180 推升至 173/180，最后回到 Antigravity 把纯文字堆砌的报告页彻底升级为带 ECharts 图表与业务维度交叉透视的诊断工作台。
+        </p>
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-num">135 → 173</div>
+            <div class="kpi-label">180 道验证题 5 轮资产收敛通过数</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-num">900 试次</div>
+            <div class="kpi-label">基线 180 + 5 轮全量模型复跑</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-num">5,944 次</div>
+            <div class="kpi-label">离线合成对照校验，偏差为 0</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-num">8 类图表</div>
+            <div class="kpi-label">五维画像 + 业务维度热力图/置信区间</div>
+          </div>
+        </div>
+      </section>
+      <section class="chapter" id="path">
+        <div class="chapter-head">
+          <div class="chapter-title-wrap">
+            <span class="chapter-num">01</span>
+            <h2 class="chapter-title">Antigravity × Codex 跨工具接力路径</h2>
+          </div>
+        </div>
+        <div class="canvas-card">
+          <div class="svg-wrap" tabindex="0" role="region" aria-label="第 39 课横跨 Antigravity 与 Codex 的四步协作路径">
+            <svg viewBox="0 0 880 102" width="880" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="第 39 课横跨 Antigravity 与 Codex 的四步协作路径">
+<rect x="1" width="194" y="2" height="98" rx="12" fill="#eff9f1" stroke="#14532d" stroke-opacity=".45" /><text x="98" y="42" fill="#14532d" font-size="15.5" text-anchor="middle" font-weight="700">1 · Antigravity 建基座</text><text x="98" y="71" fill="#37493f" font-size="13.5" text-anchor="middle" font-weight="500">多 Agent 审原型 + 四集小样本闭环</text>
+<path d="M201 51h21m-8 -7l8 7-8 7" stroke="#74867e" fill="none" stroke-width="2" />
+<rect x="229" width="194" y="2" height="98" rx="12" fill="#eff6ff" stroke="#1e40af" stroke-opacity=".45" /><text x="326" y="42" fill="#1e40af" font-size="15.5" text-anchor="middle" font-weight="700">2 · Codex 重构单集</text><text x="326" y="71" fill="#37493f" font-size="13.5" text-anchor="middle" font-weight="500">对齐 v4，重建 4 集 292 题与实验</text>
+<path d="M429 51h21m-8 -7l8 7-8 7" stroke="#74867e" fill="none" stroke-width="2" />
+<rect x="457" width="194" y="2" height="98" rx="12" fill="#fff7ed" stroke="#9a3412" stroke-opacity=".45" /><text x="554" y="42" fill="#9a3412" font-size="15.5" text-anchor="middle" font-weight="700">3 · Codex 5 轮收敛</text><text x="554" y="71" fill="#37493f" font-size="13.5" text-anchor="middle" font-weight="500">修向量通道，900 试次逐题归因</text>
+<path d="M657 51h21m-8 -7l8 7-8 7" stroke="#74867e" fill="none" stroke-width="2" />
+<rect x="685" width="194" y="2" height="98" rx="12" fill="#f6f2ff" stroke="#5b21b6" stroke-opacity=".45" /><text x="782" y="42" fill="#5b21b6" font-size="15.5" text-anchor="middle" font-weight="700">4 · Antigravity 重塑报告</text><text x="782" y="71" fill="#37493f" font-size="13.5" text-anchor="middle" font-weight="500">ECharts 图表 + 业务维度交叉透视</text>
+</svg>
+          </div>
+        </div>
+      </section>
+      <section class="chapter" id="case">
+        <div class="chapter-head">
+          <div class="chapter-title-wrap">
+            <span class="chapter-num">02</span>
+            <h2 class="chapter-title">为什么基线只过 135/180？先洗掉评测侧噪声再评模型</h2>
+          </div>
+        </div>
+        <div class="canvas-card">
+          <div class="svg-wrap" tabindex="0" role="region" aria-label="第 39 课 180 道验证题基线失败归因与 5 轮收敛对比">
+            <svg viewBox="0 0 880 126" width="880" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="第 39 课 180 道验证题基线失败归因与 5 轮收敛对比">
+<rect x="1" width="270" y="2" height="122" rx="12" fill="#fff7ed" stroke="#9a3412" stroke-opacity=".45" /><text x="136" y="40" fill="#9a3412" font-size="15.5" text-anchor="middle" font-weight="700">基线首跑 · 135 / 180 通过</text><text x="136" y="70" fill="#37493f" font-size="13.5" text-anchor="middle" font-weight="500">36 题失败 + 9 题待复核</text><text x="136" y="99" fill="#37493f" font-size="13.5" text-anchor="middle" font-weight="500">Agentic Search 仅 2/21（15.4%）</text>
+<rect x="305" width="270" y="2" height="122" rx="12" fill="#eff6ff" stroke="#1e40af" stroke-opacity=".45" /><text x="440" y="40" fill="#1e40af" font-size="15.5" text-anchor="middle" font-weight="700">逐题拆解 · 27 处评测侧噪声</text><text x="440" y="70" fill="#37493f" font-size="13.5" text-anchor="middle" font-weight="500">题设/金标 19 · 评估标准 4 · 环境 4</text><text x="440" y="99" fill="#37493f" font-size="13.5" text-anchor="middle" font-weight="500">真正被测系统问题仅占 9 题</text>
+<rect x="609" width="270" y="2" height="122" rx="12" fill="#eff9f1" stroke="#14532d" stroke-opacity=".45" /><text x="744" y="40" fill="#14532d" font-size="15.5" text-anchor="middle" font-weight="700">5 轮收敛 · 稳定 173 / 180</text><text x="744" y="70" fill="#37493f" font-size="13.5" text-anchor="middle" font-weight="500">不动被测系统，连续 5 轮校准资产</text><text x="744" y="99" fill="#37493f" font-size="13.5" text-anchor="middle" font-weight="500">最近 3 轮 164 题稳定连过，0 处 hack</text>
+</svg>
+          </div>
+        </div>
+        <p class="case-note">
+          在不动被测 Agent 产品代码、严禁任何业务特异性 hack 的前提下，仅通过修正题设/金标、评估标准与 Memory 向量通道，180 道验证题的通过数就在第 1 轮从 135 跃升至 170，并在第 2–5 轮收敛于 172–174（最终发布集 v6/v5/v4/v6，标准 v3/v3/v3/v4）。
+        </p>
+      </section>
+      <section class="chapter" id="stages-anchor">
+        <div class="chapter-head">
+          <div class="chapter-title-wrap">
+            <span class="chapter-num">03</span>
+            <h2 class="chapter-title">三阶段踩坑与针对性调优</h2>
+          </div>
+        </div>
+        <div class="stage-tabs" role="group" aria-label="SDD 阶段切换">
+          <div class="tab-list">
+            <button
+              type="button"
+              class="tab-btn active"
+              data-target="prd"
+              aria-pressed="true"
+              aria-controls="prd"
+            >
+              ① 定义 PRD</button
+            ><button
+              type="button"
+              class="tab-btn"
+              data-target="design"
+              aria-pressed="false"
+              aria-controls="design"
+            >
+              ② 打磨技术方案</button
+            ><button
+              type="button"
+              class="tab-btn"
+              data-target="implementation"
+              aria-pressed="false"
+              aria-controls="implementation"
+            >
+              ③ 实现与验收
+            </button>
+          </div>
+          <button
+            type="button"
+            class="tab-btn expand-all"
+            data-target="all"
+            aria-pressed="false"
+            aria-controls="prd design implementation"
+          >
+            全部展开
+          </button>
+        </div>
+        <div class="stage-panel active" id="prd" data-stage="prd">
+          <div class="stage-meta-bar">
+            <h3 class="stage-subtitle">① 定义 PRD · 砍掉多集混跑，回到单评测集对照实验</h3>
+          </div>
+          <div class="contrast-grid">
+            <div class="contrast-col pitfall">
+              <div class="col-header">遇到的坑</div>
+              <div class="point-stack">
+                <div class="point-card">
+                  <h4 class="point-title">多集联合运行丢失实验控制变量</h4>
+                  <ul class="short-bullets">
+                    <li>v1/v3 阶段允许一次任务同时绑定多个评测集，界面却丢失了抽样方式、重复次数 K 与 Pass@K / Pass^K 配置。</li><li>把意图分流、记忆检索、搜索和端到端回答揉进同一个通过率分母，任意集合扩量都会扭曲总分。</li>
+                  </ul>
+                </div>
+                <div class="point-card">
+                  <h4 class="point-title">第 38 课升 v4 后旧评测集全部选不中</h4>
+                  <ul class="short-bullets">
+                    <li>旧的 4 套大评测集草稿仍停留在旧协议与历史依赖摘要，导致新建实验抽屉里只能看到 4 个临时小样本集。</li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+            <div class="contrast-col tuning">
+              <div class="col-header">调整与验证</div>
+              <div class="point-stack">
+                <div class="point-card">
+                  <h4 class="point-title">确立单评测集实验为核心模型</h4>
+                  <ul class="short-bullets">
+                    <li>将多集回归套件后置，每个实验强制单集单标准绑定（从冻结集版本自动带出配套标准，禁止运行抽屉临时换标）。</li><li>完整落地全量 / 固定种子分层限量 / 指定题号抽样与 K=1..3 独立试次，支持保存配方、复制改单变量复跑。</li>
+                  </ul>
+                </div>
+                <div class="point-card">
+                  <h4 class="point-title">按唯一 v4 重建四套课程资产</h4>
+                  <ul class="short-bullets">
+                    <li>清理历史兼容包袱，按 v4 协议在授权工作区原子重建 4 套完整评测集（292 个成员，180 验证 + 112 测试）与 4 套配套标准，8 个分区预检阻断全部归零。</li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="stage-next-row">
+            <button class="next-stage-btn" type="button" data-next="design">
+              ② 打磨技术方案 →
+            </button>
+          </div>
+        </div>
+        <div class="stage-panel" id="design" data-stage="design">
+          <div class="stage-meta-bar">
+            <h3 class="stage-subtitle">② 打磨技术方案 · 补齐向量真通道、队列公平与材料隔离</h3>
+          </div>
+          <div class="contrast-grid">
+            <div class="contrast-col pitfall">
+              <div class="col-header">遇到的坑</div>
+              <div class="point-stack">
+                <div class="point-card">
+                  <h4 class="point-title">Memory Search 退化与队列窗口被旧任务占满</h4>
+                  <ul class="short-bullets">
+                    <li>资产复查发现 Memory Search 适配器漏传查询和语料向量，前期实测实际只走了关键词检索。</li><li>Agent 队列在限额前未排除无可领取试次的已结束任务，历史任务会占满候选窗口造成新任务饿死；推理裁判 gpt-6.3-astra 传 temperature 直接报错。</li>
+                  </ul>
+                </div>
+                <div class="point-card">
+                  <h4 class="point-title">执行材料与核验金标混放、判分并发写回风险</h4>
+                  <ul class="short-bullets">
+                    <li>若执行侧读取到核验稿或参考答案会直接泄露金标；C037 把材料未要求的会计表述误判为必答项。</li><li>并发重判、重试或超时接管时，若缺少租约与令牌校验，旧执行者可能覆盖最新判分结果。</li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+            <div class="contrast-col tuning">
+              <div class="col-header">调整与验证</div>
+              <div class="point-stack">
+                <div class="point-card">
+                  <h4 class="point-title">打通批量向量编码、队列过滤与推理裁判适配</h4>
+                  <ul class="short-bullets">
+                    <li>为 Memory Search 补齐查询与语料批量 Embedding，33 道验证题全量命中向量检索通道，结束后软清扫全部 eval:% 隔离记录。</li><li>queue.py 在限额前先过滤无待领试次、退避中与满并发任务；judge.py 对推理模型自动省略 temperature、提高 max_tokens 并做降级重试。</li>
+                  </ul>
+                </div>
+                <div class="point-card">
+                  <h4 class="point-title">双视图材料隔离与 150 秒租约写回令牌</h4>
+                  <ul class="short-bullets">
+                    <li>拆出 readRuntimeMaterials 只发授权片段并冻结摘要，系统事实与程序硬门槛优先级高于模型自述；补全 150s 判分租约、尝试序号与微秒写回权校验。</li><li>两轮独立 code-review 累计清零 9 项 P0 与 13 项 P1，且保持第 38 课锁定文件字节不变。</li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="stage-next-row">
+            <button class="next-stage-btn" type="button" data-next="implementation">
+              ③ 实现与验收 →
+            </button>
+          </div>
+        </div>
+        <div class="stage-panel" id="implementation" data-stage="implementation">
+          <div class="stage-meta-bar">
+            <h3 class="stage-subtitle">③ 实现与验收 · 5 轮 900 试次收敛资产，再重塑可视化报告</h3>
+          </div>
+          <div class="contrast-grid">
+            <div class="contrast-col pitfall">
+              <div class="col-header">遇到的坑</div>
+              <div class="point-stack">
+                <div class="point-card">
+                  <h4 class="point-title">初版分析报告满屏文字、缺图表缺业务透视</h4>
+                  <ul class="short-bullets">
+                    <li>实现完实验执行后，分析报告页全是密集文字卡片，既没有得分分布与漏斗图，也没有按一级意图、任务复杂度等业务维度做交叉透视。</li><li>端到端回答报告曾漏展示五维量规分项均分；交叉透视页上线初期行列切换按钮也未对齐。</li>
+                  </ul>
+                </div>
+                <div class="point-card">
+                  <h4 class="point-title">低基线易误判模型能力、历史修订缺少图表数据</h4>
+                  <ul class="short-bullets">
+                    <li>首轮 180 题实跑仅过 135 题，如果不逐题拆分归因，极易把评测资产缺陷误当成模型退化。</li><li>新图表上线后，早期固化的历史报告修订里没有预存视觉聚合字段。</li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+            <div class="contrast-col tuning">
+              <div class="col-header">调整与验证</div>
+              <div class="point-stack">
+                <div class="point-card">
+                  <h4 class="point-title">5 轮真跑校准评测资产（零业务 hack）</h4>
+                  <ul class="short-bullets">
+                    <li>严守“不动被测系统、禁写业务特化代码”原则，逐题复盘 36 败 9 待复核后迭代 5 轮，通过数从 135 升至 173/180，离线 5,944 次合成对照偏差为 0。</li>
+                  </ul>
+                </div>
+                <div class="point-card">
+                  <h4 class="point-title">重构深色决策顶栏、8 类 ECharts 图表与业务交叉透视</h4>
+                  <ul class="short-bullets">
+                    <li>重构 reports.tsx 为深色高对比决策顶栏 + 四页签（总览画像 / 交叉透视 / 失败与门禁 / 配置与审计），接入通用 ECharts SVG 组件，并在 queries.ts 为历史修订自动补算图表。</li><li>新增 GET /reports/:id/analytics 从冻结发布快照动态提取一级意图、任务复杂度、对话轮数、记忆依赖等业务维度，支持二维热力图、Wilson 95% 置信区间柱图与点击下钻试次抽屉，同步补齐五维量规分项打分并修齐控件对齐。</li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </section>
+      <section class="chapter" id="changes">
+        <div class="chapter-head">
+          <div class="chapter-title-wrap">
+            <span class="chapter-num">04</span>
+            <h2 class="chapter-title">关键决策前后对照</h2>
+          </div>
+        </div>
+        <div class="diff-list">
+          <div class="diff-row">
+            <div class="diff-key">实验粒度</div>
+            <div class="diff-before">多评测集混跑，缺少抽样策略与 Pass@K / Pass^K</div>
+            <div class="diff-arrow">→</div>
+            <div class="diff-after">单评测集单标准绑定，支持分层限量、K=1..3 独立试次与配方复制复跑</div>
+          </div>
+          <div class="diff-row">
+            <div class="diff-key">资产状态</div>
+            <div class="diff-before">旧协议与临时小样本混杂，4 大集无法选中</div>
+            <div class="diff-arrow">→</div>
+            <div class="diff-after">按唯一 v4 重建 4 套 292 题课程集与配套标准，8 分区预检 0 阻断</div>
+          </div>
+          <div class="diff-row">
+            <div class="diff-key">Memory 通道</div>
+            <div class="diff-before">适配器漏传向量退化为纯关键词检索</div>
+            <div class="diff-arrow">→</div>
+            <div class="diff-after">批量 Embedding 真实走混合检索，33 题全命中，结束零残留清扫</div>
+          </div>
+          <div class="diff-row">
+            <div class="diff-key">分析报告</div>
+            <div class="diff-before">密集文字卡片堆砌，无图表无交叉透视</div>
+            <div class="diff-arrow">→</div>
+            <div class="diff-after">深色精简顶栏 + 四页签 8 类 ECharts 图表 + 冻结快照业务维度热力图下钻</div>
+          </div>
+        </div>
+      </section>
+      <section class="chapter" id="questions">
+        <div class="chapter-head">
+          <div class="chapter-title-wrap">
+            <span class="chapter-num">05</span>
+            <h2 class="chapter-title">关键转折点与开发对话节选</h2>
+          </div>
+        </div>
+        <div class="quotes-stack">
+          <div class="quote-card">
+            <div class="quote-top"><span class="quote-src">Codex · 实验模型纠偏（2026-12-21）</span></div>
+            <div class="quote-text">
+              我好像没有看到之前设计中关于评测实验的设定，抽样的方式、到底执行几次、看 Pass@K 还是 Pass^K 这些东西我都没有看到……不同的评测集应该单独评吗？
+            </div>
+            <div class="quote-impact">确立单评测集实验核心模型，补齐 web.evalops_experiment 与 K 指标统计。</div>
+          </div>
+          <div class="quote-card">
+            <div class="quote-top"><span class="quote-src">Codex · 反作弊全量归因（2026-12-22）</span></div>
+            <div class="quote-text">
+              先把 Memory Search 的 embedding 服务不可用问题解决掉，给四个评测集分别创建实验，用 GPT 6.1 把验证集全量跑一遍，逐题分析是金标准、评估标准还是被测系统的问题。注意，不允许有任何业务特异性的设计和 hack。
+            </div>
+            <div class="quote-impact">揪出 27 处评测侧噪声并驱动 5 轮 900 试次收敛，验证集通过率从 75.0% 稳步升至 96.1%。</div>
+          </div>
+          <div class="quote-card">
+            <div class="quote-top"><span class="quote-src">Antigravity · 分析报告图表重构（2026-12-23）</span></div>
+            <div class="quote-text">
+              39 课的分析报告前端界面信息太多太乱，而且都没有 chart 图表啊。评测报告不应该图文并茂，有任务复杂度、一级意图这种有业务价值的交叉维度透视才对吗？
+            </div>
+            <div class="quote-impact">重构四页签 ECharts 视觉画像与冻结快照驱动的业务维度交叉透视引擎。</div>
+          </div>
+          <div class="quote-card">
+            <div class="quote-top"><span class="quote-src">Antigravity · 五维量规补齐（2026-12-23）</span></div>
+            <div class="quote-text">
+              端到端的评估标准分了五个维度，为什么在最终的分析报告里却没有看到这些分维度的打分呢？
+            </div>
+            <div class="quote-impact">在后端聚合与前端总览、透视页补齐五维量规均分与单维切片分析。</div>
+          </div>
+        </div>
+      </section>
+      <section class="chapter" id="verify">
+        <div class="chapter-head">
+          <div class="chapter-title-wrap">
+            <span class="chapter-num">06</span>
+            <h2 class="chapter-title">本课实施时的验收结果</h2>
+          </div>
+        </div>
+        <div class="evidence-grid">
+          <div class="ev-card">
+            <div class="ev-label">5 轮全量模型复验</div>
+            <div class="ev-val">
+              gpt-6.1-sol 跑完基线 180 + 5 轮 900 试次，通过数 135 → 170 → 174 → 172 → 173 → 173 / 180，离线 5,944 次合成对照 0 偏差。
+            </div>
+          </div>
+          <div class="ev-card">
+            <div class="ev-label">全仓门禁与三库 SQL</div>
+            <div class="ev-val">
+              隔离发布树 pnpm check 19/19 通过（Web 355、Agent 1,128、Memory 47、Home 68、工具测试 76），三库 db:sql:check 与 pnpm build 7/7 全过。
+            </div>
+          </div>
+          <div class="ev-card">
+            <div class="ev-label">真实 PG17 集成与沙箱隔离</div>
+            <div class="ev-val">
+              迁移 18 项 + EvalOps 集成 52 项 + Agent 队列专项通过；Memory 实跑后 eval:% 活跃记录为 0，生产 agent_run 零污染。
+            </div>
+          </div>
+          <div class="ev-card">
+            <div class="ev-label">双端浏览器与 Home 验收</div>
+            <div class="ev-val">
+              Web 1440/1280 px 跑通四方法实跑、复核修订 rev.1→rev.3 与导出；Home 16/16 路由在 1440/390 px 零报错、零溢出。
+            </div>
+          </div>
+        </div>
+      </section>
+      <nav class="pager" aria-label="返回章节">
+        <a href="#stages-anchor">↑ 三阶段复盘</a><a href="#start">返回开头 ↑</a>
+      </nav>
+    </main>
+    <script>
+      const buttons = document.querySelectorAll("[data-target]");
+      function activate(key) {
+        for (const button of buttons) {
+          const active = button.dataset.target === key;
+          button.classList.toggle("active", active);
+          button.setAttribute("aria-pressed", String(active));
+        }
+        for (const panel of document.querySelectorAll("[data-stage]")) {
+          panel.classList.toggle("active", key === "all" || panel.dataset.stage === key);
+        }
+      }
+      buttons.forEach((button) =>
+        button.addEventListener("click", () => activate(button.dataset.target)),
+      );
+      document.querySelectorAll("[data-next]").forEach((button) =>
+        button.addEventListener("click", () => {
+          const tab = document.querySelector('[data-target="' + button.dataset.next + '"]');
+          tab.click();
+          tab.focus({ preventScroll: true });
+          document.querySelector("#stages-anchor").scrollIntoView();
+        }),
+      );
+    </script>
+  </body>
+</html>

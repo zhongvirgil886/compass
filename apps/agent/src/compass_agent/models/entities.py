@@ -103,14 +103,15 @@ class ModelCall(Base):
         ),
         CheckConstraint("(run_id IS NULL) = (agent_attempt_id IS NULL)", name="ck_model_call_run"),
         Index("ix_model_call_run", "run_id", "started_at"),
-        CheckConstraint("purpose IN ('test','chat')", name="ck_model_call_purpose"),
+        CheckConstraint("purpose IN ('test','chat','evalops')", name="ck_model_call_purpose"),
         CheckConstraint(
             "status IN ('running','completed','failed','canceled','incomplete')",
             name="ck_model_call_status",
         ),
         CheckConstraint(
             "(purpose = 'test' AND tenant_id IS NULL AND workspace_id IS NULL) "
-            "OR (purpose = 'chat' AND tenant_id IS NOT NULL AND workspace_id IS NOT NULL)",
+            "OR (purpose IN ('chat','evalops') AND tenant_id IS NOT NULL "
+            "AND workspace_id IS NOT NULL)",
             name="ck_model_call_scope",
         ),
         Index("ix_model_call_provider_time", "provider_id", "purpose", "started_at"),

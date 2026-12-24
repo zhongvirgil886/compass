@@ -2,21 +2,23 @@
 
 准备工程时只做起点测试。下表供你在接入真实服务时按需查看，新增开关、迁移和命令在你的工程完成对应开发后才可用。
 
-| 课次   | 联调时核对                                                                                                                                            |
-| ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 11～14 | 先接入可用模型，再检查路由绑定、并发配置和可观测采集。第 14 课完成版用 [独立环境说明](../pre-lesson-14-setup.md)。                                    |
-| 15～18 | 核对受限只读连接、服务令牌、工具执行权限和沙箱挂载。只导入普通 SQL 样本时还要准备授权发布库。                                                         |
-| 19～20 | 检查 Redis、持久状态密钥和进程端口。第 19 课用 pnpm dev，第 20 课实现启动入口后才能使用 pnpm start。                                                  |
-| 21～23 | 在 PromptOps 发布需要的快照，装入语义教学包并配置工作区授权。文档检索另查 pgvector 和 Embedding。                                                     |
-| 24     | 沿用 COMPASS_CONTEXT_RUNTIME_ENABLED。新增 COMPASS_CONTEXT_OPTIMIZATION_ENABLED 和 COMPASS_CONTEXT_RESULTS_ROOT，使用独立可写目录，核对模型输入窗口。 |
-| 25～27 | 核对目标持久化、上下文安全策略、快照密钥和工具授权。                                                                                                  |
-| 28～30 | 核对 MCP 连接、Skill 发布版本、只读挂载及工作区产物目录。                                                                                             |
-| 31     | 独立配置 MCP Gateway 的数据库、密钥和 8105 端口。                                                                                                     |
-| 32～34 | 检查 Memory 独立数据库、内部令牌和就绪探针。异步抽取、个人开关与检索模型按课开启。                                                                    |
-| 35     | 完成对应开发后，在隔离的 Memory 测试库中按课程资料执行 [MemoryOps 联调与复验](memoryops.md)。                                                         |
-| 36     | [EvalOps 取样与复验](evalops.md)覆盖真实任务入库、特征字典与跨工作区权限检查。                                                                        |
-| 37     | 先升级 Web 至 `0014_evalops_sets`，按[评测集构建与复验](eval-datasets.md)用已有候选建集，导入专项题包时另备授权材料。                                 |
-| 38     | Web 升至 `0015_evalops_standards`，课前整合版继续升至 `0015_evalops_standards`，按[评分标准试评与复验](eval-standards.md)核对六套定义和版本预览。     |
+| 课次   | 联调时核对                                                                                                                                                                                                               |
+| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 11～14 | 先接入可用模型，再检查路由绑定、并发配置和可观测采集。第 14 课完成版用 [独立环境说明](../pre-lesson-14-setup.md)。                                                                                                       |
+| 15～18 | 核对受限只读连接、服务令牌、工具执行权限和沙箱挂载。只导入普通 SQL 样本时还要准备授权发布库。                                                                                                                            |
+| 19～20 | 检查 Redis、持久状态密钥和进程端口。第 19 课用 pnpm dev，第 20 课实现启动入口后才能使用 pnpm start。                                                                                                                     |
+| 21～23 | 在 PromptOps 发布需要的快照，装入语义教学包并配置工作区授权。文档检索另查 pgvector 和 Embedding。                                                                                                                        |
+| 24     | 沿用 COMPASS_CONTEXT_RUNTIME_ENABLED。新增 COMPASS_CONTEXT_OPTIMIZATION_ENABLED 和 COMPASS_CONTEXT_RESULTS_ROOT，使用独立可写目录，核对模型输入窗口。                                                                    |
+| 25～27 | 核对目标持久化、上下文安全策略、快照密钥和工具授权。                                                                                                                                                                     |
+| 28～30 | 核对 MCP 连接、Skill 发布版本、只读挂载及工作区产物目录。                                                                                                                                                                |
+| 31     | 独立配置 MCP Gateway 的数据库、密钥和 8105 端口。                                                                                                                                                                        |
+| 32～34 | 检查 Memory 独立数据库、内部令牌和就绪探针。异步抽取、个人开关与检索模型按课开启。                                                                                                                                       |
+| 35     | 完成对应开发后，在隔离的 Memory 测试库中按课程资料执行 [MemoryOps 联调与复验](memoryops.md)。                                                                                                                            |
+| 36     | [EvalOps 取样与复验](evalops.md)覆盖真实任务入库、特征字典与跨工作区权限检查。                                                                                                                                           |
+| 37     | 先升级 Web 至 `0014_evalops_sets`，按[评测集构建与复验](eval-datasets.md)用已有候选建集，导入专项题包时另备授权材料。                                                                                                    |
+| 38     | Web 升至 `0015_evalops_standards`，课前整合版继续升至 `0015_evalops_standards`，按[评分标准试评与复验](eval-standards.md)核对六套定义和版本预览。                                                                        |
+| 39     | Web 升至 `0020_evalops_experiment`，Agent 升至 `0026`，Memory 沿用 `0006`；按[评测实验运行与报告复验](eval-experiments.md)核对四套单集实验、队列判分、复核与多维分析报告。                                               |
+| 40     | Web 升至 `0021_evalops_evolution`，Agent 升至 `0027`，Memory 沿用 `0006`；按[持续评测与受控进化复验](eval-evolution.md)核对 Chat 反馈、Badcase 诊断晋升、串行配对对比、Holdout 脱敏终检与 PromptOps 单目标原子发布回滚。 |
 
 [应用库隔离](database-isolation.md) · [零售数据](retail-data.md) · [模型接入](model-providers.md)
 
@@ -52,3 +54,5 @@
 | 36       | 沿用 Web 与 Agent 的内部服务凭证，无新增环境变量。                                                                                                                                                                                                                                                                                                |
 | 37       | 环境模板沿用。专项复核另挂载 `COMPASS_EVALOPS_MATERIALS`，导入脚本单独读取 `COMPASS_EVALOPS_SESSION`。                                                                                                                                                                                                                                            | web            |
 | 38       | 沿用第 37 课环境，新增标准版本表。离线试评只需课程评分表。                                                                                                                                                                                                                                                                                        | web            |
+| 39       | `COMPASS_EVALOPS_WORKER_ENABLED`、`COMPASS_EVALOPS_WORKER_CONCURRENCY`；继续挂载 `COMPASS_EVALOPS_MATERIALS`，并在模型管理启用被测模型、裁判与向量服务。                                                                                                                                                                                          | web、agent     |
+| 40       | 沿用第 39 课环境变量（无新增必填环境变量）；需启用通用 `llm` 模型用于 Badcase 诊断与反思生成，并确认 PromptOps 已发布基线快照。                                                                                                                                                                                                                   | web、agent     |

@@ -2,12 +2,13 @@
 
 import asyncio
 from datetime import UTC, datetime
-from typing import Annotated
+from typing import Annotated, cast
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, Request, Response
 from fastapi.responses import StreamingResponse
 
+from compass_agent.api.models import Context, require
 from compass_agent.api.runs import Executor, RunContext
 from compass_agent.context_runtime.source_access import project_sources
 from compass_agent.evalops.capture import submission
@@ -25,9 +26,11 @@ from compass_agent.schemas import (
     ControlCommand,
     ControlReceipt,
     DecisionCommand,
+    DurableStatus,
     ExternalRunEvent,
     ReconcileCommand,
     RunCitations,
+    RunFeedbackContext,
     SemanticOpenResult,
     SemanticResultDecision,
     SemanticResults,
@@ -38,6 +41,7 @@ from compass_agent.schemas import (
     SessionMutation,
     SessionRename,
     SessionSubmit,
+    TenantScope,
     TrustedContext,
     WaitView,
 )
@@ -175,6 +179,80 @@ async def source_session(run_id: UUID, context: RunContext, service: Runtime, re
     response.headers["Cache-Control"] = "no-store"
     run = await asyncio.to_thread(service.store.read_run, run_id, context)
     return await asyncio.to_thread(service.reader.session, run.session_id, context)
+
+
+@router.get("/runs/{run_id}/feedback-context", response_model=RunFeedbackContext)
+async def run_feedback_context(
+    run_id: UUID, context: Context, service: Runtime, response: Response
+):
+    from sqlalchemy import select
+    from sqlalchemy.orm import Session as SqlSession
+
+    from compass_agent.runtime.entities import AgentMessage, AgentRun, AgentSession
+    from compass_agent.runtime.store import TERMINAL
+
+    require(context, {"analysis_feedback"}, "tenant")
+    await service.access.check(context)
+    response.headers["Cache-Control"] = "no-store"
+    assert isinstance(context.scope, TenantScope)
+    tenant_id = context.scope.tenant_id
+    workspace_id = context.scope.workspace_id
+    actor_id = context.actor_user_id
+
+    def _read():
+        with SqlSession(service.store.engine) as tx:
+            run = tx.scalar(
+                select(AgentRun)
+                .join(AgentSession, AgentSession.id == AgentRun.session_id)
+                .where(
+                    AgentRun.id == run_id,
+                    AgentSession.tenant_id == tenant_id,
+                    AgentSession.workspace_id == workspace_id,
+                    AgentSession.owner_user_id == actor_id,
+                    AgentSession.deleted_at.is_(None),
+                )
+            )
+            if run is None:
+                raise ModelError("not_found", 404)
+            if run.status not in TERMINAL:
+                raise ModelError("run_not_terminal", 409)
+            cmd = (run.config_snapshot or {}).get("command") or {}
+            question = str(cmd.get("question") or "").strip()[:2000]
+            answer = ""
+            assistant_msg = tx.scalar(
+                select(AgentMessage)
+                .where(
+                    AgentMessage.run_id == run.id,
+                    AgentMessage.channel == "conversation",
+                    AgentMessage.role == "assistant",
+                )
+                .order_by(AgentMessage.ordinal.desc())
+                .limit(1)
+            )
+            if assistant_msg is not None and isinstance(assistant_msg.public_content, dict):
+                answer = str(
+                    assistant_msg.public_content.get("text")
+                    or assistant_msg.public_content.get("markdown")
+                    or ""
+                )
+            if not answer:
+                pub = run.public_view or {}
+                if isinstance(pub, dict):
+                    final_block = pub.get("finalAnswer") or pub.get("answer") or {}
+                    if isinstance(final_block, dict):
+                        answer = str(final_block.get("markdown") or final_block.get("text") or "")
+                    elif isinstance(final_block, str):
+                        answer = final_block
+            return RunFeedbackContext(
+                run_id=run.id,
+                session_id=run.session_id,
+                status=cast(DurableStatus, run.status),
+                reason_code=run.reason_code,
+                question_preview=question or "（无问题文本）",
+                answer_preview=answer.strip()[:4000],
+            )
+
+    return await asyncio.to_thread(_read)
 
 
 @router.get("/sessions/{session_id}", response_model=SessionListItem)

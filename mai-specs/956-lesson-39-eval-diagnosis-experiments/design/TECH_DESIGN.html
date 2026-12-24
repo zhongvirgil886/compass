@@ -1,0 +1,1572 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="description" content="从第 38 课的题目和评分规则，到第 39 课可复跑的实验与报告。" />
+    <title>单评测集实验的运行与分析 · Compass</title>
+    <!-- prettier-ignore -->
+    <style>/* Adapted from the approved lesson 13 reading edition; no product-app dependency. */
+:root {
+  color-scheme: light;
+  --paper: #f9faf7;
+  --surface: #fff;
+  --ink: #172c25;
+  --muted: #5d6b64;
+  --green: #245847;
+  --soft: #edf2eb;
+  --line: #dce4db;
+  --lime: #d7edb4;
+  --mono: "SFMono-Regular", Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+  --sans:
+    -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+* {
+  box-sizing: border-box;
+}
+html {
+  scroll-padding-top: 96px;
+}
+body {
+  margin: 0;
+  color: var(--ink);
+  background: var(--paper);
+  font: 14px/1.9 var(--sans);
+  -webkit-font-smoothing: antialiased;
+}
+button,
+input {
+  font: inherit;
+}
+button,
+summary {
+  cursor: pointer;
+}
+button {
+  touch-action: manipulation;
+}
+a {
+  color: var(--green);
+  text-underline-offset: 4px;
+}
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+summary:focus-visible,
+[tabindex]:focus-visible {
+  outline: 3px solid #598547;
+  outline-offset: 4px;
+}
+svg {
+  display: block;
+}
+.icon {
+  width: 19px;
+  height: 19px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+}
+.skip {
+  position: fixed;
+  z-index: 100;
+  top: -80px;
+  left: 20px;
+  padding: 12px 20px;
+  background: var(--green);
+  color: white;
+}
+.skip:focus {
+  top: 10px;
+}
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  height: 72px;
+  background: rgba(249, 250, 247, 0.97);
+  border-bottom: 1px solid var(--line);
+}
+.topbar-inner {
+  max-width: 1440px;
+  height: 100%;
+  margin: auto;
+  padding: 0 40px;
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  color: var(--ink);
+  font-size: 21px;
+  font-weight: 650;
+  text-decoration: none;
+}
+.brand span {
+  border-left: 1px solid var(--line);
+  padding-left: 16px;
+  color: var(--muted);
+  font: 10px/1.3 var(--mono);
+}
+.top-links {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  font-size: 13px;
+}
+.top-links a {
+  text-decoration: none;
+  color: var(--muted);
+}
+.search-trigger,
+.plain-button,
+.close-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 6px 12px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: white;
+  color: var(--ink);
+  font-size: 12px;
+}
+.close-button {
+  min-width: 44px;
+  font-size: 24px;
+}
+kbd {
+  padding: 4px;
+  border-radius: 3px;
+  background: var(--soft);
+  color: var(--muted);
+  font: 11px var(--mono);
+}
+.reading-progress {
+  position: absolute;
+  bottom: -1px;
+  height: 2px;
+  width: 100%;
+  background: var(--green);
+  transform: scaleX(0);
+  transform-origin: left;
+}
+.hero {
+  max-width: 1200px;
+  margin: auto;
+  padding: 70px 40px 0;
+}
+.eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 30px;
+  color: var(--green);
+  font: 11px/1.5 var(--mono);
+  letter-spacing: 0.06em;
+}
+.dash {
+  width: 25px;
+  height: 2px;
+  background: var(--green);
+}
+.hero-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 52px;
+  align-items: center;
+}
+.hero-grid--solo {
+  grid-template-columns: 1fr;
+}
+h1 {
+  margin: 0 0 26px;
+  font-size: clamp(32px, 3.4vw, 50px);
+  line-height: 1.25;
+  letter-spacing: -0.04em;
+  overflow-wrap: anywhere;
+}
+h1 > span {
+  display: block;
+  margin-top: 18px;
+  font-size: clamp(22px, 2.4vw, 32px);
+  font-weight: 450;
+  line-height: 1.5;
+  letter-spacing: -0.02em;
+  color: var(--green);
+}
+h1 > span:empty {
+  display: none;
+}
+.hero-topics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 28px;
+}
+.hero-topics:empty {
+  display: none;
+}
+.hero-topics span {
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: white;
+  padding: 5px 11px;
+  color: var(--green);
+  font: 12px/1.6 var(--mono);
+}
+.primary-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 24px;
+  padding: 12px 18px;
+  border-radius: 5px;
+  background: var(--green);
+  color: white;
+  text-decoration: none;
+  font-size: 13px;
+}
+.hero-note {
+  margin-top: 22px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #67885b;
+}
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  margin-top: 48px;
+  padding: 28px 0;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+.metric {
+  padding: 0 24px;
+  border-left: 1px solid var(--line);
+}
+.metric:first-child {
+  padding-left: 0;
+  border-left: 0;
+}
+.metric strong {
+  font-size: 31px;
+  font-weight: 500;
+  letter-spacing: -0.04em;
+  margin-right: 8px;
+}
+.metric small {
+  color: var(--muted);
+  font-size: 12px;
+}
+.metric p {
+  margin: 5px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+.doc-layout {
+  max-width: 1200px;
+  margin: auto;
+  padding: 0 40px;
+}
+.document {
+  min-width: 0;
+  padding-top: 20px;
+}
+.document h2 {
+  margin: 64px 0 24px;
+  padding-top: 32px;
+  border-top: 1px solid var(--line);
+  font-size: 30px;
+  line-height: 1.4;
+  letter-spacing: -0.025em;
+}
+.document h3 {
+  margin: 40px 0 20px;
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+.document h4 {
+  margin: 32px 0 18px;
+  font-size: 19px;
+  font-weight: 600;
+}
+.document p {
+  margin: 16px 0;
+}
+.document strong {
+  font-weight: 650;
+}
+.document :not(pre) > code {
+  padding: 2px 5px;
+  border-radius: 4px;
+  color: var(--green);
+  background: var(--soft);
+  font: 13px/1.7 var(--mono);
+  overflow-wrap: anywhere;
+}
+.table-wrap {
+  overflow-x: auto;
+  margin: 24px 0 40px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+}
+table {
+  border-collapse: collapse;
+  width: 100%;
+  text-align: left;
+}
+th,
+td {
+  min-width: 130px;
+  padding: 14px 16px;
+  vertical-align: top;
+  border-bottom: 1px solid var(--line);
+  font-size: 14px;
+  line-height: 1.9;
+  overflow-wrap: anywhere;
+}
+th {
+  background: var(--soft);
+  color: #355442;
+  font-weight: 600;
+}
+td:first-child {
+  color: #305344;
+  font-weight: 500;
+}
+tr:last-child td {
+  border-bottom: 0;
+}
+.diagram {
+  overflow: hidden;
+  margin: 28px 0 40px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: white;
+}
+.hero .diagram {
+  margin: 0;
+}
+.figure-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--line);
+  background: #f3f6ef;
+}
+.figure-label {
+  font-size: 13px;
+  font-weight: 600;
+}
+.figure-label small {
+  margin-right: 13px;
+  color: var(--muted);
+  font: 10px var(--mono);
+}
+.figure-bar button {
+  flex: none;
+}
+.diagram-stage {
+  padding: 22px;
+  overflow: auto;
+  background-image: radial-gradient(#dce6d8 0.7px, transparent 0.7px);
+  background-size: 16px 16px;
+}
+.diagram-stage > svg {
+  display: block;
+  margin-inline: auto;
+  max-height: none;
+}
+.source-details {
+  border-top: 1px solid var(--line);
+}
+.source-details summary {
+  padding: 10px 16px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.source-details .code-block {
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+}
+.code-block {
+  overflow: hidden;
+  margin: 24px 0 36px;
+  border: 1px solid #2d493d;
+  border-radius: 9px;
+  background: #182d25;
+  color: #e1eada;
+}
+.code-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  min-height: 49px;
+  padding: 8px 16px;
+  background: #213a2e;
+  border-bottom: 1px solid #365141;
+}
+.code-bar > span {
+  font: 11px/1.6 var(--mono);
+  color: #bad1af;
+  overflow-wrap: anywhere;
+}
+.code-tools {
+  display: flex;
+  gap: 8px;
+  flex: none;
+}
+.code-tools button {
+  min-height: 44px;
+  padding: 6px 10px;
+  border: 1px solid #54725a;
+  border-radius: 5px;
+  color: #d4e1ca;
+  background: transparent;
+  font-size: 12px;
+}
+.code-block pre {
+  overflow: auto;
+  max-height: 480px;
+  margin: 0;
+  padding: 20px 0;
+  font: 14px/1.85 var(--mono);
+  tab-size: 4;
+}
+.code-block.expanded pre {
+  max-height: none;
+}
+.code-block pre > code {
+  display: block;
+  min-width: max-content;
+}
+.code-line {
+  display: block;
+  padding-right: 24px;
+}
+.line-num {
+  display: inline-block;
+  width: 4ch;
+  margin: 0 20px 0 12px;
+  color: #819582;
+  text-align: right;
+  user-select: none;
+}
+.line-content {
+  white-space: pre;
+}
+.hljs-keyword,
+.hljs-meta {
+  color: #d8bded;
+}
+.hljs-string,
+.hljs-regexp {
+  color: #c9dfaa;
+}
+.hljs-title,
+.hljs-title.class_,
+.hljs-title.function_ {
+  color: #bce3dd;
+}
+.hljs-number,
+.hljs-literal {
+  color: #efcb91;
+}
+.hljs-comment {
+  color: #9daf9b;
+  font-style: italic;
+}
+.hljs-built_in,
+.hljs-type {
+  color: #b3d9e7;
+}
+.hljs-attr,
+.hljs-params,
+.hljs-property {
+  color: #e1eada;
+}
+.footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 24px;
+  max-width: 1120px;
+  margin: 72px auto 0;
+  padding: 24px 0 36px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 12px;
+}
+.footer a {
+  margin-left: 18px;
+}
+dialog {
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 0 20px 80px #102c2533;
+}
+dialog::backdrop {
+  background: #12261f77;
+  backdrop-filter: blur(3px);
+}
+.dialog-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--line);
+}
+.dialog-header h2 {
+  margin: 0;
+  font-size: 18px;
+}
+#search-dialog {
+  width: min(720px, calc(100vw - 32px));
+  max-height: 85dvh;
+}
+.search-field {
+  padding: 18px 20px;
+}
+.search-field input {
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 12px 14px;
+  color: var(--ink);
+  background: white;
+}
+#search-results {
+  max-height: 50dvh;
+  overflow: auto;
+  padding: 0 20px;
+}
+.search-result {
+  display: block;
+  padding: 12px;
+  margin: 0 0 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: white;
+  text-decoration: none;
+}
+.search-result:hover,
+.search-result:focus {
+  background: var(--soft);
+}
+.search-result strong {
+  font-size: 14px;
+}
+.search-result p {
+  margin: 6px 0 0;
+  font-size: 12px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.search-meta {
+  padding: 0 20px 16px;
+  font-size: 12px;
+  color: var(--muted);
+}
+#diagram-dialog {
+  width: calc(100vw - 40px);
+  height: calc(100dvh - 40px);
+  max-width: 1600px;
+  max-height: none;
+}
+.zoom-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 20px;
+  border-bottom: 1px solid var(--line);
+  flex-wrap: wrap;
+}
+#zoom-level {
+  min-width: 48px;
+  text-align: center;
+  font: 12px var(--mono);
+}
+.zoom-hint {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 12px;
+}
+#zoom-viewport {
+  overflow: auto;
+  height: calc(100% - 160px);
+  padding: 24px;
+  background: white;
+}
+#zoom-content {
+  margin: auto;
+}
+#zoom-content svg {
+  max-width: none !important;
+}
+.toast {
+  position: fixed;
+  z-index: 100;
+  left: 50%;
+  bottom: 28px;
+  transform: translateX(-50%);
+  padding: 10px 18px;
+  border-radius: 7px;
+  background: var(--green);
+  color: white;
+  font-size: 13px;
+}
+.toast:empty {
+  display: none;
+}
+.document [id]:target {
+  scroll-margin-top: 96px;
+}
+@media (max-width: 1000px) {
+  .top-links .desktop-link {
+    display: none;
+  }
+  .hero-grid {
+    gap: 28px;
+  }
+  .footer {
+    margin-inline: 40px;
+  }
+}
+@media (max-width: 760px) {
+  .topbar {
+    height: 64px;
+  }
+  .topbar-inner {
+    padding-inline: 20px;
+    gap: 10px;
+  }
+  .brand {
+    font-size: 18px;
+    gap: 9px;
+  }
+  .brand span {
+    padding-left: 9px;
+    font-size: 8px;
+  }
+  .search-trigger span,
+  .search-trigger kbd {
+    display: none;
+  }
+  .hero {
+    padding: 40px 20px 0;
+  }
+  .hero-grid {
+    grid-template-columns: 1fr;
+  }
+  .metrics {
+    grid-template-columns: 1fr 1fr;
+    padding-block: 0;
+  }
+  .metric,
+  .metric:first-child {
+    padding: 18px 12px;
+    border: 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .metric:nth-child(2n) {
+    border-left: 1px solid var(--line);
+  }
+  .doc-layout {
+    padding-inline: 20px;
+  }
+  .document h2 {
+    font-size: 28px;
+  }
+  .document h3 {
+    font-size: 23px;
+  }
+  .diagram-stage {
+    padding: 16px;
+  }
+  .diagram-stage > svg {
+    max-width: none !important;
+  }
+  .figure-bar,
+  .code-bar {
+    flex-wrap: wrap;
+    padding-inline: 12px;
+  }
+  .figure-label small {
+    display: none;
+  }
+  .footer {
+    margin: 48px 20px 0;
+    flex-direction: column;
+    gap: 8px;
+  }
+  #diagram-dialog {
+    width: calc(100vw - 12px);
+    height: calc(100dvh - 12px);
+  }
+  .dialog-header {
+    padding: 10px 12px;
+  }
+  .zoom-toolbar {
+    padding: 8px;
+  }
+  .zoom-hint {
+    display: none;
+  }
+  #zoom-viewport {
+    height: calc(100% - 180px);
+    padding: 16px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation: none !important;
+    transition: none !important;
+  }
+}
+@media print {
+  body {
+    background: white;
+  }
+  .topbar,
+  .skip,
+  .hero-actions,
+  .source-details,
+  .code-tools,
+  .figure-bar button,
+  dialog,
+  .toast {
+    display: none !important;
+  }
+  .hero {
+    padding-top: 0;
+  }
+  .hero,
+  .doc-layout {
+    max-width: none;
+    padding-inline: 0;
+  }
+  .hero-grid {
+    grid-template-columns: 1fr;
+  }
+  .table-wrap {
+    overflow: visible;
+  }
+  th,
+  td {
+    min-width: 0;
+  }
+  .code-block pre {
+    max-height: none;
+    overflow: visible;
+  }
+  .code-block {
+    background: #f4f5f2;
+    color: #1d3125;
+    border-color: #ccc;
+  }
+  .code-bar {
+    background: #edf2eb;
+    border-color: #ccc;
+  }
+  .code-bar > span,
+  .line-content span {
+    color: inherit;
+  }
+  .code-block pre > code {
+    min-width: 0;
+  }
+  .code-line,
+  .line-content {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .diagram-stage {
+    overflow: visible;
+  }
+  .diagram-stage > svg {
+    max-width: 100% !important;
+  }
+  h2,
+  h3,
+  h4 {
+    break-after: avoid;
+  }
+  .footer {
+    margin-top: 24px;
+  }
+}
+</style>
+  <!-- prettier-ignore --><style id="course-reader">.lesson-heading {
+  width: min(100%, 1200px);
+  margin: auto;
+  padding: 30px 40px 20px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(200px, 255px);
+  grid-template-areas: "title cover" "controls cover";
+  align-items: center;
+  gap: 12px 40px;
+}
+.lesson-number {
+  margin: 0 0 6px;
+  color: var(--green);
+  font-weight: 650;
+}
+.lesson-heading h1 {
+  margin: 0;
+  font-size: clamp(31px, 3.5vw, 48px);
+}
+.lesson-question {
+  margin: 8px 0 0;
+  font-size: clamp(16px, 1.6vw, 20px);
+  color: var(--muted);
+}
+.lesson-cover {
+  grid-area: cover;
+  justify-self: end;
+  width: 100%;
+}
+.lesson-cover summary {
+  position: relative;
+  display: block;
+  width: 100%;
+  color: var(--green);
+}
+.lesson-cover summary::-webkit-details-marker {
+  display: none;
+}
+.lesson-cover img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.lesson-cover summary span {
+  display: block;
+  margin-top: 2px;
+  text-align: right;
+  font-size: 12px;
+}
+.lesson-cover .cover-close,
+.lesson-cover[open] .cover-open {
+  display: none;
+}
+.lesson-cover[open] .cover-close {
+  display: block;
+}
+.lesson-heading:has(.lesson-cover[open]) {
+  grid-template-columns: 1fr;
+  grid-template-areas: "title" "controls" "cover";
+}
+.lesson-cover[open] {
+  max-width: 960px;
+  justify-self: start;
+}
+.lesson-controls {
+  grid-area: controls;
+  display: flex;
+  align-items: start;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+}
+.lesson-toc {
+  position: relative;
+}
+.lesson-toc summary {
+  padding: 8px 14px;
+  min-height: 44px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--surface);
+  line-height: 26px;
+}
+.lesson-toc nav {
+  position: absolute;
+  z-index: 4;
+  width: min(350px, 85vw);
+  max-height: 60vh;
+  overflow-y: auto;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  box-shadow: 0 8px 24px #172c2521;
+}
+.lesson-toc nav a {
+  display: block;
+  padding: 5px 10px;
+  text-decoration: none;
+}
+.lesson-toc nav a:hover,
+.lesson-toc nav a:focus-visible {
+  background: var(--soft);
+}
+.document {
+  padding-top: 0;
+  font-size: 15px;
+}
+.document > h2:first-child {
+  margin: 0 0 10px;
+  padding-top: 20px;
+}
+.document > h2:first-child + ul {
+  margin: 0;
+  padding-left: 1.5em;
+}
+.document > h2:first-child + ul li {
+  padding: 2px 0;
+}
+.document > h2:first-child + ul li::marker {
+  color: var(--green);
+}
+.document > h2:first-child + ul + h2 {
+  margin-top: 26px;
+  padding-top: 22px;
+}
+.document h2 + .diagram {
+  margin-top: 12px;
+}
+.diagram-stage:focus-visible {
+  outline-offset: -4px;
+}
+@media screen and (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --paper: #15201b;
+    --surface: #1b2b23;
+    --ink: #e6eee7;
+    --muted: #b0c1b5;
+    --green: #aed3b8;
+    --soft: #263a2f;
+    --line: #3b5042;
+  }
+  .topbar,
+  .search-trigger,
+  .plain-button,
+  .close-button,
+  .search-result,
+  .search-field input,
+  .source-details {
+    background: var(--surface);
+  }
+  .figure-bar {
+    background: var(--soft);
+  }
+  th,
+  td:first-child {
+    color: var(--ink);
+  }
+  .diagram-stage,
+  #zoom-viewport {
+    color-scheme: light;
+    background-color: #f8faf7;
+  }
+  .toast {
+    color: var(--paper);
+  }
+}
+@media (max-width: 760px) {
+  .lesson-heading {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "title title" "controls cover";
+    gap: 10px;
+    padding: 20px 20px 16px;
+  }
+  .lesson-heading > div:first-child {
+    grid-area: title;
+  }
+  .lesson-cover:not([open]) img {
+    display: none;
+  }
+  .lesson-cover summary span {
+    margin: 0;
+    padding: 10px 0;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .lesson-controls {
+    gap: 6px;
+  }
+}
+@media print {
+  .lesson-heading {
+    display: block;
+    padding: 0 0 16px;
+  }
+  .lesson-cover,
+  .lesson-controls {
+    display: none;
+  }
+}
+.document h2 {
+  margin-top: 38px;
+}
+.document h3 {
+  margin: 24px 0 10px;
+  font-size: clamp(18px, 2.1vw, 22px);
+}
+.document .diagram,
+.document .table-wrap,
+.document > .code-block {
+  margin-block: 12px 20px;
+}
+.document .table-wrap td {
+  vertical-align: top;
+}
+.document .table-wrap td:first-child {
+  min-width: 9em;
+}
+
+.lesson-heading:not(:has(.lesson-cover)) {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "title" "controls";
+}
+.lesson-toc nav {
+  max-width: calc(100vw - 42px);
+}
+.lesson-controls .plain-button {
+  min-height: 44px;
+}
+.document h2,
+.document h3,
+.lesson-heading {
+  overflow-wrap: anywhere;
+}
+@media print {
+  .document .table-wrap {
+    overflow: visible;
+  }
+}
+</style></head>
+  <body>
+    <a class="skip" href="#document">跳至设计正文</a>
+    <header class="topbar">
+      <div class="topbar-inner">
+        <a class="brand" href="#top"
+          >Compass<span>ENGINEERING<br />DESIGN NOTES</span></a
+        >
+        <nav class="top-links" aria-label="快捷导航">
+          <a class="desktop-link" href="#section-0">1. 从一个问题出发</a><a class="desktop-link" href="#section-1">2. 第 38 课的发布边界</a><a class="desktop-link" href="#section-3">3. 一份实验定义与多次运行</a><a class="desktop-link" href="#section-5">4. 执行、权限和恢复</a>
+          <button class="search-trigger" type="button" data-search aria-label="检索文档">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="10.5" cy="10.5" r="6.5" />
+              <path d="m16 16 5 5" />
+            </svg>
+            <span>检索文档</span><kbd>⌘ K</kbd>
+          </button>
+        </nav>
+      </div>
+      <div class="reading-progress" aria-hidden="true"></div>
+    </header>
+    <main id="top">
+      <header class="lesson-heading" aria-labelledby="page-title">
+    <div><p class="lesson-number">第 39 课 · 技术方案</p><h1 id="page-title">单评测集实验的运行与分析</h1><p class="lesson-question">从第 38 课的题目和评分规则，到第 39 课可复跑的实验与报告。</p></div>
+    <div class="lesson-controls"><details class="lesson-toc"><summary>章节目录</summary><nav aria-label="章节目录"><a href="#section-0">1. 从一个问题出发</a><a href="#section-1">2. 第 38 课的发布边界</a><a href="#section-3">3. 一份实验定义与多次运行</a><a href="#section-5">4. 执行、权限和恢复</a><a href="#section-7">5. 分析报告怎样回答实验问题</a><a href="#section-9">6. 数据变更与重建步骤</a><a href="#section-10">7. 验收顺序</a><a href="#section-11">8. 复审后的切换条件</a></nav></details><button class="plain-button" type="button" data-search>检索文档</button></div></header>
+      <div class="doc-layout"><article class="document" id="document"><h2 id="section-0">1. 从一个问题出发</h2>
+<p>同一条记忆查询在召回 1 条和召回 5 条时，相关项覆盖和干扰项会怎样变化？实验者需要固定题目、金标、判分器和查询时点。保存实验后，复制一份只改召回上限。两次运行的报告分别展示题数、试次数、真实结果和失败原因。若把意图路由和最终回答也混入分母，汇总通过率就会随无关集的规模变化。</p>
+<figure class="diagram" id="figure-0" data-title="一套评测集如何形成可复跑的实验"><div class="figure-bar"><span class="figure-label"><small>FIG. 01</small>一套评测集如何形成可复跑的实验</span><button class="plain-button" type="button" data-diagram>放大图表 ↗</button></div><div class="diagram-stage"><svg xmlns="http://www.w3.org/2000/svg" id="drawing-0-render-0" width="100%" class="flowchart" style="max-width: 100%; width: 1811.34px; height: auto;" viewBox="0 0 1811.34375 166" role="img" aria-roledescription="flowchart-v2" aria-label="一套评测集如何形成可复跑的实验"><style>#drawing-0-render-0{font-family:-apple-system,BlinkMacSystemFont,PingFang SC,Microsoft YaHei,sans-serif;font-size:15px;fill:#20372a;}@keyframes edge-animation-frame{from{stroke-dashoffset:0;}}@keyframes dash{to{stroke-dashoffset:0;}}#drawing-0-render-0 .edge-animation-slow{stroke-dasharray:9,5!important;stroke-dashoffset:900;animation:dash 50s linear infinite;stroke-linecap:round;}#drawing-0-render-0 .edge-animation-fast{stroke-dasharray:9,5!important;stroke-dashoffset:900;animation:dash 20s linear infinite;stroke-linecap:round;}#drawing-0-render-0 .error-icon{fill:#e9eff0;}#drawing-0-render-0 .error-text{fill:#16100f;stroke:#16100f;}#drawing-0-render-0 .edge-thickness-normal{stroke-width:1px;}#drawing-0-render-0 .edge-thickness-thick{stroke-width:3.5px;}#drawing-0-render-0 .edge-pattern-solid{stroke-dasharray:0;}#drawing-0-render-0 .edge-thickness-invisible{stroke-width:0;fill:none;}#drawing-0-render-0 .edge-pattern-dashed{stroke-dasharray:3;}#drawing-0-render-0 .edge-pattern-dotted{stroke-dasharray:2;}#drawing-0-render-0 .marker{fill:#6c8265;stroke:#6c8265;}#drawing-0-render-0 .marker.cross{stroke:#6c8265;}#drawing-0-render-0 svg{font-family:-apple-system,BlinkMacSystemFont,PingFang SC,Microsoft YaHei,sans-serif;font-size:15px;}#drawing-0-render-0 p{margin:0;}#drawing-0-render-0 .label{font-family:-apple-system,BlinkMacSystemFont,PingFang SC,Microsoft YaHei,sans-serif;color:#20372a;}#drawing-0-render-0 .cluster-label text{fill:#16100f;}#drawing-0-render-0 .cluster-label span{color:#16100f;}#drawing-0-render-0 .cluster-label span p{background-color:transparent;}#drawing-0-render-0 .label text,#drawing-0-render-0 span{fill:#20372a;color:#20372a;}#drawing-0-render-0 .node rect,#drawing-0-render-0 .node circle,#drawing-0-render-0 .node ellipse,#drawing-0-render-0 .node polygon,#drawing-0-render-0 .node path{fill:#eef4e7;stroke:#8ba67c;stroke-width:1px;}#drawing-0-render-0 .rough-node .label text,#drawing-0-render-0 .node .label text,#drawing-0-render-0 .image-shape .label,#drawing-0-render-0 .icon-shape .label{text-anchor:middle;}#drawing-0-render-0 .node .katex path{fill:#000;stroke:#000;stroke-width:1px;}#drawing-0-render-0 .rough-node .label,#drawing-0-render-0 .node .label,#drawing-0-render-0 .image-shape .label,#drawing-0-render-0 .icon-shape .label{text-align:center;}#drawing-0-render-0 .node.clickable{cursor:pointer;}#drawing-0-render-0 .root .anchor path{fill:#6c8265!important;stroke-width:0;stroke:#6c8265;}#drawing-0-render-0 .arrowheadPath{fill:#0b0b0b;}#drawing-0-render-0 .edgePath .path{stroke:#6c8265;stroke-width:2.0px;}#drawing-0-render-0 .flowchart-link{stroke:#6c8265;fill:none;}#drawing-0-render-0 .edgeLabel{background-color:#fff;text-align:center;}#drawing-0-render-0 .edgeLabel p{background-color:#fff;}#drawing-0-render-0 .edgeLabel rect{opacity:0.5;background-color:#fff;fill:#fff;}#drawing-0-render-0 .labelBkg{background-color:rgba(255, 255, 255, 0.5);}#drawing-0-render-0 .cluster rect{fill:#f6f8f1;stroke:#b4c6aa;stroke-width:1px;}#drawing-0-render-0 .cluster text{fill:#16100f;}#drawing-0-render-0 .cluster span{color:#16100f;}#drawing-0-render-0 div.mermaidTooltip{position:absolute;text-align:center;max-width:200px;padding:2px;font-family:-apple-system,BlinkMacSystemFont,PingFang SC,Microsoft YaHei,sans-serif;font-size:12px;background:#e9eff0;border:1px solid hsl(188.5714285714, 0%, 82.7450980392%);border-radius:2px;pointer-events:none;z-index:100;}#drawing-0-render-0 .flowchartTitleText{text-anchor:middle;font-size:18px;fill:#20372a;}#drawing-0-render-0 rect.text{fill:none;stroke-width:0;}#drawing-0-render-0 .icon-shape,#drawing-0-render-0 .image-shape{background-color:#fff;text-align:center;}#drawing-0-render-0 .icon-shape p,#drawing-0-render-0 .image-shape p{background-color:#fff;padding:2px;}#drawing-0-render-0 .icon-shape rect,#drawing-0-render-0 .image-shape rect{opacity:0.5;background-color:#fff;fill:#fff;}#drawing-0-render-0 .label-icon{display:inline-block;height:1em;overflow:visible;vertical-align:-0.125em;}#drawing-0-render-0 .node .label-icon path{fill:currentColor;stroke:revert;stroke-width:revert;}#drawing-0-render-0 :root{--mermaid-font-family:-apple-system,BlinkMacSystemFont,PingFang SC,Microsoft YaHei,sans-serif;}</style><g><marker id="drawing-0-render-0_flowchart-v2-pointEnd" class="marker flowchart-v2" viewBox="0 0 10 10" refX="5" refY="5" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z" class="arrowMarkerPath" style="stroke-width: 1; stroke-dasharray: 1, 0;"/></marker><marker id="drawing-0-render-0_flowchart-v2-pointStart" class="marker flowchart-v2" viewBox="0 0 10 10" refX="4.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto"><path d="M 0 5 L 10 10 L 10 0 z" class="arrowMarkerPath" style="stroke-width: 1; stroke-dasharray: 1, 0;"/></marker><marker id="drawing-0-render-0_flowchart-v2-circleEnd" class="marker flowchart-v2" viewBox="0 0 10 10" refX="11" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><circle cx="5" cy="5" r="5" class="arrowMarkerPath" style="stroke-width: 1; stroke-dasharray: 1, 0;"/></marker><marker id="drawing-0-render-0_flowchart-v2-circleStart" class="marker flowchart-v2" viewBox="0 0 10 10" refX="-1" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><circle cx="5" cy="5" r="5" class="arrowMarkerPath" style="stroke-width: 1; stroke-dasharray: 1, 0;"/></marker><marker id="drawing-0-render-0_flowchart-v2-crossEnd" class="marker cross flowchart-v2" viewBox="0 0 11 11" refX="12" refY="5.2" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><path d="M 1,1 l 9,9 M 10,1 l -9,9" class="arrowMarkerPath" style="stroke-width: 2; stroke-dasharray: 1, 0;"/></marker><marker id="drawing-0-render-0_flowchart-v2-crossStart" class="marker cross flowchart-v2" viewBox="0 0 11 11" refX="-1" refY="5.2" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><path d="M 1,1 l 9,9 M 10,1 l -9,9" class="arrowMarkerPath" style="stroke-width: 2; stroke-dasharray: 1, 0;"/></marker><g class="root"><g class="clusters"/><g class="edgePaths"><path d="M177,33L202,33L260.609,33" id="drawing-0-L_Q_G_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" data-edge="true" data-et="edge" data-id="L_Q_G_0" data-points="W3sieCI6MTc3LCJ5IjozM30seyJ4IjoyMDIsInkiOjMzfSx7IngiOjI2NC42MDkzNzUsInkiOjMzfV0=" marker-end="url(#drawing-0-render-0_flowchart-v2-pointEnd)"/><path d="M415.75,33L478.359,33L522.074,56.129" id="drawing-0-L_G_F_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" data-edge="true" data-et="edge" data-id="L_G_F_0" data-points="W3sieCI6NDE1Ljc1LCJ5IjozM30seyJ4Ijo0NzguMzU5Mzc1LCJ5IjozM30seyJ4Ijo1MjUuNjA5Mzc1LCJ5Ijo1OH1d" marker-end="url(#drawing-0-render-0_flowchart-v2-pointEnd)"/><path d="M453.359,133L478.359,133L522.074,109.871" id="drawing-0-L_S_F_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" data-edge="true" data-et="edge" data-id="L_S_F_0" data-points="W3sieCI6NDUzLjM1OTM3NSwieSI6MTMzfSx7IngiOjQ3OC4zNTkzNzUsInkiOjEzM30seyJ4Ijo1MjUuNjA5Mzc1LCJ5IjoxMDh9XQ==" marker-end="url(#drawing-0-render-0_flowchart-v2-pointEnd)"/><path d="M642.359,83L667.359,83L688.359,83" id="drawing-0-L_F_X_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" data-edge="true" data-et="edge" data-id="L_F_X_0" data-points="W3sieCI6NjQyLjM1OTM3NSwieSI6ODN9LHsieCI6NjY3LjM1OTM3NSwieSI6ODN9LHsieCI6NjkyLjM1OTM3NSwieSI6ODN9XQ==" marker-end="url(#drawing-0-render-0_flowchart-v2-pointEnd)"/><path d="M876.359,83L901.359,83L922.359,83" id="drawing-0-L_X_R_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" data-edge="true" data-et="edge" data-id="L_X_R_0" data-points="W3sieCI6ODc2LjM1OTM3NSwieSI6ODN9LHsieCI6OTAxLjM1OTM3NSwieSI6ODN9LHsieCI6OTI2LjM1OTM3NSwieSI6ODN9XQ==" marker-end="url(#drawing-0-render-0_flowchart-v2-pointEnd)"/><path d="M1050.359,83L1075.359,83L1096.359,83" id="drawing-0-L_R_T_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" data-edge="true" data-et="edge" data-id="L_R_T_0" data-points="W3sieCI6MTA1MC4zNTkzNzUsInkiOjgzfSx7IngiOjEwNzUuMzU5Mzc1LCJ5Ijo4M30seyJ4IjoxMTAwLjM1OTM3NSwieSI6ODN9XQ==" marker-end="url(#drawing-0-render-0_flowchart-v2-pointEnd)"/><path d="M1256.984,83L1281.984,83L1302.984,83" id="drawing-0-L_T_O_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" data-edge="true" data-et="edge" data-id="L_T_O_0" data-points="W3sieCI6MTI1Ni45ODQzNzUsInkiOjgzfSx7IngiOjEyODEuOTg0Mzc1LCJ5Ijo4M30seyJ4IjoxMzA2Ljk4NDM3NSwieSI6ODN9XQ==" marker-end="url(#drawing-0-render-0_flowchart-v2-pointEnd)"/><path d="M1445.984,83L1470.984,83L1491.984,83" id="drawing-0-L_O_A_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" data-edge="true" data-et="edge" data-id="L_O_A_0" data-points="W3sieCI6MTQ0NS45ODQzNzUsInkiOjgzfSx7IngiOjE0NzAuOTg0Mzc1LCJ5Ijo4M30seyJ4IjoxNDk1Ljk4NDM3NSwieSI6ODN9XQ==" marker-end="url(#drawing-0-render-0_flowchart-v2-pointEnd)"/><path d="M1619.984,83L1644.984,83L1665.984,83" id="drawing-0-L_A_P_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" data-edge="true" data-et="edge" data-id="L_A_P_0" data-points="W3sieCI6MTYxOS45ODQzNzUsInkiOjgzfSx7IngiOjE2NDQuOTg0Mzc1LCJ5Ijo4M30seyJ4IjoxNjY5Ljk4NDM3NSwieSI6ODN9XQ==" marker-end="url(#drawing-0-render-0_flowchart-v2-pointEnd)"/></g><g class="edgeLabels"><g><rect class="background" style="stroke: none;"/></g><g><rect class="background" style="stroke: none;"/></g><g><rect class="background" style="stroke: none;"/></g><g><rect class="background" style="stroke: none;"/></g><g><rect class="background" style="stroke: none;"/></g><g><rect class="background" style="stroke: none;"/></g><g><rect class="background" style="stroke: none;"/></g><g><rect class="background" style="stroke: none;"/></g><g><rect class="background" style="stroke: none;"/></g><g class="edgeLabel"><g class="label" data-id="L_Q_G_0" transform="translate(0, 0)"><text y="-10.1"><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"/></text></g></g><g class="edgeLabel"><g class="label" data-id="L_G_F_0" transform="translate(0, 0)"><text y="-10.1"><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"/></text></g></g><g class="edgeLabel"><g class="label" data-id="L_S_F_0" transform="translate(0, 0)"><text y="-10.1"><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"/></text></g></g><g class="edgeLabel"><g class="label" data-id="L_F_X_0" transform="translate(0, 0)"><text y="-10.1"><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"/></text></g></g><g class="edgeLabel"><g class="label" data-id="L_X_R_0" transform="translate(0, 0)"><text y="-10.1"><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"/></text></g></g><g class="edgeLabel"><g class="label" data-id="L_R_T_0" transform="translate(0, 0)"><text y="-10.1"><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"/></text></g></g><g class="edgeLabel"><g class="label" data-id="L_T_O_0" transform="translate(0, 0)"><text y="-10.1"><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"/></text></g></g><g class="edgeLabel"><g class="label" data-id="L_O_A_0" transform="translate(0, 0)"><text y="-10.1"><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"/></text></g></g><g class="edgeLabel"><g class="label" data-id="L_A_P_0" transform="translate(0, 0)"><text y="-10.1"><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"/></text></g></g></g><g class="nodes"><g class="node default" id="drawing-0-flowchart-Q-0" transform="translate(92.5, 33)"><rect class="basic label-container" x="-84.5" y="-25" width="169" height="50"/><g class="label" transform="translate(0, -9)"><rect/><g><rect class="background" style="stroke: none;"/><text y="-10.1"><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">题目与授权材料</tspan></tspan></text></g></g></g><g class="node default" id="drawing-0-flowchart-G-1" transform="translate(340.1796875, 33)"><rect class="basic label-container" x="-75.5703125" y="-25" width="151.140625" height="50"/><g class="label" transform="translate(0, -9)"><rect/><g><rect class="background" style="stroke: none;"/><text y="-10.1"><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">逐题</tspan><tspan font-style="normal" class="text-inner-tspan" font-weight="normal"> Gold</tspan><tspan font-style="normal" class="text-inner-tspan" font-weight="normal"> v4</tspan></tspan></text></g></g></g><g class="node default" id="drawing-0-flowchart-F-3" transform="translate(572.859375, 83)"><rect class="basic label-container" x="-69.5" y="-25" width="139" height="50"/><g class="label" transform="translate(0, -9)"><rect/><g><rect class="background" style="stroke: none;"/><text y="-10.1"><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">冻结评测集</tspan></tspan></text></g></g></g><g class="node default" id="drawing-0-flowchart-S-4" transform="translate(340.1796875, 133)"><rect class="basic label-container" x="-113.1796875" y="-25" width="226.359375" height="50"/><g class="label" transform="translate(0, -9)"><rect/><g><rect class="background" style="stroke: none;"/><text y="-10.1"><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">Standard</tspan><tspan font-style="normal" class="text-inner-tspan" font-weight="normal"> v4</tspan><tspan font-style="normal" class="text-inner-tspan" font-weight="normal"> 及判分依赖</tspan></tspan></text></g></g></g><g class="node default" id="drawing-0-flowchart-X-7" transform="translate(784.359375, 83)"><rect class="basic label-container" x="-92" y="-25" width="184" height="50"/><g class="label" transform="translate(0, -9)"><rect/><g><rect class="background" style="stroke: none;"/><text y="-10.1"><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">实验定义和修订号</tspan></tspan></text></g></g></g><g class="node default" id="drawing-0-flowchart-R-9" transform="translate(988.359375, 83)"><rect class="basic label-container" x="-62" y="-25" width="124" height="50"/><g class="label" transform="translate(0, -9)"><rect/><g><rect class="background" style="stroke: none;"/><text y="-10.1"><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">一次运行</tspan></tspan></text></g></g></g><g class="node default" id="drawing-0-flowchart-T-11" transform="translate(1178.671875, 83)"><rect class="basic label-container" x="-78.3125" y="-25" width="156.625" height="50"/><g class="label" transform="translate(0, -9)"><rect/><g><rect class="background" style="stroke: none;"/><text y="-10.1"><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">每题</tspan><tspan font-style="normal" class="text-inner-tspan" font-weight="normal"> K</tspan><tspan font-style="normal" class="text-inner-tspan" font-weight="normal"> 个试次</tspan></tspan></text></g></g></g><g class="node default" id="drawing-0-flowchart-O-13" transform="translate(1376.484375, 83)"><rect class="basic label-container" x="-69.5" y="-25" width="139" height="50"/><g class="label" transform="translate(0, -9)"><rect/><g><rect class="background" style="stroke: none;"/><text y="-10.1"><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">观测与判分</tspan></tspan></text></g></g></g><g class="node default" id="drawing-0-flowchart-A-15" transform="translate(1557.984375, 83)"><rect class="basic label-container" x="-62" y="-25" width="124" height="50"/><g class="label" transform="translate(0, -9)"><rect/><g><rect class="background" style="stroke: none;"/><text y="-10.1"><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">分析快照</tspan></tspan></text></g></g></g><g class="node default" id="drawing-0-flowchart-P-17" transform="translate(1736.6640625, 83)"><rect class="basic label-container" x="-66.6796875" y="-25" width="133.359375" height="50"/><g class="label" transform="translate(0, -9)"><rect/><g><rect class="background" style="stroke: none;"/><text y="-10.1"><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">报告</tspan><tspan font-style="normal" class="text-inner-tspan" font-weight="normal"> rev.N</tspan></tspan></text></g></g></g></g></g></g></svg></div><details class="source-details"><summary>查看 Mermaid 源码</summary><div class="code-block" id="code-0"><div class="code-bar"><span>一套评测集如何形成可复跑的实验 · 图表源 · text / 10 LINES</span><div class="code-tools"><button type="button" data-copy="0">复制代码</button></div></div><pre id="code-0-pre" tabindex="0"><code><span class="code-line"><span class="line-num" aria-hidden="true">1</span><span class="line-content">flowchart LR</span></span><span class="code-line"><span class="line-num" aria-hidden="true">2</span><span class="line-content">  Q[&quot;题目与授权材料&quot;] --&gt; G[&quot;逐题 Gold v4&quot;]</span></span><span class="code-line"><span class="line-num" aria-hidden="true">3</span><span class="line-content">  G --&gt; F[&quot;冻结评测集&quot;]</span></span><span class="code-line"><span class="line-num" aria-hidden="true">4</span><span class="line-content">  S[&quot;Standard v4 及判分依赖&quot;] --&gt; F</span></span><span class="code-line"><span class="line-num" aria-hidden="true">5</span><span class="line-content">  F --&gt; X[&quot;实验定义和修订号&quot;]</span></span><span class="code-line"><span class="line-num" aria-hidden="true">6</span><span class="line-content">  X --&gt; R[&quot;一次运行&quot;]</span></span><span class="code-line"><span class="line-num" aria-hidden="true">7</span><span class="line-content">  R --&gt; T[&quot;每题 K 个试次&quot;]</span></span><span class="code-line"><span class="line-num" aria-hidden="true">8</span><span class="line-content">  T --&gt; O[&quot;观测与判分&quot;]</span></span><span class="code-line"><span class="line-num" aria-hidden="true">9</span><span class="line-content">  O --&gt; A[&quot;分析快照&quot;]</span></span><span class="code-line"><span class="line-num" aria-hidden="true">10</span><span class="line-content">  A --&gt; P[&quot;报告 rev.N&quot;]</span></span></code></pre></div></details></figure><h2 id="section-1">2. 第 38 课的发布边界</h2>
+<p>评测集描述测试对象、调用输入和样本分区。金标描述每题期望。评估标准定义评分方法、阈值、硬门槛、需要采集的材料和判分器。先发布标准，再在评测集发布预检选定版本。将引用、方法和依赖摘要写入冻结清单，纳入内容摘要并在确认时重算。已冻结的资产无法在运行抽屉临时换标准。保留题库独立冻结能力，缺配套标准时运行页显示原因，需另发完整版本。</p>
+<div class="table-wrap" tabindex="0" role="region" aria-label="设计表格"><table><thead>
+<tr>
+<th>对象</th>
+<th style="text-align:right">本次课程规模</th>
+<th>参考内容及计分</th>
+<th>可变实验参数</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>JEV 意图分流</td>
+<td style="text-align:right">153</td>
+<td>类别、场景、依赖轮次。二值匹配</td>
+<td>JEV、Flash 或联合策略</td>
+</tr>
+<tr>
+<td>Memory Search</td>
+<td style="text-align:right">53</td>
+<td>固定时点及版本，相关、禁止、干扰、排序。召回、精确率、顺序按 60/20/20 计分，80 分通过</td>
+<td>沿用题设或指定检索 Top K 1–10</td>
+</tr>
+<tr>
+<td>Agentic Search</td>
+<td style="text-align:right">33</td>
+<td>核查事实、来源、停止条件和禁止动作。五维量规，85 分通过</td>
+<td>主模型、PromptOps 快照、裁判模型</td>
+</tr>
+<tr>
+<td>端到端回答</td>
+<td style="text-align:right">53</td>
+<td>逐题核对答案要点、禁述、澄清槽位和允许表达。五维量规，85 分通过</td>
+<td>主模型、PromptOps 快照、裁判模型</td>
+</tr>
+</tbody>
+</table></div><p>同一题的环境材料和参考答案分开存储。只向被测对象发可见输入及该对象可访问的环境，判分侧按授权读取金标和系统记录。查询时间、用户范围、排名约束和不可访问项都参与核对。自动生成的课程答案标记生成渠道，不借用人工独立复核结论。题源既有验证/测试分组按 <code>fixed_partitions</code> 校验，拒绝未分配、已曝光测试项及跨组母题。一般新建集继续按特征分桶和母题分配。</p>
+<h3 id="section-2">如何读四份评分规则</h3>
+<div class="table-wrap" tabindex="0" role="region" aria-label="设计表格"><table><thead>
+<tr>
+<th>评测对象</th>
+<th>得分怎么算</th>
+<th>哪些情况需要单查</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>JEV 意图分流</td>
+<td>核对最终类别与场景。完全匹配 100 分</td>
+<td>依赖轮次未传入时标为无效，检查输入装配</td>
+</tr>
+<tr>
+<td>Memory Search</td>
+<td>有排序约束时，相关度加权召回占 60%，精确率与排序各占 20%。无排序约束时召回占 80%。应返回空集的题，空结果得 100 分，误召得 0 分</td>
+<td>查看每条记忆的逻辑 ID、版本和时点。命中禁返项或超过检索上限触发硬门槛</td>
+</tr>
+<tr>
+<td>Agentic Search</td>
+<td>准确性 25、充分性 20、可靠性 20、混合排序 20、策略与效率 15</td>
+<td>逐项核对事实及来源、权限、工具预算、过程检查点和停止条件</td>
+</tr>
+<tr>
+<td>端到端回答</td>
+<td>完成度 25、正确性 30、完整性 20、依据与推理 15、表达与交付 10</td>
+<td>按任务核对答复、澄清或安全停止。金额要一并核对单位、时点、业务期间与维度</td>
+</tr>
+</tbody>
+</table></div><p>后两类题每个维度按 0、1、2 档评分。按适用维度权重折算百分制，确实不适用的维度才用 N/A。条件未核清时保留待复核。85 分是分数线，权限和安全等硬门槛单独生效。</p>
+<p>以售后制度检索为例，用户要核实受理时限和不同验收结果的账务处理。执行端可读本版售后制度。裁判对照参考事实逐项检查 30 天受理窗、拒绝时继续隔离、接受后冲减收入、可售回库冲回原成本和判损报废。即使回答行文清楚，把申请时间当作收入冲减时间也会触发错误。记录中能分别看到可读资料、实际工具调用和回答，便于判断下一步该改资料、检索还是推理。</p>
+<h2 id="section-3">3. 一份实验定义与多次运行</h2>
+<p>实验定义归 Web 工作区，持有名称、说明、版本、一个冻结集版本与分区、一个配套标准引用、抽样方式、每题执行次数、指标、被测目标和预算。保存使用修订号乐观锁。复制产生新 ID。启动时先校验幂等键，再在同一数据库事务内保存实验并创建运行。历史运行固化配置及选题清单。编辑当前实验不影响已完成运行。单版本单绑定是服务端约束。</p>
+<figure class="diagram" id="figure-1" data-title="启动与回看"><div class="figure-bar"><span class="figure-label"><small>FIG. 02</small>启动与回看</span><button class="plain-button" type="button" data-diagram>放大图表 ↗</button></div><div class="diagram-stage"><svg xmlns="http://www.w3.org/2000/svg" id="drawing-1-render-1" width="849" height="603" viewBox="-50 -10 849 603" role="img" aria-roledescription="sequence" aria-label="启动与回看" style="width: 849px; max-width: 100%; height: auto;"><g><rect x="599" y="517" fill="#eaeaea" stroke="#666" width="150" height="65" name="A" rx="3" ry="3" class="actor actor-bottom"/><text x="674" y="549.5" dominant-baseline="central" alignment-baseline="central" class="actor actor-box" style="text-anchor: middle; font-size: 16px; font-weight: 400; font-family: -apple-system, BlinkMacSystemFont, &quot;PingFang SC&quot;, &quot;Microsoft YaHei&quot;, sans-serif;"><tspan x="674" dy="0">Agent</tspan></text></g><g><rect x="411" y="517" fill="#eaeaea" stroke="#666" width="150" height="65" name="D" rx="3" ry="3" class="actor actor-bottom"/><text x="486" y="549.5" dominant-baseline="central" alignment-baseline="central" class="actor actor-box" style="text-anchor: middle; font-size: 16px; font-weight: 400; font-family: -apple-system, BlinkMacSystemFont, &quot;PingFang SC&quot;, &quot;Microsoft YaHei&quot;, sans-serif;"><tspan x="486" dy="0">Web 数据库</tspan></text></g><g><rect x="202" y="517" fill="#eaeaea" stroke="#666" width="150" height="65" name="W" rx="3" ry="3" class="actor actor-bottom"/><text x="277" y="549.5" dominant-baseline="central" alignment-baseline="central" class="actor actor-box" style="text-anchor: middle; font-size: 16px; font-weight: 400; font-family: -apple-system, BlinkMacSystemFont, &quot;PingFang SC&quot;, &quot;Microsoft YaHei&quot;, sans-serif;"><tspan x="277" dy="0">Web</tspan></text></g><g><rect x="0" y="517" fill="#eaeaea" stroke="#666" width="150" height="65" name="U" rx="3" ry="3" class="actor actor-bottom"/><text x="75" y="549.5" dominant-baseline="central" alignment-baseline="central" class="actor actor-box" style="text-anchor: middle; font-size: 16px; font-weight: 400; font-family: -apple-system, BlinkMacSystemFont, &quot;PingFang SC&quot;, &quot;Microsoft YaHei&quot;, sans-serif;"><tspan x="75" dy="0">实验者</tspan></text></g><g><line id="drawing-1-actor3" x1="674" y1="65" x2="674" y2="517" class="actor-line 200" stroke-width="0.5px" stroke="#999" name="A"/><g id="drawing-1-root-3"><rect x="599" y="0" fill="#eaeaea" stroke="#666" width="150" height="65" name="A" rx="3" ry="3" class="actor actor-top"/><text x="674" y="32.5" dominant-baseline="central" alignment-baseline="central" class="actor actor-box" style="text-anchor: middle; font-size: 16px; font-weight: 400; font-family: -apple-system, BlinkMacSystemFont, &quot;PingFang SC&quot;, &quot;Microsoft YaHei&quot;, sans-serif;"><tspan x="674" dy="0">Agent</tspan></text></g></g><g><line id="drawing-1-actor2" x1="486" y1="65" x2="486" y2="517" class="actor-line 200" stroke-width="0.5px" stroke="#999" name="D"/><g id="drawing-1-root-2"><rect x="411" y="0" fill="#eaeaea" stroke="#666" width="150" height="65" name="D" rx="3" ry="3" class="actor actor-top"/><text x="486" y="32.5" dominant-baseline="central" alignment-baseline="central" class="actor actor-box" style="text-anchor: middle; font-size: 16px; font-weight: 400; font-family: -apple-system, BlinkMacSystemFont, &quot;PingFang SC&quot;, &quot;Microsoft YaHei&quot;, sans-serif;"><tspan x="486" dy="0">Web 数据库</tspan></text></g></g><g><line id="drawing-1-actor1" x1="277" y1="65" x2="277" y2="517" class="actor-line 200" stroke-width="0.5px" stroke="#999" name="W"/><g id="drawing-1-root-1"><rect x="202" y="0" fill="#eaeaea" stroke="#666" width="150" height="65" name="W" rx="3" ry="3" class="actor actor-top"/><text x="277" y="32.5" dominant-baseline="central" alignment-baseline="central" class="actor actor-box" style="text-anchor: middle; font-size: 16px; font-weight: 400; font-family: -apple-system, BlinkMacSystemFont, &quot;PingFang SC&quot;, &quot;Microsoft YaHei&quot;, sans-serif;"><tspan x="277" dy="0">Web</tspan></text></g></g><g><line id="drawing-1-actor0" x1="75" y1="65" x2="75" y2="517" class="actor-line 200" stroke-width="0.5px" stroke="#999" name="U"/><g id="drawing-1-root-0"><rect x="0" y="0" fill="#eaeaea" stroke="#666" width="150" height="65" name="U" rx="3" ry="3" class="actor actor-top"/><text x="75" y="32.5" dominant-baseline="central" alignment-baseline="central" class="actor actor-box" style="text-anchor: middle; font-size: 16px; font-weight: 400; font-family: -apple-system, BlinkMacSystemFont, &quot;PingFang SC&quot;, &quot;Microsoft YaHei&quot;, sans-serif;"><tspan x="75" dy="0">实验者</tspan></text></g></g><style>#drawing-1-render-1{font-family:-apple-system,BlinkMacSystemFont,PingFang SC,Microsoft YaHei,sans-serif;font-size:15px;fill:#20372a;}@keyframes edge-animation-frame{from{stroke-dashoffset:0;}}@keyframes dash{to{stroke-dashoffset:0;}}#drawing-1-render-1 .edge-animation-slow{stroke-dasharray:9,5!important;stroke-dashoffset:900;animation:dash 50s linear infinite;stroke-linecap:round;}#drawing-1-render-1 .edge-animation-fast{stroke-dasharray:9,5!important;stroke-dashoffset:900;animation:dash 20s linear infinite;stroke-linecap:round;}#drawing-1-render-1 .error-icon{fill:#e9eff0;}#drawing-1-render-1 .error-text{fill:#16100f;stroke:#16100f;}#drawing-1-render-1 .edge-thickness-normal{stroke-width:1px;}#drawing-1-render-1 .edge-thickness-thick{stroke-width:3.5px;}#drawing-1-render-1 .edge-pattern-solid{stroke-dasharray:0;}#drawing-1-render-1 .edge-thickness-invisible{stroke-width:0;fill:none;}#drawing-1-render-1 .edge-pattern-dashed{stroke-dasharray:3;}#drawing-1-render-1 .edge-pattern-dotted{stroke-dasharray:2;}#drawing-1-render-1 .marker{fill:#6c8265;stroke:#6c8265;}#drawing-1-render-1 .marker.cross{stroke:#6c8265;}#drawing-1-render-1 svg{font-family:-apple-system,BlinkMacSystemFont,PingFang SC,Microsoft YaHei,sans-serif;font-size:15px;}#drawing-1-render-1 p{margin:0;}#drawing-1-render-1 .actor{stroke:#8ba67c;fill:#e8f1df;}#drawing-1-render-1 text.actor&gt;tspan{fill:#20372a;stroke:none;}#drawing-1-render-1 .actor-line{stroke:#8ba67c;}#drawing-1-render-1 .innerArc{stroke-width:1.5;stroke-dasharray:none;}#drawing-1-render-1 .messageLine0{stroke-width:1.5;stroke-dasharray:none;stroke:#56704d;}#drawing-1-render-1 .messageLine1{stroke-width:1.5;stroke-dasharray:2,2;stroke:#56704d;}#drawing-1-render-1 #drawing-1-arrowhead path{fill:#56704d;stroke:#56704d;}#drawing-1-render-1 .sequenceNumber{fill:#937d9a;}#drawing-1-render-1 #drawing-1-sequencenumber{fill:#56704d;}#drawing-1-render-1 #drawing-1-crosshead path{fill:#56704d;stroke:#56704d;}#drawing-1-render-1 .messageText{fill:#20372a;stroke:none;}#drawing-1-render-1 .labelBox{stroke:#8ba67c;fill:#e8f1df;}#drawing-1-render-1 .labelText,#drawing-1-render-1 .labelText&gt;tspan{fill:#20372a;stroke:none;}#drawing-1-render-1 .loopText,#drawing-1-render-1 .loopText&gt;tspan{fill:#20372a;stroke:none;}#drawing-1-render-1 .loopLine{stroke-width:2px;stroke-dasharray:2,2;stroke:#8ba67c;fill:#8ba67c;}#drawing-1-render-1 .note{stroke:hsl(52.6829268293, 60%, 73.9215686275%);fill:#fff5ad;}#drawing-1-render-1 .noteText,#drawing-1-render-1 .noteText&gt;tspan{fill:#333;stroke:none;}#drawing-1-render-1 .activation0{fill:#f7f8ee;stroke:hsl(66, 41.6666666667%, 85.2941176471%);}#drawing-1-render-1 .activation1{fill:#f7f8ee;stroke:hsl(66, 41.6666666667%, 85.2941176471%);}#drawing-1-render-1 .activation2{fill:#f7f8ee;stroke:hsl(66, 41.6666666667%, 85.2941176471%);}#drawing-1-render-1 .actorPopupMenu{position:absolute;}#drawing-1-render-1 .actorPopupMenuPanel{position:absolute;fill:#e8f1df;box-shadow:0px 8px 16px 0px rgba(0,0,0,0.2);filter:drop-shadow(3px 5px 2px rgb(0 0 0 / 0.4));}#drawing-1-render-1 .actor-man line{stroke:#8ba67c;fill:#e8f1df;}#drawing-1-render-1 .actor-man circle,#drawing-1-render-1 line{stroke:#8ba67c;fill:#e8f1df;stroke-width:2px;}#drawing-1-render-1 :root{--mermaid-font-family:-apple-system,BlinkMacSystemFont,PingFang SC,Microsoft YaHei,sans-serif;}</style><g/><defs><symbol id="drawing-1-computer" width="24" height="24"><path transform="scale(.5)" d="M2 2v13h20v-13h-20zm18 11h-16v-9h16v9zm-10.228 6l.466-1h3.524l.467 1h-4.457zm14.228 3h-24l2-6h2.104l-1.33 4h18.45l-1.297-4h2.073l2 6zm-5-10h-14v-7h14v7z"/></symbol></defs><defs><symbol id="drawing-1-database" fill-rule="evenodd" clip-rule="evenodd"><path transform="scale(.5)" d="M12.258.001l.256.004.255.005.253.008.251.01.249.012.247.015.246.016.242.019.241.02.239.023.236.024.233.027.231.028.229.031.225.032.223.034.22.036.217.038.214.04.211.041.208.043.205.045.201.046.198.048.194.05.191.051.187.053.183.054.18.056.175.057.172.059.168.06.163.061.16.063.155.064.15.066.074.033.073.033.071.034.07.034.069.035.068.035.067.035.066.035.064.036.064.036.062.036.06.036.06.037.058.037.058.037.055.038.055.038.053.038.052.038.051.039.05.039.048.039.047.039.045.04.044.04.043.04.041.04.04.041.039.041.037.041.036.041.034.041.033.042.032.042.03.042.029.042.027.042.026.043.024.043.023.043.021.043.02.043.018.044.017.043.015.044.013.044.012.044.011.045.009.044.007.045.006.045.004.045.002.045.001.045v17l-.001.045-.002.045-.004.045-.006.045-.007.045-.009.044-.011.045-.012.044-.013.044-.015.044-.017.043-.018.044-.02.043-.021.043-.023.043-.024.043-.026.043-.027.042-.029.042-.03.042-.032.042-.033.042-.034.041-.036.041-.037.041-.039.041-.04.041-.041.04-.043.04-.044.04-.045.04-.047.039-.048.039-.05.039-.051.039-.052.038-.053.038-.055.038-.055.038-.058.037-.058.037-.06.037-.06.036-.062.036-.064.036-.064.036-.066.035-.067.035-.068.035-.069.035-.07.034-.071.034-.073.033-.074.033-.15.066-.155.064-.16.063-.163.061-.168.06-.172.059-.175.057-.18.056-.183.054-.187.053-.191.051-.194.05-.198.048-.201.046-.205.045-.208.043-.211.041-.214.04-.217.038-.22.036-.223.034-.225.032-.229.031-.231.028-.233.027-.236.024-.239.023-.241.02-.242.019-.246.016-.247.015-.249.012-.251.01-.253.008-.255.005-.256.004-.258.001-.258-.001-.256-.004-.255-.005-.253-.008-.251-.01-.249-.012-.247-.015-.245-.016-.243-.019-.241-.02-.238-.023-.236-.024-.234-.027-.231-.028-.228-.031-.226-.032-.223-.034-.22-.036-.217-.038-.214-.04-.211-.041-.208-.043-.204-.045-.201-.046-.198-.048-.195-.05-.19-.051-.187-.053-.184-.054-.179-.056-.176-.057-.172-.059-.167-.06-.164-.061-.159-.063-.155-.064-.151-.066-.074-.033-.072-.033-.072-.034-.07-.034-.069-.035-.068-.035-.067-.035-.066-.035-.064-.036-.063-.036-.062-.036-.061-.036-.06-.037-.058-.037-.057-.037-.056-.038-.055-.038-.053-.038-.052-.038-.051-.039-.049-.039-.049-.039-.046-.039-.046-.04-.044-.04-.043-.04-.041-.04-.04-.041-.039-.041-.037-.041-.036-.041-.034-.041-.033-.042-.032-.042-.03-.042-.029-.042-.027-.042-.026-.043-.024-.043-.023-.043-.021-.043-.02-.043-.018-.044-.017-.043-.015-.044-.013-.044-.012-.044-.011-.045-.009-.044-.007-.045-.006-.045-.004-.045-.002-.045-.001-.045v-17l.001-.045.002-.045.004-.045.006-.045.007-.045.009-.044.011-.045.012-.044.013-.044.015-.044.017-.043.018-.044.02-.043.021-.043.023-.043.024-.043.026-.043.027-.042.029-.042.03-.042.032-.042.033-.042.034-.041.036-.041.037-.041.039-.041.04-.041.041-.04.043-.04.044-.04.046-.04.046-.039.049-.039.049-.039.051-.039.052-.038.053-.038.055-.038.056-.038.057-.037.058-.037.06-.037.061-.036.062-.036.063-.036.064-.036.066-.035.067-.035.068-.035.069-.035.07-.034.072-.034.072-.033.074-.033.151-.066.155-.064.159-.063.164-.061.167-.06.172-.059.176-.057.179-.056.184-.054.187-.053.19-.051.195-.05.198-.048.201-.046.204-.045.208-.043.211-.041.214-.04.217-.038.22-.036.223-.034.226-.032.228-.031.231-.028.234-.027.236-.024.238-.023.241-.02.243-.019.245-.016.247-.015.249-.012.251-.01.253-.008.255-.005.256-.004.258-.001.258.001zm-9.258 20.499v.01l.001.021.003.021.004.022.005.021.006.022.007.022.009.023.01.022.011.023.012.023.013.023.015.023.016.024.017.023.018.024.019.024.021.024.022.025.023.024.024.025.052.049.056.05.061.051.066.051.07.051.075.051.079.052.084.052.088.052.092.052.097.052.102.051.105.052.11.052.114.051.119.051.123.051.127.05.131.05.135.05.139.048.144.049.147.047.152.047.155.047.16.045.163.045.167.043.171.043.176.041.178.041.183.039.187.039.19.037.194.035.197.035.202.033.204.031.209.03.212.029.216.027.219.025.222.024.226.021.23.02.233.018.236.016.24.015.243.012.246.01.249.008.253.005.256.004.259.001.26-.001.257-.004.254-.005.25-.008.247-.011.244-.012.241-.014.237-.016.233-.018.231-.021.226-.021.224-.024.22-.026.216-.027.212-.028.21-.031.205-.031.202-.034.198-.034.194-.036.191-.037.187-.039.183-.04.179-.04.175-.042.172-.043.168-.044.163-.045.16-.046.155-.046.152-.047.148-.048.143-.049.139-.049.136-.05.131-.05.126-.05.123-.051.118-.052.114-.051.11-.052.106-.052.101-.052.096-.052.092-.052.088-.053.083-.051.079-.052.074-.052.07-.051.065-.051.06-.051.056-.05.051-.05.023-.024.023-.025.021-.024.02-.024.019-.024.018-.024.017-.024.015-.023.014-.024.013-.023.012-.023.01-.023.01-.022.008-.022.006-.022.006-.022.004-.022.004-.021.001-.021.001-.021v-4.127l-.077.055-.08.053-.083.054-.085.053-.087.052-.09.052-.093.051-.095.05-.097.05-.1.049-.102.049-.105.048-.106.047-.109.047-.111.046-.114.045-.115.045-.118.044-.12.043-.122.042-.124.042-.126.041-.128.04-.13.04-.132.038-.134.038-.135.037-.138.037-.139.035-.142.035-.143.034-.144.033-.147.032-.148.031-.15.03-.151.03-.153.029-.154.027-.156.027-.158.026-.159.025-.161.024-.162.023-.163.022-.165.021-.166.02-.167.019-.169.018-.169.017-.171.016-.173.015-.173.014-.175.013-.175.012-.177.011-.178.01-.179.008-.179.008-.181.006-.182.005-.182.004-.184.003-.184.002h-.37l-.184-.002-.184-.003-.182-.004-.182-.005-.181-.006-.179-.008-.179-.008-.178-.01-.176-.011-.176-.012-.175-.013-.173-.014-.172-.015-.171-.016-.17-.017-.169-.018-.167-.019-.166-.02-.165-.021-.163-.022-.162-.023-.161-.024-.159-.025-.157-.026-.156-.027-.155-.027-.153-.029-.151-.03-.15-.03-.148-.031-.146-.032-.145-.033-.143-.034-.141-.035-.14-.035-.137-.037-.136-.037-.134-.038-.132-.038-.13-.04-.128-.04-.126-.041-.124-.042-.122-.042-.12-.044-.117-.043-.116-.045-.113-.045-.112-.046-.109-.047-.106-.047-.105-.048-.102-.049-.1-.049-.097-.05-.095-.05-.093-.052-.09-.051-.087-.052-.085-.053-.083-.054-.08-.054-.077-.054v4.127zm0-5.654v.011l.001.021.003.021.004.021.005.022.006.022.007.022.009.022.01.022.011.023.012.023.013.023.015.024.016.023.017.024.018.024.019.024.021.024.022.024.023.025.024.024.052.05.056.05.061.05.066.051.07.051.075.052.079.051.084.052.088.052.092.052.097.052.102.052.105.052.11.051.114.051.119.052.123.05.127.051.131.05.135.049.139.049.144.048.147.048.152.047.155.046.16.045.163.045.167.044.171.042.176.042.178.04.183.04.187.038.19.037.194.036.197.034.202.033.204.032.209.03.212.028.216.027.219.025.222.024.226.022.23.02.233.018.236.016.24.014.243.012.246.01.249.008.253.006.256.003.259.001.26-.001.257-.003.254-.006.25-.008.247-.01.244-.012.241-.015.237-.016.233-.018.231-.02.226-.022.224-.024.22-.025.216-.027.212-.029.21-.03.205-.032.202-.033.198-.035.194-.036.191-.037.187-.039.183-.039.179-.041.175-.042.172-.043.168-.044.163-.045.16-.045.155-.047.152-.047.148-.048.143-.048.139-.05.136-.049.131-.05.126-.051.123-.051.118-.051.114-.052.11-.052.106-.052.101-.052.096-.052.092-.052.088-.052.083-.052.079-.052.074-.051.07-.052.065-.051.06-.05.056-.051.051-.049.023-.025.023-.024.021-.025.02-.024.019-.024.018-.024.017-.024.015-.023.014-.023.013-.024.012-.022.01-.023.01-.023.008-.022.006-.022.006-.022.004-.021.004-.022.001-.021.001-.021v-4.139l-.077.054-.08.054-.083.054-.085.052-.087.053-.09.051-.093.051-.095.051-.097.05-.1.049-.102.049-.105.048-.106.047-.109.047-.111.046-.114.045-.115.044-.118.044-.12.044-.122.042-.124.042-.126.041-.128.04-.13.039-.132.039-.134.038-.135.037-.138.036-.139.036-.142.035-.143.033-.144.033-.147.033-.148.031-.15.03-.151.03-.153.028-.154.028-.156.027-.158.026-.159.025-.161.024-.162.023-.163.022-.165.021-.166.02-.167.019-.169.018-.169.017-.171.016-.173.015-.173.014-.175.013-.175.012-.177.011-.178.009-.179.009-.179.007-.181.007-.182.005-.182.004-.184.003-.184.002h-.37l-.184-.002-.184-.003-.182-.004-.182-.005-.181-.007-.179-.007-.179-.009-.178-.009-.176-.011-.176-.012-.175-.013-.173-.014-.172-.015-.171-.016-.17-.017-.169-.018-.167-.019-.166-.02-.165-.021-.163-.022-.162-.023-.161-.024-.159-.025-.157-.026-.156-.027-.155-.028-.153-.028-.151-.03-.15-.03-.148-.031-.146-.033-.145-.033-.143-.033-.141-.035-.14-.036-.137-.036-.136-.037-.134-.038-.132-.039-.13-.039-.128-.04-.126-.041-.124-.042-.122-.043-.12-.043-.117-.044-.116-.044-.113-.046-.112-.046-.109-.046-.106-.047-.105-.048-.102-.049-.1-.049-.097-.05-.095-.051-.093-.051-.09-.051-.087-.053-.085-.052-.083-.054-.08-.054-.077-.054v4.139zm0-5.666v.011l.001.02.003.022.004.021.005.022.006.021.007.022.009.023.01.022.011.023.012.023.013.023.015.023.016.024.017.024.018.023.019.024.021.025.022.024.023.024.024.025.052.05.056.05.061.05.066.051.07.051.075.052.079.051.084.052.088.052.092.052.097.052.102.052.105.051.11.052.114.051.119.051.123.051.127.05.131.05.135.05.139.049.144.048.147.048.152.047.155.046.16.045.163.045.167.043.171.043.176.042.178.04.183.04.187.038.19.037.194.036.197.034.202.033.204.032.209.03.212.028.216.027.219.025.222.024.226.021.23.02.233.018.236.017.24.014.243.012.246.01.249.008.253.006.256.003.259.001.26-.001.257-.003.254-.006.25-.008.247-.01.244-.013.241-.014.237-.016.233-.018.231-.02.226-.022.224-.024.22-.025.216-.027.212-.029.21-.03.205-.032.202-.033.198-.035.194-.036.191-.037.187-.039.183-.039.179-.041.175-.042.172-.043.168-.044.163-.045.16-.045.155-.047.152-.047.148-.048.143-.049.139-.049.136-.049.131-.051.126-.05.123-.051.118-.052.114-.051.11-.052.106-.052.101-.052.096-.052.092-.052.088-.052.083-.052.079-.052.074-.052.07-.051.065-.051.06-.051.056-.05.051-.049.023-.025.023-.025.021-.024.02-.024.019-.024.018-.024.017-.024.015-.023.014-.024.013-.023.012-.023.01-.022.01-.023.008-.022.006-.022.006-.022.004-.022.004-.021.001-.021.001-.021v-4.153l-.077.054-.08.054-.083.053-.085.053-.087.053-.09.051-.093.051-.095.051-.097.05-.1.049-.102.048-.105.048-.106.048-.109.046-.111.046-.114.046-.115.044-.118.044-.12.043-.122.043-.124.042-.126.041-.128.04-.13.039-.132.039-.134.038-.135.037-.138.036-.139.036-.142.034-.143.034-.144.033-.147.032-.148.032-.15.03-.151.03-.153.028-.154.028-.156.027-.158.026-.159.024-.161.024-.162.023-.163.023-.165.021-.166.02-.167.019-.169.018-.169.017-.171.016-.173.015-.173.014-.175.013-.175.012-.177.01-.178.01-.179.009-.179.007-.181.006-.182.006-.182.004-.184.003-.184.001-.185.001-.185-.001-.184-.001-.184-.003-.182-.004-.182-.006-.181-.006-.179-.007-.179-.009-.178-.01-.176-.01-.176-.012-.175-.013-.173-.014-.172-.015-.171-.016-.17-.017-.169-.018-.167-.019-.166-.02-.165-.021-.163-.023-.162-.023-.161-.024-.159-.024-.157-.026-.156-.027-.155-.028-.153-.028-.151-.03-.15-.03-.148-.032-.146-.032-.145-.033-.143-.034-.141-.034-.14-.036-.137-.036-.136-.037-.134-.038-.132-.039-.13-.039-.128-.041-.126-.041-.124-.041-.122-.043-.12-.043-.117-.044-.116-.044-.113-.046-.112-.046-.109-.046-.106-.048-.105-.048-.102-.048-.1-.05-.097-.049-.095-.051-.093-.051-.09-.052-.087-.052-.085-.053-.083-.053-.08-.054-.077-.054v4.153zm8.74-8.179l-.257.004-.254.005-.25.008-.247.011-.244.012-.241.014-.237.016-.233.018-.231.021-.226.022-.224.023-.22.026-.216.027-.212.028-.21.031-.205.032-.202.033-.198.034-.194.036-.191.038-.187.038-.183.04-.179.041-.175.042-.172.043-.168.043-.163.045-.16.046-.155.046-.152.048-.148.048-.143.048-.139.049-.136.05-.131.05-.126.051-.123.051-.118.051-.114.052-.11.052-.106.052-.101.052-.096.052-.092.052-.088.052-.083.052-.079.052-.074.051-.07.052-.065.051-.06.05-.056.05-.051.05-.023.025-.023.024-.021.024-.02.025-.019.024-.018.024-.017.023-.015.024-.014.023-.013.023-.012.023-.01.023-.01.022-.008.022-.006.023-.006.021-.004.022-.004.021-.001.021-.001.021.001.021.001.021.004.021.004.022.006.021.006.023.008.022.01.022.01.023.012.023.013.023.014.023.015.024.017.023.018.024.019.024.02.025.021.024.023.024.023.025.051.05.056.05.06.05.065.051.07.052.074.051.079.052.083.052.088.052.092.052.096.052.101.052.106.052.11.052.114.052.118.051.123.051.126.051.131.05.136.05.139.049.143.048.148.048.152.048.155.046.16.046.163.045.168.043.172.043.175.042.179.041.183.04.187.038.191.038.194.036.198.034.202.033.205.032.21.031.212.028.216.027.22.026.224.023.226.022.231.021.233.018.237.016.241.014.244.012.247.011.25.008.254.005.257.004.26.001.26-.001.257-.004.254-.005.25-.008.247-.011.244-.012.241-.014.237-.016.233-.018.231-.021.226-.022.224-.023.22-.026.216-.027.212-.028.21-.031.205-.032.202-.033.198-.034.194-.036.191-.038.187-.038.183-.04.179-.041.175-.042.172-.043.168-.043.163-.045.16-.046.155-.046.152-.048.148-.048.143-.048.139-.049.136-.05.131-.05.126-.051.123-.051.118-.051.114-.052.11-.052.106-.052.101-.052.096-.052.092-.052.088-.052.083-.052.079-.052.074-.051.07-.052.065-.051.06-.05.056-.05.051-.05.023-.025.023-.024.021-.024.02-.025.019-.024.018-.024.017-.023.015-.024.014-.023.013-.023.012-.023.01-.023.01-.022.008-.022.006-.023.006-.021.004-.022.004-.021.001-.021.001-.021-.001-.021-.001-.021-.004-.021-.004-.022-.006-.021-.006-.023-.008-.022-.01-.022-.01-.023-.012-.023-.013-.023-.014-.023-.015-.024-.017-.023-.018-.024-.019-.024-.02-.025-.021-.024-.023-.024-.023-.025-.051-.05-.056-.05-.06-.05-.065-.051-.07-.052-.074-.051-.079-.052-.083-.052-.088-.052-.092-.052-.096-.052-.101-.052-.106-.052-.11-.052-.114-.052-.118-.051-.123-.051-.126-.051-.131-.05-.136-.05-.139-.049-.143-.048-.148-.048-.152-.048-.155-.046-.16-.046-.163-.045-.168-.043-.172-.043-.175-.042-.179-.041-.183-.04-.187-.038-.191-.038-.194-.036-.198-.034-.202-.033-.205-.032-.21-.031-.212-.028-.216-.027-.22-.026-.224-.023-.226-.022-.231-.021-.233-.018-.237-.016-.241-.014-.244-.012-.247-.011-.25-.008-.254-.005-.257-.004-.26-.001-.26.001z"/></symbol></defs><defs><symbol id="drawing-1-clock" width="24" height="24"><path transform="scale(.5)" d="M12 2c5.514 0 10 4.486 10 10s-4.486 10-10 10-10-4.486-10-10 4.486-10 10-10zm0-2c-6.627 0-12 5.373-12 12s5.373 12 12 12 12-5.373 12-12-5.373-12-12-12zm5.848 12.459c.202.038.202.333.001.372-1.907.361-6.045 1.111-6.547 1.111-.719 0-1.301-.582-1.301-1.301 0-.512.77-5.447 1.125-7.445.034-.192.312-.181.343.014l.985 6.238 5.394 1.011z"/></symbol></defs><defs><marker id="drawing-1-arrowhead" refX="7.9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" orient="auto-start-reverse"><path d="M -1 0 L 10 5 L 0 10 z"/></marker></defs><defs><marker id="drawing-1-crosshead" markerWidth="15" markerHeight="8" orient="auto" refX="4" refY="4.5"><path fill="none" stroke="#000000" stroke-width="1pt" d="M 1,2 L 6,7 M 6,2 L 1,7" style="stroke-dasharray: 0, 0;"/></marker></defs><defs><marker id="drawing-1-filled-head" refX="15.5" refY="7" markerWidth="20" markerHeight="28" orient="auto"><path d="M 18,7 L9,13 L14,7 L9,1 Z"/></marker></defs><defs><marker id="drawing-1-sequencenumber" refX="15" refY="15" markerWidth="60" markerHeight="40" orient="auto"><circle cx="15" cy="15" r="6"/></marker></defs><text x="175" y="80" text-anchor="middle" dominant-baseline="middle" alignment-baseline="middle" class="messageText" dy="1em" style="font-family: -apple-system, BlinkMacSystemFont, &quot;PingFang SC&quot;, &quot;Microsoft YaHei&quot;, sans-serif; font-size: 16px; font-weight: 400;">选择版本并执行预检</text><line x1="76" y1="111" x2="273" y2="111" class="messageLine0" stroke-width="2" stroke="none" marker-end="url(#drawing-1-arrowhead)" style="fill: none;"/><text x="380" y="126" text-anchor="middle" dominant-baseline="middle" alignment-baseline="middle" class="messageText" dy="1em" style="font-family: -apple-system, BlinkMacSystemFont, &quot;PingFang SC&quot;, &quot;Microsoft YaHei&quot;, sans-serif; font-size: 16px; font-weight: 400;">校验发布、金标、标准和授权</text><line x1="278" y1="157" x2="482" y2="157" class="messageLine0" stroke-width="2" stroke="none" marker-end="url(#drawing-1-arrowhead)" style="fill: none;"/><text x="178" y="172" text-anchor="middle" dominant-baseline="middle" alignment-baseline="middle" class="messageText" dy="1em" style="font-family: -apple-system, BlinkMacSystemFont, &quot;PingFang SC&quot;, &quot;Microsoft YaHei&quot;, sans-serif; font-size: 16px; font-weight: 400;">入选题数 × K、成本及阻断原因</text><line x1="276" y1="203" x2="79" y2="203" class="messageLine1" stroke-width="2" stroke="none" marker-end="url(#drawing-1-arrowhead)" style="stroke-dasharray: 3, 3; fill: none;"/><text x="175" y="218" text-anchor="middle" dominant-baseline="middle" alignment-baseline="middle" class="messageText" dy="1em" style="font-family: -apple-system, BlinkMacSystemFont, &quot;PingFang SC&quot;, &quot;Microsoft YaHei&quot;, sans-serif; font-size: 16px; font-weight: 400;">携带请求键启动</text><line x1="76" y1="249" x2="273" y2="249" class="messageLine0" stroke-width="2" stroke="none" marker-end="url(#drawing-1-arrowhead)" style="fill: none;"/><text x="380" y="264" text-anchor="middle" dominant-baseline="middle" alignment-baseline="middle" class="messageText" dy="1em" style="font-family: -apple-system, BlinkMacSystemFont, &quot;PingFang SC&quot;, &quot;Microsoft YaHei&quot;, sans-serif; font-size: 16px; font-weight: 400;">重新预检、保存实验、固化运行-</text><text x="380" y="282" text-anchor="middle" dominant-baseline="middle" alignment-baseline="middle" class="messageText" dy="1em" style="font-family: -apple-system, BlinkMacSystemFont, &quot;PingFang SC&quot;, &quot;Microsoft YaHei&quot;, sans-serif; font-size: 16px; font-weight: 400;">和试次</text><line x1="278" y1="313" x2="482" y2="313" class="messageLine0" stroke-width="2" stroke="none" marker-end="url(#drawing-1-arrowhead)" style="fill: none;"/><text x="474" y="328" text-anchor="middle" dominant-baseline="middle" alignment-baseline="middle" class="messageText" dy="1em" style="font-family: -apple-system, BlinkMacSystemFont, &quot;PingFang SC&quot;, &quot;Microsoft YaHei&quot;, sans-serif; font-size: 16px; font-weight: 400;">提交独立试次</text><line x1="278" y1="359" x2="670" y2="359" class="messageLine0" stroke-width="2" stroke="none" marker-end="url(#drawing-1-arrowhead)" style="fill: none;"/><text x="477" y="374" text-anchor="middle" dominant-baseline="middle" alignment-baseline="middle" class="messageText" dy="1em" style="font-family: -apple-system, BlinkMacSystemFont, &quot;PingFang SC&quot;, &quot;Microsoft YaHei&quot;, sans-serif; font-size: 16px; font-weight: 400;">返回观测和执行记录</text><line x1="673" y1="405" x2="281" y2="405" class="messageLine1" stroke-width="2" stroke="none" marker-end="url(#drawing-1-arrowhead)" style="stroke-dasharray: 3, 3; fill: none;"/><text x="380" y="420" text-anchor="middle" dominant-baseline="middle" alignment-baseline="middle" class="messageText" dy="1em" style="font-family: -apple-system, BlinkMacSystemFont, &quot;PingFang SC&quot;, &quot;Microsoft YaHei&quot;, sans-serif; font-size: 16px; font-weight: 400;">追加判分与分析快照</text><line x1="278" y1="451" x2="482" y2="451" class="messageLine0" stroke-width="2" stroke="none" marker-end="url(#drawing-1-arrowhead)" style="fill: none;"/><text x="178" y="466" text-anchor="middle" dominant-baseline="middle" alignment-baseline="middle" class="messageText" dy="1em" style="font-family: -apple-system, BlinkMacSystemFont, &quot;PingFang SC&quot;, &quot;Microsoft YaHei&quot;, sans-serif; font-size: 16px; font-weight: 400;">回看或导出指定修订</text><line x1="276" y1="497" x2="79" y2="497" class="messageLine1" stroke-width="2" stroke="none" marker-end="url(#drawing-1-arrowhead)" style="stroke-dasharray: 3, 3; fill: none;"/></svg></div><details class="source-details"><summary>查看 Mermaid 源码</summary><div class="code-block" id="code-1"><div class="code-bar"><span>启动与回看 · 图表源 · text / 14 LINES</span><div class="code-tools"><button type="button" data-copy="1">复制代码</button></div></div><pre id="code-1-pre" tabindex="0"><code><span class="code-line"><span class="line-num" aria-hidden="true">1</span><span class="line-content">sequenceDiagram</span></span><span class="code-line"><span class="line-num" aria-hidden="true">2</span><span class="line-content">  participant U as 实验者</span></span><span class="code-line"><span class="line-num" aria-hidden="true">3</span><span class="line-content">  participant W as Web</span></span><span class="code-line"><span class="line-num" aria-hidden="true">4</span><span class="line-content">  participant D as Web 数据库</span></span><span class="code-line"><span class="line-num" aria-hidden="true">5</span><span class="line-content">  participant A as Agent</span></span><span class="code-line"><span class="line-num" aria-hidden="true">6</span><span class="line-content">  U-&gt;&gt;W: 选择版本并执行预检</span></span><span class="code-line"><span class="line-num" aria-hidden="true">7</span><span class="line-content">  W-&gt;&gt;D: 校验发布、金标、标准和授权</span></span><span class="code-line"><span class="line-num" aria-hidden="true">8</span><span class="line-content">  W--&gt;&gt;U: 入选题数 × K、成本及阻断原因</span></span><span class="code-line"><span class="line-num" aria-hidden="true">9</span><span class="line-content">  U-&gt;&gt;W: 携带请求键启动</span></span><span class="code-line"><span class="line-num" aria-hidden="true">10</span><span class="line-content">  W-&gt;&gt;D: 重新预检、保存实验、固化运行和试次</span></span><span class="code-line"><span class="line-num" aria-hidden="true">11</span><span class="line-content">  W-&gt;&gt;A: 提交独立试次</span></span><span class="code-line"><span class="line-num" aria-hidden="true">12</span><span class="line-content">  A--&gt;&gt;W: 返回观测和执行记录</span></span><span class="code-line"><span class="line-num" aria-hidden="true">13</span><span class="line-content">  W-&gt;&gt;D: 追加判分与分析快照</span></span><span class="code-line"><span class="line-num" aria-hidden="true">14</span><span class="line-content">  W--&gt;&gt;U: 回看或导出指定修订</span></span></code></pre></div></details></figure><p>验证集全量、按种子分层限量或指定题号。分层时按种子和题 ID 稳定排序、分层轮询。指定题全部属于所选分区，测试集强制全量。先确定题目，再为每题创建 K 个独立试次。以选中 12 题、K=3 为例，计划 36 个试次。一次上游超时重试后共 37 次尝试，通过率分母仍按有效判定计算。</p>
+<h3 id="section-4">在桌面上跑一个实验</h3>
+<p>打开「评测运行 → 评测实验 → 新建实验」。选 Memory Search，核对随版本带出的标准。选择验证集、分层限量，填入上限和种子。将检索 Top K 设为 5，每题执行 3 次。下例展示其中一部分配置。</p>
+<div class="code-block" id="code-2"><div class="code-bar"><span>在桌面上跑一个实验 · json / 7 LINES</span><div class="code-tools"><button type="button" data-copy="2">复制代码</button></div></div><pre id="code-2-pre" tabindex="0"><code><span class="code-line"><span class="line-num" aria-hidden="true">1</span><span class="line-content"><span class="hljs-punctuation">{</span></span></span><span class="code-line"><span class="line-num" aria-hidden="true">2</span><span class="line-content">  <span class="hljs-attr">&quot;sampleStrategy&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;stratified_cap&quot;</span><span class="hljs-punctuation">,</span></span></span><span class="code-line"><span class="line-num" aria-hidden="true">3</span><span class="line-content">  <span class="hljs-attr">&quot;sampleSeed&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;memory-01&quot;</span><span class="hljs-punctuation">,</span></span></span><span class="code-line"><span class="line-num" aria-hidden="true">4</span><span class="line-content">  <span class="hljs-attr">&quot;sampleCap&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">12</span><span class="hljs-punctuation">,</span></span></span><span class="code-line"><span class="line-num" aria-hidden="true">5</span><span class="line-content">  <span class="hljs-attr">&quot;repeatCount&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">3</span><span class="hljs-punctuation">,</span></span></span><span class="code-line"><span class="line-num" aria-hidden="true">6</span><span class="line-content">  <span class="hljs-attr">&quot;metrics&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-string">&quot;pass_rate&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-string">&quot;mean_score&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-string">&quot;pass_at_k&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-string">&quot;pass_pow_k&quot;</span><span class="hljs-punctuation">]</span></span></span><span class="code-line"><span class="line-num" aria-hidden="true">7</span><span class="line-content"><span class="hljs-punctuation">}</span></span></span></code></pre></div><p>「保存实验」可保留定义供下次使用。「执行预检」给出本次选题和试次，核对后点击「启动评测」。运行中若修改参数，需要重新预检。在「运行记录」打开某次运行，按题号查看三个试次。比较检索上限时，复制该实验，只改 Top K，保留种子与题目版本。测试集只跑全量。对固定数据和确定性检索重复执行，三次结果可能一致，研究召回策略时应优先比较两次实验之间的差异。</p>
+<h2 id="section-5">4. 执行、权限和恢复</h2>
+<ul>
+<li>Web/BFF 在请求入口检查租户、工作区、权限、CSRF 和视图修订。前端按 960 px 抽屉显示可用资产与不可用原因。配置变化后重新预检，服务端在提交时再次校验。工作区准入上限和预算由服务端维护。</li>
+<li>Agent 经内部 HTTP 接收试次，持久化队列使用租约、心跳和写回令牌。失租的旧执行者不可覆盖接管结果。协调器按试次推进，失败重试沿用原试次，取消停止后续派发。</li>
+<li>JEV 执行路由。Memory Search 在隔离命名空间装载语料、限定时点检索、按逻辑 ID 和版本还原命中并清扫。其余两类任务使用独立 Agent 执行上下文，关闭普通用户长期记忆。Trace、工具回执与系统记录优先于模型自述。</li>
+<li>Web 验证观测，按绑定判分器核算。显式比较和过程条件按声明式规则处理。缺少关键材料时保留具体原因。判分与运行分离，人工复核和重评追加判分记录及报告修订。按租户和工作区重新核对可见性。应用间不连接对方数据库。</li>
+</ul>
+<h3 id="section-6">哪些材料可以发给模型</h3>
+<p>每道搜索与回答题有两种视图。执行端只读取题目授权的资料片段。登记文件单列可见原文和摘要，测试材料只可用于测试分区。核验稿、参考答案、确认意见、专项复核资料留在判分侧。预检冻结本次可见片段的摘要，重新派发时复核授权。被撤销、摘要有变、必要来源缺失时停止派发。可读资料只代表这次已提供，判断模型是否找到并使用事实还要核对回答内容和过程记录。</p>
+<p>程序核对来源范围、执行终态、次数和预算。自然语言检查点由裁判逐项核对，记录判断与依据。比如模型交付了「当前角色无权读采购成本」这句话，系统记录交付成功，业务结论可以是安全拒答。实际取消、权限撤销和工具失败仍按系统记录处理。</p>
+<h2 id="section-7">5. 分析报告怎样回答实验问题</h2>
+<div class="table-wrap" tabindex="0" role="region" aria-label="设计表格"><table><thead>
+<tr>
+<th>分析单位</th>
+<th>计算口径</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>一次试次</td>
+<td>固定题号与重复序号，按最新有效判分统计，技术重试不累加</td>
+</tr>
+<tr>
+<td>通过率 / 平均分</td>
+<td>通过试次除以已判试次，均分取有效数值分数</td>
+</tr>
+<tr>
+<td>Pass@K</td>
+<td>至少成功一次的题数除以纳入分析的题数</td>
+</tr>
+<tr>
+<td>Pass^K</td>
+<td>全部 K 次均成功的题数除以纳入分析的题数</td>
+</tr>
+<tr>
+<td>运行与成本</td>
+<td>计划、入选、有效、已判、待复核、无效及基础设施错误分别列示。Token 和耗时按执行记录核算，未定价保留未知</td>
+</tr>
+</tbody>
+</table></div><p>K=1 时不展示重复统计结论。缺失试次、重复序号或未判状态导致结论不确定时给出不可用原因。一次成功已能确定该题满足 Pass@K，一次失败已能确定不满足 Pass^K。指标勾选控制展示，发布门禁始终执行。单集结果与其分区、抽样和版本一起阅读。分析维度涵盖任务质量、执行可靠性、行为稳定性、效率与安全。无可用数据为 INVALID，触发硬门槛或低于阻断阈值为 BLOCK，有未决项或达到复核条件为 REVIEW，其余满足门禁时为 PASS。报告导出可定位对应修订。</p>
+<h3 id="section-8">同一组结果的三种读法</h3>
+<div class="table-wrap" tabindex="0" role="region" aria-label="设计表格"><table><thead>
+<tr>
+<th>题号</th>
+<th>第 1 次</th>
+<th>第 2 次</th>
+<th>第 3 次</th>
+<th>Pass@3</th>
+<th>Pass^3</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A</td>
+<td>通过</td>
+<td>失败</td>
+<td>通过</td>
+<td>是</td>
+<td>否</td>
+</tr>
+<tr>
+<td>B</td>
+<td>通过</td>
+<td>通过</td>
+<td>通过</td>
+<td>是</td>
+<td>是</td>
+</tr>
+<tr>
+<td>C</td>
+<td>失败</td>
+<td>失败</td>
+<td>失败</td>
+<td>否</td>
+<td>否</td>
+</tr>
+</tbody>
+</table></div><p>九次已判试次中五次通过，试次通过率为 55.56%。三题中两题至少通过一次，Pass@3 为 66.67%。只有 B 连续通过三次，Pass^3 为 33.33%。复盘时先查看 C 的共同失败原因，再对照 A 的三次轨迹定位波动。若把某次失败改为上游超时，应先查运行可靠性和报告分母。</p>
+<h2 id="section-9">6. 数据变更与重建步骤</h2>
+<p>Web 持有实验和评测资产。<code>web/main</code> 从 <code>0019_evalops_decision_status</code> 升至 <code>0020_evalops_experiment</code>，唯一迁移源为 Web 迁移目录。新增实验表，工作区外键、修订号和最小权限。冻结清单与任务目标使用已有 JSONB 扩展。Agent 保留 <code>0026_evalops_execution</code>，Memory 无迁移。执行 <code>pnpm db:sql -F web</code> 交付 完整 SQL、区间升级 SQL 与 清单，用 <code>pnpm db:sql:check -F web</code> 校验。</p>
+<ol>
+<li>仅限授权的本地课程工作区。核对目标身份、清单、材料摘要、活动任务和备份可恢复性。将 Web 库恢复到独立库演练。先完成 Web 迁移和新代码发布，再切换课程资产。普通迁移不自动删数据。</li>
+<li>使用候选题源和授权材料逐题生成新版答案。四份标准重新校准与发布。重建工具在事务内核对范围和锁，清理旧集、旧标准及其旧评测记录，保留候选池、用户、业务会话、通用授权与审计。禁止跨工作区清理。</li>
+<li>按四种方法逐题核对、发布、验证绑定、预检总数和分区。失败回滚。仅在隔离验证通过后应用默认库。材料文件独立备份，切换后重载 Web。</li>
+<li>数据回退使用原材料和验证过的 Web 备份恢复至另一库，核对版本和权限后切换，不覆盖正在使用的库。空库安装、从 0019 升级、运行角色权限、重复迁移及恢复均纳入验收。</li>
+</ol>
+<h2 id="section-10">7. 验收顺序</h2>
+<p>按 PRD 中 AC-39-01 至 AC-39-12 分别检查资产、运行、分析、桌面键盘、故障与恢复。多集套件、A/B 比较、配对评审和自动归因延后。实测范围和未覆盖条件单列于实施记录。</p>
+<h2 id="section-11">8. 复审后的切换条件</h2>
+<p>计划指纹覆盖题包、发布依赖和目标工作区存量清单。材料先分版落盘，切换前核对无活跃运行、99 道专项题的既有权限、全部材料引用、四集四标准与 292 道题。失败时回滚事务，恢复原材料指针。自动确认的课程答案逐题记录来源。</p>
+</article></div>
+    </main>
+    <footer class="footer">
+      <span>Compass · 《企业级Agent工程架构实战营》 · 第 39 课 · 技术方案导读</span><span>单文件 · 离线阅读 <a href="#top">返回顶部 ↑</a></span>
+    </footer>
+    <dialog id="search-dialog" aria-labelledby="search-title">
+      <div class="dialog-header">
+        <h2 id="search-title">检索设计与代码</h2>
+        <button class="close-button" type="button" data-close aria-label="关闭检索">×</button>
+      </div>
+      <div class="search-field">
+        <input
+          id="search-input"
+          aria-label="搜索章节、类型或设计内容"
+          placeholder="输入章节、类型或关键词…"
+          autocomplete="off"
+        />
+      </div>
+      <div id="search-results"></div>
+      <p class="search-meta" id="search-meta" role="status"></p>
+    </dialog>
+    <dialog id="diagram-dialog" aria-labelledby="zoom-title">
+      <div class="dialog-header">
+        <h2 id="zoom-title">设计图</h2>
+        <button class="close-button" type="button" data-close aria-label="关闭图表">×</button>
+      </div>
+      <div class="zoom-toolbar">
+        <button class="plain-button" type="button" data-zoom="out" aria-label="缩小图表">−</button>
+        <output id="zoom-level" aria-label="缩放比例">100%</output>
+        <button class="plain-button" type="button" data-zoom="in" aria-label="放大图表">+</button>
+        <button class="plain-button" type="button" data-zoom="fit">适应窗口</button>
+        <button class="plain-button" type="button" data-zoom="actual">原始尺寸</button>
+        <button class="plain-button" type="button" id="download-svg">下载 SVG</button>
+        <span class="zoom-hint">可横向、纵向滚动 · Esc 关闭</span>
+      </div>
+      <div id="zoom-viewport" tabindex="0" aria-label="图表滚动区域">
+        <div id="zoom-content"></div>
+      </div>
+    </dialog>
+    <div class="toast" role="status" aria-live="polite"></div>
+    <!-- prettier-ignore -->
+    <script type="application/json" id="document-data">{"search":[{"id":"section-0","title":"1. 从一个问题出发","text":"同一条记忆查询在召回 1 条和召回 5 条时，相关项覆盖和干扰项会怎样变化？实验者需要固定题目、金标、判分器和查询时点。保存实验后，复制一份只改召回上限。两次运行的报告分别展示题数、试次数、真实结果和失败原因。若把意图路由和最终回答也混入分母，汇总通过率就会随无关集的规模变化。 flowchart LR\n  Q[\"题目与授权材料\"] --> G[\"逐题 Gold v4\"]\n  G --> F[\"冻结评测集\"]\n  S[\"Standard v4 及判分依赖\"] --> F\n  F --> X[\"实验定义和修订号\"]\n  X --> R[\"一次运行\"]\n  R --> T[\"每题 K 个试次\"]\n  T --> O[\"观测与判分\"]\n  O --> A[\"分析快照\"]\n  A --> P[\"报告 rev.N\"]\n"},{"id":"section-1","title":"2. 第 38 课的发布边界","text":"评测集描述测试对象、调用输入和样本分区。金标描述每题期望。评估标准定义评分方法、阈值、硬门槛、需要采集的材料和判分器。先发布标准，再在评测集发布预检选定版本。将引用、方法和依赖摘要写入冻结清单，纳入内容摘要并在确认时重算。已冻结的资产无法在运行抽屉临时换标准。保留题库独立冻结能力，缺配套标准时运行页显示原因，需另发完整版本。 对象 本次课程规模 参考内容及计分 可变实验参数 JEV 意图分流 153 类别、场景、依赖轮次。二值匹配 JEV、Flash 或联合策略 Memory Search 53 固定时点及版本，相关、禁止、干扰、排序。召回、精确率、顺序按 60/20/20 计分，80 分通过 沿用题设或指定检索 Top K 1–10 Agentic Search 33 核查事实、来源、停止条件和禁止动作。五维量规，85 分通过 主模型、PromptOps 快照、裁判模型 端到端回答 53 逐题核对答案要点、禁述、澄清槽位和允许表达。五维量规，85 分通过 主模型、PromptOps 快照、裁判模型 同一题的环境材料和参考答案分开存储。只向被测对象发可见输入及该对象可访问的环境，判分侧按授权读取金标和系统记录。查询时间、用户范围、排名约束和不可访问项都参与核对。自动生成的课程答案标记生成渠道，不借用人工独立复核结论。题源既有验证/测试分组按 `fixed_partitions` 校验，拒绝未分配、已曝光测试项及跨组母题。一般新建集继续按特征分桶和母题分配。"},{"id":"section-2","title":"如何读四份评分规则","text":"评测对象 得分怎么算 哪些情况需要单查 JEV 意图分流 核对最终类别与场景。完全匹配 100 分 依赖轮次未传入时标为无效，检查输入装配 Memory Search 有排序约束时，相关度加权召回占 60%，精确率与排序各占 20%。无排序约束时召回占 80%。应返回空集的题，空结果得 100 分，误召得 0 分 查看每条记忆的逻辑 ID、版本和时点。命中禁返项或超过检索上限触发硬门槛 Agentic Search 准确性 25、充分性 20、可靠性 20、混合排序 20、策略与效率 15 逐项核对事实及来源、权限、工具预算、过程检查点和停止条件 端到端回答 完成度 25、正确性 30、完整性 20、依据与推理 15、表达与交付 10 按任务核对答复、澄清或安全停止。金额要一并核对单位、时点、业务期间与维度 后两类题每个维度按 0、1、2 档评分。按适用维度权重折算百分制，确实不适用的维度才用 N/A。条件未核清时保留待复核。85 分是分数线，权限和安全等硬门槛单独生效。 以售后制度检索为例，用户要核实受理时限和不同验收结果的账务处理。执行端可读本版售后制度。裁判对照参考事实逐项检查 30 天受理窗、拒绝时继续隔离、接受后冲减收入、可售回库冲回原成本和判损报废。即使回答行文清楚，把申请时间当作收入冲减时间也会触发错误。记录中能分别看到可读资料、实际工具调用和回答，便于判断下一步该改资料、检索还是推理。"},{"id":"section-3","title":"3. 一份实验定义与多次运行","text":"实验定义归 Web 工作区，持有名称、说明、版本、一个冻结集版本与分区、一个配套标准引用、抽样方式、每题执行次数、指标、被测目标和预算。保存使用修订号乐观锁。复制产生新 ID。启动时先校验幂等键，再在同一数据库事务内保存实验并创建运行。历史运行固化配置及选题清单。编辑当前实验不影响已完成运行。单版本单绑定是服务端约束。 sequenceDiagram\n  participant U as 实验者\n  participant W as Web\n  participant D as Web 数据库\n  participant A as Agent\n  U->>W: 选择版本并执行预检\n  W->>D: 校验发布、金标、标准和授权\n  W-->>U: 入选题数 × K、成本及阻断原因\n  U->>W: 携带请求键启动\n  W->>D: 重新预检、保存实验、固化运行和试次\n  W->>A: 提交独立试次\n  A-->>W: 返回观测和执行记录\n  W->>D: 追加判分与分析快照\n  W-->>U: 回看或导出指定修订\n 验证集全量、按种子分层限量或指定题号。分层时按种子和题 ID 稳定排序、分层轮询。指定题全部属于所选分区，测试集强制全量。先确定题目，再为每题创建 K 个独立试次。以选中 12 题、K=3 为例，计划 36 个试次。一次上游超时重试后共 37 次尝试，通过率分母仍按有效判定计算。"},{"id":"section-4","title":"在桌面上跑一个实验","text":"打开「评测运行 → 评测实验 → 新建实验」。选 Memory Search，核对随版本带出的标准。选择验证集、分层限量，填入上限和种子。将检索 Top K 设为 5，每题执行 3 次。下例展示其中一部分配置。 {\n  \"sampleStrategy\": \"stratified_cap\",\n  \"sampleSeed\": \"memory-01\",\n  \"sampleCap\": 12,\n  \"repeatCount\": 3,\n  \"metrics\": [\"pass_rate\", \"mean_score\", \"pass_at_k\", \"pass_pow_k\"]\n}\n 「保存实验」可保留定义供下次使用。「执行预检」给出本次选题和试次，核对后点击「启动评测」。运行中若修改参数，需要重新预检。在「运行记录」打开某次运行，按题号查看三个试次。比较检索上限时，复制该实验，只改 Top K，保留种子与题目版本。测试集只跑全量。对固定数据和确定性检索重复执行，三次结果可能一致，研究召回策略时应优先比较两次实验之间的差异。"},{"id":"section-5","title":"4. 执行、权限和恢复","text":"Web/BFF 在请求入口检查租户、工作区、权限、CSRF 和视图修订。前端按 960 px 抽屉显示可用资产与不可用原因。配置变化后重新预检，服务端在提交时再次校验。工作区准入上限和预算由服务端维护。 Agent 经内部 HTTP 接收试次，持久化队列使用租约、心跳和写回令牌。失租的旧执行者不可覆盖接管结果。协调器按试次推进，失败重试沿用原试次，取消停止后续派发。 JEV 执行路由。Memory Search 在隔离命名空间装载语料、限定时点检索、按逻辑 ID 和版本还原命中并清扫。其余两类任务使用独立 Agent 执行上下文，关闭普通用户长期记忆。Trace、工具回执与系统记录优先于模型自述。 Web 验证观测，按绑定判分器核算。显式比较和过程条件按声明式规则处理。缺少关键材料时保留具体原因。判分与运行分离，人工复核和重评追加判分记录及报告修订。按租户和工作区重新核对可见性。应用间不连接对方数据库。"},{"id":"section-6","title":"哪些材料可以发给模型","text":"每道搜索与回答题有两种视图。执行端只读取题目授权的资料片段。登记文件单列可见原文和摘要，测试材料只可用于测试分区。核验稿、参考答案、确认意见、专项复核资料留在判分侧。预检冻结本次可见片段的摘要，重新派发时复核授权。被撤销、摘要有变、必要来源缺失时停止派发。可读资料只代表这次已提供，判断模型是否找到并使用事实还要核对回答内容和过程记录。 程序核对来源范围、执行终态、次数和预算。自然语言检查点由裁判逐项核对，记录判断与依据。比如模型交付了「当前角色无权读采购成本」这句话，系统记录交付成功，业务结论可以是安全拒答。实际取消、权限撤销和工具失败仍按系统记录处理。"},{"id":"section-7","title":"5. 分析报告怎样回答实验问题","text":"分析单位 计算口径 一次试次 固定题号与重复序号，按最新有效判分统计，技术重试不累加 通过率 / 平均分 通过试次除以已判试次，均分取有效数值分数 Pass@K 至少成功一次的题数除以纳入分析的题数 Pass^K 全部 K 次均成功的题数除以纳入分析的题数 运行与成本 计划、入选、有效、已判、待复核、无效及基础设施错误分别列示。Token 和耗时按执行记录核算，未定价保留未知 K=1 时不展示重复统计结论。缺失试次、重复序号或未判状态导致结论不确定时给出不可用原因。一次成功已能确定该题满足 Pass@K，一次失败已能确定不满足 Pass^K。指标勾选控制展示，发布门禁始终执行。单集结果与其分区、抽样和版本一起阅读。分析维度涵盖任务质量、执行可靠性、行为稳定性、效率与安全。无可用数据为 INVALID，触发硬门槛或低于阻断阈值为 BLOCK，有未决项或达到复核条件为 REVIEW，其余满足门禁时为 PASS。报告导出可定位对应修订。"},{"id":"section-8","title":"同一组结果的三种读法","text":"题号 第 1 次 第 2 次 第 3 次 Pass@3 Pass^3 A 通过 失败 通过 是 否 B 通过 通过 通过 是 是 C 失败 失败 失败 否 否 九次已判试次中五次通过，试次通过率为 55.56%。三题中两题至少通过一次，Pass@3 为 66.67%。只有 B 连续通过三次，Pass^3 为 33.33%。复盘时先查看 C 的共同失败原因，再对照 A 的三次轨迹定位波动。若把某次失败改为上游超时，应先查运行可靠性和报告分母。"},{"id":"section-9","title":"6. 数据变更与重建步骤","text":"Web 持有实验和评测资产。`web/main` 从 `0019_evalops_decision_status` 升至 `0020_evalops_experiment`，唯一迁移源为 Web 迁移目录。新增实验表，工作区外键、修订号和最小权限。冻结清单与任务目标使用已有 JSONB 扩展。Agent 保留 `0026_evalops_execution`，Memory 无迁移。执行 `pnpm db:sql -F web` 交付 完整 SQL、区间升级 SQL 与 清单，用 `pnpm db:sql:check -F web` 校验。 仅限授权的本地课程工作区。核对目标身份、清单、材料摘要、活动任务和备份可恢复性。将 Web 库恢复到独立库演练。先完成 Web 迁移和新代码发布，再切换课程资产。普通迁移不自动删数据。 使用候选题源和授权材料逐题生成新版答案。四份标准重新校准与发布。重建工具在事务内核对范围和锁，清理旧集、旧标准及其旧评测记录，保留候选池、用户、业务会话、通用授权与审计。禁止跨工作区清理。 按四种方法逐题核对、发布、验证绑定、预检总数和分区。失败回滚。仅在隔离验证通过后应用默认库。材料文件独立备份，切换后重载 Web。 数据回退使用原材料和验证过的 Web 备份恢复至另一库，核对版本和权限后切换，不覆盖正在使用的库。空库安装、从 0019 升级、运行角色权限、重复迁移及恢复均纳入验收。"},{"id":"section-10","title":"7. 验收顺序","text":"按 PRD 中 AC-39-01 至 AC-39-12 分别检查资产、运行、分析、桌面键盘、故障与恢复。多集套件、A/B 比较、配对评审和自动归因延后。实测范围和未覆盖条件单列于实施记录。"},{"id":"section-11","title":"8. 复审后的切换条件","text":"计划指纹覆盖题包、发布依赖和目标工作区存量清单。材料先分版落盘，切换前核对无活跃运行、99 道专项题的既有权限、全部材料引用、四集四标准与 292 道题。失败时回滚事务，恢复原材料指针。自动确认的课程答案逐题记录来源。"},{"id":"code-0","title":"一套评测集如何形成可复跑的实验 · 图表源","text":"flowchart LR\n  Q[\"题目与授权材料\"] --> G[\"逐题 Gold v4\"]\n  G --> F[\"冻结评测集\"]\n  S[\"Standard v4 及判分依赖\"] --> F\n  F --> X[\"实验定义和修订号\"]\n  X --> R[\"一次运行\"]\n  R --> T[\"每题 K 个试次\"]\n  T --> O[\"观测与判分\"]\n  O --> A[\"分析快照\"]\n  A --> P[\"报告 rev.N\"]\n"},{"id":"code-1","title":"启动与回看 · 图表源","text":"sequenceDiagram\n  participant U as 实验者\n  participant W as Web\n  participant D as Web 数据库\n  participant A as Agent\n  U->>W: 选择版本并执行预检\n  W->>D: 校验发布、金标、标准和授权\n  W-->>U: 入选题数 × K、成本及阻断原因\n  U->>W: 携带请求键启动\n  W->>D: 重新预检、保存实验、固化运行和试次\n  W->>A: 提交独立试次\n  A-->>W: 返回观测和执行记录\n  W->>D: 追加判分与分析快照\n  W-->>U: 回看或导出指定修订\n"},{"id":"code-2","title":"在桌面上跑一个实验","text":"{\n  \"sampleStrategy\": \"stratified_cap\",\n  \"sampleSeed\": \"memory-01\",\n  \"sampleCap\": 12,\n  \"repeatCount\": 3,\n  \"metrics\": [\"pass_rate\", \"mean_score\", \"pass_at_k\", \"pass_pow_k\"]\n}\n"}],"codes":["flowchart LR\n  Q[\"题目与授权材料\"] --> G[\"逐题 Gold v4\"]\n  G --> F[\"冻结评测集\"]\n  S[\"Standard v4 及判分依赖\"] --> F\n  F --> X[\"实验定义和修订号\"]\n  X --> R[\"一次运行\"]\n  R --> T[\"每题 K 个试次\"]\n  T --> O[\"观测与判分\"]\n  O --> A[\"分析快照\"]\n  A --> P[\"报告 rev.N\"]\n","sequenceDiagram\n  participant U as 实验者\n  participant W as Web\n  participant D as Web 数据库\n  participant A as Agent\n  U->>W: 选择版本并执行预检\n  W->>D: 校验发布、金标、标准和授权\n  W-->>U: 入选题数 × K、成本及阻断原因\n  U->>W: 携带请求键启动\n  W->>D: 重新预检、保存实验、固化运行和试次\n  W->>A: 提交独立试次\n  A-->>W: 返回观测和执行记录\n  W->>D: 追加判分与分析快照\n  W-->>U: 回看或导出指定修订\n","{\n  \"sampleStrategy\": \"stratified_cap\",\n  \"sampleSeed\": \"memory-01\",\n  \"sampleCap\": 12,\n  \"repeatCount\": 3,\n  \"metrics\": [\"pass_rate\", \"mean_score\", \"pass_at_k\", \"pass_pow_k\"]\n}\n"]}</script>
+    <!-- prettier-ignore -->
+    <script>(() => {
+  "use strict";
+  const $ = (selector, root = document) => root.querySelector(selector);
+  const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
+  const { search: searchIndex, codes } = JSON.parse($("#document-data").textContent);
+  const toast = $(".toast");
+  let toastTimer;
+  function announce(message) {
+    toast.textContent = message;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+      toast.textContent = "";
+    }, 2400);
+  }
+  async function copy(text) {
+    try {
+      if (!navigator.clipboard) throw new Error("Clipboard unavailable");
+      await navigator.clipboard.writeText(text);
+    } catch {
+      const field = document.createElement("textarea");
+      field.value = text;
+      field.style.cssText = "position:fixed;left:-10000px;top:0";
+      document.body.append(field);
+      field.select();
+      const succeeded = document.execCommand("copy");
+      field.remove();
+      if (!succeeded) {
+        announce("请选中代码后复制");
+        return;
+      }
+    }
+    announce("代码已复制");
+  }
+  $$("[data-copy]").forEach((button) =>
+    button.addEventListener("click", () => {
+      void copy(codes[Number(button.dataset.copy)]);
+    }),
+  );
+  $$("[data-expand]").forEach((button) =>
+    button.addEventListener("click", () => {
+      const expanded = button.closest(".code-block").classList.toggle("expanded");
+      button.textContent = expanded ? "收起代码" : "展开代码";
+      button.setAttribute("aria-expanded", String(expanded));
+    }),
+  );
+  function reveal(id) {
+    const node = document.getElementById(id);
+    if (!node) return;
+    let parent = node.parentElement;
+    while (parent) {
+      if (parent.tagName === "DETAILS") parent.open = true;
+      parent = parent.parentElement;
+    }
+    const code = node.closest(".code-block");
+    if (code) {
+      code.classList.add("expanded");
+      const expand = $("[data-expand]", code);
+      if (expand) {
+        expand.textContent = "收起代码";
+        expand.setAttribute("aria-expanded", "true");
+      }
+    }
+    node.scrollIntoView({ block: "start" });
+    if (!node.hasAttribute("tabindex")) node.setAttribute("tabindex", "-1");
+    node.focus({ preventScroll: true });
+  }
+  document.addEventListener("click", (event) => {
+    const link = event.target.closest('a[href^="#"]');
+    if (!link) return;
+    const id = decodeURIComponent(link.hash.slice(1));
+    if (!document.getElementById(id)) return;
+    event.preventDefault();
+    $$(".mobile-nav[open]").forEach((details) => {
+      details.open = false;
+    });
+    history.pushState(null, "", "#" + id);
+    reveal(id);
+  });
+  window.addEventListener("hashchange", () => reveal(decodeURIComponent(location.hash.slice(1))));
+  if (location.hash)
+    requestAnimationFrame(() => reveal(decodeURIComponent(location.hash.slice(1))));
+
+  const searchDialog = $("#search-dialog");
+  const searchInput = $("#search-input");
+  const results = $("#search-results");
+  function search() {
+    const query = searchInput.value.trim().toLowerCase();
+    const words = query.split(/\s+/).filter(Boolean);
+    const matches = searchIndex
+      .filter((item) =>
+        words.every((word) => (item.title + " " + item.text).toLowerCase().includes(word)),
+      )
+      .sort(
+        (a, b) =>
+          Number(b.title.toLowerCase().includes(query)) -
+          Number(a.title.toLowerCase().includes(query)),
+      );
+    results.replaceChildren();
+    for (const item of matches.slice(0, 25)) {
+      const a = document.createElement("a");
+      a.className = "search-result";
+      a.href = "#" + item.id;
+      const title = document.createElement("strong");
+      title.textContent = item.title;
+      const description = document.createElement("p");
+      const index = query ? item.text.toLowerCase().indexOf(query) : 0;
+      const start = Math.max(0, index - 24);
+      description.textContent = item.text.slice(start, start + 110);
+      a.append(title, description);
+      a.addEventListener("click", () => searchDialog.close());
+      results.append(a);
+    }
+    $("#search-meta").textContent = query
+      ? "找到 " + matches.length + " 项" + (matches.length > 25 ? "，显示前 25 项" : "")
+      : "输入章节、字段或关键词 · Tab 选择结果 · Enter 跳转";
+  }
+  $$("[data-search]").forEach((button) =>
+    button.addEventListener("click", () => {
+      searchDialog.showModal();
+      search();
+      searchInput.focus();
+    }),
+  );
+  searchInput.addEventListener("input", search);
+  searchInput.addEventListener("keydown", (event) => {
+    if (event.key === "ArrowDown") {
+      event.preventDefault();
+      $(".search-result", results)?.focus();
+    }
+    if (event.key === "Enter") $(".search-result", results)?.click();
+  });
+  document.addEventListener("keydown", (event) => {
+    if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+      event.preventDefault();
+      if (!searchDialog.open) searchDialog.showModal();
+      search();
+      searchInput.focus();
+    }
+  });
+  $$("[data-close]").forEach((button) =>
+    button.addEventListener("click", () => button.closest("dialog").close()),
+  );
+  $$("dialog").forEach((dialog) =>
+    dialog.addEventListener("click", (event) => {
+      if (event.target !== dialog) return;
+      const bounds = dialog.getBoundingClientRect();
+      if (
+        event.clientX < bounds.left ||
+        event.clientX > bounds.right ||
+        event.clientY < bounds.top ||
+        event.clientY > bounds.bottom
+      )
+        dialog.close();
+    }),
+  );
+
+  const diagramDialog = $("#diagram-dialog");
+  const zoomContent = $("#zoom-content");
+  const zoomViewport = $("#zoom-viewport");
+  let diagramSource,
+    diagramName,
+    svgWidth = 1,
+    svgHeight = 1,
+    scale = 1;
+  function setScale(next) {
+    scale = Math.max(0.07, Math.min(3, next));
+    const svg = $("svg", zoomContent);
+    if (!svg) return;
+    svg.style.width = svgWidth * scale + "px";
+    svg.style.height = svgHeight * scale + "px";
+    zoomContent.style.width = svgWidth * scale + "px";
+    $("#zoom-level").textContent = Math.round(scale * 100) + "%";
+  }
+  function fit() {
+    setScale(
+      Math.min(
+        (zoomViewport.clientWidth - 64) / svgWidth,
+        (zoomViewport.clientHeight - 64) / svgHeight,
+      ),
+    );
+  }
+  $$("[data-diagram]").forEach((button) =>
+    button.addEventListener("click", () => {
+      const figure = button.closest(".diagram");
+      const original = $(".diagram-stage > svg", figure);
+      diagramSource = original.outerHTML;
+      diagramName = figure.dataset.title;
+      $("#zoom-title").textContent = diagramName;
+      const svg = original.cloneNode(true);
+      // Namespace the copy so SVG marker references do not collide with the source.
+      const nodes = [svg, ...$$("*", svg)];
+      const ids = new Map(
+        nodes.filter((node) => node.id).map((node) => [node.id, "zoom-" + node.id]),
+      );
+      for (const node of nodes) {
+        for (const attribute of [...node.attributes]) {
+          let value = attribute.value.replace(/url\(['"]?#([^)'"]+)['"]?\)/g, (match, id) =>
+            ids.has(id) ? `url(#${ids.get(id)})` : match,
+          );
+          if (attribute.name === "id") value = ids.get(value);
+          else if (/^(?:xlink:)?href$/.test(attribute.name) && ids.has(value.slice(1)))
+            value = "#" + ids.get(value.slice(1));
+          else if (/^aria-(?:labelledby|describedby)$/.test(attribute.name))
+            value = value
+              .split(/\s+/)
+              .map((id) => ids.get(id) ?? id)
+              .join(" ");
+          node.setAttribute(attribute.name, value);
+        }
+        if (node.localName === "style")
+          node.textContent = node.textContent.replace(/#([A-Za-z_][\w:-]*)/g, (match, id) =>
+            ids.has(id) ? "#" + ids.get(id) : match,
+          );
+      }
+      zoomContent.replaceChildren(svg);
+      const viewBox = original.viewBox.baseVal;
+      svgWidth = viewBox.width;
+      svgHeight = viewBox.height;
+      diagramDialog.showModal();
+      fit();
+      zoomViewport.scrollTop = 0;
+      zoomViewport.scrollLeft = 0;
+    }),
+  );
+  $$("[data-zoom]").forEach((button) =>
+    button.addEventListener("click", () => {
+      const mode = button.dataset.zoom;
+      if (mode === "fit") fit();
+      else setScale(mode === "actual" ? 1 : scale * (mode === "in" ? 1.3 : 1 / 1.3));
+    }),
+  );
+  $("#download-svg").addEventListener("click", () => {
+    if (!diagramSource) return;
+    const url = URL.createObjectURL(
+      new Blob([diagramSource], { type: "image/svg+xml;charset=utf-8" }),
+    );
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "design-" + diagramName.replace(/[^\w\u4e00-\u9fff-]+/g, "-") + ".svg";
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  });
+
+  let scheduled = false;
+  function updateReading() {
+    scheduled = false;
+    const total = document.documentElement.scrollHeight - innerHeight;
+    $(".reading-progress").style.transform =
+      "scaleX(" + (total > 0 ? Math.min(1, scrollY / total) : 0) + ")";
+  }
+  addEventListener(
+    "scroll",
+    () => {
+      if (!scheduled) {
+        scheduled = true;
+        requestAnimationFrame(updateReading);
+      }
+    },
+    { passive: true },
+  );
+  addEventListener("resize", updateReading);
+  updateReading();
+})();
+</script>
+  <script>(() => {
+    const menu = document.querySelector(".lesson-toc");
+    menu.addEventListener("click", (event) => { if (event.target.closest("a")) menu.open = false; });
+    document.addEventListener("keydown", (event) => { if (event.key === "Escape" && menu.open) { menu.open = false; menu.querySelector("summary").focus(); } });
+    document.addEventListener("pointerdown", (event) => { if (menu.open && !menu.contains(event.target)) menu.open = false; });
+  })()</script></body>
+</html>

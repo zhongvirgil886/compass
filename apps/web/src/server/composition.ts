@@ -162,6 +162,10 @@ export async function authorizeRuntime(
       if (approval) throw new ApplicationError("forbidden", "评测摘要仅允许读取。");
       requirePermission(current, "evalops.manage", scope);
       return { details: false, revision: current.authzVersion };
+    } else if (context.purpose === "analysis_feedback") {
+      if (approval) throw new ApplicationError("forbidden", "分析反馈不支持审批操作。");
+      requirePermission(current, "module.analysis", scope);
+      return { details: false, revision: current.authzVersion };
     } else if (context.purpose === "contextops_admin") {
       if (!actor.isPlatformAdmin) throw new ApplicationError("forbidden", "当前权限不足。");
     } else if (context.purpose === "contextops_read") {

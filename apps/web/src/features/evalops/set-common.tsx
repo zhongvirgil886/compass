@@ -84,12 +84,14 @@ export function setUrl(id: string, gold = false, version?: number) {
 }
 
 export function Select({
+  disabled,
   title,
   value,
   options,
   change,
   empty,
 }: {
+  disabled?: boolean;
   title: string;
   value: string;
   options: Record<string, string>;
@@ -104,6 +106,7 @@ export function Select({
   if (choices.length <= 3) {
     return (
       <Radio.Group
+        disabled={disabled}
         aria-label={title}
         className="compass-enum-radio-group"
         optionType="button"
@@ -116,6 +119,7 @@ export function Select({
   }
   return (
     <AntSelect
+      disabled={disabled}
       aria-label={title}
       value={value || undefined}
       placeholder={empty}

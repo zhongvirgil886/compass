@@ -309,7 +309,7 @@ Final Answer 对所有业务任务使用[同一套五维评分规则](src/contra
 
 在草稿中调整参数，保存后点「发布版本」核对版本差异和合成样例。修改量规描述后需按新描述重新定档。每版保留完整定义和来源，发布版只读。恢复原判法时在历史版本上派生新草稿，退役版可回看。课程资料提供[六套评分表](public/evalops-standards.xlsx)。两套引用专项使用空白量规分别建立，操作见[评分标准试评与复验](../../docs/guides/references/eval-standards.md)。
 
-「评测任务 → 新建评测任务」提供绑定预检。评测对象随冻结评测集的调用方式确定，同一份通用标准可用于多个对象。预检按实际对象复核硬约束。选择冻结版本、非空分组和兼容的已发布标准，填写计划评测的 Agent 版本及每题 1 至 3 次试验。预览复核当前权限和已签认的材料，使用第 37 课的 `COMPASS_EVALOPS_MATERIALS` 登记文件。运行来源还需 Agent 可用。预览按组检查，管理员可以回到集合逐题核对。第 39 课负责锁定实际被测版本、创建和执行任务、保存评分结果与明细。
+「评测集 → 发布预检」绑定已发布的配套标准，保存版本与依赖摘要。第 39 课的实验沿用该标准。缺少标准、材料失效或方法不兼容时显示原因，修订后重新发布。
 
 - 新建、派生、保存和发布统一使用[评测标准 v4](src/contracts/evalops-standard-v4.schema.json)。`method` 固定为 `generic`，适用对象写入 `applicable_methods`。[绑定校验](src/contracts/evalops-policy.ts)核对方法、必需观测与金标字段。业务版本号与 Schema 版本独立。
 - [当前样例](tests/fixtures/evalops-current.json)包含四套标准模板和 12 道合成题。[评分模块](src/contracts/evalops-scoring.ts)供页面和 BFF 复用。原始校准输入参与历史发布摘要计算。变更算法须同步登记判分器版本和[源码摘要](src/server/modules/evalops/standards/dependencies.ts)。
@@ -328,4 +328,47 @@ pnpm test:integration -F web -- tests/integration/evalops-standards.integration.
 ```bash
 pnpm test:setup -F web -- --fixture teaching
 pnpm test:e2e -F web -- tests/e2e/evalops-standards.spec.ts tests/e2e/evalops-grant.spec.ts
+```
+
+## 第 39 课 评测运行与分析报告
+
+在「管理与治理 → EvalOps → 评测运行 → 新建实验」选择一个冻结版本和分区。验证集可全量、按种子分层限量或指定题号。测试集全量执行。每题运行 1 至 3 次，可选择通过率、平均分及重复执行时的 Pass@K 和 Pass^K。保存后可编辑、复制或复跑。启动前核对预检，运行记录保留本次定义、判分与报告修订。实验列表的「查看报告」打开当前修订最新一次运行的报告。「分析报告」按修订导出 Markdown 和 JSON。
+
+意图分流选择「仅生成模型」时，分类直接使用指定的生成模型。Memory Search 使用向量服务与隔离混合检索，保留题设 Top K 或显式覆盖。检索分析和端到端回答分别选择主模型与裁判。全量运行前核对试次数、Token 和费用预算。缺失关键配置的历史快照标记为无效，仍可打开关联运行。报告中的待复核与失败分别统计，分数和硬性检查同时决定结果。
+
+Web 迁移至 0020。`apps/web/scripts/evalops-course.mjs` 只用于本次授权的本地课程工作区重建，独立于启动、种子和迁移。需要原库备份、现有课程授权名册、四集题包和材料登记，先在恢复副本验证，再经 `--dry-run` 核对计划指纹。`--apply` 复核指纹和 `--backup` 备份。运行配置 `COMPASS_EVALOPS_MATERIALS` 指向新登记文件，保留旧版供回退。核验原文和被测侧的 `runtimeText` 单独登记和校验摘要。
+
+桌面交互与故障用例沿用[第 37 课浏览器准备步骤](#第-37-课浏览器验收)的本地专用测试库和教学账号。
+
+```bash
+pnpm test:setup -F web -- --fixture teaching
+pnpm test:e2e -F web -- tests/e2e/evalops-execution.spec.ts tests/e2e/evalops-review.spec.ts --grep '(1440|1280)px'
+```
+
+真实实验单独使用已装载 4 套正式课程集的本机恢复副本，库名匹配 `compass_web_test_*`。指定 `WEB_TEST_DATABASE_URL`、该副本教学账号的 `WEB_TEST_PASSWORD`、`COMPASS_EVALOPS_MATERIALS` 绝对路径和本机 `AGENT_API_URL`。保持 `WEB_TEST_EXTERNAL_SERVER=false`。用例分别执行四个实验，对八个分区做全量预检。真实调用有费用，搜索和回答的主模型及裁判默认使用 `gpt-6.1-sol`，可通过 `WEB_TEST_EVAL_MODEL` 指定已配置模型。
+
+```bash
+WEB_TEST_ISOLATED_BUILD=true WEB_TEST_PORT=8110 pnpm build -F web --env-mode=loose
+WEB_TEST_EVALOPS_LIVE=true WEB_TEST_PRODUCTION_BUILD=true WEB_TEST_PORT=8110 pnpm test:e2e -F web --env-mode=loose -- tests/e2e/evalops-live.spec.ts
+```
+
+[第 39 课实施与浏览器验收记录](../../mai-specs/956-lesson-39-eval-diagnosis-experiments/IMPLEMENTATION.md)
+
+## 第 40 课 持续评测与受控进化
+
+[第 40 课跟随开发](../../docs/guides/lessons/lesson-40.md) · [持续评测与受控进化复验](../../docs/guides/references/eval-evolution.md) · [受控进化实施与验收记录](../../mai-specs/955-lesson-40-continuous-eval-release/IMPLEMENTATION.md)
+
+普通分析成员（持 `module.analysis`）可在 Chat 终态回答底部提交轮次反馈（`GET/POST /api/web/v1/analysis/runs/:runId/feedback`），由 Agent `feedback-context` 权威核验本人归属与终态，「有待改进」反馈自动汇入问题中心。工作区持有 `evalops.manage` 的成员从「管理与治理 → EvalOps → 受控进化」进入问题中心、进化任务与审阅发布视图。
+
+- **问题中心与防重洗晋升**：汇聚用户反馈、异常 Run、Validation 失败试次（硬禁 `test` 分区）与人工登记；调用通用 LLM（禁止 JEV）产出只追加 AI 诊断；确认后晋升至目标评测集 `validation` 分区并写入 `evalops_family_usage(purpose='exposed')`，`splitForPublish()` 锁死全历史分区防重洗。
+- **单资产迭代与串行配对验证**：新建任务必选 1 个 PromptOps Default-Deny 白名单资产（`shared/fragments/base.md`、`tasks/*/system.md` 或无脚本内置 Skill Markdown），由独立 `evoTickRunning` 串行调度 Smoke 与 Full Validation，双侧追踪 `consumed_target_paths` 并基于配对四分类、`SAFETY_GATES` 零容忍与受影响子集筛选候选。
+- **Holdout 脱敏终检与单目标原子发布**：每任务限 1 次显式触发 Holdout，自动终检避免 `borderline_score` 人工复核死锁，`sanitizeHoldoutSnapshot()` 在全部读、SSE、持久化与导出出口隐藏逐题明细并前置 403 拦截试次钻取与写操作。仅平台管理员（同持 `evalops.manage` 与 `promptops_manage`）可在完成 4 项审阅清单后执行单目标原子发布（`controlled_release`）与精准回滚（`controlled_rollback`）。
+
+Web 迁移至 `0021_evalops_evolution`（新增 7 表与列级最小权限，见 [Web 数据库说明](db/main/README.md)），Agent 迁移至 `0027`。在独立 `compass_web_test_*` 测试库执行单元测试、PostgreSQL 集成与浏览器验收：
+
+```bash
+pnpm test -F web -- tests/evalops-evolution.test.ts tests/unit/evalops-report-visibility.test.ts
+pnpm test:integration -F web -- tests/integration/migrations.integration.ts tests/integration/evalops-import.integration.ts tests/integration/evalops-evolution.integration.ts
+pnpm test:setup -F web -- --fixture teaching
+pnpm test:e2e -F web -- tests/e2e/evalops-evolution.spec.ts
 ```

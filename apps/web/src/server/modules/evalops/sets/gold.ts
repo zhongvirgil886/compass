@@ -11,7 +11,7 @@ import { goldPreview } from "../../../../contracts/evalops-gold-display";
 import { reject } from "../../../platform/errors";
 import { basis, requiresSpecialist, type Member, type Context, type Head, refs } from "./state";
 import { readMaterials, verifyMaterials, specialty } from "./materials";
-import { currentV4Gold, digest, validateGold } from "./import-validation";
+import { checkReference, currentV4Gold, digest, isV4Gold } from "./import-validation";
 
 const text = z.string().trim().min(1).max(8000);
 const invalid = (message: string) => reject("validation_failed", message);
@@ -199,15 +199,9 @@ export async function review(ctx: Context, h: Head, m: Member): Promise<MemberRe
 
 export function checkExpected(m: Member, h: Head, d: GoldDraft) {
   const p = d.payload;
-  if (
-    p.method !== h.invocation.method ||
-    p.method_version !== h.invocation.version ||
-    !validateGold(p)
-  )
+  if (p.method !== h.invocation.method || p.method_version !== h.invocation.version || !isV4Gold(p))
     invalid("金标准内容不完整或格式有误，请核对必填项。");
-  const x = p.expected as Fields;
-  if (p.expected_schema_version !== 4) invalid("金标准必须使用 v4 协议。");
-  if (!Object.hasOwn(x, "output")) invalid("通用金标准必须填写预期输出。");
+  checkReference(h.invocation, m, m.visible_input.history, p.expected as Fields, d.evidenceRefs);
 }
 export async function resetGold(ctx: Context, m: Member, status = "pending") {
   if (m.gold_id)

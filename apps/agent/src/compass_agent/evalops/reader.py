@@ -95,6 +95,7 @@ class Task:
             ended_at=last.finished_at,
             status=last.status,
             reason=self.reason if question else "缺少原始问题，请选择其他任务。",
+            reason_code=last.reason_code,
         )
 
 
@@ -247,8 +248,15 @@ class Sources:
             dashboards[board.source_run_id].append(board)
         return [group_task(row, later[row.session_id], goals, scenes, dashboards) for row in rows]
 
-    def runs(self, q, limit, cursor):
+    def runs(self, q, limit, cursor, *, anomalies_only=False):
         query = self.query()
+        if anomalies_only:
+            query = query.where(
+                or_(
+                    AgentRun.status == "failed",
+                    AgentRun.reason_code.is_not(None),
+                )
+            )
         if q:
             if "\x00" in q:
                 raise ModelError("validation_failed", 422)

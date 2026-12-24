@@ -1,0 +1,11 @@
+{
+  "title": "持续评测与受控自进化（Evolution Pipeline MVP）",
+  "subtitle": "从线上反馈与 Badcase 诊断，到串行验证、Holdout 防泄露终检与 PromptOps 单目标原子发布。",
+  "brand": "Compass",
+  "label": "《企业级Agent工程架构实战营》 · 第 40 课 · 技术方案导读",
+  "topics": ["受控自进化", "Default-Deny 白名单", "配对对比", "Holdout 防泄露", "PromptOps 原子发布"],
+  "source": "../TECH_DESIGN.md",
+  "guide": "guide.md",
+  "output": "../TECH_DESIGN.html",
+  "lesson": 40
+}

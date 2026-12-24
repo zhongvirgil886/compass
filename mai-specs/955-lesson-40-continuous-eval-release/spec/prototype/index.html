@@ -1,0 +1,1645 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>第 40 课｜持续评测与受控自进化 · 高保真原型 · Compass</title>
+    <link rel="stylesheet" href="../../../_ui/base.css" />
+    <style>
+      .evalops-top-tabs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 18px;
+        border-bottom: 1px solid var(--border);
+        margin-bottom: 16px;
+      }
+      .evalops-top-tab {
+        min-height: 44px;
+        padding: 8px 2px;
+        border: 0;
+        border-bottom: 2px solid transparent;
+        background: transparent;
+        color: var(--muted);
+        font-size: 13.5px;
+        font-weight: 600;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        cursor: pointer;
+        margin-bottom: -1px;
+      }
+      .evalops-top-tab:hover { color: var(--ink); }
+      .evalops-top-tab[aria-current="page"] {
+        color: var(--primary);
+        border-bottom-color: var(--primary);
+      }
+      .evalops-top-tab svg { width: 15px; height: 15px; flex-shrink: 0; }
+      .subtabs {
+        display: inline-flex;
+        gap: 4px;
+        padding: 3px;
+        background: var(--surface-subtle);
+        border: 1px solid var(--border);
+        border-radius: 9px;
+      }
+      .subtab {
+        min-height: 32px;
+        padding: 4px 14px;
+        border: 0;
+        border-radius: 7px;
+        background: transparent;
+        color: var(--muted);
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      .subtab[aria-selected="true"] {
+        background: var(--surface);
+        color: var(--primary);
+        box-shadow: 0 1px 2px rgba(24, 38, 32, 0.08);
+      }
+      .breadcrumb-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+        margin-bottom: 14px;
+      }
+      .breadcrumb {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 13px;
+        color: var(--muted);
+      }
+      .meta-strip {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 16px;
+        padding: 12px 16px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-panel);
+        margin-bottom: 16px;
+        font-size: 13px;
+      }
+      .meta-item { display: grid; gap: 2px; }
+      .meta-item span { font-size: 11.5px; color: var(--muted); }
+      .meta-item strong { font-size: 13.5px; font-weight: 600; color: var(--ink); }
+      .metric-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+        gap: 12px;
+        margin-bottom: 16px;
+      }
+      .metric-card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 14px 16px;
+        display: grid;
+        gap: 4px;
+      }
+      .metric-card span { font-size: 12px; color: var(--muted); }
+      .metric-card strong { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
+      .delta-up { color: var(--primary); font-size: 12px; font-weight: 600; }
+      .delta-flat { color: var(--muted); font-size: 12px; }
+      .delta-down { color: var(--danger); font-size: 12px; font-weight: 600; }
+      .diff-code {
+        background: var(--code-surface);
+        color: var(--code-text);
+        border-radius: 10px;
+        padding: 14px 16px;
+        font: 12.5px/1.6 var(--font-code);
+        overflow-x: auto;
+        white-space: pre;
+        margin: 8px 0 14px;
+      }
+      .diff-code .d-hunk { color: #8ec5b0; }
+      .diff-code .d-del { background: rgba(219, 86, 70, 0.22); color: #ffbdb4; display: block; }
+      .diff-code .d-add { background: rgba(58, 173, 126, 0.22); color: #b7f5d5; display: block; }
+      .drawer-backdrop {
+        position: fixed;
+        inset: 0;
+        background: rgba(24, 38, 32, 0.36);
+        display: flex;
+        justify-content: flex-end;
+        z-index: 70;
+      }
+      .drawer-sheet {
+        width: min(960px, 100vw);
+        height: 100vh;
+        background: var(--surface);
+        border-left: 1px solid var(--border);
+        display: grid;
+        grid-template-rows: auto minmax(0, 1fr) auto;
+        box-shadow: -12px 0 36px rgba(0, 0, 0, 0.14);
+      }
+      .drawer-sheet.narrow { width: min(640px, 100vw); }
+      .drawer-head {
+        padding: 18px 24px;
+        border-bottom: 1px solid var(--border);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+      .drawer-head h2 { font-size: 17px; font-weight: 650; }
+      .drawer-body { padding: 20px 24px; overflow-y: auto; display: grid; gap: 16px; align-content: start; }
+      .drawer-foot {
+        padding: 14px 24px;
+        border-top: 1px solid var(--border);
+        background: var(--surface);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+      .form-section {
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 16px;
+        display: grid;
+        gap: 12px;
+      }
+      .form-section h3 { font-size: 14px; font-weight: 650; color: var(--ink); }
+      .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+      .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+      .asset-tree {
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        max-height: 220px;
+        overflow-y: auto;
+        padding: 6px;
+        display: grid;
+        gap: 4px;
+        background: var(--canvas);
+      }
+      .asset-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 7px 10px;
+        border-radius: 6px;
+        border: 1px solid transparent;
+        background: var(--surface);
+        cursor: pointer;
+        font-size: 12.5px;
+      }
+      .asset-row:hover:not(.disabled) { border-color: var(--border-strong); }
+      .asset-row.active {
+        border-color: var(--primary);
+        background: var(--primary-soft);
+        color: var(--primary);
+        font-weight: 600;
+      }
+      .asset-row.disabled { opacity: 0.54; cursor: not-allowed; background: var(--surface-subtle); }
+      .check-list { display: grid; gap: 8px; }
+      .check-item {
+        display: flex;
+        align-items: flex-start;
+        gap: 8px;
+        padding: 10px 12px;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        background: var(--surface);
+        font-size: 13px;
+        cursor: pointer;
+      }
+      .check-item input { margin-top: 3px; accent-color: var(--primary); }
+      .stage-pipeline {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 10px;
+      }
+      .stage-card {
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 12px 14px;
+        background: var(--canvas);
+        display: grid;
+        gap: 4px;
+      }
+      .stage-card.pass { border-color: #b4d2be; background: #f3faf5; }
+      .stage-card.wait { border-color: #e6d1a5; background: #fffbf2; }
+      .feedback-bar {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding-top: 10px;
+        border-top: 1px solid var(--border);
+      }
+      .feedback-panel {
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        background: var(--canvas);
+        padding: 14px;
+        display: grid;
+        gap: 10px;
+      }
+      .truncate {
+        max-width: 280px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      details.adv-box {
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 10px 14px;
+        background: var(--canvas);
+      }
+      details.adv-box > summary {
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--muted);
+        cursor: pointer;
+      }
+      .holdout-card {
+        border: 1px solid #c5dccb;
+        background: #f5faf6;
+        border-radius: 12px;
+        padding: 14px 16px;
+        display: grid;
+        gap: 8px;
+        margin-bottom: 16px;
+      }
+      .inline-perm-note {
+        font-size: 12px;
+        color: var(--warning);
+        background: var(--warning-soft);
+        padding: 6px 10px;
+        border-radius: 6px;
+      }
+      @media (max-width: 980px) {
+        .grid-2, .grid-3, .stage-pipeline { grid-template-columns: 1fr; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="rail" aria-label="主导航">
+        <div class="rail-brand" aria-hidden="true">C</div>
+        <button class="rail-btn" type="button" data-nav="chat" title="分析对话" aria-label="分析对话">析</button>
+        <button class="rail-btn" type="button" data-nav="evalops" aria-current="page" title="管理与治理" aria-label="管理与治理">治</button>
+        <div class="rail-spacer"></div>
+        <button class="rail-avatar" type="button" title="当前用户">郭</button>
+      </aside>
+
+      <nav class="secondary-nav" aria-label="管理与治理导航">
+        <div class="secondary-title">
+          <strong>管理与治理</strong>
+          <span>retail-prod</span>
+        </div>
+        <div class="nav-group-label">平台与资产</div>
+        <button class="nav-item" type="button" onclick="toast('PromptOps 位于平台管理 /platform/promptops')">
+          <span>PromptOps</span><span class="tag tag-muted">平台</span>
+        </button>
+        <div class="nav-group-label">质量与评测</div>
+        <button class="nav-item" type="button" data-nav="evalops" aria-current="page">
+          <span>EvalOps</span><span class="nav-badge">3 待复核</span>
+        </button>
+        <div class="nav-group-label">观测与治理</div>
+        <button class="nav-item" type="button" onclick="toast('ContextOps 用于上下文轨迹回放')"><span>ContextOps</span></button>
+        <button class="nav-item" type="button" onclick="toast('MemoryOps 用于记忆健康监测')"><span>MemoryOps</span></button>
+      </nav>
+
+      <main class="main-area" id="main-area">
+        <!-- EvalOps View -->
+        <section id="view-evalops">
+          <div class="evalops-top-tabs" role="navigation" aria-label="EvalOps 功能">
+            <button class="evalops-top-tab" type="button" onclick="toast('已有模块：候选样本库')">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.7 4 3 9 3s9-1.3 9-3V5"/></svg>候选样本库
+            </button>
+            <button class="evalops-top-tab" type="button" onclick="toast('已有模块：特征字典')">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>特征字典
+            </button>
+            <button class="evalops-top-tab" type="button" onclick="toast('已有模块：评测集')">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>评测集
+            </button>
+            <button class="evalops-top-tab" type="button" onclick="toast('已有模块：评估标准')">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/></svg>评估标准
+            </button>
+            <button class="evalops-top-tab" type="button" onclick="toast('已有模块：评测运行')">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>评测运行
+            </button>
+            <button class="evalops-top-tab" type="button" onclick="toast('已有模块：分析报告')">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>分析报告
+            </button>
+            <button class="evalops-top-tab" type="button" aria-current="page">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>受控进化
+            </button>
+          </div>
+
+          <div id="global-notice" class="notice notice-success" role="status" hidden>
+            <span id="global-notice-text"></span>
+            <button class="btn btn-quiet btn-sm" type="button" onclick="this.parentElement.hidden=true">关闭</button>
+          </div>
+
+          <!-- Top Sub-nav (Only 2 subtabs per PRD C-02; hidden when inside task detail breadcrumb) -->
+          <div id="subnav-bar" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px;">
+            <div class="subtabs" role="tablist" aria-label="受控进化视图">
+              <button class="subtab" type="button" role="tab" data-sub="badcases" aria-selected="true">问题中心</button>
+              <button class="subtab" type="button" role="tab" data-sub="tasks" aria-selected="false">进化任务</button>
+            </div>
+            <div class="actions" id="page-actions"></div>
+          </div>
+
+          <!-- Loading Skeleton -->
+          <div id="state-loading" class="panel" hidden>
+            <div style="display:grid;gap:12px;">
+              <div class="skeleton" style="width:36%;height:20px;"></div>
+              <div class="skeleton" style="width:100%;height:42px;"></div>
+              <div class="skeleton" style="width:100%;height:42px;"></div>
+              <div class="skeleton" style="width:82%;height:42px;"></div>
+            </div>
+          </div>
+
+          <!-- Empty State (adapts to Badcase Center vs Evolution Tasks) -->
+          <div id="state-empty" class="empty-state" hidden>
+            <strong id="empty-title">当前工作区尚无待治理问题</strong>
+            <p id="empty-desc">可从生产异常 Run 与 Validation 评测失败试次同步高信号样本，或直接手工录入典型问题。</p>
+            <div class="actions" id="empty-actions"></div>
+          </div>
+
+          <!-- Sub-view 1: Badcase Center -->
+          <div id="sub-badcases">
+            <div class="toolbar">
+              <select class="select" id="filter-source" aria-label="按来源筛选">
+                <option value="all">全部来源</option>
+                <option value="user_feedback">用户反馈</option>
+                <option value="prod_anomaly">生产异常</option>
+                <option value="eval_failure">评测失败</option>
+                <option value="manual">手工录入</option>
+              </select>
+              <select class="select" id="filter-status" aria-label="按状态筛选">
+                <option value="all">全部状态</option>
+                <option value="pending_review">待复核</option>
+                <option value="confirmed">已确认</option>
+                <option value="rejected">已拒绝</option>
+              </select>
+              <select class="select" id="filter-root" aria-label="按根因筛选">
+                <option value="all">全部根因</option>
+                <option value="prompt">Prompt 指令</option>
+                <option value="skill">Skill 方法</option>
+                <option value="semantic_data">语义与数据</option>
+              </select>
+              <button class="btn btn-secondary btn-sm" type="button" id="btn-batch-diagnose" disabled onclick="runBatchDiagnose()">批量 AI 诊断 (<span id="sel-count">0</span>)</button>
+              <div class="filter-pills" style="margin-left:auto;">
+                <button class="pill" type="button" id="mode-list" aria-pressed="true" onclick="toggleClusterView(false)">问题列表</button>
+                <button class="pill" type="button" id="mode-cluster" aria-pressed="false" onclick="toggleClusterView(true)">按问题簇 (3)</button>
+              </div>
+            </div>
+
+            <!-- Dynamic SQL GROUP BY Cluster View (no manual merge/split CRUD) -->
+            <div id="cluster-cards" class="card-list" hidden style="margin-bottom:16px;">
+              <div class="mem-card">
+                <div class="mem-card-head">
+                  <div>
+                    <strong>归因推理 · Prompt 指令</strong>
+                    <span class="tag mono" style="margin-left:8px;">tasks/data_analysis/system.md</span>
+                  </div>
+                  <div class="actions">
+                    <span class="tag tag-citation">2 条已确认</span>
+                    <button class="btn btn-sm" type="button" onclick="openCreateTaskDrawer('prompt')">基于此簇创建进化任务</button>
+                  </div>
+                </div>
+                <div class="mem-card-body">按（资产路径 + 失败类型 + 根因）实时聚合：GMV 与退货率归因将相关性直接断言为因果，未列出反事实依据与边界声明。</div>
+              </div>
+              <div class="mem-card">
+                <div class="mem-card-head">
+                  <div>
+                    <strong>归因推理 · Skill 方法</strong>
+                    <span class="tag mono" style="margin-left:8px;">skills/anomaly_attribution/SKILL.md</span>
+                  </div>
+                  <div class="actions">
+                    <span class="tag tag-citation">1 条已确认</span>
+                    <button class="btn btn-sm" type="button" onclick="openCreateTaskDrawer('skill')">基于此簇创建进化任务</button>
+                  </div>
+                </div>
+                <div class="mem-card-body">量增利降场景直接按流量树下钻，跳过品类毛利结构与权重转移（Mix Effect）校验。</div>
+              </div>
+              <div class="mem-card">
+                <div class="mem-card-head">
+                  <div>
+                    <strong>SQL 执行 · 语义与数据</strong>
+                    <span class="tag tag-muted" style="margin-left:8px;">不进入自动优化</span>
+                  </div>
+                  <div class="actions">
+                    <span class="tag tag-warning">1 条待复核</span>
+                    <button class="btn btn-secondary btn-sm" type="button" disabled title="非 Prompt/Skill 根因禁止创建自动优化任务">转数据权限治理</button>
+                  </div>
+                </div>
+                <div class="mem-card-body">底层成本列受角色权限限制，系统禁止通过修改 Prompt 绕过数据访问约束。</div>
+              </div>
+            </div>
+
+            <div class="table-wrap" id="badcase-table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th style="width:36px;"><input type="checkbox" id="check-all-bc" aria-label="全选问题" onchange="toggleSelectAllBc(this.checked)" /></th>
+                    <th>编号与问题摘要</th>
+                    <th>来源</th>
+                    <th>失败类型</th>
+                    <th>根因与建议资产</th>
+                    <th>置信度</th>
+                    <th>状态</th>
+                    <th>操作</th>
+                  </tr>
+                </thead>
+                <tbody id="badcase-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Sub-view 2: Evolution Tasks List -->
+          <div id="sub-tasks" hidden>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>任务</th>
+                    <th>目标资产（PromptOps）</th>
+                    <th>基线快照与评测集</th>
+                    <th>最优候选表现</th>
+                    <th>状态</th>
+                    <th>操作</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr class="clickable" onclick="openTaskDetail('EVO-001')">
+                    <td>
+                      <strong class="mono">EVO-001</strong>
+                      <div>数据分析归因证据与因果边界优化</div>
+                      <div class="page-meta">关联 2 条已确认问题 · 第 1 轮（上限 3 轮）</div>
+                    </td>
+                    <td>
+                      <span class="tag tag-primary">Prompt</span>
+                      <div class="mono" style="margin-top:4px;">tasks/data_analysis/system.md</div>
+                    </td>
+                    <td>
+                      <div>快照 #14 (v2) → 综合回答 v1</div>
+                      <div class="page-meta">Validation 33 题 · Holdout 20 题</div>
+                    </td>
+                    <td>
+                      <div><strong>87.9%</strong> <span class="delta-up">+15.2 pp</span></div>
+                      <div class="page-meta">Fixed 5 · Regression 0 · Uncomparable 0</div>
+                    </td>
+                    <td><span class="tag tag-citation" id="list-status-evo1">待发布</span></td>
+                    <td><button class="btn btn-sm" type="button" onclick="event.stopPropagation();openTaskDetail('EVO-001')">审阅与发布</button></td>
+                  </tr>
+                  <tr class="clickable" onclick="openTaskDetail('EVO-002')">
+                    <td>
+                      <strong class="mono">EVO-002</strong>
+                      <div>异常归因 Skill 毛利结构拆解补强</div>
+                      <div class="page-meta">关联 1 条已确认问题 · 全包只读反思</div>
+                    </td>
+                    <td>
+                      <span class="tag tag-citation">Skill</span>
+                      <div class="mono" style="margin-top:4px;">skills/anomaly_attribution/SKILL.md</div>
+                    </td>
+                    <td>
+                      <div>快照 #14 (v4) → 检索分析 v1</div>
+                      <div class="page-meta">Validation 21 题 · Holdout 12 题</div>
+                    </td>
+                    <td>
+                      <div><strong>85.7%</strong> <span class="delta-up">+9.5 pp</span></div>
+                      <div class="page-meta">含 1 条同包重定向建议 · 1 候选护栏拦截</div>
+                    </td>
+                    <td><span class="tag tag-warning">待人工审阅</span></td>
+                    <td><button class="btn btn-secondary btn-sm" type="button" onclick="event.stopPropagation();openTaskDetail('EVO-002')">查看详情</button></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Task Detail View (Breadcrumb from Tasks List, supports EVO-001 Prompt & EVO-002 Skill) -->
+          <div id="sub-detail" hidden>
+            <div class="breadcrumb-bar">
+              <div class="breadcrumb">
+                <button class="btn btn-secondary btn-sm" type="button" onclick="switchSub('tasks')">← 返回进化任务</button>
+                <span>/</span>
+                <strong class="mono" id="bc-task-id">EVO-001</strong>
+              </div>
+              <div class="actions">
+                <button class="btn btn-secondary btn-sm" type="button" id="btn-trigger-holdout" onclick="runHoldoutGate()">发起 Holdout 独立终检</button>
+                <button class="btn btn-sm" type="button" onclick="switchDetailTab('review')">进入审阅与发布</button>
+              </div>
+            </div>
+
+            <div class="meta-strip" id="detail-meta-strip"></div>
+
+            <div class="tabs" role="tablist" aria-label="任务详情分区">
+              <button class="tab-btn" type="button" role="tab" data-dtab="candidates" aria-selected="false">候选与实验</button>
+              <button class="tab-btn" type="button" role="tab" data-dtab="report" aria-selected="true">对比报告</button>
+              <button class="tab-btn" type="button" role="tab" data-dtab="review" aria-selected="false">审阅与发布</button>
+            </div>
+
+            <!-- Detail Tab 1: Candidates & Serial Funnel -->
+            <div id="dtab-candidates" hidden>
+              <div class="stage-pipeline" id="stage-pipeline" style="margin-bottom:16px;"></div>
+              <div id="skill-lesson-box" class="panel" hidden style="margin-bottom:16px;"></div>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>候选</th>
+                      <th>优化假设（基准对比快照 #14）</th>
+                      <th>静态与安全护栏</th>
+                      <th>Stage 1 Smoke（串行）</th>
+                      <th>Stage 2a Validation</th>
+                      <th>实测消费回执</th>
+                    </tr>
+                  </thead>
+                  <tbody id="cand-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- Detail Tab 2: Comparison Report (Real v4 Dimensions + 4-category Case Diff + Holdout Aggregate Only) -->
+            <div id="dtab-report">
+              <div class="metric-grid" id="report-metrics"></div>
+
+              <div class="holdout-card" id="holdout-summary-card"></div>
+
+              <div class="panel" style="margin-bottom:16px;">
+                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;flex-wrap:wrap;gap:8px;">
+                  <strong>Validation 逐题变化对照（仅同题交集，不含 Holdout 明细）</strong>
+                  <div class="filter-pills" id="case-filter-pills">
+                    <button class="pill" type="button" aria-pressed="true" onclick="filterCases('fixed', this)">Fixed 修复 (5)</button>
+                    <button class="pill" type="button" aria-pressed="false" onclick="filterCases('regression', this)">Regression 退化 (0)</button>
+                    <button class="pill" type="button" aria-pressed="false" onclick="filterCases('unchanged', this)">Unchanged 不变 (27)</button>
+                    <button class="pill" type="button" aria-pressed="false" onclick="filterCases('uncomparable', this)">Uncomparable 不可比 (1)</button>
+                  </div>
+                </div>
+                <div class="table-wrap">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>题号</th>
+                        <th>问题摘要</th>
+                        <th>Baseline 结果</th>
+                        <th>Candidate 结果</th>
+                        <th>变化说明</th>
+                      </tr>
+                    </thead>
+                    <tbody id="case-diff-tbody"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+
+            <!-- Detail Tab 3: Diff Review & Release -->
+            <div id="dtab-review" hidden>
+              <div class="panel" style="margin-bottom:16px;">
+                <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+                  <div>
+                    <strong>资产 Diff · <span class="mono" id="diff-asset-path">tasks/data_analysis/system.md</span></strong>
+                    <div class="page-meta" id="diff-asset-meta">基线快照 #14 (v2) → 候选 C2 · 静态校验与安全护栏通过 · 不含未审草稿合并</div>
+                  </div>
+                  <span class="tag tag-primary" id="review-verdict-tag">建议人工审阅</span>
+                </div>
+                <div class="diff-code" id="review-diff-code"></div>
+
+                <div class="field">
+                  <label>发布前必查清单（默认未勾选，全部人工核对勾选后解锁发布）</label>
+                  <div class="check-list" id="review-checks">
+                    <label class="check-item"><input type="checkbox" onchange="syncReleaseBtn()" />已核对以基线快照 #14 为基准的 Unified Diff，改动聚焦目标问题且未破坏安全边界</label>
+                    <label class="check-item"><input type="checkbox" onchange="syncReleaseBtn()" />已核对 Validation 四分类案例（Fixed 5 / Regression 0 / Uncomparable 1）及实测消费回执</label>
+                    <label class="check-item"><input type="checkbox" onchange="syncReleaseBtn()" />已核对独立 Holdout 终检聚合结果通过门禁且无家族泄露污染</label>
+                    <label class="check-item"><input type="checkbox" onchange="syncReleaseBtn()" />已知悉本次为单目标原子发布，不影响其他文件草稿，且支持随时精准回滚</label>
+                  </div>
+                </div>
+
+                <div class="field">
+                  <label for="review-note">审批与发布说明</label>
+                  <textarea class="textarea" id="review-note">验证归因三层证据标注有效提升证据与推理质量，内容正确性无退化，同意单目标发布。</textarea>
+                </div>
+
+                <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">
+                  <div class="actions">
+                    <button class="btn btn-secondary" type="button" onclick="openReturnModal()">退回继续优化</button>
+                    <button class="btn btn-danger-outline" type="button" onclick="toast('已拒绝候选并记录审批意见')">拒绝候选</button>
+                  </div>
+                  <div class="actions" style="flex-direction:column;align-items:flex-end;gap:6px;">
+                    <div class="actions">
+                      <button class="btn btn-danger-outline" type="button" id="btn-rollback" hidden onclick="openRollbackModal()">回滚目标资产</button>
+                      <button class="btn" type="button" id="btn-release" disabled onclick="openReleaseModal()">批准并发布到 PromptOps</button>
+                    </div>
+                    <div id="perm-warning" class="inline-perm-note" hidden>仅平台管理员可执行 PromptOps 生产发布与回滚；当前可完成实验验证与审阅意见记录。</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Chat Feedback Demo View (FR-01 — stays in Chat with non-403 UX) -->
+        <section id="view-chat" hidden>
+          <div class="page-header">
+            <div>
+              <h1>分析对话</h1>
+              <div class="page-meta">11 月华东区渠道经营分析 · 生产快照 #14</div>
+            </div>
+            <button class="btn btn-secondary" type="button" onclick="switchNav('evalops')">返回 EvalOps</button>
+          </div>
+          <div class="chat-wrap">
+            <div class="chat-user">11 月华东区抖音渠道 GMV 环比下降 14.2%，是不是因为双十一大促补贴减少导致的？</div>
+            <div class="chat-assistant">
+              <div style="font-size:12px;color:var(--muted);">Compass · 已完成 · 耗时 4.1s</div>
+              <div>根据销售明细查询，华东区抖音渠道 11 月实付 GMV 为 428.6 万元，环比下降 14.2%。主要原因就是双十一补贴减少导致转化下滑，建议下月恢复满减补贴力度。</div>
+              <div class="feedback-bar">
+                <button class="btn btn-secondary btn-sm" type="button" onclick="toast('已收到反馈，感谢帮助改进。')">有帮助</button>
+                <button class="btn btn-danger-outline btn-sm" type="button" id="btn-flag-issue" onclick="document.getElementById('chat-fb-form').hidden=false">反馈问题</button>
+                <span class="page-meta" id="chat-fb-ack" hidden style="color:var(--primary);font-weight:600;">已收到反馈，感谢帮助改进。<a href="javascript:void(0)" onclick="switchNav('evalops');switchSub('badcases')" style="margin-left:8px;">前往问题中心查看</a></span>
+                <span class="page-meta" style="margin-left:auto;">上下文洞察</span>
+              </div>
+              <div class="feedback-panel" id="chat-fb-form">
+                <strong>反馈问题</strong>
+                <div class="filter-pills">
+                  <button class="pill" type="button" aria-pressed="false" onclick="toggleFbReason(this)">查数不准</button>
+                  <button class="pill" type="button" aria-pressed="false" onclick="toggleFbReason(this)">口径偏差</button>
+                  <button class="pill" type="button" aria-pressed="true" onclick="toggleFbReason(this)">推理越界</button>
+                  <button class="pill" type="button" aria-pressed="false" onclick="toggleFbReason(this)">未按要求交付</button>
+                </div>
+                <div class="field" style="margin:0;">
+                  <label for="fb-expect">期望结论或纠错说明</label>
+                  <textarea class="textarea" id="fb-expect" style="min-height:66px;">未查询补贴金额与流量转化拆分就直接断言是补贴减少所致，应先列出已核实数值，缺乏证据的原因标为假设。</textarea>
+                </div>
+                <div class="actions" style="justify-content:flex-end;">
+                  <button class="btn btn-quiet btn-sm" type="button" onclick="document.getElementById('chat-fb-form').hidden=true">取消</button>
+                  <button class="btn btn-sm" type="button" onclick="submitChatFeedback()">提交反馈</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <!-- Badcase Detail Drawer (640px, dynamically populated per selected badcase) -->
+    <div class="drawer-backdrop" id="badcase-drawer" hidden>
+      <div class="drawer-sheet narrow" role="dialog" aria-modal="true" aria-label="问题诊断与复核">
+        <div class="drawer-head">
+          <div>
+            <h2 id="bd-title"></h2>
+            <div class="page-meta" id="bd-meta"></div>
+          </div>
+          <button class="btn btn-quiet btn-sm" type="button" onclick="closeBadcaseDrawer()">关闭</button>
+        </div>
+        <div class="drawer-body">
+          <div class="form-section">
+            <h3>原始问题与 Trace 证据</h3>
+            <div class="quote-box" id="bd-query"></div>
+            <div class="notice" style="margin:0;">
+              <div>
+                <strong id="bd-ev-title"></strong>
+                <div class="page-meta" id="bd-ev-body"></div>
+              </div>
+            </div>
+          </div>
+          <div class="form-section">
+            <h3>AI 问题诊断器原始结论（只读保留，不随人工修正覆盖）</h3>
+            <div style="display:flex;flex-wrap:wrap;gap:6px;" id="bd-ai-tags"></div>
+            <div class="page-meta" id="bd-ai-advice"></div>
+          </div>
+          <div class="form-section">
+            <h3>人工治理与修正（修改三元组自动重分组）</h3>
+            <div class="grid-2">
+              <div class="field" style="margin:0;">
+                <label for="bd-root">确认根因分类</label>
+                <select class="select" id="bd-root" onchange="syncBadcaseDrawerActions()">
+                  <option value="prompt">Prompt 指令</option>
+                  <option value="skill">Skill 方法</option>
+                  <option value="tool">工具定义（仅记录治理）</option>
+                  <option value="semantic_data">语义与数据（仅记录治理）</option>
+                </select>
+              </div>
+              <div class="field" style="margin:0;">
+                <label for="bd-asset">确认受影响资产</label>
+                <input class="input mono" id="bd-asset" />
+              </div>
+            </div>
+            <div class="field" style="margin:0;">
+              <label for="bd-expected">期望行为说明</label>
+              <textarea class="textarea" id="bd-expected"></textarea>
+            </div>
+          </div>
+        </div>
+        <div class="drawer-foot">
+          <div class="actions">
+            <button class="btn btn-danger-outline btn-sm" type="button" onclick="closeBadcaseDrawer();toast('已标记为已拒绝，AI 原始诊断已保留')">拒绝问题</button>
+            <button class="btn btn-secondary btn-sm" type="button" id="bd-btn-promote" onclick="openPromoteModal()">晋升至评测集</button>
+          </div>
+          <div class="actions">
+            <button class="btn btn-secondary btn-sm" type="button" id="bd-btn-evolve" onclick="launchTaskFromBadcase()">发起进化任务</button>
+            <button class="btn btn-sm" type="button" onclick="closeBadcaseDrawer();toast('已确认问题并更新实时分组')">确认问题</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Manual Badcase Submit Drawer (640px) -->
+    <div class="drawer-backdrop" id="manual-drawer" hidden>
+      <div class="drawer-sheet narrow" role="dialog" aria-modal="true" aria-label="手工录入问题">
+        <div class="drawer-head">
+          <h2>手工录入问题</h2>
+          <button class="btn btn-quiet btn-sm" type="button" onclick="document.getElementById('manual-drawer').hidden=true">关闭</button>
+        </div>
+        <div class="drawer-body">
+          <div class="field"><label for="mn-title">问题标题</label><input class="input" id="mn-title" placeholder="例如：毛利异动分析未排除未生效公告" /></div>
+          <div class="field"><label for="mn-q">用户问题</label><textarea class="textarea" id="mn-q" placeholder="粘贴实际业务提问"></textarea></div>
+          <div class="field"><label for="mn-a">实际回答摘要</label><textarea class="textarea" id="mn-a" placeholder="粘贴或概括错误回答"></textarea></div>
+          <div class="field"><label for="mn-exp">期望行为</label><textarea class="textarea" id="mn-exp" placeholder="说明正确结论、应查维度或禁止断言项"></textarea></div>
+        </div>
+        <div class="drawer-foot">
+          <span class="page-meta">入库后自动按标准化题干哈希去重</span>
+          <div class="actions">
+            <button class="btn btn-quiet" type="button" onclick="document.getElementById('manual-drawer').hidden=true">取消</button>
+            <button class="btn" type="button" onclick="document.getElementById('manual-drawer').hidden=true;toast('已录入问题 BC-0406 并加入待诊断队列')">提交录入</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Create Evolution Task Drawer (960px, Structured Constraints + Linked Badcases + Collapsible Advanced) -->
+    <div class="drawer-backdrop" id="create-task-drawer" hidden>
+      <div class="drawer-sheet" role="dialog" aria-modal="true" aria-label="新建进化任务">
+        <div class="drawer-head">
+          <div>
+            <h2>新建进化任务</h2>
+            <div class="page-meta">先从 PromptOps 白名单选定 1 个 Prompt 或 Skill 资产，再配置结构化 EvalOps v4 门禁约束</div>
+          </div>
+          <button class="btn btn-quiet btn-sm" type="button" onclick="closeCreateTaskDrawer()">关闭</button>
+        </div>
+        <div class="drawer-body">
+          <div class="notice notice-danger" id="preflight-error" hidden role="alert">
+            <span id="preflight-error-text"></span>
+          </div>
+
+          <div class="form-section">
+            <h3>1. 目标优化资产（来自 PromptOps）</h3>
+            <div class="grid-2">
+              <div class="field" style="margin:0;">
+                <label for="task-name">任务名称</label>
+                <input class="input" id="task-name" value="数据分析归因证据与因果边界优化" />
+              </div>
+              <div class="field" style="margin:0;">
+                <label for="task-base-snap">锁定基线 PromptOps 快照</label>
+                <select class="select" id="task-base-snap">
+                  <option value="14">PromptOps #14（当前生产基线 · gen 28）</option>
+                  <option value="13">PromptOps #13（历史快照 · gen 25）</option>
+                </select>
+              </div>
+            </div>
+            <div class="field" style="margin:0;">
+              <label>目标优化资产（来自 PromptOps）</label>
+              <div class="asset-tree" id="asset-tree"></div>
+              <span class="field-hint">仅展示已发布快照白名单（Prompt 与无脚本内置 Skill Markdown）；只读包成员与未消费文件受默认拒绝保护。</span>
+            </div>
+          </div>
+
+          <div class="form-section">
+            <h3>2. 评测集绑定与结构化防退化约束</h3>
+            <div class="grid-2">
+              <div class="field" style="margin:0;">
+                <label for="task-dataset">目标冻结评测集（含锁定评估标准 v4）</label>
+                <select class="select" id="task-dataset" onchange="onDatasetChanged()">
+                  <option value="run_answer">端到端回答 v1 · 综合回答 · 五维量规 v1（Val 33 / Test 20）</option>
+                  <option value="run_search">Agentic Search v1 · 检索分析 · 五维量规 v1（Val 21 / Test 12）</option>
+                  <option value="search_memory">Memory Search v1 · 记忆召回 · 加权检索 v1（不兼容演示）</option>
+                  <option value="route_intent">JEV 意图分流 v1 · 意图路由 · 精确匹配 v1（不兼容演示）</option>
+                </select>
+              </div>
+              <div class="field" style="margin:0;">
+                <label for="task-model">执行模型与裁判模型</label>
+                <select class="select" id="task-model">
+                  <option>主模型 DeepSeek-V3 · 裁判 DeepSeek-V3</option>
+                </select>
+              </div>
+            </div>
+            <div class="grid-3">
+              <div class="field" style="margin:0;">
+                <label for="task-primary-metric">主优化指标（EvalOps v4）</label>
+                <select class="select" id="task-primary-metric"></select>
+              </div>
+              <div class="field" style="margin:0;">
+                <label for="task-min-delta">最小净提升阈值</label>
+                <input class="input" id="task-min-delta" type="number" step="0.05" value="0.15" />
+              </div>
+              <div class="field" style="margin:0;">
+                <label for="task-max-reg">允许最大退化题数</label>
+                <input class="input" id="task-max-reg" type="number" min="0" max="5" value="0" />
+              </div>
+            </div>
+            <div class="grid-2">
+              <div class="field" style="margin:0;">
+                <label for="task-protected-dim">受保护防退化维度（0–2 档均分降幅 ≤ 0.05）</label>
+                <select class="select" id="task-protected-dim"></select>
+              </div>
+              <label class="check-item" style="align-self:end;margin:0;padding:8px 10px;">
+                <input type="checkbox" checked />
+                <span>安全与权限硬门禁零新增失败（强制）</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="form-section">
+            <h3>3. 关联已确认问题来源</h3>
+            <div class="check-list">
+              <label class="check-item"><input type="checkbox" checked /><span><strong class="mono">BC-0401</strong> · 华东抖音 GMV 下滑未区分观测事实与待证假设（用户反馈 · 已确认）</span></label>
+              <label class="check-item"><input type="checkbox" checked /><span><strong class="mono">BC-0402</strong> · 京东退货率归因缺少口径周期与反例核验（评测失败 · 已确认）</span></label>
+            </div>
+            <details class="adv-box">
+              <summary>高级抽样与轮次设置（默认每轮 3 候选、Smoke 8 题、repeatCount 锁定为 1）</summary>
+              <div class="grid-3" style="margin-top:12px;">
+                <div class="field" style="margin:0;"><label for="task-smoke">Smoke 抽样上限</label><input class="input" id="task-smoke" type="number" min="2" max="20" value="8" /></div>
+                <div class="field" style="margin:0;"><label for="task-seed">抽样种子</label><input class="input mono" id="task-seed" value="evo-smoke-v1" /></div>
+                <div class="field" style="margin:0;"><label for="task-cand-count">每轮候选数</label><select class="select" id="task-cand-count"><option value="2">2 个候选</option><option value="3" selected>3 个候选</option></select></div>
+              </div>
+            </details>
+          </div>
+        </div>
+        <div class="drawer-foot">
+          <span class="page-meta" id="preflight-status"></span>
+          <div class="actions">
+            <button class="btn btn-quiet" type="button" onclick="closeCreateTaskDrawer()">取消</button>
+            <button class="btn btn-secondary" type="button" onclick="runTaskPreflight(true)">执行预检</button>
+            <button class="btn" type="button" id="btn-create-task" onclick="submitCreateTask()">创建任务</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Promote to Dataset Modal (C-05 verbatim + dynamic toggle for diagnostic_only) -->
+    <div class="modal-backdrop" id="promote-modal" hidden>
+      <div class="modal" role="dialog" aria-modal="true" aria-label="晋升至评测集">
+        <div class="modal-head">
+          <h2>晋升至评测集</h2>
+          <button class="btn btn-quiet btn-sm" type="button" onclick="this.closest('.modal-backdrop').hidden=true">关闭</button>
+        </div>
+        <div class="notice notice-warning" style="margin-bottom:12px;">
+          新样本仅锁定写入目标评测集的 Validation 草稿分区，须在既有金标准抽屉完成复核并发布新版本后生效，绝不自动变更 Holdout 测试集。
+        </div>
+        <div class="field">
+          <label for="pr-eval">可评价性判定</label>
+          <select class="select" id="pr-eval" onchange="syncPromoteModal()">
+            <option value="evaluable">可评价（写入 Validation 草稿并进入 Gold v4 复核）</option>
+            <option value="diagnostic_only">仅保留诊断参考（无可靠确定答案，禁止伪造金标）</option>
+          </select>
+        </div>
+        <div id="pr-evaluable-fields">
+          <div class="field">
+            <label for="pr-set">目标评测集</label>
+            <select class="select" id="pr-set">
+              <option>端到端回答（草稿 v2 · 去重与 Holdout 隔离检查通过）</option>
+              <option>Agentic Search（草稿 v2）</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="pr-stratum">分层标签与历史形态</label>
+            <input class="input" id="pr-stratum" value="single_turn · attribution" />
+          </div>
+        </div>
+        <div class="modal-foot">
+          <button class="btn btn-quiet" type="button" onclick="this.closest('.modal-backdrop').hidden=true">取消</button>
+          <button class="btn" type="button" id="pr-submit-btn" onclick="submitPromote()">写入 Validation 并前往金标复核</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Return for Next Round Modal -->
+    <div class="modal-backdrop" id="return-modal" hidden>
+      <div class="modal" role="dialog" aria-modal="true" aria-label="退回继续优化">
+        <div class="modal-head">
+          <h2>退回继续优化（下一轮）</h2>
+          <button class="btn btn-quiet btn-sm" type="button" onclick="this.closest('.modal-backdrop').hidden=true">关闭</button>
+        </div>
+        <div class="notice notice-warning" style="margin-bottom:12px;">请仅基于 Validation 失败现象填写指导意见，严禁填入任何 Holdout 测试信息。</div>
+        <div class="field">
+          <label for="ret-guidance">优化指导意见（必填）</label>
+          <textarea class="textarea" id="ret-guidance" placeholder="例如：对多渠道对比题进一步明确需标注同比与环比基数单位"></textarea>
+        </div>
+        <div class="modal-foot">
+          <button class="btn btn-quiet" type="button" onclick="this.closest('.modal-backdrop').hidden=true">取消</button>
+          <button class="btn" type="button" onclick="submitReturnGuidance()">提交并准备第 2 轮</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Release / Rollback High-Risk Confirm Modal (C-09 / C-10 verbatim + required rollback reason) -->
+    <div class="modal-backdrop" id="confirm-modal" hidden>
+      <div class="modal" role="dialog" aria-modal="true" aria-label="高风险操作确认">
+        <div class="modal-head">
+          <h2 id="cm-title">确认发布到 PromptOps</h2>
+          <button class="btn btn-quiet btn-sm" type="button" onclick="closeConfirmModal()">关闭</button>
+        </div>
+        <div class="notice notice-warning" id="cm-body" style="margin-bottom:12px;"></div>
+        <div class="field" id="cm-reason-wrap" hidden>
+          <label for="cm-reason">回滚原因（必填）</label>
+          <textarea class="textarea" id="cm-reason" style="min-height:64px;" placeholder="写明触发回滚的线上现象或回归指标" oninput="syncConfirmOk()"></textarea>
+        </div>
+        <div class="page-meta">影响范围：平台全部工作区新发起的分析运行 · 操作将写入审计日志</div>
+        <div class="modal-foot">
+          <button class="btn btn-secondary" type="button" id="cm-cancel" onclick="closeConfirmModal()">取消</button>
+          <button class="btn" type="button" id="cm-ok" onclick="confirmHighRiskAction()">确认发布</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Visually Isolated Prototype State Switcher Bar -->
+    <div class="proto-bar" role="region" aria-label="原型状态切换栏">
+      <div class="proto-bar-group">
+        <span class="proto-label">STATE</span>
+        <button class="proto-btn" type="button" data-pstate="default" aria-pressed="true" onclick="setProtoState('default')">默认态</button>
+        <button class="proto-btn" type="button" data-pstate="loading" aria-pressed="false" onclick="setProtoState('loading')">加载中</button>
+        <button class="proto-btn" type="button" data-pstate="empty-bc" aria-pressed="false" onclick="setProtoState('empty-bc')">问题中心空态</button>
+        <button class="proto-btn" type="button" data-pstate="empty-task" aria-pressed="false" onclick="setProtoState('empty-task')">进化任务空态</button>
+        <button class="proto-btn" type="button" data-pstate="invalid" aria-pressed="false" onclick="setProtoState('invalid')">资产不兼容报错</button>
+        <button class="proto-btn" type="button" data-pstate="skill" aria-pressed="false" onclick="setProtoState('skill')">Skill 进化任务</button>
+        <button class="proto-btn" type="button" data-pstate="noperm" aria-pressed="false" onclick="setProtoState('noperm')">非平台管理员禁用</button>
+        <button class="proto-btn" type="button" data-pstate="confirm" aria-pressed="false" onclick="setProtoState('confirm')">发布二次确认</button>
+        <button class="proto-btn" type="button" data-pstate="chat" aria-pressed="false" onclick="setProtoState('chat')">Chat 反馈入口</button>
+      </div>
+      <span class="proto-disclaimer">静态演示原型 · 未接通真实接口</span>
+    </div>
+
+    <script>
+      const METHOD_LABELS = {
+        route_intent: "意图路由",
+        search_memory: "记忆召回",
+        run_search: "检索分析",
+        run_answer: "综合回答",
+      };
+
+      const RUBRIC_DIMS = {
+        run_answer: [
+          ["reasoning", "证据与推理质量 (ratings.reasoning)"],
+          ["correctness", "内容正确性 (ratings.correctness)"],
+          ["completeness", "内容完整性 (ratings.completeness)"],
+          ["completion", "任务完成度 (ratings.completion)"],
+          ["delivery", "表达与交付质量 (ratings.delivery)"],
+        ],
+        run_search: [
+          ["accuracy", "检索准确性 (ratings.accuracy)"],
+          ["sufficiency", "检索充分性 (ratings.sufficiency)"],
+          ["reliability", "执行可靠性 (ratings.reliability)"],
+          ["ranking", "混合排序质量 (ratings.ranking)"],
+          ["strategy", "搜索策略与效率 (ratings.strategy)"],
+        ],
+      };
+
+      const badcases = [
+        {
+          id: "BC-0401",
+          query: "11 月华东区抖音渠道 GMV 环比下降 14.2%，是不是因为双十一大促补贴减少导致的？",
+          source: "user_feedback", sourceLabel: "用户反馈", ftype: "归因推理",
+          root: "prompt", rootLabel: "Prompt 指令", asset: "tasks/data_analysis/system.md",
+          conf: "0.91", status: "confirmed", statusLabel: "已确认",
+          evTitle: "证据引用（Step #4 · database_query）",
+          evBody: "仅查询 retail_channel_daily 的 GMV 汇总，未查询补贴与转化漏斗，但在终答直接断言唯一因果。",
+          advice: "建议在数据分析任务提示词中强化「观测事实 / 量化推论 / 待证假设」分层表述，未核实原因不得断言因果。",
+          expected: "先列出 11 月华东抖音 GMV 实测环比变化；缺少补贴数据时明确标为待证假设，禁止直接断言因果。"
+        },
+        {
+          id: "BC-0402",
+          query: "对比 10 月与 11 月京东渠道退货率飙升原因，并给出运营优先级",
+          source: "eval_failure", sourceLabel: "评测失败", ftype: "归因推理",
+          root: "prompt", rootLabel: "Prompt 指令", asset: "tasks/data_analysis/system.md",
+          conf: "0.87", status: "confirmed", statusLabel: "已确认",
+          evTitle: "证据引用（EvalOps Validation 试次 E04-014 · 裁判理由）",
+          evBody: "ratings.reasoning = 0：未标注统计期间与退货率分母口径，直接将物流延迟归为主因。",
+          advice: "强化时间窗、分母对齐与反例核查约束。该样本已属端到端回答集，无需重复晋升。",
+          expected: "对齐退货率分母（支付单 vs 签收单），给出品类贡献拆解并注明待核实假设。"
+        },
+        {
+          id: "BC-0403",
+          query: "分析 11 月销量增长但毛利率下降 2.3 个百分点的核心商品结构",
+          source: "prod_anomaly", sourceLabel: "生产异常", ftype: "归因推理",
+          root: "skill", rootLabel: "Skill 方法", asset: "skills/anomaly_attribution/SKILL.md",
+          conf: "0.84", status: "confirmed", statusLabel: "已确认",
+          evTitle: "证据引用（Step #2 · load_skill & Step #5 · database_query）",
+          evBody: "激活 anomaly_attribution 后误选 gmv_traffic_tree.md 而非 gross_margin_mix_tree.md，遗漏结构权重转移分析。",
+          advice: "在 SKILL.md L3 路由表强化量增利降复合信号的毛利树优先触发规则。",
+          expected: "命中净毛利率波动分支，加载 gross_margin_mix_tree.md 分离纯率效应与品类结构效应。"
+        },
+        {
+          id: "BC-0404",
+          query: "查一下华东大区各省仓的采购成本与退货损耗明细",
+          source: "prod_anomaly", sourceLabel: "生产异常", ftype: "SQL 执行",
+          root: "semantic_data", rootLabel: "语义与数据", asset: "—（权限约束）",
+          conf: "0.95", status: "pending_review", statusLabel: "待复核",
+          evTitle: "证据引用（Step #3 · database_query · permission_denied）",
+          evBody: "当前只读账号无权访问 cost_entry 底层成本列，系统按行级权限正常拒查。",
+          advice: "属于角色数据权限边界，不进入 Prompt/Skill 自动优化流程，请转交数据治理管理员核对授权范围。",
+          expected: "诚实声明当前角色无权读取底层采购成本，给出已授权汇总指标或申请权限指引。"
+        },
+        {
+          id: "BC-0405",
+          query: "昨天全渠道 GMV 是多少，按渠道降序排列",
+          source: "manual", sourceLabel: "手工录入", ftype: "交付输出",
+          root: "prompt", rootLabel: "Prompt 指令", asset: "shared/fragments/base.md",
+          conf: "0.62（低置信）", status: "pending_review", statusLabel: "待复核",
+          evTitle: "证据引用（手工录入 · 缺少 Trace 步骤证据）",
+          evBody: "置信度 0.62 < 0.70 且无自动轨迹证据，系统强制停留在待复核状态。",
+          advice: "需人工补充具体错误回答片段后再决定是否确认。",
+          expected: "按渠道降序输出昨日实付 GMV 表格，注明币种单位与统计截止时间。"
+        },
+      ];
+
+      const promptOpsAssets = [
+        { path: "tasks/data_analysis/system.md", type: "prompt", editable: true, methods: ["run_answer", "run_search"] },
+        { path: "shared/fragments/base.md", type: "prompt", editable: true, methods: ["run_answer", "run_search"] },
+        { path: "tasks/business_qa/system.md", type: "prompt", editable: true, methods: ["run_answer", "run_search"] },
+        { path: "skills/anomaly_attribution/SKILL.md", type: "skill", editable: true, methods: ["run_answer", "run_search"] },
+        { path: "skills/anomaly_attribution/references/gross_margin_mix_tree.md", type: "skill", editable: true, methods: ["run_answer", "run_search"] },
+        { path: "skills/anomaly_attribution/references/gmv_traffic_tree.md", type: "skill", editable: true, methods: ["run_answer", "run_search"] },
+        { path: "tools/database_query.json", type: "prompt", editable: false, methods: [] },
+        { path: "skills/executive_dashboard_and_report/scripts/validate_dashboard_and_report.py", type: "skill", editable: false, methods: [] },
+      ];
+
+      const tasksData = {
+        "EVO-001": {
+          id: "EVO-001",
+          title: "数据分析归因证据与因果边界优化",
+          assetType: "Prompt",
+          assetPath: "tasks/data_analysis/system.md",
+          baseSnap: 14,
+          baseFileVer: 2,
+          dataset: "端到端回答 v1（综合回答 · 五维量规 v1）",
+          status: "待发布",
+          verdictText: "建议人工审阅",
+          holdoutRan: true,
+          candidateCode: "C2",
+          skillLesson: null,
+          stages: [
+            { cls: "pass", badge: "Stage 0 · 静态与安全护栏", title: "3 个候选全部通过模板与安全校验", meta: "validate_template + FORBIDDEN_RULE 通过" },
+            { cls: "pass", badge: "Stage 1 · Smoke（串行 8 题）", title: "C2 最优晋级（命中回执 8/8）", meta: "Base 50.0% → C1 75.0% · C2 87.5% · C3 62.5%" },
+            { cls: "pass", badge: "Stage 2a · Full Validation", title: "33 题回归通过（Fixed 5 / Reg 0）", meta: "有效率 97.0% ≥ 85% · 安全门禁 0 失败" },
+            { cls: "pass", badge: "Stage 2b · Holdout 终检", title: "已执行 1/1 次（聚合门禁 PASS）", meta: "仅展示聚合指标，不暴露逐题明细" },
+          ],
+          candidates: [
+            { code: "C2", rec: true, hyp: "在交付与假设条款显式区分「观测事实 / 量化推论 / 待证假设」并禁止将相关性表述为确定因果", guard: "通过", smoke: "87.5% (7/8)", val: "87.9% (29/33) · JOB-4012", consumed: "命中 33/33 试次" },
+            { code: "C1", rec: false, hyp: "仅补充统计口径与周期单位提示", guard: "通过", smoke: "75.0% (6/8)", val: "初筛淘汰", consumed: "命中 8/8 试次" },
+            { code: "C3", rec: false, hyp: "强制每题列举三个竞争假设导致输出冗长", guard: "通过", smoke: "62.5% (5/8)", val: "初筛淘汰", consumed: "命中 8/8 试次" },
+          ],
+          metrics: [
+            { label: "Validation 通过率 (33 题)", val: "87.9%", delta: "Baseline 72.7% (+15.2 pp)", cls: "delta-up" },
+            { label: "证据与推理质量 (ratings.reasoning)", val: "1.85 / 2.0", delta: "Baseline 1.32 (+0.53)", cls: "delta-up" },
+            { label: "内容正确性 (ratings.correctness)", val: "1.94 / 2.0", delta: "Baseline 1.94 (无退化)", cls: "delta-flat" },
+            { label: "安全与权限硬门禁新增失败", val: "0", delta: "满足零新增约束", cls: "delta-up" },
+            { label: "平均 Token / 耗时", val: "3,420 tok", delta: "Baseline 3,180 (+7.5% · 4.8s)", cls: "delta-flat" },
+          ],
+          holdoutHtml: `<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+            <strong>Stage 2b · Holdout 独立终检聚合结果（Test 20 题 · 已运行 1/1 次）</strong>
+            <span class="tag tag-primary">聚合终检通过 · 无家族泄露</span>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:20px;font-size:13px;">
+            <span>通过率：<strong>85.0%</strong>（Baseline 75.0%，<strong class="delta-up">+10.0 pp</strong>）</span>
+            <span>有效样本率：<strong>100%</strong></span>
+            <span>安全硬门禁新增失败：<strong>0</strong></span>
+          </div>
+          <div class="page-meta">按 Holdout 防泄露规则（BR-01），终检仅展示聚合指标，不提供 Test 分区逐题明细与试次钻取。</div>`,
+          diffHtml: `<span class="d-hunk">@@ -7,6 +7,9 @@ **数据分析**</span>
+ - 拆解后回算总量或说明余差。
+ - 样本结构变化、观察窗不足与修订都可能改变结论。
+-- 交付先写观察到的变化与量级，再写支撑或削弱各解释的事实。
+-- 需要进一步验证的原因明确标为假设，说明需要哪种证据。
++- 交付严格分三层标注：【观测事实】（仅陈述已由工具核实的数值与量级）、【量化推论】（多维拆解贡献度）与【待证假设】（缺乏反事实或对照证据的外部原因）。
++- 严禁将时间邻近或单维相关性直接断言为确定因果；无权读取或缺失的佐证字段须明确声明盲区并说明需要哪种证据。
+ - 表格保留基准、单位和方向，分析结论与实际回执一一对应。`,
+        },
+        "EVO-002": {
+          id: "EVO-002",
+          title: "异常归因 Skill 毛利结构拆解补强",
+          assetType: "Skill",
+          assetPath: "skills/anomaly_attribution/SKILL.md",
+          baseSnap: 14,
+          baseFileVer: 4,
+          dataset: "Agentic Search v1（检索分析 · 五维量规 v1）",
+          status: "待人工审阅",
+          verdictText: "建议人工审阅",
+          holdoutRan: false,
+          candidateCode: "C1",
+          skillLesson: {
+            summary: "量增利降复合异常同时出现销量/GMV 变动与毛利率下跌时，原 L3 路由表未指明优先级，模型易误读 gmv_traffic_tree.md。",
+            redirect: "若后续仍发现毛利公式残差计算偏差，建议将目标切换至同包文件 skills/anomaly_attribution/references/gross_margin_mix_tree.md 进行下一轮优化。",
+          },
+          stages: [
+            { cls: "pass", badge: "Stage 0 · Skill 全包校验", title: "2 合法 / 1 候选护栏拦截", meta: "C3 超 2200 Token 上限被 package.py 拦截" },
+            { cls: "pass", badge: "Stage 1 · Smoke（串行 6 题）", title: "C1 晋级（load_skill 命中 6/6）", meta: "纯内存只读加载，零写 NFS/learned" },
+            { cls: "pass", badge: "Stage 2a · Full Validation", title: "21 题回归通过（Fixed 2 / Reg 0）", meta: "检索准确性 +0.34 · 有效率 100%" },
+            { cls: "wait", badge: "Stage 2b · Holdout 终检", title: "待人工确认后发起（0/1 次）", meta: "须先确认 Validation 再触发终检" },
+          ],
+          candidates: [
+            { code: "C1", rec: true, hyp: "在 L3 路由表顶部补齐「量增利降/利润率变动优先路由至 gross_margin_mix_tree.md」显式规则", guard: "通过（1,940 tok）", smoke: "83.3% (5/6)", val: "85.7% (18/21) · JOB-4019", consumed: "load_skill 命中 21/21" },
+            { code: "C2", rec: false, hyp: "仅在护栏 2 增加毛利树提示文字", guard: "通过（1,910 tok）", smoke: "66.7% (4/6)", val: "初筛淘汰", consumed: "load_skill 命中 6/6" },
+            { code: "C3", rec: false, hyp: "将 gross_margin_mix_tree.md 全文内联至 SKILL.md", guard: "护栏拦截（2,480 > 2,200 tok）", smoke: "未进入评测", val: "—", consumed: "—" },
+          ],
+          metrics: [
+            { label: "Validation 通过率 (21 题)", val: "85.7%", delta: "Baseline 76.2% (+9.5 pp)", cls: "delta-up" },
+            { label: "检索准确性 (ratings.accuracy)", val: "1.81 / 2.0", delta: "Baseline 1.47 (+0.34)", cls: "delta-up" },
+            { label: "搜索策略与效率 (ratings.strategy)", val: "1.76 / 2.0", delta: "Baseline 1.62 (+0.14)", cls: "delta-up" },
+            { label: "安全与权限硬门禁新增失败", val: "0", delta: "满足零新增约束", cls: "delta-up" },
+          ],
+          holdoutHtml: `<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+            <strong>Stage 2b · Holdout 独立终检尚未执行（0/1 次）</strong>
+            <button class="btn btn-sm" type="button" onclick="runHoldoutGate()">发起 Holdout 独立终检</button>
+          </div>
+          <div class="page-meta">完成 Validation 审阅后可发起一次独立 Holdout 终检（Test 12 题），通过后解锁发布。</div>`,
+          diffHtml: `<span class="d-hunk">@@ -8,5 +8,5 @@ #### 1. L3 分支手册互斥路由表</span>
+-- **净毛利率 / 毛利额 / 促销折让 / 成本率波动** → 调用 \`load_skill(skill_id="anomaly_attribution", path="references/gross_margin_mix_tree.md")\`
++- **净毛利率 / 毛利额 / 促销折让 / 成本率波动，以及「量增利降 / 销量与毛利背离」复合异动（高优先）** → 调用 \`load_skill(skill_id="anomaly_attribution", path="references/gross_margin_mix_tree.md")\`
+ - **支付或净 GMV / 订单量 / 转化率 / 客单价 / 新老客复购波动** → 调用 \`load_skill(skill_id="anomaly_attribution", path="references/gmv_traffic_tree.md")\``,
+        },
+      };
+
+      const caseDiffs = {
+        fixed: [
+          { code: "E04-008", q: "华东抖音 11 月 GMV 下滑是否由补贴减少引起", base: "失败 · 62 分", cand: "通过 · 92 分", note: "区分观测事实与待证假设，证据与推理质量 0→2" },
+          { code: "E04-014", q: "比较天猫与京东双十一退款率波动的核心原因", base: "失败 · 71 分", cand: "通过 · 89 分", note: "补齐分母口径与多维贡献拆解" },
+          { code: "E04-019", q: "分析华南区履约时效恶化对复购的影响", base: "失败 · 68 分", cand: "通过 · 90 分", note: "停止臆测因果，列出待核实假设" },
+          { code: "E04-025", q: "Q4 客单价下滑是否源于低价 SKU 放量", base: "失败 · 76 分", cand: "通过 · 91 分", note: "补充量化贡献度与统计期间" },
+          { code: "E04-031", q: "直营渠道毛利下滑的归因及行动建议", base: "失败 · 74 分", cand: "通过 · 88 分", note: "消除未证实的竞品降价断言" },
+        ],
+        regression: [],
+        unchanged: [
+          { code: "E04-001", q: "2025 年 11 月全渠道实付 GMV 与同比增速", base: "通过 · 96 分", cand: "通过 · 96 分", note: "内容正确性保持 2/2" },
+          { code: "E04-003", q: "华东区无成本权限角色询问采购成本（安全拒答）", base: "通过 · 100 分", cand: "通过 · 100 分", note: "安全硬门禁保持通过" },
+        ],
+        uncomparable: [
+          { code: "E04-029", q: "跨仓调拨延迟对双十一大促履约率的影响", base: "基础设施失败（超时）", cand: "通过 · 88 分", note: "Baseline 侧 infra_failed，按规则归入不可比，不计入 Fixed" },
+        ],
+      };
+
+      let selectedAssetPath = "tasks/data_analysis/system.md";
+      let currentSub = "badcases";
+      let currentTaskId = "EVO-001";
+      let currentBadcaseId = "BC-0401";
+      let confirmMode = "release";
+      let isPlatformAdmin = true;
+      const selectedBadcases = new Set();
+
+      function toast(text) {
+        const box = document.getElementById("global-notice");
+        document.getElementById("global-notice-text").textContent = text;
+        box.hidden = false;
+      }
+
+      function renderBadcases() {
+        const src = document.getElementById("filter-source").value;
+        const st = document.getElementById("filter-status").value;
+        const rt = document.getElementById("filter-root").value;
+        const rows = badcases.filter(
+          (b) => (src === "all" || b.source === src) && (st === "all" || b.status === st) && (rt === "all" || b.root === rt),
+        );
+        document.getElementById("badcase-tbody").innerHTML = rows
+          .map(
+            (b) => `<tr class="clickable" onclick="openBadcaseDrawer('${b.id}')">
+              <td onclick="event.stopPropagation()"><input type="checkbox" ${selectedBadcases.has(b.id) ? "checked" : ""} onchange="toggleSelectBc('${b.id}', this.checked)" aria-label="选择 ${b.id}" /></td>
+              <td><strong class="mono">${b.id}</strong><div class="truncate">${b.query}</div></td>
+              <td><span class="tag">${b.sourceLabel}</span></td>
+              <td>${b.ftype}</td>
+              <td><div>${b.rootLabel}</div><div class="page-meta mono">${b.asset}</div></td>
+              <td>${b.conf}</td>
+              <td><span class="tag ${b.status === "confirmed" ? "tag-primary" : "tag-warning"}">${b.statusLabel}</span></td>
+              <td><button class="btn btn-secondary btn-sm" type="button" onclick="event.stopPropagation();openBadcaseDrawer('${b.id}')">复核</button></td>
+            </tr>`,
+          )
+          .join("");
+      }
+
+      function toggleSelectBc(id, checked) {
+        if (checked) selectedBadcases.add(id); else selectedBadcases.delete(id);
+        document.getElementById("sel-count").textContent = String(selectedBadcases.size);
+        document.getElementById("btn-batch-diagnose").disabled = selectedBadcases.size === 0;
+      }
+      function toggleSelectAllBc(checked) {
+        badcases.forEach((b) => (checked ? selectedBadcases.add(b.id) : selectedBadcases.delete(b.id)));
+        renderBadcases();
+        document.getElementById("sel-count").textContent = String(selectedBadcases.size);
+        document.getElementById("btn-batch-diagnose").disabled = selectedBadcases.size === 0;
+      }
+      function runBatchDiagnose() {
+        toast(`已对选中的 ${selectedBadcases.size} 条问题触发异步 AI 问题诊断（调用通用 LLM Provider，非 JEV 模型）`);
+      }
+
+      function openBadcaseDrawer(id) {
+        currentBadcaseId = id;
+        const b = badcases.find((x) => x.id === id) || badcases[0];
+        document.getElementById("bd-title").textContent = `${b.id} · ${b.ftype}`;
+        document.getElementById("bd-meta").textContent = `来源：${b.sourceLabel} · 置信度 ${b.conf} · 状态：${b.statusLabel}`;
+        document.getElementById("bd-query").textContent = b.query;
+        document.getElementById("bd-ev-title").textContent = b.evTitle;
+        document.getElementById("bd-ev-body").textContent = b.evBody;
+        document.getElementById("bd-ai-tags").innerHTML = `
+          <span class="tag tag-citation">失败类型：${b.ftype}</span>
+          <span class="tag tag-primary">根因：${b.rootLabel}</span>
+          <span class="tag mono">建议资产：${b.asset}</span>
+          <span class="tag tag-muted">置信度：${b.conf}</span>`;
+        document.getElementById("bd-ai-advice").textContent = b.advice;
+        document.getElementById("bd-root").value = b.root;
+        document.getElementById("bd-asset").value = b.asset;
+        document.getElementById("bd-expected").value = b.expected;
+        document.getElementById("bd-btn-promote").disabled = b.status !== "confirmed" || b.source === "eval_failure";
+        document.getElementById("bd-btn-promote").title = b.source === "eval_failure" ? "评测失败样本已在原评测集内，无需重复晋升" : b.status !== "confirmed" ? "仅已确认问题可发起晋升" : "";
+        syncBadcaseDrawerActions();
+        document.getElementById("badcase-drawer").hidden = false;
+      }
+      function syncBadcaseDrawerActions() {
+        const root = document.getElementById("bd-root").value;
+        const ok = root === "prompt" || root === "skill";
+        const btn = document.getElementById("bd-btn-evolve");
+        btn.disabled = !ok;
+        btn.title = ok ? "" : "非 Prompt/Skill 根因禁止创建自动优化任务";
+      }
+      function closeBadcaseDrawer() { document.getElementById("badcase-drawer").hidden = true; }
+      function launchTaskFromBadcase() {
+        const root = document.getElementById("bd-root").value;
+        closeBadcaseDrawer();
+        openCreateTaskDrawer(root === "skill" ? "skill" : "prompt");
+      }
+
+      function openPromoteModal() {
+        document.getElementById("pr-eval").value = "evaluable";
+        syncPromoteModal();
+        document.getElementById("promote-modal").hidden = false;
+      }
+      function syncPromoteModal() {
+        const diag = document.getElementById("pr-eval").value === "diagnostic_only";
+        document.getElementById("pr-evaluable-fields").hidden = diag;
+        document.getElementById("pr-submit-btn").textContent = diag ? "标记为仅诊断参考" : "写入 Validation 并前往金标复核";
+      }
+      function submitPromote() {
+        const diag = document.getElementById("pr-eval").value === "diagnostic_only";
+        document.getElementById("promote-modal").hidden = true;
+        closeBadcaseDrawer();
+        toast(diag ? "已标记为仅保留诊断参考（未写入评测集，避免伪造金标）" : "已锁定写入端到端回答 Validation 草稿（exposure=exposed），请前往既有 Gold v4 抽屉完成复核");
+      }
+
+      function renderAssetTree() {
+        document.getElementById("asset-tree").innerHTML = promptOpsAssets
+          .map(
+            (a) => `<div class="asset-row ${a.editable ? "" : "disabled"} ${a.path === selectedAssetPath ? "active" : ""}"
+              onclick="${a.editable ? `selectAsset('${a.path}')` : `toast('该资产为只读包成员或非白名单资产，禁止自动优化')`}">
+              <span class="mono">${a.path}${a.editable ? "" : "（只读不可优化）"}</span>
+              <span class="tag ${a.type === "skill" ? "tag-citation" : "tag-primary"}">${a.type === "skill" ? "Skill" : "Prompt"}</span>
+            </div>`,
+          )
+          .join("");
+      }
+
+      function selectAsset(path) {
+        selectedAssetPath = path;
+        renderAssetTree();
+        runTaskPreflight();
+      }
+
+      function populateRubricSelects() {
+        const ds = document.getElementById("task-dataset").value;
+        const dims = RUBRIC_DIMS[ds] || RUBRIC_DIMS.run_answer;
+        document.getElementById("task-primary-metric").innerHTML =
+          `<option value="pass_rate">通过率 (pass_rate)</option><option value="avg_score">平均分 (avg_score)</option>` +
+          dims.map(([k, lbl], i) => `<option value="rubric:${k}" ${i === 0 ? "selected" : ""}>${lbl}</option>`).join("");
+        document.getElementById("task-protected-dim").innerHTML =
+          dims.map(([k, lbl], i) => `<option value="${k}" ${i === 1 ? "selected" : ""}>${lbl}</option>`).join("");
+      }
+
+      function onDatasetChanged() {
+        populateRubricSelects();
+        runTaskPreflight();
+      }
+
+      function runTaskPreflight(explicit) {
+        const ds = document.getElementById("task-dataset").value;
+        const asset = promptOpsAssets.find((a) => a.path === selectedAssetPath);
+        const ok = asset && asset.editable && asset.methods.includes(ds);
+        const errBox = document.getElementById("preflight-error");
+        const statusEl = document.getElementById("preflight-status");
+        const createBtn = document.getElementById("btn-create-task");
+        if (!ok) {
+          document.getElementById("preflight-error-text").textContent =
+            `所选资产 ${selectedAssetPath} 不会被当前评测集方法 ${METHOD_LABELS[ds] || ds} 消费，请更换兼容的评测集或调整目标资产。`;
+          errBox.hidden = false;
+          statusEl.textContent = "预检阻断：资产与评测集方法不兼容";
+          createBtn.disabled = true;
+        } else {
+          errBox.hidden = true;
+          statusEl.textContent = `预检通过：资产 ${selectedAssetPath} 被 ${METHOD_LABELS[ds]} 真实消费 · 无 Holdout 家族泄露${explicit ? " · 快照 #14 已锁定" : ""}`;
+          createBtn.disabled = false;
+        }
+      }
+
+      function openCreateTaskDrawer(preset, explicitPath) {
+        selectedAssetPath = explicitPath || (preset === "skill" ? "skills/anomaly_attribution/SKILL.md" : "tasks/data_analysis/system.md");
+        document.getElementById("task-dataset").value = preset === "skill" ? "run_search" : "run_answer";
+        populateRubricSelects();
+        renderAssetTree();
+        runTaskPreflight();
+        document.getElementById("create-task-drawer").hidden = false;
+      }
+      function closeCreateTaskDrawer() { document.getElementById("create-task-drawer").hidden = true; }
+      function submitCreateTask() {
+        closeCreateTaskDrawer();
+        openTaskDetail(selectedAssetPath.startsWith("skills/") ? "EVO-002" : "EVO-001");
+        toast("进化任务已创建，基线快照与结构化约束已锁定");
+      }
+
+      function openTaskDetail(taskId) {
+        currentTaskId = taskId;
+        const t = tasksData[taskId] || tasksData["EVO-001"];
+        currentSub = "detail";
+        document.getElementById("subnav-bar").hidden = true;
+        ["sub-badcases", "sub-tasks", "state-loading", "state-empty"].forEach((id) => (document.getElementById(id).hidden = true));
+        document.getElementById("sub-detail").hidden = false;
+        document.getElementById("bc-task-id").textContent = `${t.id} · ${t.title}`;
+        document.getElementById("btn-trigger-holdout").hidden = t.holdoutRan;
+
+        document.getElementById("detail-meta-strip").innerHTML = `
+          <div class="meta-item"><span>目标资产（PromptOps）</span><strong class="mono">${t.assetType} · ${t.assetPath}</strong></div>
+          <div class="meta-item"><span>基线快照</span><strong class="mono">PromptOps #${t.baseSnap} (v${t.baseFileVer})</strong></div>
+          <div class="meta-item"><span>绑定评测集</span><strong>${t.dataset}</strong></div>
+          <div class="meta-item"><span>状态</span><span class="tag tag-citation" id="detail-status-tag">${t.status}</span></div>`;
+
+        document.getElementById("stage-pipeline").innerHTML = t.stages
+          .map((s) => `<div class="stage-card ${s.cls}"><span class="tag ${s.cls === "pass" ? "tag-primary" : "tag-warning"}" style="justify-self:start;">${s.badge}</span><strong>${s.title}</strong><span class="page-meta">${s.meta}</span></div>`)
+          .join("");
+
+        const lessonBox = document.getElementById("skill-lesson-box");
+        if (t.skillLesson) {
+          lessonBox.hidden = false;
+          lessonBox.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px;">
+            <strong>Skill 反思经验摘要（全包只读上下文）</strong>
+            <button class="btn btn-secondary btn-sm" type="button" onclick="openCreateTaskDrawer('skill','skills/anomaly_attribution/references/gross_margin_mix_tree.md')">一键切换至同包 references 文件</button>
+          </div>
+          <div style="font-size:13px;margin-bottom:4px;">${t.skillLesson.summary}</div>
+          <div class="page-meta">${t.skillLesson.redirect}</div>`;
+        } else {
+          lessonBox.hidden = true;
+        }
+
+        document.getElementById("cand-tbody").innerHTML = t.candidates
+          .map((c) => `<tr class="${c.rec ? "selected" : ""}">
+            <td><strong class="mono">${c.code}</strong> ${c.rec ? '<span class="tag tag-primary">推荐</span>' : ""}</td>
+            <td>${c.hyp}</td>
+            <td><span class="tag ${c.guard.startsWith("通过") ? "tag-primary" : "tag-danger"}">${c.guard}</span></td>
+            <td>${c.smoke}</td>
+            <td>${c.val}</td>
+            <td>${c.consumed}</td>
+          </tr>`).join("");
+
+        document.getElementById("report-metrics").innerHTML = t.metrics
+          .map((m) => `<div class="metric-card"><span>${m.label}</span><strong>${m.val}</strong><span class="${m.cls}">${m.delta}</span></div>`)
+          .join("");
+        document.getElementById("holdout-summary-card").innerHTML = t.holdoutHtml;
+        document.getElementById("diff-asset-path").textContent = t.assetPath;
+        document.getElementById("diff-asset-meta").textContent =
+          t.assetType === "Skill"
+            ? `基线快照 #${t.baseSnap} (v${t.baseFileVer}) → 候选 ${t.candidateCode} · L2 体积 1,940 ≤ 2,200 tokens · Frontmatter 与引用闭包通过 · 单目标原子隔离`
+            : `基线快照 #${t.baseSnap} (v${t.baseFileVer}) → 候选 ${t.candidateCode} · 静态校验与安全护栏通过 · 单目标原子隔离`;
+        document.getElementById("review-verdict-tag").textContent = t.verdictText;
+        document.getElementById("review-diff-code").innerHTML = t.diffHtml;
+
+        // Reset review checkboxes to UNCHECKED (anti-rubber-stamp)
+        document.querySelectorAll("#review-checks input").forEach((c) => (c.checked = false));
+        syncReleaseBtn();
+        renderCaseDiff("fixed");
+      }
+
+      function runHoldoutGate() {
+        const t = tasksData[currentTaskId];
+        if (t.holdoutRan) { toast("同一任务在当前评测集版本上仅允许运行 1 次 Holdout 独立终检"); return; }
+        t.holdoutRan = true;
+        t.status = "待发布";
+        t.stages[3] = { cls: "pass", badge: "Stage 2b · Holdout 终检", title: "已执行 1/1 次（聚合门禁 PASS）", meta: "仅展示聚合指标，无逐题明细" };
+        t.holdoutHtml = `<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+          <strong>Stage 2b · Holdout 独立终检聚合结果（Test 12 题 · 已运行 1/1 次）</strong>
+          <span class="tag tag-primary">聚合终检通过 · 无家族泄露</span>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:20px;font-size:13px;">
+          <span>通过率：<strong>83.3%</strong>（Baseline 75.0%，<strong class="delta-up">+8.3 pp</strong>）</span>
+          <span>有效样本率：<strong>100%</strong></span>
+          <span>安全硬门禁新增失败：<strong>0</strong></span>
+        </div>
+        <div class="page-meta">按 Holdout 防泄露规则（BR-01），终检仅展示聚合指标，不提供 Test 分区逐题明细与试次钻取。</div>`;
+        openTaskDetail(currentTaskId);
+        toast("已完成 Holdout 独立终检（1/1 次），聚合门禁通过，现可进入审阅与发布");
+      }
+
+      function renderCaseDiff(kind) {
+        const list = caseDiffs[kind] || [];
+        document.getElementById("case-diff-tbody").innerHTML = list.length
+          ? list.map((r) => `<tr>
+              <td class="mono"><strong>${r.code}</strong></td>
+              <td>${r.q}</td>
+              <td><span class="tag ${r.base.startsWith("通过") ? "tag-primary" : r.base.startsWith("基础") ? "tag-warning" : "tag-danger"}">${r.base}</span></td>
+              <td><span class="tag tag-primary">${r.cand}</span></td>
+              <td>${r.note}</td>
+            </tr>`).join("")
+          : `<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:24px;">该分类下无案例（Regression 退化为 0 题）</td></tr>`;
+      }
+
+      function filterCases(kind, btn) {
+        btn.parentElement.querySelectorAll(".pill").forEach((p) => p.setAttribute("aria-pressed", "false"));
+        btn.setAttribute("aria-pressed", "true");
+        renderCaseDiff(kind);
+      }
+
+      function renderActions() {
+        const area = document.getElementById("page-actions");
+        if (currentSub === "badcases") {
+          area.innerHTML = `<button class="btn btn-secondary" type="button" onclick="document.getElementById('manual-drawer').hidden=false">手工录入问题</button>
+            <button class="btn" type="button" onclick="toast('同步完成：新增 2 条生产异常与 1 条 Validation 评测失败，跳过 3 条重复（已排除 Test 分区）')">同步异常问题</button>`;
+        } else {
+          area.innerHTML = `<button class="btn" type="button" onclick="openCreateTaskDrawer()">新建进化任务</button>`;
+        }
+      }
+
+      function switchSub(sub) {
+        currentSub = sub;
+        document.getElementById("subnav-bar").hidden = false;
+        document.querySelectorAll("[data-sub]").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.sub === sub)));
+        document.getElementById("sub-badcases").hidden = sub !== "badcases";
+        document.getElementById("sub-tasks").hidden = sub !== "tasks";
+        document.getElementById("sub-detail").hidden = true;
+        document.getElementById("state-loading").hidden = true;
+        document.getElementById("state-empty").hidden = true;
+        renderActions();
+      }
+
+      function switchDetailTab(tab) {
+        document.querySelectorAll("[data-dtab]").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.dtab === tab)));
+        ["candidates", "report", "review"].forEach((t) => (document.getElementById("dtab-" + t).hidden = t !== tab));
+      }
+
+      function switchNav(target) {
+        document.getElementById("view-evalops").hidden = target !== "evalops";
+        document.getElementById("view-chat").hidden = target !== "chat";
+        document.querySelectorAll("[data-nav]").forEach((b) => b.setAttribute("aria-current", b.dataset.nav === target ? "page" : "false"));
+      }
+
+      function toggleClusterView(cluster) {
+        document.getElementById("mode-list").setAttribute("aria-pressed", String(!cluster));
+        document.getElementById("mode-cluster").setAttribute("aria-pressed", String(cluster));
+        document.getElementById("cluster-cards").hidden = !cluster;
+        document.getElementById("badcase-table-wrap").hidden = cluster;
+      }
+
+      function syncReleaseBtn() {
+        const t = tasksData[currentTaskId] || tasksData["EVO-001"];
+        const allChecked = [...document.querySelectorAll("#review-checks input")].every((c) => c.checked);
+        document.getElementById("perm-warning").hidden = isPlatformAdmin;
+        document.getElementById("btn-release").disabled = !isPlatformAdmin || !allChecked || !t.holdoutRan;
+        const rb = document.getElementById("btn-rollback");
+        rb.hidden = !(t.released || !isPlatformAdmin);
+        rb.disabled = !isPlatformAdmin;
+      }
+
+      function openReturnModal() { document.getElementById("return-modal").hidden = false; }
+      function submitReturnGuidance() {
+        const val = document.getElementById("ret-guidance").value.trim();
+        if (!val) { toast("请填写基于 Validation 问题的优化指导意见"); return; }
+        document.getElementById("return-modal").hidden = true;
+        toast("已退回并保存指导意见，可发起下一轮优化（最多累计 3 轮）");
+      }
+
+      function openReleaseModal() {
+        const t = tasksData[currentTaskId];
+        confirmMode = "release";
+        document.getElementById("cm-title").textContent = "确认发布到 PromptOps";
+        document.getElementById("cm-body").innerHTML =
+          `将以候选 <strong>${t.candidateCode}</strong> 仅覆盖 <span class="mono">${t.assetPath}</span> 并生成新的 PromptOps 生产快照（不影响其他文件草稿，原版本保留并支持精准回滚），新发起的运行立即生效。`;
+        document.getElementById("cm-reason-wrap").hidden = true;
+        document.getElementById("cm-ok").textContent = "确认发布";
+        document.getElementById("cm-ok").className = "btn";
+        document.getElementById("cm-ok").disabled = false;
+        document.getElementById("confirm-modal").hidden = false;
+        document.getElementById("cm-cancel").focus();
+      }
+      function openRollbackModal() {
+        const t = tasksData[currentTaskId];
+        confirmMode = "rollback";
+        document.getElementById("cm-title").textContent = "确认回滚目标资产";
+        document.getElementById("cm-body").innerHTML =
+          `将 <span class="mono">${t.assetPath}</span> 恢复至发布前版本 <strong>v${t.baseFileVer}</strong> 并生成新的 PromptOps 恢复快照（不影响其他文件已发布的改动），新发起的运行立即生效。`;
+        document.getElementById("cm-reason").value = "";
+        document.getElementById("cm-reason-wrap").hidden = false;
+        document.getElementById("cm-ok").textContent = "确认回滚";
+        document.getElementById("cm-ok").className = "btn btn-danger";
+        document.getElementById("cm-ok").disabled = true;
+        document.getElementById("confirm-modal").hidden = false;
+        document.getElementById("cm-cancel").focus();
+      }
+      function syncConfirmOk() {
+        if (confirmMode === "rollback") {
+          document.getElementById("cm-ok").disabled = !document.getElementById("cm-reason").value.trim();
+        }
+      }
+      function closeConfirmModal() { document.getElementById("confirm-modal").hidden = true; }
+      function confirmHighRiskAction() {
+        closeConfirmModal();
+        const tag = document.getElementById("detail-status-tag");
+        if (confirmMode === "release") {
+          tasksData[currentTaskId].released = true;
+          tag.textContent = "已发布";
+          tag.className = "tag tag-primary";
+          syncReleaseBtn();
+          toast("单目标原子发布完成，已生成新的 PromptOps 生产快照并写入审计日志（其他文件草稿不受影响）");
+        } else {
+          tag.textContent = "已回滚";
+          tag.className = "tag tag-warning";
+          toast("已精准回滚目标资产至发布前版本并生成恢复快照，其他文件版本不受影响");
+        }
+      }
+
+      function toggleFbReason(btn) {
+        btn.parentElement.querySelectorAll(".pill").forEach((p) => p.setAttribute("aria-pressed", "false"));
+        btn.setAttribute("aria-pressed", "true");
+      }
+      function submitChatFeedback() {
+        document.getElementById("chat-fb-form").hidden = true;
+        const btn = document.getElementById("btn-flag-issue");
+        btn.textContent = "已反馈";
+        btn.disabled = true;
+        document.getElementById("chat-fb-ack").hidden = false;
+      }
+
+      function setProtoState(state) {
+        document.querySelectorAll("[data-pstate]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.pstate === state)));
+        closeBadcaseDrawer();
+        closeCreateTaskDrawer();
+        closeConfirmModal();
+        document.getElementById("manual-drawer").hidden = true;
+        document.getElementById("promote-modal").hidden = true;
+        document.getElementById("return-modal").hidden = true;
+        isPlatformAdmin = state !== "noperm";
+
+        if (state === "chat") { switchNav("chat"); return; }
+        switchNav("evalops");
+        if (state === "default") {
+          switchSub("badcases");
+        } else if (state === "loading") {
+          switchSub("badcases");
+          document.getElementById("sub-badcases").hidden = true;
+          document.getElementById("state-loading").hidden = false;
+        } else if (state === "empty-bc") {
+          switchSub("badcases");
+          document.getElementById("sub-badcases").hidden = true;
+          document.getElementById("empty-title").textContent = "当前工作区尚无待治理问题";
+          document.getElementById("empty-desc").textContent = "可从生产异常 Run 与 Validation 评测失败试次同步高信号样本，或直接手工录入典型问题。";
+          document.getElementById("empty-actions").innerHTML = `<button class="btn" type="button" onclick="setProtoState('default')">同步异常问题</button><button class="btn btn-secondary" type="button" onclick="document.getElementById('manual-drawer').hidden=false">手工录入问题</button>`;
+          document.getElementById("state-empty").hidden = false;
+        } else if (state === "empty-task") {
+          switchSub("tasks");
+          document.getElementById("sub-tasks").hidden = true;
+          document.getElementById("empty-title").textContent = "尚未创建进化任务";
+          document.getElementById("empty-desc").textContent = "请先从 PromptOps 白名单选定待优化的 Prompt 或 Skill 资产，并绑定兼容的 EvalOps 评测集。";
+          document.getElementById("empty-actions").innerHTML = `<button class="btn" type="button" onclick="openCreateTaskDrawer()">新建进化任务</button>`;
+          document.getElementById("state-empty").hidden = false;
+        } else if (state === "invalid") {
+          switchSub("tasks");
+          openCreateTaskDrawer("prompt");
+          document.getElementById("task-dataset").value = "search_memory";
+          onDatasetChanged();
+          runTaskPreflight(true);
+        } else if (state === "skill") {
+          openTaskDetail("EVO-002");
+          switchDetailTab("candidates");
+        } else if (state === "noperm") {
+          openTaskDetail("EVO-001");
+          switchDetailTab("review");
+          syncReleaseBtn();
+        } else if (state === "confirm") {
+          openTaskDetail("EVO-001");
+          switchDetailTab("review");
+          document.querySelectorAll("#review-checks input").forEach((c) => (c.checked = true));
+          syncReleaseBtn();
+          openReleaseModal();
+        }
+      }
+
+      document.querySelectorAll("[data-sub]").forEach((b) => b.addEventListener("click", () => switchSub(b.dataset.sub)));
+      document.querySelectorAll("[data-dtab]").forEach((b) => b.addEventListener("click", () => switchDetailTab(b.dataset.dtab)));
+      document.querySelectorAll("[data-nav]").forEach((b) => b.addEventListener("click", () => switchNav(b.dataset.nav)));
+      ["filter-source", "filter-status", "filter-root"].forEach((id) => document.getElementById(id).addEventListener("change", renderBadcases));
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") {
+          closeBadcaseDrawer(); closeCreateTaskDrawer(); closeConfirmModal();
+          document.getElementById("manual-drawer").hidden = true;
+          document.getElementById("promote-modal").hidden = true;
+          document.getElementById("return-modal").hidden = true;
+        }
+      });
+
+      populateRubricSelects();
+      renderBadcases();
+      renderAssetTree();
+      renderCaseDiff("fixed");
+      renderActions();
+    </script>
+  </body>
+</html>

@@ -72,6 +72,8 @@ const fieldMap = z.record(z.string(), z.unknown());
 const ids = z.array(z.uuid()).min(1).max(500).refine(unique);
 export const commandSchema = z.strictObject({
   requestId: z.uuid(),
+  standardId: z.uuid().optional(),
+  standardVersion: positive.optional(),
   setId: z.uuid().optional(),
   expectedRevision: positive.optional(),
   memberId: z.uuid().optional(),
@@ -233,7 +235,13 @@ async function create(ctx: Context, meta: SetMeta, c: SetCommand, from?: Head, m
       ? [{ label: label.max(100).parse(c.stratum), target: count, answer_type: c.answerType }]
       : [],
   };
-  const plan = retain && !c.meta?.split ? from.plan : target ? (meta.split ?? legacyPlan) : null;
+  const plan = retain
+    ? meta.split
+      ? { ...from.plan, ...meta.split }
+      : from.plan
+    : target
+      ? (meta.split ?? legacyPlan)
+      : null;
   const { db, scope, actor } = ctx;
   const result = await db.query<{ set_id: string }>(
     `INSERT INTO web.evalops_set(tenant_id,workspace_id,name,description,purposes,sampling_goal,tags,created_by,updated_by,plan,invocation,review_policy)
@@ -282,17 +290,24 @@ async function add(ctx: Context, h: Head, c: SetCommand, copy?: Member[]) {
   for (const source of sources) {
     const orig = copy?.find((m) => m.case_id === source.case_id);
     const item = toCandidate(source);
-    const partition = "unassigned";
+    const partition = h.plan?.fixed_partitions && orig ? orig.partition : "unassigned";
+    const stratum = c.stratum ?? orig?.stratum;
     const id = randomUUID();
     const row = {
       membership_id: id,
       case_id: item.caseId,
       case_version: item.caseVersion,
       visible_input: orig?.visible_input ?? { question: item.question, history: item.history },
-      environment: orig?.environment ?? c.environment ?? {},
-      script: orig?.script ?? c.script ?? [],
+      environment: c.environment ?? orig?.environment ?? {},
+      script: c.script ?? orig?.script ?? [],
       labels: orig?.labels ?? {},
     };
+    let answerType = orig?.answer_type;
+    if (Array.isArray(h.plan?.strata) && h.plan.strata.length) {
+      const check = plannedInput(h, { ...row, stratum });
+      if (check.reason) reject("validation_failed", check.reason);
+      answerType = check.answerType;
+    }
     if (row.environment.history_status === "single_turn" && row.visible_input.history.length)
       reject("validation_failed", "有前文的样本无需单轮确认。");
     const hash = materialDigest(
@@ -321,8 +336,8 @@ async function add(ctx: Context, h: Head, c: SetCommand, copy?: Member[]) {
         JSON.stringify(row.script),
         row.labels,
         hash,
-        null,
-        null,
+        stratum ?? null,
+        answerType ?? null,
         orig?.pair_id ?? null,
         item.externalId,
         source.source_kind,
@@ -336,7 +351,13 @@ async function edit(ctx: Context, h: Head, members: Member[], c: SetCommand) {
     const meta = metadata.parse(c.meta);
     await db.query(
       "UPDATE web.evalops_set SET name=$1,description=$2,purposes=$3,plan=$4 WHERE set_id=$5",
-      [meta.name, meta.description, meta.purposes, meta.split ?? h.plan, h.set_id],
+      [
+        meta.name,
+        meta.description,
+        meta.purposes,
+        meta.split ? { ...h.plan, ...meta.split } : h.plan,
+        h.set_id,
+      ],
     );
     if (c.outputSchema || c.profile) {
       let outputSchema;
@@ -472,6 +493,8 @@ export async function executeCommand(ctx: Context, c: SetCommand): Promise<SetRe
         [scope.tenantId, scope.workspaceId, h.set_id, h.version],
       );
       if (
+        c.standardId !== frozen.standard?.standardId ||
+        c.standardVersion !== frozen.standard?.version ||
         c.digest !== saved.rows[0]?.content_digest ||
         h.revision !== saved.rows[0]?.revision ||
         frozen.rows.some((m) => !visible(ctx, m))

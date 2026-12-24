@@ -45,10 +45,12 @@ def compatible_policy(version, digest, *, registry=False):
     )
 
 
-def pin(tx, context, store):
+def pin(tx, context, store, *, generation_override: int | None = None):
     from compass_agent.promptops.reader import PromptReader
 
-    generation = PromptReader.pin_current(tx)
+    generation = (
+        generation_override if generation_override is not None else PromptReader.pin_current(tx)
+    )
     info = PromptReader.describe(tx, generation)
     from compass_agent.semantic.client import enabled
 

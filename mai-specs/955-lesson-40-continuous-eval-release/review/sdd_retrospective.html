@@ -1,0 +1,1214 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>第 40 课 · 持续评测与受控自进化（Evolution Pipeline MVP） · SDD 全链路踩坑与调优复盘</title>
+    <style>
+      :root {
+        --bg: #f8f9f6;
+        --surface: #ffffff;
+        --surface-soft: #f2f5f0;
+        --surface-warm: #fffaf5;
+        --surface-green: #f3faf5;
+        --border: #e5eae2;
+        --border-strong: #cdd6c9;
+        --ink: #16211c;
+        --ink-secondary: #485951;
+        --ink-muted: #75877e;
+        --accent: #14532d;
+        --accent-mid: #166534;
+        --accent-soft: #dcfce7;
+        --warn: #9a3412;
+        --warn-mid: #c2410c;
+        --warn-soft: #ffedd5;
+        --danger: #b91c1c;
+        --danger-soft: #fee2e2;
+        --blue: #1e40af;
+        --blue-soft: #dbeafe;
+        --purple: #5b21b6;
+        --purple-soft: #ede9fe;
+        --amber-hl: #fef08a;
+        --green-hl: #bbf7d0;
+        --radius: 16px;
+        --radius-sm: 10px;
+        --font-sans:
+          -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei",
+          "Segoe UI", sans-serif;
+        --font-serif: "Songti SC", "Noto Serif SC", Georgia, serif;
+        --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      html {
+        scroll-behavior: smooth;
+      }
+      body {
+        font-family: var(--font-sans);
+        background: var(--bg);
+        color: var(--ink);
+        line-height: 1.82;
+        font-size: 15.5px;
+        letter-spacing: 0.01em;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      /* Inline Editorial Highlights & Wavy Underlines */
+      .hl-green {
+        background: linear-gradient(180deg, transparent 52%, rgba(187, 247, 208, 0.85) 52%);
+        padding: 0 3px;
+        font-weight: 600;
+        color: var(--ink);
+        border-radius: 2px;
+      }
+      .hl-amber {
+        background: linear-gradient(180deg, transparent 48%, rgba(254, 240, 138, 0.9) 48%);
+        padding: 0 3px;
+        font-weight: 600;
+        color: var(--ink);
+        border-radius: 2px;
+      }
+      .hl-pill {
+        display: inline-block;
+        background: var(--accent-soft);
+        color: var(--accent);
+        font-weight: 700;
+        font-size: 0.92em;
+        padding: 1px 8px;
+        border-radius: 6px;
+        margin: 0 2px;
+        font-variant-numeric: tabular-nums;
+      }
+      .hl-pill-warn {
+        display: inline-block;
+        background: var(--danger-soft);
+        color: var(--danger);
+        font-weight: 700;
+        font-size: 0.92em;
+        padding: 1px 8px;
+        border-radius: 6px;
+        margin: 0 2px;
+        font-variant-numeric: tabular-nums;
+      }
+      .wavy-warn {
+        text-decoration: underline wavy #dc2626;
+        text-decoration-thickness: 1.6px;
+        text-underline-offset: 4px;
+        font-weight: 600;
+        color: #7f1d1d;
+      }
+      .wavy-accent {
+        text-decoration: underline wavy #15803d;
+        text-decoration-thickness: 1.6px;
+        text-underline-offset: 4px;
+        font-weight: 600;
+        color: var(--accent);
+      }
+      code {
+        font-family: var(--font-mono);
+        font-size: 0.84em;
+        background: rgba(22, 33, 28, 0.055);
+        color: #1f3328;
+        padding: 2px 6px;
+        border-radius: 5px;
+      }
+
+      /* Sticky Topbar (auto-hidden inside Home /resources iframe) */
+      .topbar {
+        position: sticky;
+        top: 0;
+        z-index: 100;
+        background: rgba(248, 249, 246, 0.9);
+        backdrop-filter: blur(12px);
+        border-bottom: 1px solid var(--border);
+      }
+      .topbar-inner {
+        max-width: 980px;
+        margin: 0 auto;
+        padding: 12px 24px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+        flex-wrap: wrap;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-weight: 700;
+        font-size: 14px;
+        color: var(--ink);
+        text-decoration: none;
+      }
+      .brand-mark {
+        width: 26px;
+        height: 26px;
+        border-radius: 7px;
+        background: var(--accent);
+        color: #fff;
+        display: grid;
+        place-items: center;
+        font-size: 12.5px;
+        font-weight: 800;
+      }
+      .nav-pills {
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
+      }
+      .nav-pill {
+        padding: 5px 12px;
+        border-radius: 999px;
+        font-size: 13px;
+        font-weight: 500;
+        color: var(--ink-secondary);
+        text-decoration: none;
+        border: 1px solid transparent;
+        transition: all 0.15s;
+      }
+      .nav-pill:hover {
+        background: var(--surface);
+        border-color: var(--border);
+        color: var(--ink);
+      }
+      .nav-pill.active {
+        background: var(--accent);
+        color: #fff;
+      }
+
+      /* Optimal Editorial Container */
+      .container {
+        max-width: 980px;
+        margin: 0 auto;
+        padding: 40px 28px 96px;
+      }
+
+      /* Badges */
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 3px 10px;
+        border-radius: 999px;
+        font-size: 12px;
+        font-weight: 600;
+        line-height: 1.4;
+        white-space: nowrap;
+      }
+      .badge-green {
+        background: var(--accent-soft);
+        color: var(--accent);
+      }
+      .badge-warn {
+        background: var(--warn-soft);
+        color: var(--warn);
+      }
+      .badge-blue {
+        background: var(--blue-soft);
+        color: var(--blue);
+      }
+      .badge-purple {
+        background: var(--purple-soft);
+        color: var(--purple);
+      }
+      .badge-gray {
+        background: var(--surface-soft);
+        color: var(--ink-secondary);
+      }
+      .badge-p0 {
+        background: var(--danger-soft);
+        color: var(--danger);
+      }
+      .badge-p1 {
+        background: var(--warn-soft);
+        color: var(--warn);
+      }
+
+      /* Hero */
+      .hero {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 20px;
+        padding: 42px 44px;
+        margin-bottom: 48px;
+      }
+      .hero-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+        margin-bottom: 18px;
+      }
+      .hero-kicker {
+        font-size: 12.5px;
+        font-weight: 700;
+        color: var(--accent-mid);
+        letter-spacing: 0.04em;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .hero h1 {
+        font-family: var(--font-serif);
+        font-size: 32px;
+        line-height: 1.32;
+        font-weight: 700;
+        letter-spacing: -0.01em;
+        margin-bottom: 16px;
+        color: var(--ink);
+      }
+      .hero-tldr {
+        font-size: 16px;
+        color: var(--ink-secondary);
+        line-height: 1.85;
+        margin-bottom: 30px;
+        max-width: 780px;
+      }
+      .kpi-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 16px;
+        padding-top: 26px;
+        border-top: 1px solid var(--border);
+      }
+      .kpi-card {
+        padding: 4px 0;
+      }
+      .kpi-num {
+        font-size: 24px;
+        font-weight: 800;
+        color: var(--ink);
+        font-variant-numeric: tabular-nums;
+        line-height: 1.25;
+        margin-bottom: 6px;
+      }
+      .kpi-label {
+        font-size: 12.8px;
+        color: var(--ink-muted);
+        line-height: 1.5;
+      }
+
+      /* Chapter Section Header */
+      .chapter {
+        margin-bottom: 52px;
+        scroll-margin-top: 72px;
+      }
+      .chapter-head {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 14px;
+        flex-wrap: wrap;
+        margin-bottom: 20px;
+        padding-bottom: 12px;
+        border-bottom: 1px solid var(--border);
+      }
+      .chapter-title-wrap {
+        display: flex;
+        align-items: baseline;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+      .chapter-num {
+        font-family: var(--font-mono);
+        font-size: 13px;
+        font-weight: 700;
+        color: var(--accent-mid);
+        letter-spacing: 0.06em;
+      }
+      .chapter-title {
+        font-family: var(--font-serif);
+        font-size: 22px;
+        font-weight: 700;
+        color: var(--ink);
+      }
+
+      /* Visual Canvas Card */
+      .canvas-card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 28px 30px;
+      }
+      .svg-wrap {
+        width: 100%;
+        overflow-x: auto;
+      }
+      .svg-wrap svg {
+        display: block;
+        margin: 0 auto;
+        max-width: 100%;
+        height: auto;
+      }
+
+      /* Stage Tabs */
+      .stage-tabs {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+        margin-bottom: 24px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 10px 14px;
+      }
+      .tab-list {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      .tab-btn {
+        padding: 8px 16px;
+        border-radius: 9px;
+        border: 1px solid transparent;
+        background: transparent;
+        color: var(--ink-secondary);
+        font-size: 13.8px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.16s ease;
+      }
+      .tab-btn:hover {
+        background: var(--surface-soft);
+        color: var(--ink);
+      }
+      .tab-btn.active {
+        background: var(--accent);
+        color: #fff;
+      }
+      .tab-btn.expand-all {
+        border-color: var(--border);
+        font-size: 13px;
+        padding: 7px 13px;
+      }
+      .tab-btn.expand-all.active {
+        background: var(--ink);
+        border-color: var(--ink);
+        color: #fff;
+      }
+
+      /* Stage Panel */
+      .stage-panel {
+        display: none;
+        margin-bottom: 32px;
+      }
+      .stage-panel.active {
+        display: block;
+      }
+      .stage-meta-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+        margin-bottom: 18px;
+      }
+      .stage-subtitle {
+        font-size: 16.5px;
+        font-weight: 700;
+        color: var(--ink);
+      }
+
+      /* Two-Column Spacious Contrast */
+      .contrast-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 22px;
+      }
+      .contrast-col {
+        border-radius: var(--radius);
+        padding: 26px 26px 28px;
+        border: 1px solid var(--border);
+      }
+      .contrast-col.pitfall {
+        background: var(--surface-warm);
+        border-color: #f2dcc6;
+      }
+      .contrast-col.tuning {
+        background: var(--surface-green);
+        border-color: #cde8d5;
+      }
+      .col-header {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 13.5px;
+        font-weight: 800;
+        letter-spacing: 0.03em;
+        margin-bottom: 20px;
+        padding-bottom: 10px;
+        border-bottom: 1px dashed rgba(22, 33, 28, 0.12);
+      }
+      .pitfall .col-header {
+        color: var(--warn);
+      }
+      .tuning .col-header {
+        color: var(--accent);
+      }
+
+      /* Short-Phrase Mini Cards */
+      .point-stack {
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+      }
+      .point-card {
+        background: var(--surface);
+        border: 1px solid rgba(22, 33, 28, 0.07);
+        border-radius: 12px;
+        padding: 18px 20px;
+      }
+      .point-title {
+        font-size: 15px;
+        font-weight: 700;
+        color: var(--ink);
+        margin-bottom: 10px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+        line-height: 1.45;
+      }
+      .short-bullets {
+        list-style: none;
+        display: flex;
+        flex-direction: column;
+        gap: 7px;
+      }
+      .short-bullets li {
+        position: relative;
+        padding-left: 16px;
+        font-size: 14px;
+        line-height: 1.7;
+        color: var(--ink-secondary);
+      }
+      .short-bullets li::before {
+        content: "";
+        position: absolute;
+        left: 2px;
+        top: 10px;
+        width: 5px;
+        height: 5px;
+        border-radius: 50%;
+      }
+      .pitfall .short-bullets li::before {
+        background: var(--warn-mid);
+      }
+      .tuning .short-bullets li::before {
+        background: var(--accent-mid);
+      }
+
+      .stage-next-row {
+        display: flex;
+        justify-content: flex-end;
+        margin-top: 18px;
+      }
+      .next-stage-btn {
+        background: var(--surface);
+        border: 1px solid var(--border-strong);
+        color: var(--ink);
+        font-size: 13.5px;
+        font-weight: 600;
+        padding: 8px 16px;
+        border-radius: 999px;
+        cursor: pointer;
+        transition: all 0.15s;
+      }
+      .next-stage-btn:hover {
+        border-color: var(--accent);
+        color: var(--accent);
+      }
+
+      /* Visual Before -> After Diff List (replaces dense table) */
+      .diff-list {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+      .diff-row {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 20px 24px;
+        display: grid;
+        grid-template-columns: 150px 1fr 34px 1fr;
+        align-items: center;
+        gap: 16px;
+      }
+      .diff-key {
+        font-weight: 700;
+        font-size: 14.5px;
+        color: var(--ink);
+      }
+      .diff-before {
+        background: var(--surface-warm);
+        border: 1px solid #f4dec8;
+        border-radius: 10px;
+        padding: 12px 15px;
+        font-size: 13.8px;
+        line-height: 1.65;
+        color: #7c2d12;
+      }
+      .diff-arrow {
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        background: var(--accent-soft);
+        color: var(--accent);
+        display: grid;
+        place-items: center;
+        font-weight: 800;
+        font-size: 15px;
+        justify-self: center;
+      }
+      .diff-after {
+        background: var(--surface-green);
+        border: 1px solid #cde8d5;
+        border-radius: 10px;
+        padding: 12px 15px;
+        font-size: 13.8px;
+        line-height: 1.65;
+        color: var(--accent);
+        font-weight: 500;
+      }
+
+      /* Editorial Quotes */
+      .quotes-stack {
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+      }
+      .quote-card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-left: 4px solid var(--accent);
+        border-radius: 14px;
+        padding: 24px 28px;
+      }
+      .quote-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        margin-bottom: 12px;
+        flex-wrap: wrap;
+      }
+      .quote-src {
+        font-size: 12.5px;
+        font-weight: 700;
+        color: var(--accent-mid);
+        letter-spacing: 0.02em;
+      }
+      .quote-text {
+        font-family: var(--font-serif);
+        font-size: 16.5px;
+        line-height: 1.8;
+        color: var(--ink);
+        margin-bottom: 14px;
+      }
+      .quote-impact {
+        display: inline-block;
+        font-size: 13.5px;
+        color: var(--ink-secondary);
+        background: var(--surface-soft);
+        padding: 6px 12px;
+        border-radius: 8px;
+      }
+      .quote-impact strong {
+        color: var(--accent);
+      }
+
+      /* Evidence Grid */
+      .evidence-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 14px;
+      }
+      .ev-card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 18px 20px;
+      }
+      .ev-label {
+        font-size: 12.5px;
+        font-weight: 700;
+        color: var(--ink-muted);
+        margin-bottom: 6px;
+      }
+      .ev-val {
+        font-size: 14.5px;
+        color: var(--ink);
+        line-height: 1.65;
+        font-variant-numeric: tabular-nums;
+      }
+
+      /* Pager */
+      .pager {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        margin-top: 40px;
+        padding-top: 24px;
+        border-top: 1px solid var(--border);
+        flex-wrap: wrap;
+      }
+      .pager a {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 10px 18px;
+        border-radius: 10px;
+        border: 1px solid var(--border);
+        background: var(--surface);
+        color: var(--ink);
+        text-decoration: none;
+        font-size: 13.8px;
+        font-weight: 600;
+        transition: all 0.15s;
+      }
+      .pager a:hover {
+        border-color: var(--accent-mid);
+        color: var(--accent);
+      }
+
+      @media (max-width: 860px) {
+        .hero {
+          padding: 28px 24px;
+        }
+        .kpi-grid {
+          grid-template-columns: repeat(2, 1fr);
+        }
+        .contrast-grid {
+          grid-template-columns: 1fr;
+        }
+        .diff-row {
+          grid-template-columns: 1fr;
+          gap: 10px;
+        }
+        .diff-arrow {
+          transform: rotate(90deg);
+        }
+        .evidence-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+      @media print {
+        .topbar,
+        .stage-tabs,
+        .stage-next-row,
+        .pager {
+          display: none !important;
+        }
+        .stage-panel {
+          display: block !important;
+          break-inside: avoid;
+        }
+        body {
+          background: #fff;
+        }
+      }
+
+      html {
+        scroll-padding-top: 90px;
+      }
+      .tab-btn,
+      .next-stage-btn,
+      .nav-pill {
+        min-height: 44px;
+      }
+      .nav-pill {
+        display: flex;
+        align-items: center;
+      }
+      .svg-wrap svg {
+        min-width: 750px;
+      }
+      .case-note {
+        margin-top: 16px;
+        color: var(--ink-secondary);
+      }
+      button:focus-visible,
+      a:focus-visible,
+      .svg-wrap:focus-visible {
+        outline: 3px solid #39765b;
+        outline-offset: 3px;
+      }
+      .stage-tabs,
+      .tab-list {
+        flex-wrap: wrap;
+      }
+      .hero h1 {
+        text-wrap: balance;
+      }
+      @media (max-width: 680px) {
+        .container {
+          padding: 24px 18px 50px;
+        }
+        .topbar-inner {
+          padding: 8px 18px;
+        }
+        .nav-pills {
+          display: none;
+        }
+        .hero {
+          padding: 22px 18px;
+          margin-bottom: 32px;
+        }
+        .hero h1 {
+          font-size: 26px;
+        }
+        .kpi-num {
+          font-size: 21px;
+        }
+        .chapter-title {
+          font-size: 20px;
+        }
+        .canvas-card {
+          padding: 12px;
+        }
+        .stage-tabs {
+          display: block;
+        }
+        .tab-list {
+          display: grid;
+          grid-template-columns: 1fr;
+        }
+        .tab-btn {
+          width: 100%;
+        }
+        .expand-all {
+          margin-top: 8px;
+        }
+        .contrast-col {
+          padding: 18px;
+        }
+        .diff-row {
+          gap: 4px;
+        }
+        .diff-arrow {
+          justify-self: start;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        html {
+          scroll-behavior: auto;
+        }
+        * {
+          transition: none !important;
+        }
+      }
+      @media print {
+        .svg-wrap svg {
+          min-width: 0;
+        }
+        .chapter,
+        .point-card,
+        .canvas-card {
+          break-inside: avoid;
+        }
+        .stage-panel {
+          break-inside: auto;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand"><span class="brand-mark">40</span> Compass SDD 复盘</div>
+        <nav class="nav-pills" aria-label="页内导航">
+          <a href="#path" class="nav-pill">协作路径</a
+          ><a href="#stages-anchor" class="nav-pill active">三阶段复盘</a
+          ><a href="#verify" class="nav-pill">验收结果</a>
+        </nav>
+      </div>
+    </header>
+    <main class="container" id="start">
+      <section class="hero">
+        <div class="hero-top">
+          <div class="hero-kicker">LESSON 40 · SDD 全链路踩坑与调优复盘</div>
+          <span class="badge badge-green">Antigravity 多 Agent 门禁</span>
+        </div>
+        <h1>第 40 课 · 持续评测与受控自进化（Evolution Pipeline MVP）</h1>
+        <p class="hero-tldr">
+          把一份开放式的自进化畅想，收束成零平行平台、全复用既有 EvalOps 与 PromptOps 基座的受控进化闭环。核心取舍在于<span class="hl-green">任务创建期必选 1 个 Default-Deny 白名单 Prompt/Skill 资产</span>，并在实现前用两轮多 Agent 设计评审拦截 12 项 P0（Holdout 6 处泄露旁路、安慰剂实验、复核死锁），实现后再经并行代码审计清零 10 项 P0 + 13 项 P1。
+        </p>
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-num">12 P0 + 13 P1</div>
+            <div class="kpi-label">两轮多 Agent 设计评审实现前拦截</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-num">10 P0 + 13 P1</div>
+            <div class="kpi-label">两路并行 Code Review 全量清零</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-num">6 处出口</div>
+            <div class="kpi-label">Holdout 零泄露全出口实测封堵</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-num">1,138 + 359</div>
+            <div class="kpi-label">Agent & Web 单测 + PG/E2E 全过</div>
+          </div>
+        </div>
+      </section>
+      <section class="chapter" id="path">
+        <div class="chapter-head">
+          <div class="chapter-title-wrap">
+            <span class="chapter-num">01</span>
+            <h2 class="chapter-title">SDD 多 Agent 交叉门禁协作路径（Antigravity）</h2>
+          </div>
+        </div>
+        <div class="canvas-card">
+          <div class="svg-wrap" tabindex="0" role="region" aria-label="第 40 课从草案取舍到多 Agent 评审与全链路验收的四步路径">
+            <svg viewBox="0 0 880 102" width="880" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="第 40 课从草案取舍到多 Agent 评审与全链路验收的四步路径">
+<rect x="1" width="194" y="2" height="98" rx="12" fill="#eff9f1" stroke="#14532d" stroke-opacity=".45" /><text x="98" y="42" fill="#14532d" font-size="15.5" text-anchor="middle" font-weight="700">1 · 锁定单资产取舍</text><text x="98" y="71" fill="#37493f" font-size="13.5" text-anchor="middle" font-weight="500">拒绝平行平台，必选 1 个白名单资产</text>
+<path d="M201 51h21m-8 -7l8 7-8 7" stroke="#74867e" fill="none" stroke-width="2" />
+<rect x="229" width="194" y="2" height="98" rx="12" fill="#eff6ff" stroke="#1e40af" stroke-opacity=".45" /><text x="326" y="42" fill="#1e40af" font-size="15.5" text-anchor="middle" font-weight="700">2 · 两轮设计评审</text><text x="326" y="71" fill="#37493f" font-size="13.5" text-anchor="middle" font-weight="500">堵 Holdout 6 旁路，立反安慰剂守卫</text>
+<path d="M429 51h21m-8 -7l8 7-8 7" stroke="#74867e" fill="none" stroke-width="2" />
+<rect x="457" width="194" y="2" height="98" rx="12" fill="#fff7ed" stroke="#9a3412" stroke-opacity=".45" /><text x="554" y="42" fill="#9a3412" font-size="15.5" text-anchor="middle" font-weight="700">3 · 两路代码审计</text><text x="554" y="71" fill="#37493f" font-size="13.5" text-anchor="middle" font-weight="500">清零 10 P0 + 13 P1 与 PG 集成缺陷</text>
+<path d="M657 51h21m-8 -7l8 7-8 7" stroke="#74867e" fill="none" stroke-width="2" />
+<rect x="685" width="194" y="2" height="98" rx="12" fill="#f6f2ff" stroke="#5b21b6" stroke-opacity=".45" /><text x="782" y="42" fill="#5b21b6" font-size="15.5" text-anchor="middle" font-weight="700">4 · 架构沉淀与 E2E</text><text x="782" y="71" fill="#37493f" font-size="13.5" text-anchor="middle" font-weight="500">三视图架构图 + 双角色真实浏览器验收</text>
+</svg>
+          </div>
+        </div>
+      </section>
+      <section class="chapter" id="case">
+        <div class="chapter-head">
+          <div class="chapter-title-wrap">
+            <span class="chapter-num">02</span>
+            <h2 class="chapter-title">守住自进化的三条硬红线：防泄露、反安慰剂与单目标原子发布</h2>
+          </div>
+        </div>
+        <div class="canvas-card">
+          <div class="svg-wrap" tabindex="0" role="region" aria-label="第 40 课受控自进化三条核心工程红线">
+            <svg viewBox="0 0 880 126" width="880" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="第 40 课受控自进化三条核心工程红线">
+<rect x="1" width="270" y="2" height="122" rx="12" fill="#fff7ed" stroke="#9a3412" stroke-opacity=".45" /><text x="136" y="40" fill="#9a3412" font-size="15.5" text-anchor="middle" font-weight="700">Holdout 全出口零泄露</text><text x="136" y="70" fill="#37493f" font-size="13.5" text-anchor="middle" font-weight="500">DB 限 1 次 + splitForPublish 锁历史</text><text x="136" y="99" fill="#37493f" font-size="13.5" text-anchor="middle" font-weight="500">6 处出口脱敏 + 外部自动终检免死锁</text>
+<rect x="305" width="270" y="2" height="122" rx="12" fill="#eff6ff" stroke="#1e40af" stroke-opacity=".45" /><text x="440" y="40" fill="#1e40af" font-size="15.5" text-anchor="middle" font-weight="700">双侧追踪反安慰剂</text><text x="440" y="70" fill="#37493f" font-size="13.5" text-anchor="middle" font-weight="500">Baseline / Candidate 双侧记消费路径</text><text x="440" y="99" fill="#37493f" font-size="13.5" text-anchor="middle" font-weight="500">配对交集 >=85% + 受影响子集净改善</text>
+<rect x="609" width="270" y="2" height="122" rx="12" fill="#eff9f1" stroke="#14532d" stroke-opacity=".45" /><text x="744" y="40" fill="#14532d" font-size="15.5" text-anchor="middle" font-weight="700">PromptOps 单目标发布</text><text x="744" y="70" fill="#37493f" font-size="13.5" text-anchor="middle" font-weight="500">先 head(lock=True) 再查幂等回执</text><text x="744" y="99" fill="#37493f" font-size="13.5" text-anchor="middle" font-weight="500">不碰他人草稿，校验 context_digest</text>
+</svg>
+          </div>
+        </div>
+        <p class="case-note">
+          为守住第 38/39 课的 v4 policySourceDigest 零漂移，第 40 课在实现期保持 grading.ts 字节级不变，将 Holdout 自动终检收敛放到 coordinator.ts 外侧的 resolveAutomatedHoldoutJudgment，并用 HOLDOUT_SENTINEL_955 在真实 PG 与浏览器验证 6 处出口零泄漏。
+        </p>
+      </section>
+      <section class="chapter" id="stages-anchor">
+        <div class="chapter-head">
+          <div class="chapter-title-wrap">
+            <span class="chapter-num">03</span>
+            <h2 class="chapter-title">三阶段踩坑与针对性调优</h2>
+          </div>
+        </div>
+        <div class="stage-tabs" role="group" aria-label="SDD 阶段切换">
+          <div class="tab-list">
+            <button
+              type="button"
+              class="tab-btn active"
+              data-target="prd"
+              aria-pressed="true"
+              aria-controls="prd"
+            >
+              ① 定义 PRD</button
+            ><button
+              type="button"
+              class="tab-btn"
+              data-target="design"
+              aria-pressed="false"
+              aria-controls="design"
+            >
+              ② 打磨技术方案</button
+            ><button
+              type="button"
+              class="tab-btn"
+              data-target="implementation"
+              aria-pressed="false"
+              aria-controls="implementation"
+            >
+              ③ 实现与验收
+            </button>
+          </div>
+          <button
+            type="button"
+            class="tab-btn expand-all"
+            data-target="all"
+            aria-pressed="false"
+            aria-controls="prd design implementation"
+          >
+            全部展开
+          </button>
+        </div>
+        <div class="stage-panel active" id="prd" data-stage="prd">
+          <div class="stage-meta-bar">
+            <h3 class="stage-subtitle">① 定义 PRD · 把宏大自进化畅想压成单资产可控闭环</h3>
+          </div>
+          <div class="contrast-grid">
+            <div class="contrast-col pitfall">
+              <div class="col-header">遇到的坑</div>
+              <div class="point-stack">
+                <div class="point-card">
+                  <h4 class="point-title">早期网页草案设想另建平台且优化边界失控</h4>
+                  <ul class="short-bullets">
+                    <li>原始 compass_rsi.md 倾向另起独立自进化服务，并让优化器自由决定修改哪份 Prompt、Skill 或工具，既制造双状态机债又无法归因。</li><li>把通用 LLM 问题诊断器与既有 System-1 JEV 意图分流混为一谈，易造成小模型误判长轨迹根因。</li>
+                  </ul>
+                </div>
+                <div class="point-card">
+                  <h4 class="point-title">进化任务预算与迭代终止条件需直观可控</h4>
+                  <ul class="short-bullets">
+                    <li>在创建进化任务时，若缺少清晰的最大轮数限制与预算呈现，维护者难以预期一次调优 Loop 何时停下；Prompt 预览使用浅色文本框也不够醒目。</li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+            <div class="contrast-col tuning">
+              <div class="col-header">调整与验证</div>
+              <div class="point-stack">
+                <div class="point-card">
+                  <h4 class="point-title">确立单资产白名单与零平行基座原则</h4>
+                  <ul class="short-bullets">
+                    <li>明确每次进化任务必选 1 个 PromptOps Default-Deny 白名单资产（base.md、4 类 tasks/*/system.md 或无脚本内置 Skill Markdown），含脚本 Skill 与 tools/* 标「（只读不可优化）」。</li><li>所有 Smoke、Full Validation 与 Holdout 全部创建真实 web.evalops_job，直接复用第 39 课队列、裁判与报告基座。</li>
+                  </ul>
+                </div>
+                <div class="point-card">
+                  <h4 class="point-title">明确双模诊断边界与人工高危门禁</h4>
+                  <ul class="short-bullets">
+                    <li>强制 AI 问题诊断器与反思候选生成仅使用通用 LLM（禁止 JEV）；沉淀 C-01..C-10 核心文案、4 条默认未勾选发布必查项与平台管理员双权门禁。</li><li>沉淀交互式三视图 EVOLUTION_ARCHITECTURE.html，把系统边界、Loop 状态机与存储/资产版本流转一图讲透。</li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="stage-next-row">
+            <button class="next-stage-btn" type="button" data-next="design">
+              ② 打磨技术方案 →
+            </button>
+          </div>
+        </div>
+        <div class="stage-panel" id="design" data-stage="design">
+          <div class="stage-meta-bar">
+            <h3 class="stage-subtitle">② 打磨技术方案 · 两轮多 Agent 评审在编码前拦截 12 项 P0</h3>
+          </div>
+          <div class="contrast-grid">
+            <div class="contrast-col pitfall">
+              <div class="col-header">遇到的坑</div>
+              <div class="point-stack">
+                <div class="point-card">
+                  <h4 class="point-title">Holdout 6 处泄露旁路与边界分复核死锁</h4>
+                  <ul class="short-bullets">
+                    <li>首版仅靠前端隐藏 Holdout 列表，但 SSE 推送、持久化 evalops_report_revision、Markdown/JSON 导出及 trials/:id、pairs/:key 仍可泄题。</li><li>Holdout 试次若触发 borderline_score 挂起人工复核，会因为禁止查看明细而陷入永久死锁；splitForPublish 兜底逻辑还可能把已曝光样本洗进 test。</li>
+                  </ul>
+                </div>
+                <div class="point-card">
+                  <h4 class="point-title">安慰剂实验、慢裁判阻塞与全量发布误带草稿</h4>
+                  <ul class="short-bullets">
+                    <li>如果候选修改的资产在试次中根本未被路由消费，或者靠未命中资产的样本波动提分，系统会放行无效改动。</li><li>复用 PromptOps action="all" 会顺手发布他人未完成草稿；把进化轮询绑在普通 Job 心跳上会被 6 分钟慢裁判卡死。</li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+            <div class="contrast-col tuning">
+              <div class="col-header">调整与验证</div>
+              <div class="point-stack">
+                <div class="point-card">
+                  <h4 class="point-title">四层 Holdout 防线与外部无死锁自动终检</h4>
+                  <ul class="short-bullets">
+                    <li>DB 约束 holdout_runs_count <= 1 + splitForPublish 全历史锁定 + 4 个节点实时重查 evalops_family_usage + sanitizeHoldoutSnapshot 封堵 6 处出口并前置 403 拦截钻取和写操作。</li><li>在 coordinator.ts 外侧启用自动终检（低置信度追加 1 次盲裁收敛），既消除复核死锁又保持 grading.ts 字节不变（v4 摘要零漂移）。</li>
+                  </ul>
+                </div>
+                <div class="point-card">
+                  <h4 class="point-title">双侧消费追踪、独立心跳与 Agent 0027 单目标锁序</h4>
+                  <ul class="short-bullets">
+                    <li>在 TrialRunService 跨轮追踪双侧 consumed_target_paths，对比引擎基于配对交集（有效率 >=85%）、SAFETY_GATES 零容忍与受影响子集净改善裁决；coordinator 设独立 4s evoTickRunning 与 uq_evolution_exp_single_active 唯一索引。</li><li>Agent 0027 新增 controlled_release / controlled_rollback，严格先 head(tx, lock=True) 再查 PromptCommand 幂等，校验 baseline_context_digest 与 guardrails.py 安全锚点，绝不触碰他人草稿。</li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="stage-next-row">
+            <button class="next-stage-btn" type="button" data-next="implementation">
+              ③ 实现与验收 →
+            </button>
+          </div>
+        </div>
+        <div class="stage-panel" id="implementation" data-stage="implementation">
+          <div class="stage-meta-bar">
+            <h3 class="stage-subtitle">③ 实现与验收 · 并行 Code Review 与真实 PG 捕获深层缺陷</h3>
+          </div>
+          <div class="contrast-grid">
+            <div class="contrast-col pitfall">
+              <div class="col-header">遇到的坑</div>
+              <div class="point-stack">
+                <div class="point-card">
+                  <h4 class="point-title">首轮并行 Code Review 揪出 10 项 P0 + 13 项 P1</h4>
+                  <ul class="short-bullets">
+                    <li>后端：内部鉴权路由漏加 analysis_feedback 分支导致 Chat 反馈全员 403；promote.ts 错写 $9::uuid[] 插入 text[] 列在 PG 必崩；orchestrator 候选失败与 baseline_smoke 进待复核曾导致状态机卡死。</li><li>前端：evolution/assets 漏传 X-Compass-View-Revision 触发无限重载；<EvolutionRoot> key 带 param 导致切页签瞬间清空新建抽屉；evalClient.post 默认 15s 超时强杀 LLM 诊断与生成；AntD Drawer Portal 脱离 CSS 作用域。</li>
+                  </ul>
+                </div>
+                <div class="point-card">
+                  <h4 class="point-title">真实 PG 集成测试再抓出 3 处隐蔽边界问题</h4>
+                  <ul class="short-bullets">
+                    <li>真实 PostgreSQL 集成运行时，又捕获 sanitizeHoldoutSnapshot 漏过滤 gateFailures.sampleRefs、prepare_clone 漏做 Holdout 403 前置拦截，以及 promote.ts 写入 evalops_case 缺少 created_at。</li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+            <div class="contrast-col tuning">
+              <div class="col-header">调整与验证</div>
+              <div class="point-stack">
+                <div class="point-card">
+                  <h4 class="point-title">逐项清零 23 项审查发现并加固幂等与护栏</h4>
+                  <ul class="short-bullets">
+                    <li>补全 analysis_feedback 授权、修复 PG 类型与状态机恢复钩子、将诊断与生成加入 2 MiB 白名单与 60s/120s 超时、补齐 X-Compass-View-Revision 并修齐 Drawer 作用域与 C-09 绑定选定候选。</li><li>强化 guardrails.py 抵御跨行拆分与静默删除 base.md 五项核心安全条款（Omission Attack）。</li>
+                  </ul>
+                </div>
+                <div class="point-card">
+                  <h4 class="point-title">双角色真实 Chromium E2E 与 6 出口哨兵零泄露实测</h4>
+                  <ul class="short-bullets">
+                    <li>PG17 集成测试用 HOLDOUT_SENTINEL_955 实测 6 个 Holdout 出口零泄露，并验证 web 0021 全 7 表列级最小权限与只追加审计表拒 UPDATE/DELETE。</li><li>Chromium E2E 分别以平台管理员（teaching.platform）与非管理员（teaching.admin）登录实测：验证 4 项必查清单、C-09 发布/C-10 回滚、非管理员双按钮禁用及 1440/390 px 零溢出。</li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </section>
+      <section class="chapter" id="changes">
+        <div class="chapter-head">
+          <div class="chapter-title-wrap">
+            <span class="chapter-num">04</span>
+            <h2 class="chapter-title">关键决策前后对照</h2>
+          </div>
+        </div>
+        <div class="diff-list">
+          <div class="diff-row">
+            <div class="diff-key">优化目标</div>
+            <div class="diff-before">让优化器自由决定改任意 Prompt、Skill 或工具</div>
+            <div class="diff-arrow">→</div>
+            <div class="diff-after">创建期必选 1 个 Default-Deny 白名单资产 + 双侧 consumed_target_paths 反安慰剂</div>
+          </div>
+          <div class="diff-row">
+            <div class="diff-key">Holdout 防护</div>
+            <div class="diff-before">仅前端隐藏明细，沿用普通人工复核流程</div>
+            <div class="diff-arrow">→</div>
+            <div class="diff-after">全 6 处出口脱敏 + 403 拦截 + splitForPublish 全历史锁 + 外部自动终检无死锁</div>
+          </div>
+          <div class="diff-row">
+            <div class="diff-key">生产发布</div>
+            <div class="diff-before">复用 PromptOps action="all" 全量发布</div>
+            <div class="diff-arrow">→</div>
+            <div class="diff-after">Agent 0027 单目标 controlled_release / controlled_rollback，隔离他人草稿防漂移</div>
+          </div>
+          <div class="diff-row">
+            <div class="diff-key">架构边界</div>
+            <div class="diff-before">另起独立 EvolutionOps 服务与试次队列</div>
+            <div class="diff-arrow">→</div>
+            <div class="diff-after">复用 web.evalops_job 与既有裁判基座，保持 grading.ts 字节不变</div>
+          </div>
+        </div>
+      </section>
+      <section class="chapter" id="questions">
+        <div class="chapter-head">
+          <div class="chapter-title-wrap">
+            <span class="chapter-num">05</span>
+            <h2 class="chapter-title">关键转折点与开发对话节选</h2>
+          </div>
+        </div>
+        <div class="quotes-stack">
+          <div class="quote-card">
+            <div class="quote-top"><span class="quote-src">Antigravity · 单资产硬边界（2026-12-22）</span></div>
+            <div class="quote-text">
+              这里面有个关键的取舍，就是 RSI 的实验，必须要先选定具体 loop 哪个 Prompt 资产，或者 Skill 资产，可以从 PromptOps 里选择。
+            </div>
+            <div class="quote-impact">锁定 Default-Deny 白名单、双侧消费追踪与单目标原子发布主轴。</div>
+          </div>
+          <div class="quote-card">
+            <div class="quote-top"><span class="quote-src">Antigravity · 架构可视化沉淀（2026-12-22）</span></div>
+            <div class="quote-text">
+              从 Badcase 分析到 Prompt 和 Skill 调优应该是一个 Loop……不同版本的资产怎么管理、哪些是新增、哪些复用现有基础设施，研究清楚后生成一张方案架构图并同步到 Home。
+            </div>
+            <div class="quote-impact">提炼三视图交互式 EVOLUTION_ARCHITECTURE.html 并同步进第 40 课课程资料。</div>
+          </div>
+          <div class="quote-card">
+            <div class="quote-top"><span class="quote-src">Antigravity · 迭代预算与交互审视（2026-12-23）</span></div>
+            <div class="quote-text">
+              新建进化任务里头，优化目标和实验预算这块，怎么没有看到最大轮数限制和整体 Token 预算？Prompt 预览应该用深色代码块渲染。
+            </div>
+            <div class="quote-impact">推动复核 max_rounds 与预算上限表达，以及任务创建抽屉的视觉与步骤层级。</div>
+          </div>
+        </div>
+      </section>
+      <section class="chapter" id="verify">
+        <div class="chapter-head">
+          <div class="chapter-title-wrap">
+            <span class="chapter-num">06</span>
+            <h2 class="chapter-title">本课实施时的验收结果</h2>
+          </div>
+        </div>
+        <div class="evidence-grid">
+          <div class="ev-card">
+            <div class="ev-label">全仓门禁与三库 SQL</div>
+            <div class="ev-val">
+              隔离发布树 pnpm check 19/19 通过（Agent 1,138、Web 366、Memory 47、Home 70、工具测试 76），web 0021 与 agent 0027 派生 SQL 零漂移，pnpm build 7/7 通过。
+            </div>
+          </div>
+          <div class="ev-card">
+            <div class="ev-label">真实 PG17 迁移与集成</div>
+            <div class="ev-val">
+              migrations.integration.ts 18/18（覆盖 0020→0021 升级、7 表最小权限与 pg_restore）、evalops-import 18/18、evalops-evolution 3/3（6 出口哨兵零泄露）全过。
+            </div>
+          </div>
+          <div class="ev-card">
+            <div class="ev-label">双角色 Chromium E2E</div>
+            <div class="ev-val">
+              evalops-evolution.spec.ts 在真实 next start + uvicorn 全栈通过，覆盖平台管理员发布/回滚流程、非管理员 403 双禁与 1440/390 px 零溢出。
+            </div>
+          </div>
+          <div class="ev-card">
+            <div class="ev-label">Home 全套资料验收</div>
+            <div class="ev-val">
+              技术方案、代码设计、架构图、交互原型与复验指南均已上线，Chromium 18/18 路由（1440/390 px）与 compass-prepare 评测全部通过。
+            </div>
+          </div>
+        </div>
+      </section>
+      <nav class="pager" aria-label="返回章节">
+        <a href="#stages-anchor">↑ 三阶段复盘</a><a href="#start">返回开头 ↑</a>
+      </nav>
+    </main>
+    <script>
+      const buttons = document.querySelectorAll("[data-target]");
+      function activate(key) {
+        for (const button of buttons) {
+          const active = button.dataset.target === key;
+          button.classList.toggle("active", active);
+          button.setAttribute("aria-pressed", String(active));
+        }
+        for (const panel of document.querySelectorAll("[data-stage]")) {
+          panel.classList.toggle("active", key === "all" || panel.dataset.stage === key);
+        }
+      }
+      buttons.forEach((button) =>
+        button.addEventListener("click", () => activate(button.dataset.target)),
+      );
+      document.querySelectorAll("[data-next]").forEach((button) =>
+        button.addEventListener("click", () => {
+          const tab = document.querySelector('[data-target="' + button.dataset.next + '"]');
+          tab.click();
+          tab.focus({ preventScroll: true });
+          document.querySelector("#stages-anchor").scrollIntoView();
+        }),
+      );
+    </script>
+  </body>
+</html>

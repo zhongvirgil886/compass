@@ -1033,6 +1033,12 @@
           "mai-specs/957-lesson-38-eval-governance-statistics/spec/prototype/shell.js",
           "mai-specs/957-lesson-38-eval-governance-statistics/spec/第38课-六套评测集评分标准.xlsx"
         ]
+      },
+      {
+        "id": "sdd-retrospective",
+        "title": "第 38 课 · SDD 全链路踩坑与调优复盘",
+        "source": "mai-specs/957-lesson-38-eval-governance-statistics/review/sdd_retrospective.html",
+        "href": "/resources/lessons/38/sdd-retrospective.html"
       }
     ],
     "assets": [
@@ -1055,6 +1061,103 @@
         "source": "mai-specs/957-lesson-38-eval-governance-statistics/第38课-评测标准管理模板.xlsx",
         "href": "/resources/lessons/38/第38课-评测标准管理模板.xlsx",
         "label": "评测标准管理模板"
+      }
+    ]
+  },
+  {
+    "number": 39,
+    "guide": {
+      "id": "practice-guide",
+      "title": "评测实验运行与报告复验",
+      "source": "docs/guides/references/eval-experiments.md",
+      "href": "/follow-along/library/references-eval-experiments.html"
+    },
+    "title": "EvalOps 系统实战——自动评测、问题诊断与调优实验",
+    "description": "从四套评测资产出发，配置抽样、每题执行次数与指标，追踪试次、判分、业务维度交叉透视和报告修订。",
+    "artifacts": [
+      {
+        "id": "technical-design",
+        "title": "单评测集实验的运行与分析",
+        "source": "mai-specs/956-lesson-39-eval-diagnosis-experiments/design/TECH_DESIGN.html",
+        "href": "/resources/lessons/39/technical-design.html",
+        "markdown": {
+          "source": "mai-specs/956-lesson-39-eval-diagnosis-experiments/design/TECH_DESIGN.md",
+          "href": "/resources/lessons/39/technical-design.md"
+        }
+      },
+      {
+        "id": "code-design",
+        "title": "实验保存、独立试次和判分",
+        "source": "mai-specs/956-lesson-39-eval-diagnosis-experiments/design/CODE_DESIGN.html",
+        "href": "/resources/lessons/39/code-design.html",
+        "markdown": {
+          "source": "mai-specs/956-lesson-39-eval-diagnosis-experiments/design/CODE_DESIGN.md",
+          "href": "/resources/lessons/39/code-design.md"
+        }
+      },
+      {
+        "id": "ui-prototype",
+        "title": "评测实验交互原型",
+        "source": "mai-specs/956-lesson-39-eval-diagnosis-experiments/spec/prototype/index.html",
+        "href": "/resources/lessons/39/ui-prototype.html"
+      },
+      {
+        "id": "sdd-retrospective",
+        "title": "第 39 课 · SDD 全链路踩坑与调优复盘",
+        "source": "mai-specs/956-lesson-39-eval-diagnosis-experiments/review/sdd_retrospective.html",
+        "href": "/resources/lessons/39/sdd-retrospective.html"
+      }
+    ]
+  },
+  {
+    "number": 40,
+    "guide": {
+      "id": "practice-guide",
+      "title": "持续评测与受控进化复验",
+      "source": "docs/guides/references/eval-evolution.md",
+      "href": "/follow-along/library/references-eval-evolution.html"
+    },
+    "title": "持续评测与受控进化——变更回归、线上观测与反馈迭代",
+    "description": "从线上反馈与 Badcase 诊断晋升，到 PromptOps Default-Deny 白名单迭代、串行配对对比、Holdout 脱敏终检与单目标原子发布回滚。",
+    "artifacts": [
+      {
+        "id": "technical-design",
+        "title": "持续评测与受控自进化 · 技术方案",
+        "source": "mai-specs/955-lesson-40-continuous-eval-release/design/TECH_DESIGN.html",
+        "href": "/resources/lessons/40/technical-design.html",
+        "markdown": {
+          "source": "mai-specs/955-lesson-40-continuous-eval-release/design/TECH_DESIGN.md",
+          "href": "/resources/lessons/40/technical-design.md"
+        }
+      },
+      {
+        "id": "code-design",
+        "title": "受控自进化迁移、执行适配与原子发布 · 代码设计",
+        "source": "mai-specs/955-lesson-40-continuous-eval-release/design/CODE_DESIGN.html",
+        "href": "/resources/lessons/40/code-design.html",
+        "markdown": {
+          "source": "mai-specs/955-lesson-40-continuous-eval-release/design/CODE_DESIGN.md",
+          "href": "/resources/lessons/40/code-design.md"
+        }
+      },
+      {
+        "id": "evolution-architecture",
+        "title": "受控自进化方案架构图",
+        "source": "mai-specs/955-lesson-40-continuous-eval-release/design/EVOLUTION_ARCHITECTURE.html",
+        "href": "/resources/lessons/40/evolution-architecture.html"
+      },
+      {
+        "id": "ui-prototype",
+        "title": "受控进化工作台 · 交互原型",
+        "source": "mai-specs/955-lesson-40-continuous-eval-release/spec/prototype/index.html",
+        "href": "/resources/lessons/40/ui-prototype.html",
+        "inlineAssets": ["mai-specs/_ui/base.css"]
+      },
+      {
+        "id": "sdd-retrospective",
+        "title": "第 40 课 · SDD 全链路踩坑与调优复盘",
+        "source": "mai-specs/955-lesson-40-continuous-eval-release/review/sdd_retrospective.html",
+        "href": "/resources/lessons/40/sdd-retrospective.html"
       }
     ]
   }

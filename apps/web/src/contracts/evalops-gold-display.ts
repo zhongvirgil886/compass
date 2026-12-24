@@ -23,7 +23,7 @@ export const fieldLabels: Record<string, string> = {
 };
 
 // JEV 目录 J-41-v1 的展示词表。保留未知编码，编辑和保存始终使用题包原值。
-const categories: Record<string, string> = {
+export const intentCategoryLabels: Record<string, string> = {
   business_channel: "经营与渠道",
   marketing_members: "营销与会员",
   commerce_product: "电商与产品",
@@ -35,7 +35,8 @@ const categories: Record<string, string> = {
   platform_operations: "平台运行",
   input_boundary: "输入边界",
 };
-const scenes: Record<string, string> = {
+const categories = intentCategoryLabels;
+export const intentSceneLabels: Record<string, string> = {
   "SC-01": "经营指标快查",
   "SC-02": "趋势与达成对比",
   "SC-03": "销售下降诊断",
@@ -78,6 +79,7 @@ const scenes: Record<string, string> = {
   "SC-40": "复合任务拆分",
   "SC-41": "产品使用帮助",
 };
+const scenes = intentSceneLabels;
 
 export const intentOptions = {
   category_id: categories,

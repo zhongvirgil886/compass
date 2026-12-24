@@ -10,6 +10,7 @@ import pg from "pg";
 vi.mock("server-only", () => ({}));
 import { handleWebRequest } from "../../src/server/http/handler";
 import { csrfToken, sessionCookie } from "../../src/server/http/security";
+import { methodOutputSchema } from "../../src/contracts/evalops-method-schema";
 import type { SetCommand, SetResult, SetResponse } from "../../src/contracts/evalops-sets";
 import { tokenHash } from "../../src/server/modules/identity/infrastructure/pg-identity";
 import { closeDatabase } from "../../src/server/platform/db";
@@ -20,6 +21,17 @@ import { readMaterials, verifyMaterials } from "../../src/server/modules/evalops
 const example = new URL("../fixtures/offline-validation.json", import.meta.url);
 const text = readFileSync(example, "utf8");
 const pkg = parsePackage(text);
+// 导入计划记录整个题库的建设目标，单题发布用例单独设置可执行的发布门槛。
+function singleCasePlan({ name, description, purposes }: (typeof pkg.sets)[number]) {
+  return {
+    meta: {
+      name,
+      description,
+      purposes,
+      split: { min_cases: 1, validation_ratio: 50, test_ratio: 50 },
+    },
+  };
+}
 const scope = { tenantId: randomUUID(), workspaceId: randomUUID() };
 const user = randomUUID(),
   token = randomBytes(32).toString("base64url");
@@ -129,6 +141,50 @@ it("keeps the Web validators in sync and rejects duplicate keys, hidden input an
   const changed = structuredClone(pkg);
   Object.assign(changed.cases[0].visible_input, { expected: "answer" });
   expect(() => parsePackage(JSON.stringify(changed))).toThrow();
+});
+
+it("accepts only v4 proposal bodies and rejects misplaced checks, output and execution rules", () => {
+  const current = pkg.members[0].proposal!.payload;
+  const output = current.expected.output;
+  expect(current.expected_schema_version).toBe(4);
+  const checks = [
+    { id: "sceneComparison", target: "scene_id", role: "gate", evaluator: "exact_match" },
+  ];
+  const parseWith = (version: number, expected: unknown) => {
+    const sample = structuredClone(pkg);
+    Object.assign(sample.members[0].proposal!.payload, {
+      expected_schema_version: version,
+      expected,
+    });
+    return () => parsePackage(JSON.stringify(sample));
+  };
+  for (const version of [1, 2, 3])
+    expect(parseWith(version, version === 2 ? { ...output, checks } : output)).toThrow("v4");
+  for (const invalid of [
+    output,
+    { output: {} },
+    { output: { ...output, required_turn_ids: "missing-turn" } },
+    { output, checks },
+    { output, trajectory: [{ kind: "before", left: "database_query" }] },
+    { output, state: [] },
+    { output, constraints: [{ rule: "tool_budget", limit: 3 }] },
+  ])
+    expect(parseWith(4, invalid)).toThrow();
+  expect(parseWith(4, { output: { ...output, required_turn_ids: ["missing-turn"] } })).toThrow(
+    "前文不存在",
+  );
+});
+
+it("checks v4 search sources and answer facts against the registered case materials", () => {
+  const search = structuredClone(pkg);
+  const expected = search.members[1].proposal!.payload.expected.output;
+  expected.allowed_sources = ["unregistered.v1"];
+  expect(() => parsePackage(JSON.stringify(search))).toThrow("引用超出题设范围");
+  expected.allowed_sources = ["return-policy.v1"];
+  expect(() => parsePackage(JSON.stringify(search))).toThrow("引用未获准的来源");
+  const answer = structuredClone(pkg);
+  answer.members[2].environment.as_of_ref = "unrelated-cutoff.v1";
+  expect(() => parsePackage(JSON.stringify(answer))).toThrow("截止时点");
 });
 
 it("does not read a file on unauthorized requests or accept unavailable references", async () => {
@@ -272,18 +328,15 @@ it("compares normalized input in the context of identity and time, not the quest
 it("rejects distractors and cycles among ranked memory items", () => {
   const memory = structuredClone(pkg);
   const payload = JSON.parse(
-    readFileSync(
-      new URL("../../src/contracts/evalops-calibration-v1.examples.json", import.meta.url),
-      "utf8",
-    ),
-  ).find((x: { id: string }) => x.id === "recall-order").gold;
+    readFileSync(new URL("../fixtures/evalops-current.json", import.meta.url), "utf8"),
+  ).samples.find((x: { gold: { method: string } }) => x.gold.method === "search_memory").gold;
   const m = memory.members[1];
   memory.sets = [memory.sets[1]];
   memory.sets[0].invocation.method = "search_memory";
   memory.members = [m];
   m.environment.retrieval = { query: "会员留存", memory_types: ["analytical_heuristic"], k: 3 };
   m.proposal!.payload = payload;
-  const x = payload.expected;
+  const x = payload.expected.output;
   expect(parsePackage(JSON.stringify(memory)).members).toHaveLength(1);
   const first = x.rank_before[0];
   x.rank_before.push({ higher: first.higher, lower: x.distractors[0] });
@@ -402,6 +455,7 @@ it("shows the imported standard immediately and keeps changes, expert confirmati
   expect((await detail()).detail!.members[0].goldRevision).toBe(1);
   store(1, true);
   await send("confirm", { goldRevision: 1 });
+  await send("config", singleCasePlan(answer.sets[0]));
   const checked = await send("preflight");
   expect(checked.blockers).toEqual([]);
   await send("publish", { digest: "0".repeat(64) }, 409);
@@ -513,7 +567,11 @@ it("confirms a missing standard in one write and lets another manager view and c
     (await api<SetResponse>(session, { setId, memberId })).review!;
   const before = await detail(token);
   expect(before.canConfirm).toBe(true);
-  expect(before.template.method).toBe("route_intent");
+  expect(before.template).toMatchObject({
+    method: "route_intent",
+    expected_schema_version: 4,
+    expected: { output: {} },
+  });
   expect(before.materials.length).toBeGreaterThan(0);
   expect(before.current).toBeUndefined();
   const first: SetCommand = {
@@ -543,7 +601,13 @@ it("confirms a missing standard in one write and lets another manager view and c
     expectedRevision: saved.revision,
     goldRevision: 1,
     draft: {
-      payload: { ...payload, expected: { ...payload.expected, reason: "更新后的判断理由" } },
+      payload: {
+        ...payload,
+        expected: {
+          ...payload.expected,
+          output: { ...payload.expected.output, reason: "更新后的判断理由" },
+        },
+      },
       evidenceRefs,
     },
   };
@@ -737,6 +801,9 @@ it("checks planned Web additions, derives the answer type and retains the task o
     part.namespace = "add-" + index;
     part.sets = [part.sets[index]];
     part.sets[0].name = "补题" + index;
+    const plan = part.sets[0].plan;
+    plan.target = plan.strata[0].target = 2;
+    plan.validation = plan.test = 1;
     part.members = [part.members[index]];
     const input = { ...opts, read: async () => JSON.stringify(part) };
     return (await importPackage({ ...input, apply: await importPackage(input) })).mapping!;
@@ -779,6 +846,7 @@ it("checks planned Web additions, derives the answer type and retains the task o
       setId,
       expectedRevision: added.revision,
       version: 1,
+      outputSchema: methodOutputSchema("run_answer"),
       meta: {
         name: "专项副本",
         description: "核对材料",
@@ -893,12 +961,13 @@ it("uses settled Run v2 alongside offline v3 and rechecks availability before re
       requestId: randomUUID(),
       action: "create",
       caseIds: [item.case_id],
-      partition: "test",
+      outputSchema: methodOutputSchema("route_intent"),
       meta,
     };
     const manual = await api<SetResult>(token, {}, create);
     const task = {
       method: "route_intent",
+      outputSchema: methodOutputSchema("route_intent"),
       stratum: "权限术语讲解",
       environment: part.members[0].environment,
       script: [],
@@ -932,7 +1001,7 @@ it("uses settled Run v2 alongside offline v3 and rechecks availability before re
       const before = await readOne();
       expect(before.members[0]).toMatchObject({
         caseId: item.case_id,
-        partition: "test",
+        partition: "unassigned",
         readiness: { status: "incomplete" },
       });
       const memberId = before.members[0].memberId;
@@ -999,7 +1068,12 @@ it("allows both groups to be reviewed by authorized managers, including exposed 
   const marker = "PrivateTestOnly";
   sample.namespace = "sealed-tests";
   sample.schema_version = 3;
-  sample.sets[0].plan.strata[0].label = "权限说明";
+  sample.sets[0].plan = {
+    target: 2,
+    validation: 1,
+    test: 1,
+    strata: [{ label: "权限说明", target: 2 }],
+  };
   sample.members[0].stratum = "权限说明";
   sample.sets = [sample.sets[0]];
   sample.sets[0].name = "测试分组管理";
@@ -1017,20 +1091,11 @@ it("allows both groups to be reviewed by authorized managers, including exposed 
   sibling.family_id = "F-Other";
   sibling.visible_input.question = "另一条不相关的核验题";
   peer.partition = "validation";
+  peer.exposure = "clear";
   sample.cases.push(sibling);
   sample.members.push(peer);
   const payload = sample.members[0].proposal!.payload;
-  payload.expected_schema_version = 2;
-  payload.expected.checks = [
-    { id: "sceneComparison", target: "scene_id", role: "gate", evaluator: "exact_match" },
-  ];
-  Object.assign(payload.expected, { reason: marker + " standard" });
-  const invalid = structuredClone(sample);
-  invalid.members[0].proposal!.payload.expected.checks![0].target = "unknown";
-  expect(() => parsePackage(JSON.stringify(invalid))).toThrow();
-  expect(() => parsePackage(JSON.stringify(sample))).toThrow("旧检查项");
-  delete payload.expected.checks;
-  payload.expected_schema_version = 1; // 兼容历史基础题，入库时转为 v3。
+  payload.expected.output.reason = marker + " standard";
   const input = { ...opts, read: async () => JSON.stringify(sample) };
   const receipt = await importPackage({ ...input, apply: await importPackage(input) });
   const setId = receipt.mapping!.sets[0].set_id;
@@ -1073,7 +1138,7 @@ it("allows both groups to be reviewed by authorized managers, including exposed 
     memberId: second.membership_id,
     goldRevision: 0,
     proposalId: second.proposal_id!,
-    note: "核验旧协议",
+    note: "核验 v4 参考答案",
   });
   const partial = await change("preflight");
   expect(partial.blockers).toEqual(["H0001 尚未确认金标准"]);
@@ -1091,8 +1156,10 @@ it("allows both groups to be reviewed by authorized managers, including exposed 
   const frozen = await api<SetResponse>(token, { setId, memberId });
   expect(frozen.detail).toMatchObject({ validation: 1, test: 1, confirmed: 2, versions: [1] });
   expect(frozen.review?.readOnly).toBe(true);
-  expect(frozen.review?.current?.payload.expected).toMatchObject({ reason: marker + " standard" });
-  expect(frozen.review?.current?.payload.expected_schema_version).toBe(3);
+  expect(frozen.review?.current?.payload).toMatchObject({
+    expected_schema_version: 4,
+    expected: { output: { reason: marker + " standard" } },
+  });
   const {
     rows: [saved],
   } = await owner.query(
@@ -1104,7 +1171,8 @@ it("allows both groups to be reviewed by authorized managers, including exposed 
     feature_projection_version: 1,
     payload: { dictionary_version: 2 },
   });
-  expect(frozen.detail?.members[0].usage).toEqual(["exposed", "test"]);
+  const published = frozen.detail!.members.find((m) => m.memberId === memberId)!;
+  expect(published.usage).toEqual(["exposed", published.partition]);
   await change("next");
   await change("replay", {
     environment: sample.members[0].environment,
@@ -1143,7 +1211,7 @@ it("respects the registered readers of test materials", () => {
   }
 });
 
-it("pins v3 tool, state and budget expectations to the confirmed evidence revision", async () => {
+it("pins v4 tool, state and budget expectations to the confirmed evidence revision", async () => {
   store(1, true);
   const sample = structuredClone(pkg);
   sample.schema_version = 3;
@@ -1152,24 +1220,23 @@ it("pins v3 tool, state and budget expectations to the confirmed evidence revisi
   sample.sets[0].name = "金标单题预期";
   const member = sample.members[2];
   sample.members = [member];
-  sample.cases[0].family_id = "family-gold-v3";
+  sample.cases[0].family_id = "family-gold-v4";
   sample.cases[0].external_id = member.external_id = "G0001";
   sample.cases[0].visible_input.question = "核算甲店退款后的收入，并创建核验计划。";
   member.environment.state_probes = ["todo_plan"];
   const payload = member.proposal!.payload;
-  payload.expected_schema_version = 3;
-  payload.expected.trajectory = {
-    required_tools: [
-      { name: "database_query", arguments: { op: "query" }, status: "succeeded" },
-      { name: "todo_write", status: "called" },
+  payload.expected = {
+    ...payload.expected,
+    trajectory: [
+      { kind: "required_action", ref: "database_query" },
+      { kind: "required_action", ref: "todo_write" },
+      { kind: "before", left: "database_query", right: "todo_write" },
     ],
-    ordering: [["database_query", "todo_write"]],
+    state: { "/todo_plan/count": 1 },
+    constraints: [
+      { id: "tool_budget", type: "hard", severity: "high", expression: "tool_dispatches <= 3" },
+    ],
   };
-  payload.expected.state = {
-    preconditions: [{ field: "todo_plan.count", operator: "eq", value: 0 }],
-    postconditions: [{ field: "todo_plan.count", operator: "eq", value: 1 }],
-  };
-  payload.expected.constraints = [{ rule: "tool_budget", limit: 3 }];
   const input = { ...opts, read: async () => JSON.stringify(sample) };
   const receipt = await importPackage({ ...input, apply: await importPackage(input) });
   const setId = receipt.mapping!.sets[0].set_id;
@@ -1189,6 +1256,7 @@ it("pins v3 tool, state and budget expectations to the confirmed evidence revisi
     proposalId: proposalId!,
     note: "已核验本题答案和执行预期",
   });
+  await change("config", singleCasePlan(sample.sets[0]));
   const preview = await change("preflight");
   expect(preview.blockers).toEqual([]);
   await change("publish", { digest: preview.digest });

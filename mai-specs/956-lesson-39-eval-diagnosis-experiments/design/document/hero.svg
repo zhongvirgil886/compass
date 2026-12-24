@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 260" role="img" aria-label="Compass EvalOps 评测执行三应用协作架构示意">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 1 1 L 9 5 L 1 9 z" fill="#1f5a44"/>
+    </marker>
+    <marker id="arr-muted" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 1 1 L 9 5 L 1 9 z" fill="#678fb4"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="880" height="260" rx="14" fill="#f7f9f5" stroke="#d5dfd6" stroke-width="1.2"/>
+
+  <!-- Web BFF Layer -->
+  <rect x="24" y="24" width="256" height="212" rx="10" fill="#ffffff" stroke="#1f5a44" stroke-width="1.5"/>
+  <rect x="24" y="24" width="256" height="32" rx="10" fill="#e6f1eb"/>
+  <text x="40" y="45" font-family="system-ui, sans-serif" font-size="13" font-weight="700" fill="#173e30">Web BFF · web/main (0019)</text>
+  <rect x="38" y="68" width="228" height="36" rx="6" fill="#f7faf8" stroke="#c8d8cd"/>
+  <text x="50" y="90" font-family="system-ui, sans-serif" font-size="12" fill="#1b3a2e">预检 · 确定性抽样 · 工作区 ≤2 准入锁</text>
+  <rect x="38" y="112" width="228" height="36" rx="6" fill="#f7faf8" stroke="#c8d8cd"/>
+  <text x="50" y="134" font-family="system-ui, sans-serif" font-size="12" fill="#1b3a2e">后台协调器 · assessObservation 终判</text>
+  <rect x="38" y="156" width="228" height="36" rx="6" fill="#eef6f1" stroke="#1f5a44"/>
+  <text x="50" y="178" font-family="system-ui, sans-serif" font-size="12" font-weight="600" fill="#173e30">分析快照 · 四态决策 · 报告修订</text>
+  <text x="40" y="218" font-family="ui-monospace, monospace" font-size="11" fill="#5b6f66">隐藏金标绝不下发至被测执行端</text>
+
+  <!-- Agent Layer -->
+  <rect x="318" y="24" width="286" height="212" rx="10" fill="#ffffff" stroke="#1f5a44" stroke-width="1.5"/>
+  <rect x="318" y="24" width="286" height="32" rx="10" fill="#e6f1eb"/>
+  <text x="334" y="45" font-family="system-ui, sans-serif" font-size="13" font-weight="700" fill="#173e30">Agent 执行与裁判 · agent/main (0026)</text>
+  <rect x="332" y="68" width="258" height="36" rx="6" fill="#f7faf8" stroke="#c8d8cd"/>
+  <text x="344" y="90" font-family="system-ui, sans-serif" font-size="12" fill="#1b3a2e">PG 队列 · SKIP LOCKED · Fencing · 双预算</text>
+  <rect x="332" y="112" width="258" height="36" rx="6" fill="#f7faf8" stroke="#c8d8cd"/>
+  <text x="344" y="134" font-family="system-ui, sans-serif" font-size="12" fill="#1b3a2e">E01 路由 · E02 记忆 · E03 搜索 · E04 回答</text>
+  <rect x="332" y="156" width="258" height="36" rx="6" fill="#eef4fa" stroke="#678fb4"/>
+  <text x="344" y="178" font-family="system-ui, sans-serif" font-size="12" font-weight="600" fill="#23486b">LLM Judge (EvalGrant · gpt-6.3-astra)</text>
+  <text x="334" y="218" font-family="ui-monospace, monospace" font-size="11" fill="#5b6f66">EvalExecutionJournal · 零污染生产会话</text>
+
+  <!-- Memory Layer -->
+  <rect x="642" y="24" width="214" height="212" rx="10" fill="#ffffff" stroke="#678fb4" stroke-width="1.5"/>
+  <rect x="642" y="24" width="214" height="32" rx="10" fill="#eaf1f8"/>
+  <text x="656" y="45" font-family="system-ui, sans-serif" font-size="13" font-weight="700" fill="#23486b">Memory 隔离沙箱 (零迁移)</text>
+  <rect x="656" y="72" width="186" height="44" rx="6" fill="#f7fafc" stroke="#c7d8e6"/>
+  <text x="668" y="91" font-family="ui-monospace, monospace" font-size="11" fill="#23486b">eval:{trial}:{attempt}</text>
+  <text x="668" y="107" font-family="system-ui, sans-serif" font-size="11" fill="#4f6475">支持跨用户 / 跨空间 / 跨租户</text>
+  <rect x="656" y="128" width="186" height="44" rx="6" fill="#f7fafc" stroke="#c7d8e6"/>
+  <text x="668" y="147" font-family="system-ui, sans-serif" font-size="12" fill="#23486b">软清除 + 24h TTL</text>
+  <text x="668" y="163" font-family="system-ui, sans-serif" font-size="11" fill="#4f6475">maintenance 排除 eval:%</text>
+  <text x="656" y="218" font-family="ui-monospace, monospace" font-size="11" fill="#4f6475">复用 recall.hybrid_search</text>
+
+  <!-- Arrows -->
+  <line x1="280" y1="86" x2="314" y2="86" stroke="#1f5a44" stroke-width="1.8" marker-end="url(#arr)"/>
+  <line x1="316" y1="130" x2="282" y2="130" stroke="#1f5a44" stroke-width="1.8" marker-end="url(#arr)"/>
+  <line x1="280" y1="174" x2="314" y2="174" stroke="#678fb4" stroke-width="1.8" marker-end="url(#arr-muted)"/>
+  <line x1="604" y1="130" x2="638" y2="130" stroke="#678fb4" stroke-width="1.8" marker-end="url(#arr-muted)"/>
+</svg>

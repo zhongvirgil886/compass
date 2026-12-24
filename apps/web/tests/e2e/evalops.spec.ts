@@ -1,4 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
+import { classroomIds, classroomPreview } from "../fixtures/evalops";
+import { makeCase } from "../../src/server/modules/evalops/case";
 import type { EvalCoverage, EvalPool } from "../../src/contracts/evalops";
 
 const origin = `http://127.0.0.1:${process.env.WEB_TEST_PORT ?? 8110}`;
@@ -59,11 +61,114 @@ test("从管理与治理直达 EvalOps，旧书签转到新路径并保留功能
   await expect(page.getByRole("navigation", { name: "管理页签" })).toBeVisible();
   await link.press("Enter");
   await expect(page).toHaveURL(origin + root + "/evalops");
-  await expect(page.getByRole("heading", { name: "候选样本库" })).toBeVisible();
+  await expect(page.locator('.evalops > nav [aria-current="page"]')).toHaveText("候选样本库");
   await expect(page.getByRole("navigation", { name: "管理页签" })).toHaveCount(0);
   await page.goto(root + "/quality/evalops#dictionary");
   await expect(page).toHaveURL(origin + root + "/evalops#dictionary");
-  await expect(page.getByRole("heading", { name: "特征字典" })).toBeVisible();
+  await expect(page.locator('.evalops > nav [aria-current="page"]')).toHaveText("特征字典");
+});
+
+test("五个列表页签共用操作栏，筛选独立，长表随页面滚动", async ({ page }) => {
+  const nav = page.locator(".evalops > nav");
+  const actions = page.locator(".evalops > .eval-actions");
+  for (const tab of ["pool", "dictionary", "sets", "rules", "jobs"]) {
+    const link = nav.locator(`a[href="#${tab}"]`);
+    await link.press("Enter");
+    await expect(link).toHaveAttribute("aria-current", "page");
+    await expect(actions).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: await link.innerText(), exact: true }),
+    ).toHaveCount(0);
+    if (tab === "dictionary") {
+      await page.locator('[data-level="all"]').click();
+      await expect(page.locator(".eval-fields tbody tr")).toHaveCount(88);
+    }
+    if (tab !== "jobs") await expect(page.locator('.evalops > [role="search"]')).toBeVisible();
+    for (const width of [1280, 390]) {
+      await page.setViewportSize({ width, height: width === 390 ? 844 : 960 });
+      await expect
+        .poll(() =>
+          page.evaluate(() => {
+            const root = document.querySelector(".evalops")!;
+            const tabs = root.querySelector("nav")!.getBoundingClientRect();
+            const bar = root.querySelector(".eval-actions")!.getBoundingClientRect();
+            return (
+              document.documentElement.scrollWidth <= innerWidth &&
+              (innerWidth === 390
+                ? tabs.bottom <= bar.top
+                : tabs.top === bar.top && tabs.right <= bar.left) &&
+              [...root.querySelectorAll(".eval-table")].every(
+                (el) => el.clientHeight >= el.scrollHeight - 1,
+              )
+            );
+          }),
+        )
+        .toBe(true);
+      await page.screenshot({ path: test.info().outputPath(tab + "-" + width + ".png") });
+    }
+  }
+});
+
+test("候选样本跨页勾选后保留操作，翻页时页面定位到表格开头", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 650 });
+  const items = classroomIds.slice(0, 16).map((id) => {
+    const source = classroomPreview(id)?.source;
+    if (!source) throw Error(id);
+    const record = makeCase(source, {
+      tenant_id: "tenant",
+      workspace_id: "workspace",
+      case_id: id,
+      created_by: "demo",
+    });
+    return { case_id: id, case_version: 1, record, reason: null };
+  });
+  await page.route("**/evalops/cases?**", async (route) => {
+    const number = Number(new URL(route.request().url()).searchParams.get("page"));
+    const start = (number - 1) * 8;
+    const json: EvalPool = {
+      items: items.slice(start, start + 8),
+      page: number,
+      pageSize: 8,
+      total: items.length,
+      available: items.length,
+      timeZone: "Asia/Shanghai",
+      options: { dept: [], skill: [], scene: [] },
+      distributions: [
+        {
+          key: "status",
+          title: "样本状态",
+          buckets: [{ label: "待标注", count: items.length, percent: 100 }],
+        },
+      ],
+    };
+    await route.fulfill({ response: await route.fetch(), json });
+  });
+  await page.reload();
+  const table = page.locator(".eval-pool");
+  await expect(table.locator("tbody tr")).toHaveCount(8);
+  await table.getByRole("checkbox").first().check();
+  await table.locator("tbody tr").last().scrollIntoViewIfNeeded();
+  await expect(table.locator("thead th").first()).toBeInViewport();
+  await page.getByRole("button", { name: "下一页" }).press("Enter");
+  await expect(table).toBeFocused();
+  await expect.poll(() => table.evaluate((el) => el.getBoundingClientRect().top)).toBeLessThan(24);
+  await table.getByRole("checkbox").first().check();
+  await expect(page.getByRole("button", { name: /对比样本/ })).toBeEnabled();
+  const bar = page.locator(".eval-actions");
+  for (const width of [1280, 390]) {
+    await page.setViewportSize({ width, height: 820 });
+    await bar.scrollIntoViewIfNeeded();
+    await expect.poll(() => bar.evaluate((el) => el.clientHeight)).toBeLessThan(60);
+    await expect
+      .poll(() => table.evaluate((el) => el.scrollHeight - el.clientHeight))
+      .toBeLessThanOrEqual(1);
+    await expect
+      .poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+      .toBe(true);
+    await page.screenshot({ path: test.info().outputPath("picked-" + width + ".png") });
+  }
+  await page.getByRole("button", { name: "取消选择" }).press("Enter");
+  await expect(page.getByRole("button", { name: "对比样本" })).toBeDisabled();
 });
 
 test("候选库只接受业务来源，字典按价值分级", async ({ page }) => {

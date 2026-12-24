@@ -135,6 +135,7 @@ describe("新版通用标准与金标", () => {
       "contracts/evalops-expectations",
       "contracts/evalops-assessment",
       "contracts/evalops-review",
+      "contracts/evalops-method-schema",
       "server/modules/evalops/execution/grading",
     ])
       hash.update(readFileSync("src/" + path + ".ts"));

@@ -16,11 +16,14 @@ from alembic.autogenerate import compare_metadata
 from alembic.migration import MigrationContext
 from compass_agent.data_connections.connections import DataConnections
 from compass_agent.database import Base
+from compass_agent.evalops.queue import claim_next_trials, submit_trial_batch
 from compass_agent.models.entities import Provider
 from compass_agent.models.errors import ModelError
 from compass_agent.models.secrets import SecretStore
 from compass_agent.schemas import (
     DataConnectionSave,
+    EvalTrialBatchRequest,
+    EvalTrialSubmissionItem,
     ProviderCreate,
     RetailConnectionSave,
     TenantScope,
@@ -103,6 +106,87 @@ def schema(url, *, restored=False):
                 "WHERE n.nspname='public' ORDER BY 1,2"
             ).fetchall()
         return snapshot
+
+
+def test_evalops_claim_skips_inactive_jobs_before_candidate_limit(targets):
+    runtime, _ = targets("evalops_queue")
+    db.migrate()
+    engine = create_engine(db.dsn(runtime).replace("postgresql://", "postgresql+psycopg://", 1))
+    tenant_id, workspace_id, actor = uuid4(), uuid4(), uuid4()
+    try:
+        with Session(engine) as tx:
+
+            def submit():
+                req = EvalTrialBatchRequest(
+                    job_id=uuid4(),
+                    max_concurrency=2,
+                    max_tokens=300_000,
+                    max_cost_microusd=5_000_000,
+                    trials=[
+                        EvalTrialSubmissionItem(
+                            trial_id=uuid4(),
+                            trial_key=str(i),
+                            method="route_intent",
+                            method_version=1,
+                            input_payload={},
+                            target_config={},
+                        )
+                        for i in range(2)
+                    ],
+                )
+                submit_trial_batch(
+                    tx, tenant_id=tenant_id, workspace_id=workspace_id, actor_user_id=actor, req=req
+                )
+                return req.job_id
+
+            def claim():
+                return claim_next_trials(tx, worker_id="worker", limit=1, lease_seconds=60)
+
+            # A full candidate window of historical jobs, then a full window waiting for backoff.
+            for _ in range(16):
+                submit()
+            tx.execute(text("UPDATE evalops_trial SET status='succeeded'"))
+            for _ in range(16):
+                submit()
+            tx.execute(
+                text(
+                    "UPDATE evalops_trial SET next_run_at=now()+interval '1 hour' "
+                    "WHERE status='queued'"
+                )
+            )
+            # These jobs still have due work, but their only slot is leased.
+            for _ in range(16):
+                submit()
+            tx.execute(text("UPDATE evalops_job_control SET max_concurrency=1"))
+            tx.execute(
+                text(
+                    "UPDATE evalops_trial SET status='running',lease_owner='busy',"
+                    "lease_expires_at=now()+interval '1 hour' "
+                    "WHERE status='queued' AND next_run_at<=clock_timestamp() AND trial_key='0'"
+                )
+            )
+            tx.execute(
+                text("UPDATE evalops_job_control SET last_claimed_at=now()-interval '1 hour'")
+            )
+            active = submit()
+            first = claim()
+            second = claim()
+            assert [x["job_id"] for x in first + second] == [active, active]
+            assert first[0]["trial_id"] != second[0]["trial_id"]
+            assert not claim()
+            tx.execute(
+                text(
+                    "UPDATE evalops_trial SET lease_expires_at=now()-interval '1 minute' "
+                    "WHERE trial_id=:trial_id"
+                ),
+                {"trial_id": first[0]["trial_id"]},
+            )
+            reclaimed = claim()
+            assert [x["trial_id"] for x in reclaimed] == [first[0]["trial_id"]]
+            assert reclaimed[0]["latest_attempt_no"] == 2
+            assert reclaimed[0]["fencing_token"] > first[0]["fencing_token"]
+    finally:
+        engine.dispose()
 
 
 def test_native_and_sql_upgrade_preserve_rows_and_runtime_permissions(targets, monkeypatch):

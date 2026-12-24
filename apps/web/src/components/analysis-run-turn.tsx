@@ -15,6 +15,7 @@ import type {
 import type { RunView } from "@/contracts/agent-response";
 import { CitedAnswer } from "./cited-answer";
 import { DurableRunActions } from "./durable-run-actions";
+import { AnalysisRunFeedback } from "./analysis-run-feedback";
 import { AppLink } from "./shell/app-link";
 import { SkillArtifactCard } from "./skill-artifact-group";
 import { McpAppHostCard } from "./mcp-app-card";
@@ -631,11 +632,25 @@ export const AnalysisRunTurn = memo(function AnalysisRunTurn({
             {answer}
           </>
         )}
-        {contextOpsHref && (
-          <AppLink href={contextOpsHref} className="secondary">
-            上下文洞察
-          </AppLink>
-        )}
+        <div className="analysis-run-footer-actions">
+          {contextOpsHref && (
+            <AppLink href={contextOpsHref} className="secondary">
+              上下文洞察
+            </AppLink>
+          )}
+          {scope && turn.runId && (completed || turn.terminal?.status === "failed") && (
+            <AnalysisRunFeedback
+              key={turn.runId}
+              runId={turn.runId}
+              scope={scope}
+              evalOpsHref={
+                contextOpsHref && contextOpsHref.includes("/contextops")
+                  ? contextOpsHref.replace(/\/contextops.*$/, "/admin/evalops")
+                  : "/admin/evalops"
+              }
+            />
+          )}
+        </div>
       </div>
     </article>
   );

@@ -142,3 +142,13 @@ def release_preview(data: dto.PromptReleaseTarget):
 @router.post("/releases", response_model=dto.PromptReceipt)
 def releases(request: Request, actor: Actor, data: dto.PromptRelease):
     return write(request, actor, "releases", data, service.commit_release)
+
+
+@router.post("/controlled-release", response_model=dto.PromptReceipt)
+def controlled_release(request: Request, actor: Actor, data: dto.PromptControlledRelease):
+    return write(request, actor, "controlled_release", data, service.controlled_release)
+
+
+@router.post("/controlled-rollback", response_model=dto.PromptReceipt)
+def controlled_rollback(request: Request, actor: Actor, data: dto.PromptControlledRollback):
+    return write(request, actor, "controlled_rollback", data, service.controlled_rollback)

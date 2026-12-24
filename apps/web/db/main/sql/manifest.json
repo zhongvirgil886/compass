@@ -1,9 +1,9 @@
 {
   "owner": "web",
   "databaseKey": "main",
-  "feature": "957",
+  "feature": "955",
   "from": "empty",
-  "to": "0015_evalops_standards",
+  "to": "0021_evalops_evolution",
   "engine": "PostgreSQL 17",
   "tool": "node-pg-migrate 9.0.0",
   "sourceRevision": "working-tree; fixed by source SHA-256",
@@ -67,16 +67,40 @@
     {
       "source": "migrations/0015_evalops_standards.sql",
       "sha256": "a21b0b206a69eae88aed0fac05e015a93d49f1336bd6c33023c58dedd74f2a2c"
+    },
+    {
+      "source": "migrations/0016_evalops_readiness.sql",
+      "sha256": "acf3345724ff9f2dd8212d04e91a6a0513697f04dc9eb25c85a6bec52912e326"
+    },
+    {
+      "source": "migrations/0017_evalops_execution.sql",
+      "sha256": "4d6c06ff0bbf10499a101fda26a2eb0c4da7fe3567a68ae982dbba2c526839b0"
+    },
+    {
+      "source": "migrations/0018_evalops_set_default.sql",
+      "sha256": "5bfb9143ed9a648cb5be900c26e078074da00187a77e4717d6c581903ecfdd81"
+    },
+    {
+      "source": "migrations/0019_evalops_decision_status.sql",
+      "sha256": "d9d26250e1629e2b25870b86ffb5df3e3900d6d1ed69208d6e437a556b3e417e"
+    },
+    {
+      "source": "migrations/0020_evalops_experiment.sql",
+      "sha256": "ffec033ade6aa592ea145fb39e4427a125106c6b6749c0871af71c439e5c4a96"
+    },
+    {
+      "source": "migrations/0021_evalops_evolution.sql",
+      "sha256": "190691eb9de3b247d7be05259497922acc1923fcd396e9ae7f23f90a537b1d75"
     }
   ],
   "bootstrap": "sql/bootstrap.sql",
-  "bootstrapSha256": "3b0332ed256ac587c878170e48bd3d18787be84a305b92d03615105e89ee669a",
-  "incremental": "sql/upgrades/0014_evalops_sets__0015_evalops_standards.sql",
+  "bootstrapSha256": "339490932220794b87cb6c6d46142d801b4bec7f1c0f1f0f7d617ed733181102",
+  "incremental": "sql/upgrades/0020_evalops_experiment__0021_evalops_evolution.sql",
   "generate": "pnpm db:sql -F web",
-  "apply": "pnpm db:apply-sql -F web -- --from empty --to 0015_evalops_standards",
+  "apply": "pnpm db:apply-sql -F web -- --from empty --to 0021_evalops_evolution",
   "prerequisites": "pgvector provisioned in public; owned empty web/main database, owner/migrator/runtime roles; managed target checks and lock",
   "transaction": "single transaction",
-  "dataImpact": "0012 rewrites evalops_case under an exclusive lock, preserving every payload. Stop old Web writers before 0013, which merges grants into workspace_member, advances affected authorization versions and drops evalops_grant after verification. 0014 preserves v2 Run cases, adds offline case constraints, datasets, import receipts, gold revisions, reviews and frozen releases. 0015 adds immutable standard versions and draft constraints without changing releases.",
+  "dataImpact": "0012 rewrites evalops_case under an exclusive lock, preserving every payload. Stop old Web writers before 0013, which merges grants into workspace_member, advances affected authorization versions and drops evalops_grant after verification. 0014 preserves v2 Run cases, adds offline case constraints, datasets, import receipts, gold revisions, reviews and frozen releases. 0015 adds immutable standard versions and draft constraints without changing releases. 0016–0019 add evaluation readiness, execution, defaults and release decisions. 0020 adds single-dataset experiments without replacing course data. 0021 adds continuous evaluation badcase, feedback and controlled evolution tables with least-privilege runtime grants.",
   "recovery": "Restore verified backup into a new owned database; verify permissions/revision; revoke sessions before switching",
-  "incrementalSha256": "97c2eff03e61eff3fd9ba8955fc58f3b165a87af2efeb737caf60f2dd4e3488a"
+  "incrementalSha256": "d03e3a67c02d405720b5400e0997b5235b9c066d0ce158096ce98cc264a2a7d4"
 }

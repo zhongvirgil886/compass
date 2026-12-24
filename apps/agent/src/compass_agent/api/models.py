@@ -474,9 +474,17 @@ class ModelBoundaryMiddleware:
         if scope["type"] != "http" or not private:
             return await self.app(scope, receive, send)
         promptops = scope["path"].startswith("/v1/promptops")
+        evalops_large = scope["method"] == "POST" and scope["path"] in (
+            "/v1/evalops/trials/batch",
+            "/v1/evalops/judge",
+            "/v1/evalops/evolution/diagnose",
+            "/v1/evalops/evolution/generate",
+        )
         limit = (
             2 * 1048576
-            if promptops or (scope["method"] == "POST" and scope["path"].endswith("/tests"))
+            if promptops
+            or evalops_large
+            or (scope["method"] == "POST" and scope["path"].endswith("/tests"))
             else 65536
         )
         body = bytearray()

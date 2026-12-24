@@ -1,0 +1,1465 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Compass 第 40 课 · 受控自进化（Evolution Pipeline）方案架构图</title>
+  <style>
+    :root,
+    [data-theme="light"] {
+      --bg: #f8f9f6;
+      --surface: #ffffff;
+      --surface-muted: #f3f6f2;
+      --text: #202b27;
+      --text-secondary: #5a6a63;
+      --border: #dce2da;
+      --border-strong: #788b80;
+      --brand: #1c5145;
+      --brand-fg: #ffffff;
+      --brand-bg: #e5f1ec;
+      --extend: #b45309;
+      --extend-bg: #fdf2e2;
+      --reuse: #245b87;
+      --reuse-bg: #e8f1f8;
+      --danger: #a34236;
+      --danger-bg: #faeae8;
+      --goal: #6346a3;
+      --goal-bg: #f1ecfb;
+      --shadow: 0 1px 2px rgba(28, 81, 69, 0.06);
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      --font-mono: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+    }
+
+    [data-theme="dark"] {
+      --bg: #111916;
+      --surface: #18231f;
+      --surface-muted: #141d19;
+      --text: #e6efe9;
+      --text-secondary: #9fb2a7;
+      --border: #2a3b34;
+      --border-strong: #4d6b5f;
+      --brand: #4ea88e;
+      --brand-fg: #0d1a16;
+      --brand-bg: rgba(78, 168, 142, 0.16);
+      --extend: #e59a42;
+      --extend-bg: rgba(229, 154, 66, 0.15);
+      --reuse: #6cb0e0;
+      --reuse-bg: rgba(108, 176, 224, 0.15);
+      --danger: #f08a7e;
+      --danger-bg: rgba(240, 138, 126, 0.14);
+      --goal: #b399f2;
+      --goal-bg: rgba(179, 153, 242, 0.14);
+      --shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .page {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 18px 20px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      box-shadow: var(--shadow);
+    }
+
+    .header-card {
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .header-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .title-group {
+      min-width: 0;
+      flex: 1 1 360px;
+    }
+
+    .meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 2px 10px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+    }
+
+    .pill-new {
+      background: var(--brand-bg);
+      color: var(--brand);
+      border-color: color-mix(in srgb, var(--brand) 38%, transparent);
+    }
+
+    .pill-extend {
+      background: var(--extend-bg);
+      color: var(--extend);
+      border-color: color-mix(in srgb, var(--extend) 40%, transparent);
+    }
+
+    .pill-reuse {
+      background: var(--reuse-bg);
+      color: var(--reuse);
+      border-color: color-mix(in srgb, var(--reuse) 40%, transparent);
+    }
+
+    .mono {
+      font-family: var(--font-mono);
+    }
+
+    .meta-tag {
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 20px;
+      line-height: 1.3;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .subtitle {
+      margin: 6px 0 0;
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    .controls-right {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .tab-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .btn {
+      appearance: none;
+      font-family: inherit;
+      font-size: 12px;
+      line-height: 1.2;
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-muted);
+      color: var(--text);
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+
+    .btn:hover {
+      border-color: var(--border-strong);
+    }
+
+    .btn:focus-visible {
+      outline: 2px solid var(--brand);
+      outline-offset: 2px;
+    }
+
+    .tab-btn[aria-selected="true"] {
+      background: var(--brand);
+      color: var(--brand-fg);
+      border-color: var(--brand);
+      font-weight: 600;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+
+    .filter-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+    }
+
+    .filter-label {
+      color: var(--text-secondary);
+      font-weight: 500;
+    }
+
+    .filter-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+    }
+
+    .filter-btn[aria-pressed="true"] {
+      border-color: var(--brand);
+      background: var(--brand-bg);
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    .swatch {
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+
+    .boundary-note {
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .diagram-card {
+      padding: 14px 16px;
+      overflow-x: auto;
+    }
+
+    .arch-view.hidden {
+      display: none;
+    }
+
+    svg.diagram {
+      width: 100%;
+      min-width: 960px;
+      height: auto;
+      display: block;
+    }
+
+    svg text {
+      user-select: none;
+      font-family: var(--font-sans);
+    }
+
+    .arch-node {
+      cursor: pointer;
+      transition: opacity 0.18s ease, filter 0.18s ease;
+    }
+
+    .arch-node:hover {
+      filter: brightness(0.98);
+    }
+
+    .arch-node:focus {
+      outline: none;
+    }
+
+    .arch-node:focus-visible rect.node-box,
+    .arch-node.selected rect.node-box {
+      stroke-width: 2.6;
+      filter: drop-shadow(0 0 6px color-mix(in srgb, var(--brand) 38%, transparent));
+    }
+
+    .arch-node.dimmed {
+      opacity: 0.22;
+    }
+
+    .inspector-card {
+      padding: 16px 20px;
+    }
+
+    .inspector-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .inspector-title-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .inspector-title {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .inspector-owner {
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .inspector-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+      padding-top: 14px;
+    }
+
+    .inspector-col {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .inspector-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .inspector-desc {
+      margin: 0;
+      font-size: 13px;
+      line-height: 1.65;
+      color: var(--text);
+    }
+
+    .inspector-code {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      line-height: 1.6;
+      background: var(--surface-muted);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      color: var(--text);
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    @media (max-width: 860px) {
+      .page {
+        padding: 12px;
+      }
+      .inspector-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+
+    <header class="card header-card">
+      <div class="header-top">
+        <div class="title-group">
+          <div class="meta-row">
+            <span class="pill pill-new">Feature 955 · 第 40 课</span>
+            <span class="meta-tag mono">web/main 0021 · agent/main 0027</span>
+          </div>
+          <h1>Compass 受控自进化（Evolution Pipeline MVP）方案架构图</h1>
+          <p class="subtitle">
+            轻量流水线复用 EvalOps 执行/裁判基座与 PromptOps 不可变快照体系；点击任意架构节点可查看归属表、契约端点与源码路径。
+          </p>
+        </div>
+
+        <div class="controls-right">
+          <div class="tab-group" role="tablist" aria-label="架构视图切换">
+            <button type="button" role="tab" aria-selected="true" data-view="overview" class="btn tab-btn">
+              1. 整体架构与新增/复用边界
+            </button>
+            <button type="button" role="tab" aria-selected="false" data-view="loop" class="btn tab-btn">
+              2. 调优 Loop 状态机与 Goal 演进
+            </button>
+            <button type="button" role="tab" aria-selected="false" data-view="storage" class="btn tab-btn">
+              3. 实验存储、报告与资产流转
+            </button>
+          </div>
+          <button type="button" id="theme-toggle" class="btn" aria-label="切换明暗主题">
+            暗色主题
+          </button>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <div class="filter-group">
+          <span class="filter-label">高亮筛选：</span>
+          <button type="button" aria-pressed="true" data-filter="all" class="btn filter-btn">
+            全部模块
+          </button>
+          <button type="button" aria-pressed="false" data-filter="new" class="btn filter-btn">
+            <span class="swatch" style="background: var(--brand);"></span>
+            第 40 课新增
+          </button>
+          <button type="button" aria-pressed="false" data-filter="extend" class="btn filter-btn">
+            <span class="swatch" style="background: var(--extend);"></span>
+            现有基座微调扩展
+          </button>
+          <button type="button" aria-pressed="false" data-filter="reuse" class="btn filter-btn">
+            <span class="swatch" style="background: var(--reuse);"></span>
+            直接复用现有基座
+          </button>
+        </div>
+        <div class="boundary-note mono">
+          跨库约束：严禁直连 SQL / 跨库外键 · 统一经 Bearer Token + X-Compass-Context 内部 HTTP 通信
+        </div>
+      </div>
+    </header>
+
+    <section class="card diagram-card">
+
+      <!-- ==================== VIEW 1: SYSTEM OVERVIEW ==================== -->
+      <div id="view-overview" class="arch-view">
+        <svg viewBox="0 0 1160 760" class="diagram" role="img" aria-label="Compass 第 40 课整体方案架构图">
+          <defs>
+            <marker id="arr-brand" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--brand)" />
+            </marker>
+            <marker id="arr-muted" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--text-secondary)" />
+            </marker>
+            <marker id="arr-extend" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--extend)" />
+            </marker>
+          </defs>
+
+          <!-- Left Container: apps/web -->
+          <rect x="16" y="14" width="606" height="732" rx="14" fill="var(--surface-muted)" stroke="var(--border)" stroke-width="1.5" />
+          <text x="32" y="38" fill="var(--text)" font-size="14" font-weight="700">apps/web（UI 工作台 + BFF 编排 + web/main PG 0021）</text>
+
+          <!-- Right Container: apps/agent -->
+          <rect x="668" y="14" width="476" height="732" rx="14" fill="var(--surface-muted)" stroke="var(--border)" stroke-width="1.5" />
+          <text x="684" y="38" fill="var(--text)" font-size="14" font-weight="700">apps/agent（LLM 推理 + 隔离 Trial + PromptOps 0027）</text>
+
+          <!-- Middle Service Boundary Gutter -->
+          <line x1="645" y1="22" x2="645" y2="740" stroke="var(--border-strong)" stroke-width="1.4" stroke-dasharray="5 5" />
+          <rect x="624" y="330" width="42" height="122" rx="8" fill="var(--surface)" stroke="var(--border)" stroke-width="1" />
+          <text x="645" y="362" fill="var(--text-secondary)" font-size="12" font-weight="600" text-anchor="middle">内部</text>
+          <text x="645" y="380" fill="var(--text-secondary)" font-size="12" font-weight="600" text-anchor="middle">签名</text>
+          <text x="645" y="398" fill="var(--text-secondary)" font-size="12" font-weight="600" text-anchor="middle">HTTP</text>
+          <text x="645" y="424" fill="var(--text-secondary)" font-size="12" text-anchor="middle">无跨</text>
+          <text x="645" y="440" fill="var(--text-secondary)" font-size="12" text-anchor="middle">库SQL</text>
+
+          <!-- ==================== WEB LAYER 1: BADCASE & CURATION ==================== -->
+          <rect x="28" y="52" width="582" height="156" rx="10" fill="var(--surface)" stroke="var(--border)" stroke-width="1" />
+          <text x="42" y="72" fill="var(--text-secondary)" font-size="12" font-weight="600">① 线上信号回捞、AI 诊断治理与评测集晋升（BF-01）</text>
+
+          <g class="arch-node" tabindex="0" role="button" data-id="chat-feedback" data-kind="new">
+            <rect class="node-box" x="40" y="84" width="136" height="46" rx="8" fill="var(--brand-bg)" stroke="var(--brand)" stroke-width="1.5" />
+            <text x="108" y="104" fill="var(--text)" font-size="12.5" font-weight="600" text-anchor="middle">Chat 轮次反馈</text>
+            <text x="108" y="121" fill="var(--text-secondary)" font-size="12" text-anchor="middle">analysis_run_feedback</text>
+          </g>
+
+          <g class="arch-node" tabindex="0" role="button" data-id="prod-signals" data-kind="reuse">
+            <rect class="node-box" x="188" y="84" width="150" height="46" rx="8" fill="var(--reuse-bg)" stroke="var(--reuse)" stroke-width="1.5" />
+            <text x="263" y="104" fill="var(--text)" font-size="12.5" font-weight="600" text-anchor="middle">异常 Run / Val 失败</text>
+            <text x="263" y="121" fill="var(--text-secondary)" font-size="12" text-anchor="middle">硬禁 Test 分区 + 手工</text>
+          </g>
+
+          <g class="arch-node" tabindex="0" role="button" data-id="badcase-core" data-kind="new">
+            <rect class="node-box" x="40" y="146" width="212" height="50" rx="8" fill="var(--brand-bg)" stroke="var(--brand)" stroke-width="1.5" />
+            <text x="146" y="167" fill="var(--text)" font-size="12.5" font-weight="600" text-anchor="middle">Badcase 治理与实时簇</text>
+            <text x="146" y="185" fill="var(--text-secondary)" font-size="12" text-anchor="middle">evalops_badcase + analysis</text>
+          </g>
+
+          <g class="arch-node" tabindex="0" role="button" data-id="dataset-promote" data-kind="extend">
+            <rect class="node-box" x="268" y="146" width="166" height="50" rx="8" fill="var(--extend-bg)" stroke="var(--extend)" stroke-width="1.5" />
+            <text x="351" y="167" fill="var(--text)" font-size="12.5" font-weight="600" text-anchor="middle">晋升 + 分区全历史锁</text>
+            <text x="351" y="185" fill="var(--text-secondary)" font-size="12" text-anchor="middle">proposal + splitForPublish</text>
+          </g>
+
+          <g class="arch-node" tabindex="0" role="button" data-id="evalops-sets" data-kind="reuse">
+            <rect class="node-box" x="448" y="146" width="150" height="50" rx="8" fill="var(--reuse-bg)" stroke="var(--reuse)" stroke-width="1.5" />
+            <text x="523" y="167" fill="var(--text)" font-size="12.5" font-weight="600" text-anchor="middle">EvalOps 评测集</text>
+            <text x="523" y="185" fill="var(--text-secondary)" font-size="12" text-anchor="middle">Set / Gold v4 / 冻结</text>
+          </g>
+
+          <path d="M 108 130 L 108 144" stroke="var(--text-secondary)" stroke-width="1.4" marker-end="url(#arr-muted)" />
+          <path d="M 225 130 L 210 144" stroke="var(--text-secondary)" stroke-width="1.4" marker-end="url(#arr-muted)" />
+          <path d="M 252 171 L 266 171" stroke="var(--brand)" stroke-width="1.5" marker-end="url(#arr-brand)" />
+          <path d="M 434 171 L 446 171" stroke="var(--extend)" stroke-width="1.5" marker-end="url(#arr-extend)" />
+
+          <!-- ==================== WEB LAYER 2: EVOLUTION LOOP ORCHESTRATION ==================== -->
+          <rect x="28" y="222" width="582" height="258" rx="10" fill="var(--surface)" stroke="var(--border)" stroke-width="1" />
+          <text x="42" y="242" fill="var(--text-secondary)" font-size="12" font-weight="600">② 调优 Loop 编排、实验存储与审阅发布（BF-02 · 核心新增层）</text>
+
+          <g class="arch-node" tabindex="0" role="button" data-id="evo-task" data-kind="new">
+            <rect class="node-box" x="40" y="254" width="176" height="62" rx="8" fill="var(--brand-bg)" stroke="var(--brand)" stroke-width="1.5" />
+            <text x="128" y="275" fill="var(--text)" font-size="12.5" font-weight="600" text-anchor="middle">Evolution Task（Loop主单）</text>
+            <text x="128" y="293" fill="var(--text-secondary)" font-size="12" text-anchor="middle">锁定基线指纹 / smoke题集</text>
+            <text x="128" y="309" fill="var(--text-secondary)" font-size="12" text-anchor="middle">max_rounds≤3 · holdout≤1</text>
+          </g>
+
+          <g class="arch-node" tabindex="0" role="button" data-id="evo-candidate" data-kind="new">
+            <rect class="node-box" x="228" y="254" width="182" height="62" rx="8" fill="var(--brand-bg)" stroke="var(--brand)" stroke-width="1.5" />
+            <text x="319" y="275" fill="var(--text)" font-size="12.5" font-weight="600" text-anchor="middle">Candidate（中间资产池）</text>
+            <text x="319" y="293" fill="var(--text-secondary)" font-size="12" text-anchor="middle">R1..R3 正文 + 基线 Diff</text>
+            <text x="319" y="309" fill="var(--text-secondary)" font-size="12" text-anchor="middle">三阶段 comparison_json</text>
+          </g>
+
+          <g class="arch-node" tabindex="0" role="button" data-id="evo-experiment" data-kind="new">
+            <rect class="node-box" x="422" y="254" width="176" height="62" rx="8" fill="var(--brand-bg)" stroke="var(--brand)" stroke-width="1.5" />
+            <text x="510" y="275" fill="var(--text)" font-size="12.5" font-weight="600" text-anchor="middle">Experiment（串行队列）</text>
+            <text x="510" y="293" fill="var(--text-secondary)" font-size="12" text-anchor="middle">Smoke → Full Val → Holdout</text>
+            <text x="510" y="309" fill="var(--text-secondary)" font-size="12" text-anchor="middle">部分唯一索引限 1 活跃</text>
+          </g>
+
+          <g class="arch-node" tabindex="0" role="button" data-id="evo-coordinator" data-kind="extend">
+            <rect class="node-box" x="40" y="334" width="276" height="60" rx="8" fill="var(--extend-bg)" stroke="var(--extend)" stroke-width="1.5" />
+            <text x="178" y="356" fill="var(--text)" font-size="12.5" font-weight="600" text-anchor="middle">4s 独立心跳 + 串行推进器</text>
+            <text x="178" y="374" fill="var(--text-secondary)" font-size="12" text-anchor="middle">coordinator.ts (evoTickRunning) + orchestrator.ts</text>
+            <text x="178" y="389" fill="var(--text-secondary)" font-size="12" text-anchor="middle">11 维键复用 Baseline · Top1 自动晋级 · 异常恢复</text>
+          </g>
+
+          <g class="arch-node" tabindex="0" role="button" data-id="evo-comparison" data-kind="new">
+            <rect class="node-box" x="330" y="334" width="268" height="60" rx="8" fill="var(--brand-bg)" stroke="var(--brand)" stroke-width="1.5" />
+            <text x="464" y="356" fill="var(--text)" font-size="12.5" font-weight="600" text-anchor="middle">配对四分类对比与门禁引擎</text>
+            <text x="464" y="374" fill="var(--text-secondary)" font-size="12" text-anchor="middle">comparison.ts · 配对交集 P · 有效率≥85%</text>
+            <text x="464" y="389" fill="var(--text-secondary)" font-size="12" text-anchor="middle">SAFETY_GATES 零容忍 · 受影响子集防安慰剂</text>
+          </g>
+
+          <g class="arch-node" tabindex="0" role="button" data-id="evo-review-ui" data-kind="new">
+            <rect class="node-box" x="40" y="410" width="558" height="56" rx="8" fill="var(--brand-bg)" stroke="var(--brand)" stroke-width="1.5" />
+            <text x="319" y="432" fill="var(--text)" font-size="12.5" font-weight="600" text-anchor="middle">EvalOps 第 7 页签「受控进化」：审阅、退回重优、Holdout 终检与发布/回滚</text>
+            <text x="319" y="451" fill="var(--text-secondary)" font-size="12" text-anchor="middle">Unified Diff（左基准锁死）· 4 条发布必查清单 · Holdout 聚合卡 · Platform Admin 双权校验 · 确定性幂等 UUID</text>
+          </g>
+
+          <path d="M 146 196 L 146 252" stroke="var(--brand)" stroke-width="1.5" marker-end="url(#arr-brand)" />
+          <path d="M 216 285 L 226 285" stroke="var(--text-secondary)" stroke-width="1.4" marker-end="url(#arr-muted)" />
+          <path d="M 410 285 L 420 285" stroke="var(--text-secondary)" stroke-width="1.4" marker-end="url(#arr-muted)" />
+          <path d="M 464 316 L 464 332" stroke="var(--brand)" stroke-width="1.4" marker-end="url(#arr-brand)" />
+          <path d="M 316 364 L 328 364" stroke="var(--extend)" stroke-width="1.4" marker-end="url(#arr-extend)" />
+          <path d="M 464 394 L 464 408" stroke="var(--brand)" stroke-width="1.4" marker-end="url(#arr-brand)" />
+
+          <!-- ==================== WEB LAYER 3: REUSED EVALOPS EXECUTION ==================== -->
+          <rect x="28" y="494" width="582" height="238" rx="10" fill="var(--surface)" stroke="var(--border)" stroke-width="1" />
+          <text x="42" y="514" fill="var(--text-secondary)" font-size="12" font-weight="600">③ 复用：EvalOps 异步评测、裁判与报告基座（第 36–39 课）</text>
+
+          <g class="arch-node" tabindex="0" role="button" data-id="evalops-job-create" data-kind="extend">
+            <rect class="node-box" x="40" y="528" width="176" height="58" rx="8" fill="var(--extend-bg)" stroke="var(--extend)" stroke-width="1.5" />
+            <text x="128" y="550" fill="var(--text)" font-size="12.5" font-weight="600" text-anchor="middle">createEvolutionEvalJob</text>
+            <text x="128" y="568" fill="var(--text-secondary)" font-size="12" text-anchor="middle">透传 prompt_overrides</text>
+            <text x="128" y="582" fill="var(--text-secondary)" font-size="12" text-anchor="middle">跳过手工 experiment 表</text>
+          </g>
+
+          <g class="arch-node" tabindex="0" role="button" data-id="evalops-jobs" data-kind="reuse">
+            <rect class="node-box" x="228" y="528" width="182" height="58" rx="8" fill="var(--reuse-bg)" stroke="var(--reuse)" stroke-width="1.5" />
+            <text x="319" y="550" fill="var(--text)" font-size="12.5" font-weight="600" text-anchor="middle">evalops_job / job_item</text>
+            <text x="319" y="568" fill="var(--text-secondary)" font-size="12" text-anchor="middle">作业队列 · 工作区上限=2</text>
+            <text x="319" y="582" fill="var(--text-secondary)" font-size="12" text-anchor="middle">预算熔断 · 失败重试</text>
+          </g>
+
+          <g class="arch-node" tabindex="0" role="button" data-id="evalops-grading" data-kind="reuse">
+            <rect class="node-box" x="422" y="528" width="176" height="58" rx="8" fill="var(--reuse-bg)" stroke="var(--reuse)" stroke-width="1.5" />
+            <text x="510" y="550" fill="var(--text)" font-size="12.5" font-weight="600" text-anchor="middle">grading.ts + v4 裁判</text>
+            <text x="510" y="568" fill="var(--text-secondary)" font-size="12" text-anchor="middle">字节级不变保 Digest</text>
+            <text x="510" y="582" fill="var(--text-secondary)" font-size="12" text-anchor="middle">+ Holdout 自动终检后处理</text>
+          </g>
+
+          <g class="arch-node" tabindex="0" role="button" data-id="evalops-reports" data-kind="reuse">
+            <rect class="node-box" x="40" y="604" width="276" height="54" rx="8" fill="var(--reuse-bg)" stroke="var(--reuse)" stroke-width="1.5" />
+            <text x="178" y="626" fill="var(--text)" font-size="12.5" font-weight="600" text-anchor="middle">evalops_judgment / report / revision</text>
+            <text x="178" y="644" fill="var(--text-secondary)" font-size="12" text-anchor="middle">不可变单臂报告快照 · 逐题分项判分证据</text>
+          </g>
+
+          <g class="arch-node" tabindex="0" role="button" data-id="holdout-guard" data-kind="extend">
+            <rect class="node-box" x="330" y="604" width="268" height="54" rx="8" fill="var(--extend-bg)" stroke="var(--extend)" stroke-width="1.5" />
+            <text x="464" y="626" fill="var(--text)" font-size="12.5" font-weight="600" text-anchor="middle">sanitizeHoldoutSnapshot（四层防泄露）</text>
+            <text x="464" y="644" fill="var(--text-secondary)" font-size="12" text-anchor="middle">持久化/SSE/报告/导出全脱敏 · 试次钻取 403</text>
+          </g>
+
+          <g class="arch-node" tabindex="0" role="button" data-id="family-audit" data-kind="reuse">
+            <rect class="node-box" x="40" y="672" width="558" height="46" rx="8" fill="var(--reuse-bg)" stroke="var(--reuse)" stroke-width="1.5" />
+            <text x="319" y="692" fill="var(--text)" font-size="12.5" font-weight="600" text-anchor="middle">web.evalops_family_usage（4 点实时污染重查） + Web 审计日志 + RBAC 权限体系</text>
+            <text x="319" y="709" fill="var(--text-secondary)" font-size="12" text-anchor="middle">三层权限隔离：module.analysis（反馈） · evalops.manage（实验治理） · promptops_manage（发布回滚）</text>
+          </g>
+
+          <path d="M 128 394 L 128 526" stroke="var(--extend)" stroke-width="1.6" marker-end="url(#arr-extend)" />
+          <path d="M 216 557 L 226 557" stroke="var(--text-secondary)" stroke-width="1.4" marker-end="url(#arr-muted)" />
+          <path d="M 410 557 L 420 557" stroke="var(--text-secondary)" stroke-width="1.4" marker-end="url(#arr-muted)" />
+
+          <!-- ==================== AGENT LAYER 1: STATELESS LLM & GUARDRAILS ==================== -->
+          <rect x="680" y="52" width="452" height="156" rx="10" fill="var(--surface)" stroke="var(--border)" stroke-width="1" />
+          <text x="694" y="72" fill="var(--text-secondary)" font-size="12" font-weight="600">④ 无状态诊断、反思候选生成与共享护栏（新增）</text>
+
+          <g class="arch-node" tabindex="0" role="button" data-id="agent-diagnose" data-kind="new">
+            <rect class="node-box" x="692" y="84" width="208" height="52" rx="8" fill="var(--brand-bg)" stroke="var(--brand)" stroke-width="1.5" />
+            <text x="796" y="106" fill="var(--text)" font-size="12.5" font-weight="600" text-anchor="middle">AI 问题诊断器（非 JEV）</text>
+            <text x="796" y="124" fill="var(--text-secondary)" font-size="12" text-anchor="middle">POST /evolution/diagnose</text>
+          </g>
+
+          <g class="arch-node" tabindex="0" role="button" data-id="agent-generate" data-kind="new">
+            <rect class="node-box" x="912" y="84" width="208" height="52" rx="8" fill="var(--brand-bg)" stroke="var(--brand)" stroke-width="1.5" />
+            <text x="1016" y="106" fill="var(--text)" font-size="12.5" font-weight="600" text-anchor="middle">Prompt/Skill 反思生成器</text>
+            <text x="1016" y="124" fill="var(--text-secondary)" font-size="12" text-anchor="middle">POST /evolution/generate</text>
+          </g>
+
+          <g class="arch-node" tabindex="0" role="button" data-id="agent-guardrails" data-kind="new">
+            <rect class="node-box" x="692" y="148" width="428" height="48" rx="8" fill="var(--brand-bg)" stroke="var(--brand)" stroke-width="1.5" />
+            <text x="906" y="168" fill="var(--text)" font-size="12.5" font-weight="600" text-anchor="middle">promptops/guardrails.py（三防线统一安全护栏）</text>
+            <text x="906" y="186" fill="var(--text-secondary)" font-size="12" text-anchor="middle">越权禁令 · base.md 5大安全锚点防删 · 空变更/去重 · Skill 全包树校验</text>
+          </g>
+
+          <!-- ==================== AGENT LAYER 2: ISOLATED TRIAL & RUNTIME ==================== -->
+          <rect x="680" y="222" width="452" height="258" rx="10" fill="var(--surface)" stroke="var(--border)" stroke-width="1" />
+          <text x="694" y="242" fill="var(--text-secondary)" font-size="12" font-weight="600">⑤ 隔离试次执行、内存覆写与双侧消费回执（FR-C01）</text>
+
+          <g class="arch-node" tabindex="0" role="button" data-id="agent-trial-worker" data-kind="reuse">
+            <rect class="node-box" x="692" y="256" width="428" height="56" rx="8" fill="var(--reuse-bg)" stroke="var(--reuse)" stroke-width="1.5" />
+            <text x="906" y="278" fill="var(--text)" font-size="12.5" font-weight="600" text-anchor="middle">evalops/worker.py + ModelService + Agent Runtime</text>
+            <text x="906" y="297" fill="var(--text-secondary)" font-size="12" text-anchor="middle">异步试次队列 · 租约心跳 · LLM 统一路由与凭据 · 并发与超时治理</text>
+          </g>
+
+          <g class="arch-node" tabindex="0" role="button" data-id="agent-overlay" data-kind="extend">
+            <rect class="node-box" x="692" y="326" width="428" height="62" rx="8" fill="var(--extend-bg)" stroke="var(--extend)" stroke-width="1.5" />
+            <text x="906" y="348" fill="var(--text)" font-size="12.5" font-weight="600" text-anchor="middle">adapters.py 纯内存资产覆写（零写 DB / 零写 NFS）</text>
+            <text x="906" y="366" fill="var(--text-secondary)" font-size="12" text-anchor="middle">_TrackingPromptReader · predict_deliverable 路由 4 类任务 Prompt</text>
+            <text x="906" y="382" fill="var(--text-secondary)" font-size="12" text-anchor="middle">内存 resolve_eligible_skills + 只读 load_skill（隔离无脚本）</text>
+          </g>
+
+          <g class="arch-node" tabindex="0" role="button" data-id="agent-observation" data-kind="extend">
+            <rect class="node-box" x="692" y="402" width="208" height="64" rx="8" fill="var(--extend-bg)" stroke="var(--extend)" stroke-width="1.5" />
+            <text x="796" y="423" fill="var(--text)" font-size="12.5" font-weight="600" text-anchor="middle">evalops_trial / observation</text>
+            <text x="796" y="440" fill="var(--text-secondary)" font-size="12" text-anchor="middle">落盘 consumed_target_paths</text>
+            <text x="796" y="456" fill="var(--text-secondary)" font-size="12" text-anchor="middle">双侧消费回执防安慰剂</text>
+          </g>
+
+          <g class="arch-node" tabindex="0" role="button" data-id="agent-runs" data-kind="reuse">
+            <rect class="node-box" x="912" y="402" width="208" height="64" rx="8" fill="var(--reuse-bg)" stroke="var(--reuse)" stroke-width="1.5" />
+            <text x="1016" y="423" fill="var(--text)" font-size="12.5" font-weight="600" text-anchor="middle">AgentRun / Step / Context</text>
+            <text x="1016" y="440" fill="var(--text-secondary)" font-size="12" text-anchor="middle">生产 Trace 与活跃 Skill 记录</text>
+            <text x="1016" y="456" fill="var(--text-secondary)" font-size="12" text-anchor="middle">+ feedback-context 归属校验</text>
+          </g>
+
+          <!-- ==================== AGENT LAYER 3: PROMPTOPS ATOMIC RELEASE ==================== -->
+          <rect x="680" y="494" width="452" height="238" rx="10" fill="var(--surface)" stroke="var(--border)" stroke-width="1" />
+          <text x="694" y="514" fill="var(--text-secondary)" font-size="12" font-weight="600">⑥ PromptOps 资产治理与单目标原子发布/回滚（FR-C02 · 0027）</text>
+
+          <g class="arch-node" tabindex="0" role="button" data-id="agent-assets" data-kind="new">
+            <rect class="node-box" x="692" y="528" width="428" height="48" rx="8" fill="var(--brand-bg)" stroke="var(--brand)" stroke-width="1.5" />
+            <text x="906" y="548" fill="var(--text)" font-size="12.5" font-weight="600" text-anchor="middle">GET /v1/evalops/prompt-assets（Default-Deny 白名单只读目录）</text>
+            <text x="906" y="566" fill="var(--text-secondary)" font-size="12" text-anchor="middle">仅读已发布快照 · 开放 Prompt + 无脚本内置 Skill · 返回 context_digest</text>
+          </g>
+
+          <g class="arch-node" tabindex="0" role="button" data-id="agent-release" data-kind="new">
+            <rect class="node-box" x="692" y="590" width="208" height="64" rx="8" fill="var(--brand-bg)" stroke="var(--brand)" stroke-width="1.5" />
+            <text x="796" y="611" fill="var(--text)" font-size="12.5" font-weight="600" text-anchor="middle">单目标原子快照发布</text>
+            <text x="796" y="629" fill="var(--text-secondary)" font-size="12" text-anchor="middle">controlled-release</text>
+            <text x="796" y="645" fill="var(--text-secondary)" font-size="12" text-anchor="middle">行锁防漂移 · 不碰他人草稿</text>
+          </g>
+
+          <g class="arch-node" tabindex="0" role="button" data-id="agent-rollback" data-kind="new">
+            <rect class="node-box" x="912" y="590" width="208" height="64" rx="8" fill="var(--brand-bg)" stroke="var(--brand)" stroke-width="1.5" />
+            <text x="1016" y="611" fill="var(--text)" font-size="12.5" font-weight="600" text-anchor="middle">单目标精准回滚</text>
+            <text x="1016" y="629" fill="var(--text-secondary)" font-size="12" text-anchor="middle">controlled-rollback</text>
+            <text x="1016" y="645" fill="var(--text-secondary)" font-size="12" text-anchor="middle">仅还原单文件 · 保留新草稿</text>
+          </g>
+
+          <g class="arch-node" tabindex="0" role="button" data-id="promptops-core" data-kind="reuse">
+            <rect class="node-box" x="692" y="668" width="428" height="50" rx="8" fill="var(--reuse-bg)" stroke="var(--reuse)" stroke-width="1.5" />
+            <text x="906" y="689" fill="var(--text)" font-size="12.5" font-weight="600" text-anchor="middle">PromptOps 基座：prompt_file / version / generation / head / command</text>
+            <text x="906" y="707" fill="var(--text-secondary)" font-size="12" text-anchor="middle">不可变快照号 snapshot_no · 幂等指令表 · SkillBundleSyncer 同步物化</text>
+          </g>
+
+          <!-- Cross-Service Arrows -->
+          <path d="M 610 110 L 688 110" stroke="var(--brand)" stroke-width="1.8" marker-end="url(#arr-brand)" />
+          <path d="M 610 284 L 688 284" stroke="var(--extend)" stroke-width="1.8" marker-end="url(#arr-extend)" />
+          <path d="M 688 434 L 610 434" stroke="var(--extend)" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#arr-extend)" />
+          <path d="M 610 554 L 688 554" stroke="var(--brand)" stroke-width="1.8" marker-end="url(#arr-brand)" />
+          <path d="M 610 622 L 688 622" stroke="var(--brand)" stroke-width="1.8" marker-end="url(#arr-brand)" />
+        </svg>
+      </div>
+
+      <!-- ==================== VIEW 2: LOOP STATE MACHINE & GOAL EVOLUTION ==================== -->
+      <div id="view-loop" class="arch-view hidden">
+        <svg viewBox="0 0 1160 640" class="diagram" role="img" aria-label="调优 Loop 工程状态机与 Goal 演进视图">
+          <defs>
+            <marker id="l-arr-p" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--brand)" />
+            </marker>
+            <marker id="l-arr-w" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--extend)" />
+            </marker>
+            <marker id="l-arr-e" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--danger)" />
+            </marker>
+            <marker id="l-arr-g" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--goal)" />
+            </marker>
+          </defs>
+
+          <rect x="24" y="54" width="760" height="332" rx="14" fill="var(--surface-muted)" stroke="var(--brand)" stroke-width="1.5" stroke-dasharray="6 4" />
+          <text x="42" y="78" fill="var(--brand)" font-size="13" font-weight="700">单轮内部：全自动串行编排（4s evoTickRunning 驱动 · 单任务同时至多 1 个活跃 EvalOps Job）</text>
+
+          <g class="arch-node" tabindex="0" role="button" data-id="loop-created" data-kind="new">
+            <rect class="node-box" x="42" y="102" width="150" height="68" rx="10" fill="var(--surface)" stroke="var(--brand)" stroke-width="1.5" />
+            <text x="117" y="126" fill="var(--text)" font-size="13" font-weight="700" text-anchor="middle">created</text>
+            <text x="117" y="145" fill="var(--text-secondary)" font-size="12" text-anchor="middle">锁基线指纹/smoke集</text>
+            <text x="117" y="161" fill="var(--text-secondary)" font-size="12" text-anchor="middle">预检白名单与泄露</text>
+          </g>
+
+          <g class="arch-node" tabindex="0" role="button" data-id="loop-generating" data-kind="new">
+            <rect class="node-box" x="224" y="102" width="182" height="68" rx="10" fill="var(--brand-bg)" stroke="var(--brand)" stroke-width="1.5" />
+            <text x="315" y="126" fill="var(--text)" font-size="13" font-weight="700" text-anchor="middle">generating（Round N）</text>
+            <text x="315" y="145" fill="var(--text-secondary)" font-size="12" text-anchor="middle">反思生成 2–3 候选</text>
+            <text x="315" y="161" fill="var(--text-secondary)" font-size="12" text-anchor="middle">护栏拦截 + SHA256去重</text>
+          </g>
+
+          <g class="arch-node" tabindex="0" role="button" data-id="loop-smoke" data-kind="extend">
+            <rect class="node-box" x="440" y="102" width="324" height="86" rx="10" fill="var(--extend-bg)" stroke="var(--extend)" stroke-width="1.5" />
+            <text x="602" y="125" fill="var(--text)" font-size="13" font-weight="700" text-anchor="middle">evaluating · Stage 1（串行 Smoke 漏斗）</text>
+            <text x="602" y="145" fill="var(--text-secondary)" font-size="12" text-anchor="middle">队列：Base Smoke（11维复用）→ C1 → C2 → C3</text>
+            <text x="602" y="163" fill="var(--text-secondary)" font-size="12" text-anchor="middle">核验 consumed_target_paths · 淘汰未过门禁候选</text>
+            <text x="602" y="179" fill="var(--text-secondary)" font-size="12" text-anchor="middle">全部 Smoke 结算后自动按主指标排序晋级 Top 1</text>
+          </g>
+
+          <g class="arch-node" tabindex="0" role="button" data-id="loop-validation" data-kind="extend">
+            <rect class="node-box" x="440" y="246" width="324" height="92" rx="10" fill="var(--extend-bg)" stroke="var(--extend)" stroke-width="1.5" />
+            <text x="602" y="270" fill="var(--text)" font-size="13" font-weight="700" text-anchor="middle">evaluating · Stage 2a（Full Validation）</text>
+            <text x="602" y="290" fill="var(--text-secondary)" font-size="12" text-anchor="middle">若 Smoke 已覆盖全量 Validation → 直接复用免重跑</text>
+            <text x="602" y="308" fill="var(--text-secondary)" font-size="12" text-anchor="middle">否则自动追加 Base Val → Top1 Val 串行执行</text>
+            <text x="602" y="326" fill="var(--text-secondary)" font-size="12" text-anchor="middle">结算配对四分类 + 受影响子集 + 四态裁决</text>
+          </g>
+
+          <g class="arch-node" tabindex="0" role="button" data-id="loop-recovery" data-kind="extend">
+            <rect class="node-box" x="42" y="252" width="356" height="86" rx="10" fill="var(--surface)" stroke="var(--border-strong)" stroke-width="1.4" />
+            <text x="220" y="275" fill="var(--text)" font-size="12.5" font-weight="700" text-anchor="middle">断点恢复与容错（零僵尸态）</text>
+            <text x="220" y="294" fill="var(--text-secondary)" font-size="12" text-anchor="middle">• LLM 超时/503 → CAS 回退原态并记 last_error</text>
+            <text x="220" y="311" fill="var(--text-secondary)" font-size="12" text-anchor="middle">• 工作区满槽（active≥2）→ 保持 pending 等下轮 4s 心跳</text>
+            <text x="220" y="328" fill="var(--text-secondary)" font-size="12" text-anchor="middle">• Validation 挂 review_required → 复核后 hook 自动重挂</text>
+          </g>
+
+          <g class="arch-node" tabindex="0" role="button" data-id="loop-human-review" data-kind="new">
+            <rect class="node-box" x="826" y="102" width="308" height="96" rx="10" fill="var(--brand-bg)" stroke="var(--brand)" stroke-width="2" />
+            <text x="980" y="126" fill="var(--text)" font-size="13.5" font-weight="700" text-anchor="middle">human_review（轮间决策门）</text>
+            <text x="980" y="147" fill="var(--text-secondary)" font-size="12" text-anchor="middle">审阅 Validation 对比报告 + 基线 Diff</text>
+            <text x="980" y="166" fill="var(--text-secondary)" font-size="12" text-anchor="middle">① 退回下一轮：填 human_guidance (≤3轮)</text>
+            <text x="980" y="184" fill="var(--text-secondary)" font-size="12" text-anchor="middle">② 满意：显式触发唯一 1 次 Holdout 终检</text>
+          </g>
+
+          <g class="arch-node" tabindex="0" role="button" data-id="loop-holdout" data-kind="extend">
+            <rect class="node-box" x="826" y="246" width="308" height="92" rx="10" fill="var(--danger-bg)" stroke="var(--danger)" stroke-width="1.8" />
+            <text x="980" y="270" fill="var(--text)" font-size="13" font-weight="700" text-anchor="middle">holdout_evaluating（Stage 2b · 限 1 次）</text>
+            <text x="980" y="290" fill="var(--text-secondary)" font-size="12" text-anchor="middle">Test 分区自动终检（跳过 borderline 挂起）</text>
+            <text x="980" y="308" fill="var(--text-secondary)" font-size="12" text-anchor="middle">不退化门禁 · 聚合脱敏 · 失败即锁死禁退回</text>
+            <text x="980" y="326" fill="var(--text-secondary)" font-size="12" text-anchor="middle">CHECK (holdout_runs_count BETWEEN 0 AND 1)</text>
+          </g>
+
+          <g class="arch-node" tabindex="0" role="button" data-id="loop-release" data-kind="new">
+            <rect class="node-box" x="826" y="384" width="308" height="84" rx="10" fill="var(--brand-bg)" stroke="var(--brand)" stroke-width="1.8" />
+            <text x="980" y="408" fill="var(--text)" font-size="13" font-weight="700" text-anchor="middle">ready_for_release → released</text>
+            <text x="980" y="428" fill="var(--text-secondary)" font-size="12" text-anchor="middle">4 项必查勾选 + Platform Admin 双权校验</text>
+            <text x="980" y="446" fill="var(--text-secondary)" font-size="12" text-anchor="middle">单目标原子发布新 snapshot_no（可精准回滚）</text>
+          </g>
+
+          <!-- Bottom Goal Extension Band -->
+          <rect x="24" y="492" width="1110" height="128" rx="14" fill="var(--goal-bg)" stroke="var(--goal)" stroke-width="1.5" stroke-dasharray="6 4" />
+          <text x="42" y="518" fill="var(--goal)" font-size="13" font-weight="700">演进挂点：若升级为「Goal 式全自动多轮 Loop」（仅 3 处极简增量，零改表结构）</text>
+
+          <g class="arch-node" tabindex="0" role="button" data-id="goal-ext-1" data-kind="new">
+            <rect class="node-box" x="42" y="534" width="340" height="70" rx="8" fill="var(--surface)" stroke="var(--goal)" stroke-width="1.4" />
+            <text x="212" y="556" fill="var(--text)" font-size="12.5" font-weight="600" text-anchor="middle">① Goal 停止策略（objective_config 扩展）</text>
+            <text x="212" y="575" fill="var(--text-secondary)" font-size="12" text-anchor="middle">loopMode: auto_until_goal · 达标即停</text>
+            <text x="212" y="592" fill="var(--text-secondary)" font-size="12" text-anchor="middle">连续 2 轮无净增 early-stop · 总预算熔断</text>
+          </g>
+
+          <g class="arch-node" tabindex="0" role="button" data-id="goal-ext-2" data-kind="new">
+            <rect class="node-box" x="408" y="534" width="340" height="70" rx="8" fill="var(--surface)" stroke="var(--goal)" stroke-width="1.4" />
+            <text x="578" y="556" fill="var(--text)" font-size="12.5" font-weight="600" text-anchor="middle">② 轮间自动续轮（orchestrator.ts 增量）</text>
+            <text x="578" y="575" fill="var(--text-secondary)" font-size="12" text-anchor="middle">Validation 结算未达标且未触止损条件时</text>
+            <text x="578" y="592" fill="var(--text-secondary)" font-size="12" text-anchor="middle">自动继承上轮最佳正文调用 generate 进 R(N+1)</text>
+          </g>
+
+          <g class="arch-node" tabindex="0" role="button" data-id="goal-ext-3" data-kind="new">
+            <rect class="node-box" x="774" y="534" width="340" height="70" rx="8" fill="var(--surface)" stroke="var(--goal)" stroke-width="1.4" />
+            <text x="944" y="556" fill="var(--text)" font-size="12.5" font-weight="600" text-anchor="middle">③ Loop 级收敛总结报告（终态冻结）</text>
+            <text x="944" y="575" fill="var(--text-secondary)" font-size="12" text-anchor="middle">汇总 R1→R3 指标曲线、假设淘汰树与成本账本</text>
+            <text x="944" y="592" fill="var(--text-secondary)" font-size="12" text-anchor="middle">仍强制人工审阅 + 唯一 1 次 Holdout 后才发布</text>
+          </g>
+
+          <path d="M 192 136 L 222 136" stroke="var(--brand)" stroke-width="1.8" marker-end="url(#l-arr-p)" />
+          <path d="M 406 136 L 438 136" stroke="var(--brand)" stroke-width="1.8" marker-end="url(#l-arr-p)" />
+          <path d="M 602 188 L 602 244" stroke="var(--extend)" stroke-width="1.8" marker-end="url(#l-arr-w)" />
+          <text x="612" y="220" fill="var(--extend)" font-size="12" font-weight="600">Top 1 自动晋级</text>
+
+          <path d="M 764 292 L 800 292 L 800 150 L 824 150" stroke="var(--brand)" stroke-width="1.8" fill="none" marker-end="url(#l-arr-p)" />
+
+          <path d="M 980 102 L 980 28 L 315 28 L 315 100" stroke="var(--brand)" stroke-width="1.8" fill="none" stroke-dasharray="5 3" marker-end="url(#l-arr-p)" />
+          <rect x="470" y="16" width="376" height="24" rx="6" fill="var(--surface)" stroke="var(--brand)" stroke-width="1" />
+          <text x="658" y="32" fill="var(--brand)" font-size="12" font-weight="600" text-anchor="middle">退回重优（≤3轮）：继承上轮正文 + Val 失败理由 + 人工指引（零 Holdout）</text>
+
+          <path d="M 980 198 L 980 244" stroke="var(--danger)" stroke-width="1.8" marker-end="url(#l-arr-e)" />
+          <text x="990" y="226" fill="var(--danger)" font-size="12" font-weight="600">显式触发（仅 1 次）</text>
+
+          <path d="M 980 338 L 980 382" stroke="var(--brand)" stroke-width="1.8" marker-end="url(#l-arr-p)" />
+          <text x="990" y="364" fill="var(--brand)" font-size="12" font-weight="600">不退化通过</text>
+
+          <path d="M 602 338 L 602 430 L 315 430 L 315 390" stroke="var(--goal)" stroke-width="1.5" fill="none" stroke-dasharray="4 4" marker-end="url(#l-arr-g)" />
+          <text x="458" y="422" fill="var(--goal)" font-size="12" text-anchor="middle">Goal 模式可选：未达标直接自动进入 R(N+1)</text>
+        </svg>
+      </div>
+
+      <!-- ==================== VIEW 3: STORAGE, REPORT & ASSET LIFECYCLE ==================== -->
+      <div id="view-storage" class="arch-view hidden">
+        <svg viewBox="0 0 1160 660" class="diagram" role="img" aria-label="实验存储模型、结论报告与 Prompt/Skill 资产版本流转图">
+          <defs>
+            <marker id="s-arr-p" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--brand)" />
+            </marker>
+            <marker id="s-arr-r" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--reuse)" />
+            </marker>
+            <marker id="s-arr-w" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--extend)" />
+            </marker>
+          </defs>
+
+          <rect x="20" y="16" width="1120" height="248" rx="14" fill="var(--surface-muted)" stroke="var(--border)" stroke-width="1.5" />
+          <text x="38" y="42" fill="var(--text)" font-size="14" font-weight="700">A. Prompt &amp; Skill 中间资产四态隔离流转（核心原则：实验态绝不污染 PromptOps 生产库与草稿）</text>
+
+          <g class="arch-node" tabindex="0" role="button" data-id="asset-stage-1" data-kind="reuse">
+            <rect class="node-box" x="38" y="64" width="242" height="176" rx="10" fill="var(--reuse-bg)" stroke="var(--reuse)" stroke-width="1.6" />
+            <text x="159" y="88" fill="var(--reuse)" font-size="12" font-weight="700" text-anchor="middle">阶段 1 · 生产基线锁定</text>
+            <text x="159" y="109" fill="var(--text)" font-size="13" font-weight="700" text-anchor="middle">PromptOps 已发布快照</text>
+            <text x="54" y="135" fill="var(--text-secondary)" font-size="12">• 存放在 agent/main:</text>
+            <text x="54" y="153" fill="var(--text-secondary)" font-size="12">  prompt_generation / version</text>
+            <text x="54" y="175" fill="var(--text-secondary)" font-size="12">• 创建任务时冻结 5 项指纹：</text>
+            <text x="54" y="193" fill="var(--text-secondary)" font-size="12">  snapshot_no / file_version /</text>
+            <text x="54" y="211" fill="var(--text-secondary)" font-size="12">  sha256 / context_digest / body</text>
+            <text x="54" y="229" fill="var(--text-secondary)" font-size="12">• Default-Deny 白名单只读</text>
+          </g>
+
+          <g class="arch-node" tabindex="0" role="button" data-id="asset-stage-2" data-kind="new">
+            <rect class="node-box" x="318" y="64" width="246" height="176" rx="10" fill="var(--brand-bg)" stroke="var(--brand)" stroke-width="1.6" />
+            <text x="441" y="88" fill="var(--brand)" font-size="12" font-weight="700" text-anchor="middle">阶段 2 · 实验中间候选池</text>
+            <text x="441" y="109" fill="var(--text)" font-size="13" font-weight="700" text-anchor="middle">web.evalops_evolution_candidate</text>
+            <text x="334" y="135" fill="var(--text-secondary)" font-size="12">• R1-C1..R3-C3 全部留存 Web 库</text>
+            <text x="334" y="153" fill="var(--text-secondary)" font-size="12">• 存完整 candidate_body + sha256</text>
+            <text x="334" y="171" fill="var(--text-secondary)" font-size="12">• Diff 恒以 baseline_body 为左基准</text>
+            <text x="334" y="189" fill="var(--text-secondary)" font-size="12">• 存 hypothesis / lesson_summary</text>
+            <text x="334" y="207" fill="var(--text-secondary)" font-size="12">• 失败/淘汰候选自然归档留痕</text>
+            <text x="334" y="227" fill="var(--brand)" font-size="12" font-weight="600">✗ 绝不写 prompt_file.draft_body</text>
+          </g>
+
+          <g class="arch-node" tabindex="0" role="button" data-id="asset-stage-3" data-kind="extend">
+            <rect class="node-box" x="602" y="64" width="246" height="176" rx="10" fill="var(--extend-bg)" stroke="var(--extend)" stroke-width="1.6" />
+            <text x="725" y="88" fill="var(--extend)" font-size="12" font-weight="700" text-anchor="middle">阶段 3 · 试次内存运行态</text>
+            <text x="725" y="109" fill="var(--text)" font-size="13" font-weight="700" text-anchor="middle">Trial 纯内存 Overlay 注入</text>
+            <text x="618" y="135" fill="var(--text-secondary)" font-size="12">• target_config.prompt_overrides</text>
+            <text x="618" y="153" fill="var(--text-secondary)" font-size="12">• 单资产体积 ≤ 64 KiB + 护栏复检</text>
+            <text x="618" y="171" fill="var(--text-secondary)" font-size="12">• Prompt 走 _TrackingPromptReader</text>
+            <text x="618" y="189" fill="var(--text-secondary)" font-size="12">• Skill 走内存 load_skill（无脚本）</text>
+            <text x="618" y="207" fill="var(--text-secondary)" font-size="12">• 落盘 consumed_target_paths 回执</text>
+            <text x="618" y="227" fill="var(--extend)" font-size="12" font-weight="600">✗ 零写 DB · 零写 NFS · 无副作用</text>
+          </g>
+
+          <g class="arch-node" tabindex="0" role="button" data-id="asset-stage-4" data-kind="new">
+            <rect class="node-box" x="886" y="64" width="236" height="176" rx="10" fill="var(--brand-bg)" stroke="var(--brand)" stroke-width="1.8" />
+            <text x="1004" y="88" fill="var(--brand)" font-size="12" font-weight="700" text-anchor="middle">阶段 4 · 唯一胜出原子晋升</text>
+            <text x="1004" y="109" fill="var(--text)" font-size="13" font-weight="700" text-anchor="middle">PromptOps 新不可变快照</text>
+            <text x="902" y="135" fill="var(--text-secondary)" font-size="12">• 仅唯一过 Holdout 候选可发布</text>
+            <text x="902" y="153" fill="var(--text-secondary)" font-size="12">• head(lock=True) 校验无漂移/无草稿</text>
+            <text x="902" y="171" fill="var(--text-secondary)" font-size="12">• 仅更新 target_path + 新 snapshot_no</text>
+            <text x="902" y="189" fill="var(--text-secondary)" font-size="12">• Skill 自动 SkillBundleSyncer 物化</text>
+            <text x="902" y="207" fill="var(--text-secondary)" font-size="12">• 异常时单文件精准回滚至旧版</text>
+            <text x="902" y="227" fill="var(--brand)" font-size="12" font-weight="600">✓ 隔离无关资产与第三方草稿</text>
+          </g>
+
+          <path d="M 280 152 L 316 152" stroke="var(--brand)" stroke-width="1.8" marker-end="url(#s-arr-p)" />
+          <path d="M 564 152 L 600 152" stroke="var(--extend)" stroke-width="1.8" marker-end="url(#s-arr-w)" />
+          <path d="M 848 152 L 884 152" stroke="var(--brand)" stroke-width="1.8" marker-end="url(#s-arr-p)" />
+
+          <rect x="20" y="284" width="1120" height="358" rx="14" fill="var(--surface-muted)" stroke="var(--border)" stroke-width="1.5" />
+          <text x="38" y="310" fill="var(--text)" font-size="14" font-weight="700">B. 实验四级嵌套存储模型 &amp; 双层结论报告拼装（web/main 为编排与结论真源 · agent/main 为试次与资产真源）</text>
+
+          <g class="arch-node" tabindex="0" role="button" data-id="store-task" data-kind="new">
+            <rect class="node-box" x="38" y="334" width="224" height="148" rx="10" fill="var(--brand-bg)" stroke="var(--brand)" stroke-width="1.5" />
+            <text x="150" y="358" fill="var(--text)" font-size="13" font-weight="700" text-anchor="middle">1. evalops_evolution_task</text>
+            <text x="52" y="382" fill="var(--text-secondary)" font-size="12">• 1 次调优 Loop 的顶层容器</text>
+            <text x="52" y="400" fill="var(--text-secondary)" font-size="12">• 绑定 1 资产 + 1 冻结集 + 1 v4 标准</text>
+            <text x="52" y="418" fill="var(--text-secondary)" font-size="12">• 挂接 3 个 Baseline Job 指针：</text>
+            <text x="52" y="436" fill="var(--text-secondary)" font-size="12">  smoke / validation / holdout</text>
+            <text x="52" y="454" fill="var(--text-secondary)" font-size="12">• 存审批清单、发布/回滚快照号</text>
+            <text x="52" y="472" fill="var(--text-secondary)" font-size="12">• 关联 source_badcase_ids[]</text>
+          </g>
+
+          <g class="arch-node" tabindex="0" role="button" data-id="store-cand" data-kind="new">
+            <rect class="node-box" x="296" y="334" width="260" height="148" rx="10" fill="var(--brand-bg)" stroke="var(--brand)" stroke-width="1.5" />
+            <text x="426" y="358" fill="var(--text)" font-size="13" font-weight="700" text-anchor="middle">2. evalops_evolution_candidate</text>
+            <text x="310" y="382" fill="var(--text-secondary)" font-size="12">• 1:N 属于 Task（按 round_no 分组）</text>
+            <text x="310" y="400" fill="var(--text-secondary)" font-size="12">• 上层「配对进化结论报告」落盘位：</text>
+            <text x="310" y="418" fill="var(--brand)" font-size="12" font-weight="600">  - smoke_comparison_json</text>
+            <text x="310" y="436" fill="var(--brand)" font-size="12" font-weight="600">  - validation_comparison_json（含4分类）</text>
+            <text x="310" y="454" fill="var(--brand)" font-size="12" font-weight="600">  - holdout_comparison_json（无逐题）</text>
+            <text x="310" y="472" fill="var(--text-secondary)" font-size="12">• 含受影响子集、v4 量规差值、四态结论</text>
+          </g>
+
+          <g class="arch-node" tabindex="0" role="button" data-id="store-exp" data-kind="new">
+            <rect class="node-box" x="590" y="334" width="234" height="148" rx="10" fill="var(--brand-bg)" stroke="var(--brand)" stroke-width="1.5" />
+            <text x="707" y="358" fill="var(--text)" font-size="13" font-weight="700" text-anchor="middle">3. evalops_evolution_experiment</text>
+            <text x="604" y="382" fill="var(--text-secondary)" font-size="12">• 串联 Task / Candidate 与底层 Job</text>
+            <text x="604" y="400" fill="var(--text-secondary)" font-size="12">• 6 阶段：base/cand × (smoke/</text>
+            <text x="604" y="418" fill="var(--text-secondary)" font-size="12">  validation/holdout)</text>
+            <text x="604" y="436" fill="var(--text-secondary)" font-size="12">• queue_order 串行排序</text>
+            <text x="604" y="454" fill="var(--text-secondary)" font-size="12">• 落盘 consumed_hits / total_trials</text>
+            <text x="604" y="472" fill="var(--text-secondary)" font-size="12">• 外键指向 job_id &amp; report_id</text>
+          </g>
+
+          <g class="arch-node" tabindex="0" role="button" data-id="store-job" data-kind="reuse">
+            <rect class="node-box" x="858" y="334" width="264" height="148" rx="10" fill="var(--reuse-bg)" stroke="var(--reuse)" stroke-width="1.5" />
+            <text x="990" y="358" fill="var(--text)" font-size="13" font-weight="700" text-anchor="middle">4. 复用 EvalOps 原始执行与报告</text>
+            <text x="872" y="382" fill="var(--text-secondary)" font-size="12">• web.evalops_job / job_item / binding</text>
+            <text x="872" y="400" fill="var(--text-secondary)" font-size="12">• web.evalops_judgment（逐题裁判）</text>
+            <text x="872" y="418" fill="var(--reuse)" font-size="12" font-weight="600">• web.evalops_report / revision</text>
+            <text x="872" y="436" fill="var(--text-secondary)" font-size="12">  底层单臂不可变报告（Holdout 全脱敏）</text>
+            <text x="872" y="454" fill="var(--text-secondary)" font-size="12">• agent.evalops_trial / observation</text>
+            <text x="872" y="472" fill="var(--text-secondary)" font-size="12">  试次轨迹 + consumed_target_paths</text>
+          </g>
+
+          <g class="arch-node" tabindex="0" role="button" data-id="store-loop-report" data-kind="extend">
+            <rect class="node-box" x="38" y="512" width="1084" height="110" rx="10" fill="var(--surface)" stroke="var(--extend)" stroke-width="1.5" />
+            <text x="580" y="538" fill="var(--text)" font-size="13.5" font-weight="700" text-anchor="middle">Loop 结论报告 = 底层单臂 EvalOps Report（复用） + 上层配对四分类对比（新增） + 审阅发布证据链</text>
+            <text x="64" y="564" fill="var(--text-secondary)" font-size="12">① 优化来源证据：关联 Badcase 根因、Trace 证据、优化假设与 Skill 经验摘要（lesson_summary）</text>
+            <text x="64" y="584" fill="var(--text-secondary)" font-size="12">② Validation 配对四分类：Fixed（修复） / Regression（退化） / Unchanged / Uncomparable + v4 量规分项差值 + 受影响子集净改善（反安慰剂）</text>
+            <text x="64" y="604" fill="var(--text-secondary)" font-size="12">③ Holdout 准发布终检：仅展示聚合通过率、相对基线差值、有效率与 SAFETY_GATES 状态（双层剥离逐题数组） + 左基准锁死的 Unified Diff</text>
+          </g>
+
+          <path d="M 262 408 L 294 408" stroke="var(--brand)" stroke-width="1.6" marker-end="url(#s-arr-p)" />
+          <text x="278" y="399" fill="var(--text-secondary)" font-size="12" text-anchor="middle">1:N</text>
+          <path d="M 556 408 L 588 408" stroke="var(--brand)" stroke-width="1.6" marker-end="url(#s-arr-p)" />
+          <text x="572" y="399" fill="var(--text-secondary)" font-size="12" text-anchor="middle">1:N</text>
+          <path d="M 824 408 L 856 408" stroke="var(--reuse)" stroke-width="1.6" marker-end="url(#s-arr-r)" />
+          <text x="840" y="399" fill="var(--text-secondary)" font-size="12" text-anchor="middle">1:1</text>
+
+          <path d="M 426 482 L 426 510" stroke="var(--extend)" stroke-width="1.6" marker-end="url(#s-arr-w)" />
+          <path d="M 990 482 L 990 510" stroke="var(--extend)" stroke-width="1.6" marker-end="url(#s-arr-w)" />
+        </svg>
+      </div>
+    </section>
+
+    <section id="inspector" class="card inspector-card" aria-live="polite">
+      <div class="inspector-head">
+        <div class="inspector-title-wrap">
+          <span id="insp-badge" class="pill pill-new">第 40 课新增</span>
+          <h2 id="insp-title" class="inspector-title">点击上方架构图中的任意模块查看详情</h2>
+        </div>
+        <span id="insp-owner" class="inspector-owner mono">web/main &amp; agent/main</span>
+      </div>
+      <div class="inspector-grid">
+        <div class="inspector-col">
+          <div class="inspector-label">职责与核心机制</div>
+          <p id="insp-desc" class="inspector-desc">
+            第 40 课采用轻量 Evolution Pipeline 架构，复用既有 EvalOps 执行/裁判/数据集体系与 PromptOps 不可变快照库，在 web/main 新增 7 张治理与编排表、在 agent/main 新增无状态 LLM 诊断/反思生成与单目标原子发布/回滚能力。
+          </p>
+        </div>
+        <div class="inspector-col">
+          <div class="inspector-label">涉及数据表 / 契约端点</div>
+          <div id="insp-storage" class="inspector-code">web/main (0021): 7 张新增表
+agent/main (0027): prompt_generation CHECK 扩展</div>
+        </div>
+        <div class="inspector-col">
+          <div class="inspector-label">关键源码位置与防线</div>
+          <div id="insp-files" class="inspector-code">apps/web/src/server/modules/evalops/evolution/*
+apps/agent/src/compass_agent/evalops/evolution_*.py</div>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <script>
+    const NODE_DETAILS = {
+      "chat-feedback": {
+        kind: "new",
+        title: "Chat 轮次轻量反馈（FR-01）",
+        owner: "apps/web · web/main",
+        desc: "嵌入分析对话轮次底部，仅校验 module.analysis 与本人 Run 归属（调用 Agent feedback-context）。提交「问题反馈」时幂等写入 analysis_run_feedback 并自动入队 evalops_badcase，不阻塞主对话。",
+        storage: "web.analysis_run_feedback\nGET/POST /api/web/v1/analysis/runs/:runId/feedback",
+        files: "apps/web/src/components/analysis-run-feedback.tsx\napps/web/src/server/modules/evalops/evolution/feedback.ts"
+      },
+      "prod-signals": {
+        kind: "reuse",
+        title: "生产异常 Run & Validation 失败试次回捞（FR-02）",
+        owner: "apps/web ↔ apps/agent",
+        desc: "复用既有 Run 列表（扩展 anomalies_only=true）与 EvalOps 评测失败试次，按 (source_kind, source_ref) 幂等去重。硬性限定只回捞 partition='validation'，严禁触碰 test（Holdout）分区。",
+        storage: "复用 agent.agent_run / web.evalops_job_item\n扩展 GET /v1/evalops/runs?anomalies_only=true",
+        files: "apps/web/src/server/modules/evalops/evolution/badcases.ts\napps/agent/src/compass_agent/evalops/reader.py"
+      },
+      "badcase-core": {
+        kind: "new",
+        title: "Badcase 治理主表与实时规则分组簇（FR-03/04）",
+        owner: "apps/web · web/main",
+        desc: "通过三元组复合索引实时 GROUP BY 聚合问题簇，省去独立簇维护表。AI 原始诊断写入 append-only 表保留供校准，人工修正后自动重分组，只有 confirmed 的 prompt/skill 根因才允许发起进化。",
+        storage: "web.evalops_badcase\nweb.evalops_badcase_analysis（仅 SELECT, INSERT）",
+        files: "apps/web/db/main/migrations/0021_evalops_evolution.sql\napps/web/src/features/evalops/evolution/badcase-center.tsx"
+      },
+      "dataset-promote": {
+        kind: "extend",
+        title: "Badcase 晋升评测集 & splitForPublish 全历史锁定（FR-05 / FR-C03）",
+        owner: "apps/web · web/main",
+        desc: "与 sets/commands.ts 共享工作区咨询锁，拦截命中历史 test 分区的样本。新样本强制写入 validation 分区、exposure='exposed' 并同事务记入 evalops_family_usage；升级 splitForPublish 永锁历史 validation/exposed 与 test 防止重洗泄露。",
+        storage: "新增 web.evalops_dataset_proposal（append-only）\n复用 web.evalops_case / evalops_set_member / evalops_family_usage",
+        files: "apps/web/src/server/modules/evalops/evolution/promote.ts\napps/web/src/server/modules/evalops/sets/split.ts"
+      },
+      "evalops-sets": {
+        kind: "reuse",
+        title: "复用：EvalOps 评测集与 Gold v4 金标准体系（第 36–38 课）",
+        owner: "apps/web · web/main",
+        desc: "晋升后直接复用既有 Gold v4 人工复核抽屉、评测集发布冻结流程与不可变 release 成员快照，不另建数据集系统。",
+        storage: "web.evalops_set / evalops_set_release / evalops_gold_standard / evalops_standard_version",
+        files: "apps/web/src/server/modules/evalops/sets/*"
+      },
+      "evo-task": {
+        kind: "new",
+        title: "Evolution Task（单次调优 Loop 主单）",
+        owner: "apps/web · web/main",
+        desc: "锁定目标 PromptOps 路径、基线快照/文件版本/SHA256/同包上下文摘要、冻结评测集、v4 标准、确定性 smoke_case_ids 与结构化目标约束。表级 CHECK 强约束 current_round <= max_rounds (<=3) 与 holdout_runs_count <= 1。",
+        storage: "web.evalops_evolution_task（含 baseline_*_job_id 与发布/回滚快照指针）",
+        files: "apps/web/src/server/modules/evalops/evolution/tasks.ts\napps/web/src/features/evalops/evolution/task-create-drawer.tsx"
+      },
+      "evo-candidate": {
+        kind: "new",
+        title: "Evolution Candidate（Prompt / Skill 中间资产候选池）",
+        owner: "apps/web · web/main",
+        desc: "所有轮次生成的候选正文均存在此处，绝不写入 PromptOps 草稿。固化 content_sha256（跨轮去重）、始终相对 task.baseline_body 的 diff_unified、guardrail 状态、Skill lesson_summary 及三阶段对比结论 JSON。",
+        storage: "web.evalops_evolution_candidate\n(smoke / validation / holdout_comparison_json)",
+        files: "apps/web/src/server/modules/evalops/evolution/tasks.ts\napps/web/src/server/modules/evalops/evolution/comparison.ts"
+      },
+      "evo-experiment": {
+        kind: "new",
+        title: "Evolution Experiment（串行阶段实验队列）",
+        owner: "apps/web · web/main",
+        desc: "通过部分唯一索引 uq_evolution_exp_single_active 强制同一任务同时至多 1 个 dispatched 实验。串联 6 个阶段（baseline/candidate × smoke/validation/holdout）到底层真实 evalops_job_id 与 evalops_report_id。",
+        storage: "web.evalops_evolution_experiment\nUNIQUE INDEX ON (task_id) WHERE status='dispatched'",
+        files: "apps/web/src/server/modules/evalops/evolution/orchestrator.ts"
+      },
+      "evo-coordinator": {
+        kind: "extend",
+        title: "4s 独立心跳与串行自动推进器（D-01）",
+        owner: "apps/web · Node Runtime",
+        desc: "在 coordinator.ts 新增独立 evoTickRunning 守卫，与慢 LLM Judge 隔离运行。自动实现 11 维键复用同配置 Baseline Job、感知工作区活跃槽位上限（2）排队等待、Smoke 结算自动选 Top 1 晋级 Full Validation 及复核后自动恢复。",
+        storage: "轮询索引 evalops_evolution_task_poll_idx\n(status IN ('evaluating','holdout_evaluating'))",
+        files: "apps/web/src/instrumentation.ts\napps/web/src/server/modules/evalops/execution/coordinator.ts\napps/web/src/server/modules/evalops/evolution/orchestrator.ts"
+      },
+      "evo-comparison": {
+        kind: "new",
+        title: "配对四分类对比与防安慰剂门禁引擎（D-05）",
+        owner: "apps/web · 服务端纯计算模块",
+        desc: "严格在双侧共同有效交集 P 上计算 passRateDelta、avgScoreDelta 与 v4 量规分项差值（强制 pairedValidRatio >= 0.85）；SAFETY_GATES 绝对零容忍；校验受影响子集（consumed_target_paths）确有净改善防安慰剂；Holdout 采用不退化门禁且剥离逐题数组。",
+        storage: "输出写入 evalops_evolution_candidate.*_comparison_json",
+        files: "apps/web/src/server/modules/evalops/evolution/comparison.ts"
+      },
+      "evo-review-ui": {
+        kind: "new",
+        title: "EvalOps 第 7 页签「受控进化」工作台（FR-C04 / FR-10）",
+        owner: "apps/web · Next.js 前端",
+        desc: "整合「问题中心」与「进化任务」双二级视图；任务详情含候选与实验、对比报告（Fixed/Regression/Unchanged/Uncomparable 筛选与 Holdout 聚合卡）、审阅与发布（左基准 Diff + 4 项默认未勾选必查清单 + Platform Admin 双权门禁）。",
+        storage: "路由 /t/:t/w/:w/admin/evalops#evolution/...",
+        files: "apps/web/src/features/evalops/evolution/evolution-root.tsx\napps/web/src/features/evalops/evolution/task-detail.tsx"
+      },
+      "evalops-job-create": {
+        kind: "extend",
+        title: "内部 Evolution 建单通道（createEvolutionEvalJob）",
+        owner: "apps/web · execution/commands.ts",
+        desc: "抽取 createJobCore，仅内部受控通道允许携带 target_config.evolution.prompt_overrides 与 target_asset_paths，同时置 skipSaveExperiment=true 不污染手工实验列表，禁止对 Evolution Job 触发克隆或重判。",
+        storage: "写入 web.evalops_job / evalops_job_binding / evalops_job_item",
+        files: "apps/web/src/server/modules/evalops/execution/commands.ts"
+      },
+      "evalops-jobs": {
+        kind: "reuse",
+        title: "复用：EvalOps 作业队列与预算治理（第 39 课）",
+        owner: "apps/web · web/main",
+        desc: "完全复用既有单臂试次派发、工作区并发准入（MAX_ACTIVE_JOBS_PER_WORKSPACE=2）、Token/成本预算熔断与失败重试能力。",
+        storage: "web.evalops_job / evalops_job_binding / evalops_job_item",
+        files: "apps/web/src/server/modules/evalops/execution/queries.ts\napps/web/src/server/modules/evalops/execution/coordinator.ts"
+      },
+      "evalops-grading": {
+        kind: "reuse",
+        title: "复用：v4 裁判引擎 + Holdout 自动终检后处理",
+        owner: "apps/web · execution/grading.ts",
+        desc: "保持 grading.ts 字节级不变确保已发布 v4 标准 policySourceDigest 零漂移；对 Holdout 试次在外部用 resolveAutomatedHoldoutJudgment 自动收口 borderline_score 避免人工复核 403 死锁。",
+        storage: "web.evalops_judgment",
+        files: "apps/web/src/server/modules/evalops/execution/grading.ts\napps/web/src/server/modules/evalops/evolution/comparison.ts"
+      },
+      "evalops-reports": {
+        kind: "reuse",
+        title: "复用：EvalOps 不可变单臂分析报告",
+        owner: "apps/web · web/main",
+        desc: "每个 Baseline / Candidate 子 Job 结算后仍生成不可变 evalops_report_revision，作为上层 Evolution 对比报告可钻取的原始底层证据（Validation 分区支持直达试次详情）。",
+        storage: "web.evalops_report / evalops_report_revision",
+        files: "apps/web/src/server/modules/evalops/execution/report.ts"
+      },
+      "holdout-guard": {
+        kind: "extend",
+        title: "Holdout 四层防泄露与全出口脱敏（D-04）",
+        owner: "apps/web · execution + http handler",
+        desc: "拆分内部读与对外读；sanitizeHoldoutSnapshot 在持久化 report_revision、SSE、报告详情与导出 6 个出口清空逐题失败样本与证据引用；对 Holdout Job 前置 403 拦截 trials/:id、pairs/:key、submit_review、retry 与 prepare_clone。",
+        storage: "覆盖全部 Holdout 读/写/导出 API 与 DB 报告修订快照",
+        files: "apps/web/src/server/modules/evalops/execution/report.ts\napps/web/src/server/http/evalops-execution-handler.ts"
+      },
+      "family-audit": {
+        kind: "reuse",
+        title: "复用：家族曝光台账、审计日志与三层 RBAC",
+        owner: "apps/web · web/main",
+        desc: "在任务创建、发起 Holdout、Holdout 结算与发布 4 个关键节点实时重查 evalops_family_usage，杜绝缓存过期泄露；全流程写操作接入 Web 审计与三层权限隔离。",
+        storage: "web.evalops_family_usage / web.audit_event",
+        files: "apps/web/src/server/modules/evalops/evolution/tasks.ts\napps/web/src/server/modules/evalops/evolution/release.ts"
+      },
+      "agent-diagnose": {
+        kind: "new",
+        title: "无状态 AI 问题诊断器（通用 LLM，禁 JEV）",
+        owner: "apps/agent · evalops",
+        desc: "强校验 provider.kind == 'llm'（严禁使用 JEV decision 模型）。按租户工作区权限拉取 Run Trace/Step/ContextSummary，执行四步判定（真实性、失败分类、根因归因、白名单资产建议），无 Trace 证据或置信度 < 0.70 标 low_confidence。",
+        storage: "POST /v1/evalops/evolution/diagnose（2 MiB 白名单，无状态不落 Agent 库）",
+        files: "apps/agent/src/compass_agent/evalops/evolution_llm.py"
+      },
+      "agent-generate": {
+        kind: "new",
+        title: "Prompt GEPA & Skill 全包反思候选生成器",
+        owner: "apps/agent · evalops",
+        desc: "物理拒收任何 Holdout 字段，仅输入当前正文、Badcase 诊断、Validation 失败裁判理由与人工指引。Prompt 做克制定向补丁；Skill 额外加载同包只读文件输出 lesson_summary 或 operation='skip' 重定向建议，生成相对基线的 Unified Diff。",
+        storage: "POST /v1/evalops/evolution/generate（2 MiB 白名单，120s 超时）",
+        files: "apps/agent/src/compass_agent/evalops/evolution_llm.py"
+      },
+      "agent-guardrails": {
+        kind: "new",
+        title: "三防线统一共享安全护栏（guardrails.py）",
+        owner: "apps/agent · promptops",
+        desc: "在候选生成、试次内存加载、受控发布三处同步执行：越权/编造/泄密禁令（豁免反注入句式）、shared/fragments/base.md 5 项核心安全锚点防静默删除、Skill 权限条款防删、空变更与跨轮重复拦截、64 KiB 体积上限及全包树校验。",
+        storage: "纯函数无状态校验模块，不依赖 DB 实体",
+        files: "apps/agent/src/compass_agent/promptops/guardrails.py\napps/agent/src/compass_agent/evalops/evolution_assets.py"
+      },
+      "agent-trial-worker": {
+        kind: "reuse",
+        title: "复用：EvalOps 试次 Worker 与 ModelService（第 13/39 课）",
+        owner: "apps/agent · evalops + models",
+        desc: "复用 Agent 异步 Trial Worker 租约调度、ModelService 凭据管理、重试与并发治理，无新增异步队列基础设施。",
+        storage: "agent.evalops_job_control / evalops_trial / evalops_trial_attempt",
+        files: "apps/agent/src/compass_agent/evalops/worker.py\napps/agent/src/compass_agent/models/service.py"
+      },
+      "agent-overlay": {
+        kind: "extend",
+        title: "Trial 纯内存资产覆写与无脚本 Skill 适配（D-03）",
+        owner: "apps/agent · evalops/adapters.py + routing",
+        desc: "新增无副作用 RoutingService.select_route(predict_deliverable=True) 让 4 类 tasks/*/system.md 100% 可达；多轮循环外初始化 _TrackingPromptReader 与内存 load_skill（调用真实 resolve_eligible_skills，零写 DB/NFS，排除出 first_business_action）。",
+        storage: "纯内存 ContextVar 覆盖，不修改 prompt_file / prompt_head / NFS",
+        files: "apps/agent/src/compass_agent/evalops/adapters.py\napps/agent/src/compass_agent/routing/service.py"
+      },
+      "agent-observation": {
+        kind: "extend",
+        title: "试次观测与双侧消费回执（防安慰剂核心）",
+        owner: "apps/agent · agent/main",
+        desc: "在 Baseline 与 Candidate 双侧均向 evalops_observation.environment_manifest_json 落盘 resolved_task、applied_override_paths、consumed_target_paths、consumed_override_paths 与 loaded_skill_ids，供 Web 对比引擎核验受影响子集。",
+        storage: "复用 agent.evalops_observation (JSONB 扩展字段)",
+        files: "apps/agent/src/compass_agent/evalops/adapters.py\napps/agent/src/compass_agent/evalops/runtime_observation.py"
+      },
+      "agent-runs": {
+        kind: "reuse",
+        title: "复用：生产 Run / Step 轨迹与反馈权威校验",
+        owner: "apps/agent · agent/main",
+        desc: "为 AI 诊断提供脱敏步骤与 prompt_generation/active_skill_ids；新增 GET /v1/analysis/runs/{id}/feedback-context，以 purpose='analysis_feedback' 仅核验本人归属与终态，防跨用户伪造反馈。",
+        storage: "agent.agent_run / agent_step / context_decision_summary",
+        files: "apps/agent/src/compass_agent/api/sessions.py"
+      },
+      "agent-assets": {
+        kind: "new",
+        title: "Default-Deny 白名单只读资产目录（FR-C02）",
+        owner: "apps/agent · evalops",
+        desc: "面向 evalops.manage 开放已发布快照的只读白名单枚举与正文读取（绝不读 draft_body）：仅允许 base.md、4 类 tasks/*/system.md 与无脚本内置 Skill Markdown；其余 tools/*、answer/*、含脚本 Skill 全部置灰禁改。",
+        storage: "GET /v1/evalops/prompt-assets & /content",
+        files: "apps/agent/src/compass_agent/evalops/evolution_assets.py"
+      },
+      "agent-release": {
+        kind: "new",
+        title: "单目标原子快照发布（0027 · FR-C02）",
+        owner: "apps/agent · promptops",
+        desc: "仅限 Platform Admin。先 head(tx, lock=True) 加行锁再查 PromptCommand 幂等；强校验 expected_base_version、sha256、context_digest（防同包漂移）、draft_body IS NULL 与 guardrails.py；仅升级目标文件并签发新 snapshot_no，绝不连带发布他人草稿。",
+        storage: "POST /v1/promptops/controlled-release\naction='controlled_release'（0027 迁移）",
+        files: "apps/agent/src/compass_agent/promptops/service.py\napps/agent/migrations/versions/0027_promptops_controlled_release.py"
+      },
+      "agent-rollback": {
+        kind: "new",
+        title: "单目标精准回滚（0027 · FR-C02）",
+        owner: "apps/agent · promptops",
+        desc: "仅将 target_path 恢复至发布前 baseline_file_version 并签发新恢复快照号（不整库回滚，不误伤其他无关资产后续发布）；默认校验当前版本防漂移（支持 force 紧急覆盖），保留未发布人工草稿并返回 has_stale_draft。",
+        storage: "POST /v1/promptops/controlled-rollback\naction='controlled_rollback'（0027 迁移）",
+        files: "apps/agent/src/compass_agent/promptops/service.py\napps/web/src/server/modules/evalops/evolution/release.ts"
+      },
+      "promptops-core": {
+        kind: "reuse",
+        title: "复用：PromptOps 不可变版本与 Skill 物化基座（第 21/29 课）",
+        owner: "apps/agent · agent/main",
+        desc: "唯一生产资产真源。所有正式 Prompt 与内置 Skill 版本、不可变代次 manifest、快照号、幂等指令表与 SkillBundleSyncer 磁盘/沙箱同步完全复用。",
+        storage: "prompt_file / prompt_version / prompt_generation / prompt_head / prompt_command",
+        files: "apps/agent/src/compass_agent/promptops/*\napps/agent/src/compass_agent/skills/bundle_sync.py"
+      },
+      "loop-created": {
+        kind: "new",
+        title: "created：任务创建与基线冻结",
+        owner: "apps/web · tasks.ts",
+        desc: "执行白名单、方法兼容、DB Skill 能力与 Holdout 泄露预检；一次性固化 smoke_case_ids、baseline_snapshot_no、baseline_file_sha256 与 baseline_context_digest。",
+        storage: "web.evalops_evolution_task (status='created')",
+        files: "apps/web/src/server/modules/evalops/evolution/tasks.ts"
+      },
+      "loop-generating": {
+        kind: "new",
+        title: "generating：独占 CAS 锁与反思生成",
+        owner: "apps/web → apps/agent",
+        desc: "在短写事务内抢占 status='generating'，仅传入上轮胜出正文（working_body）、确认 Badcase 诊断、Validation 失败理由与人工指引；返回后写入 candidates 并一次性排入 Smoke 串行队列。",
+        storage: "web.evalops_evolution_candidate + experiment (stage=*_smoke)",
+        files: "apps/web/src/server/modules/evalops/evolution/tasks.ts"
+      },
+      "loop-smoke": {
+        kind: "extend",
+        title: "Stage 1：串行 Smoke 漏斗筛选",
+        owner: "apps/web · orchestrator.ts",
+        desc: "单任务严格串行执行 Baseline Smoke（同 11 维配置自动复用）及全部通过护栏的 Candidate Smoke；全部完成后剔除 GATE_FAILED/INVALID，按主指标排序自动晋级 Top 1。",
+        storage: "stage='baseline_smoke' | 'candidate_smoke'",
+        files: "apps/web/src/server/modules/evalops/evolution/orchestrator.ts"
+      },
+      "loop-validation": {
+        kind: "extend",
+        title: "Stage 2a：全量 Validation 配对回归",
+        owner: "apps/web · orchestrator.ts",
+        desc: "若 Smoke 已覆盖全部 Validation 题目则直接复用免重复消耗预算；否则自动入队 baseline_validation 与 candidate_validation 串行执行，完成后写入 validation_comparison_json 并推进至 human_review。",
+        storage: "stage='baseline_validation' | 'candidate_validation'",
+        files: "apps/web/src/server/modules/evalops/evolution/orchestrator.ts"
+      },
+      "loop-recovery": {
+        kind: "extend",
+        title: "断点恢复与零僵尸态机制",
+        owner: "apps/web · orchestrator.ts + execution",
+        desc: "生成异常回退原态；工作区满槽（>=2）时保持 pending 下次心跳自动重拾；Validation 子 Job 挂 review_required 时标 incomplete，用户在原 EvalOps Job 复核后通过 reopenEvolutionExperimentIfLinked 钩子自动恢复。",
+        storage: "reopenEvolutionExperimentIfLinked / sync_job / retry_baseline",
+        files: "apps/web/src/server/modules/evalops/evolution/orchestrator.ts"
+      },
+      "loop-human-review": {
+        kind: "new",
+        title: "human_review：轮间人工审阅门（受控步进）",
+        owner: "apps/web · tasks.ts + UI",
+        desc: "第 40 课 MVP 在轮间设立人工 Gate：查看 Validation 四分类报告与左基准 Diff 后，可填 human_guidance 退回进入下一轮（累计 <= 3 轮），或选定候选显式触发唯一 1 次 Holdout 终检。",
+        storage: "action: return_round / start_holdout / reject_candidate",
+        files: "apps/web/src/server/modules/evalops/evolution/tasks.ts"
+      },
+      "loop-holdout": {
+        kind: "extend",
+        title: "Stage 2b：Holdout（test）独立准发布终检",
+        owner: "apps/web · tasks.ts + orchestrator.ts",
+        desc: "单任务 DB 硬约束 holdout_runs_count <= 1；自动终检跳过 borderline 人工挂起；仅检查不退化门禁与安全零容忍；无论通过或失败均锁定禁止 return_round，彻底杜绝测试集试错泄露。",
+        storage: "stage='baseline_holdout' | 'candidate_holdout'",
+        files: "apps/web/src/server/modules/evalops/evolution/comparison.ts"
+      },
+      "loop-release": {
+        kind: "new",
+        title: "ready_for_release → released / rolled_back",
+        owner: "apps/web → apps/agent PromptOps",
+        desc: "需全勾选 4 条发布必查清单并实时双检 evalops.manage + Platform Admin；以确定性幂等 UUID 调用 PromptOps 单目标原子发布，记录 previous/released snapshot_no 支撑一键精准回滚。",
+        storage: "POST /v1/promptops/controlled-release & controlled-rollback",
+        files: "apps/web/src/server/modules/evalops/evolution/release.ts"
+      },
+      "goal-ext-1": {
+        kind: "new",
+        title: "Goal 演进挂点 ①：目标与止损策略声明",
+        owner: "扩展提案 · objective_config JSONB",
+        desc: "无需改表结构，仅在 objective_config 扩展 loopMode ('step_by_step' | 'auto_until_goal')、earlyStopPatience（连续无净提升轮数）与 maxTotalCostMicrousd 总成本熔断上限。",
+        storage: "复用 web.evalops_evolution_task.objective_config",
+        files: "apps/web/src/contracts/evalops-evolution.ts"
+      },
+      "goal-ext-2": {
+        kind: "new",
+        title: "Goal 演进挂点 ②：orchestrator 轮间自动续跑",
+        owner: "扩展提案 · orchestrator.ts",
+        desc: "在 candidate_validation 结算分支：若 loopMode='auto_until_goal' 且决策未达 READY_FOR_REVIEW、current_round < max_rounds、未触早停/成本红线，由后台自动触发下一轮 generate + Smoke 入队，达标或触止损后停在 human_review。",
+        storage: "零新增表，沿用现有状态机与 4s evoTickRunning",
+        files: "apps/web/src/server/modules/evalops/evolution/orchestrator.ts"
+      },
+      "goal-ext-3": {
+        kind: "new",
+        title: "Goal 演进挂点 ③：Loop 级跨轮收敛报告",
+        owner: "扩展提案 · 汇总视图 / loop_summary_json",
+        desc: "汇总 R1→RN 的指标收敛曲线、各候选假设与淘汰原因树、累计 Token/成本/耗时账本及最终推荐结论；Holdout 终检与生产发布依然保持显式人工确认，守住安全底线。",
+        storage: "可在 task 详情动态聚合或终态固化 JSON 快照",
+        files: "apps/web/src/features/evalops/evolution/task-detail.tsx"
+      },
+      "asset-stage-1": {
+        kind: "reuse",
+        title: "阶段 1：生产基线快照（PromptOps 只读引用）",
+        owner: "agent/main · PromptOps",
+        desc: "进化任务只读取已发布快照（绝不读取未发布 draft_body），并在创建期将版本号、SHA-256、上下文摘要与正文拷贝锁死在任务表内。",
+        storage: "agent.prompt_generation / prompt_version",
+        files: "apps/agent/src/compass_agent/evalops/evolution_assets.py"
+      },
+      "asset-stage-2": {
+        kind: "new",
+        title: "阶段 2：实验中间候选资产池（Web 独立隔离）",
+        owner: "web/main · evalops_evolution_candidate",
+        desc: "Loop 多轮试错产生的所有中间 Prompt/Skill 文本版本全部留存在 Web 候选表，按 round_no + candidate_code 编目管理，完整保留历史试错谱系而不污染 PromptOps 版本序列。",
+        storage: "web.evalops_evolution_candidate (candidate_body, content_sha256, diff_unified)",
+        files: "apps/web/db/main/migrations/0021_evalops_evolution.sql"
+      },
+      "asset-stage-3": {
+        kind: "extend",
+        title: "阶段 3：Trial 内存覆写执行态（零副作用）",
+        owner: "apps/agent · adapters.py",
+        desc: "评测运行时把目标候选正文以 prompt_overrides 注入内存 ContextVar，Prompt 与无脚本 Skill 均在内存渲染与加载，执行完即丢弃，并输出 consumed_target_paths 证明真实命中。",
+        storage: "纯内存运行 + agent.evalops_observation.environment_manifest_json",
+        files: "apps/agent/src/compass_agent/evalops/adapters.py"
+      },
+      "asset-stage-4": {
+        kind: "new",
+        title: "阶段 4：唯一胜出候选原子晋升 PromptOps",
+        owner: "agent/main · PromptOps 0027",
+        desc: "仅最终通过 Holdout 与人工核验的唯一候选才进入 PromptOps 正式版本序列，单文件签发新 PromptVersion 与新 snapshot_no；异常可精准回滚单文件。",
+        storage: "agent.prompt_version / prompt_generation (controlled_release / controlled_rollback)",
+        files: "apps/agent/src/compass_agent/promptops/service.py"
+      },
+      "store-task": {
+        kind: "new",
+        title: "第 1 层存储：evalops_evolution_task（Loop 顶层主单）",
+        owner: "web/main (0021)",
+        desc: "管理「为什么优化、优化哪个资产、基线指纹、目标约束与发布回滚记录」，与底层 EvalOps Experiment 概念清晰解耦。",
+        storage: "web.evalops_evolution_task",
+        files: "apps/web/db/main/migrations/0021_evalops_evolution.sql"
+      },
+      "store-cand": {
+        kind: "new",
+        title: "第 2 层存储：evalops_evolution_candidate（候选与对比结论）",
+        owner: "web/main (0021)",
+        desc: "同时承载每轮中间资产正文、相对基线 Diff，以及 Smoke / Validation / Holdout 三阶段配对对比 JSON 结论。",
+        storage: "web.evalops_evolution_candidate",
+        files: "apps/web/src/server/modules/evalops/evolution/comparison.ts"
+      },
+      "store-exp": {
+        kind: "new",
+        title: "第 3 层存储：evalops_evolution_experiment（阶段实验队列）",
+        owner: "web/main (0021)",
+        desc: "把一次进化任务拆解为有序串行阶段槽位，用部分唯一索引保证并发安全，并通过外键桥接真实的 EvalOps Job 与 Report。",
+        storage: "web.evalops_evolution_experiment",
+        files: "apps/web/src/server/modules/evalops/evolution/orchestrator.ts"
+      },
+      "store-job": {
+        kind: "reuse",
+        title: "第 4 层存储：复用 EvalOps Job / Trial / Report",
+        owner: "web/main (0017) + agent/main (0026)",
+        desc: "底层试次执行、LLM 裁判判分、预算统计与不可变单臂报告完全复用第 39 课既有数据表与运行链路。",
+        storage: "web.evalops_job* / judgment / report* + agent.evalops_trial / observation",
+        files: "apps/web/db/main/migrations/0017_evalops_execution.sql"
+      },
+      "store-loop-report": {
+        kind: "extend",
+        title: "双层组合的 Loop 结论报告体系",
+        owner: "web/main · comparison.ts + report.ts + task-detail.tsx",
+        desc: "复用底层不可变单臂 EvalOps Report，在其上叠加配对四分类对比（Fixed/Regression/Unchanged/Uncomparable）、受影响子集净改善与 Holdout 聚合终检卡片，在任务详情页一站式聚合所有轮次结论与 Diff 证据。",
+        storage: "evalops_report_revision（底层） + candidate.*_comparison_json（上层）",
+        files: "apps/web/src/features/evalops/evolution/task-detail.tsx"
+      }
+    };
+
+    const badgeMeta = {
+      new: { text: "第 40 课新增", cls: "pill-new" },
+      reuse: { text: "直接复用现有基座", cls: "pill-reuse" },
+      extend: { text: "现有基座微调扩展", cls: "pill-extend" }
+    };
+
+    let currentFilter = "all";
+
+    function applyFilter(filter) {
+      currentFilter = filter;
+      document.querySelectorAll(".filter-btn").forEach((btn) => {
+        btn.setAttribute("aria-pressed", btn.dataset.filter === filter ? "true" : "false");
+      });
+      document.querySelectorAll(".arch-node").forEach((node) => {
+        const kind = node.dataset.kind;
+        node.classList.toggle("dimmed", filter !== "all" && kind !== filter);
+      });
+    }
+
+    function selectNode(id) {
+      const info = NODE_DETAILS[id];
+      if (!info) return;
+      document.querySelectorAll(".arch-node").forEach((n) => n.classList.remove("selected"));
+      document.querySelectorAll('.arch-node[data-id="' + id + '"]').forEach((n) => n.classList.add("selected"));
+
+      const meta = badgeMeta[info.kind] || badgeMeta.new;
+      const badgeEl = document.getElementById("insp-badge");
+      badgeEl.textContent = meta.text;
+      badgeEl.className = "pill " + meta.cls;
+      document.getElementById("insp-title").textContent = info.title;
+      document.getElementById("insp-owner").textContent = info.owner;
+      document.getElementById("insp-desc").textContent = info.desc;
+      document.getElementById("insp-storage").textContent = info.storage;
+      document.getElementById("insp-files").textContent = info.files;
+    }
+
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const target = btn.dataset.view;
+        document.querySelectorAll(".tab-btn").forEach((b) => {
+          b.setAttribute("aria-selected", b.dataset.view === target ? "true" : "false");
+        });
+        document.querySelectorAll(".arch-view").forEach((v) => {
+          v.classList.toggle("hidden", v.id !== "view-" + target);
+        });
+        applyFilter(currentFilter);
+      });
+    });
+
+    document.querySelectorAll(".filter-btn").forEach((btn) => {
+      btn.addEventListener("click", () => applyFilter(btn.dataset.filter));
+    });
+
+    document.querySelectorAll(".arch-node").forEach((node) => {
+      node.addEventListener("click", () => selectNode(node.dataset.id));
+      node.addEventListener("keydown", (event) => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          selectNode(node.dataset.id);
+        }
+      });
+    });
+
+    const themeBtn = document.getElementById("theme-toggle");
+    themeBtn.addEventListener("click", () => {
+      const root = document.documentElement;
+      const next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
+      root.setAttribute("data-theme", next);
+      themeBtn.textContent = next === "dark" ? "浅色主题" : "暗色主题";
+    });
+  </script>
+</body>
+</html>

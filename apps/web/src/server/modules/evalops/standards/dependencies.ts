@@ -24,7 +24,7 @@ import type { Context } from "../sets/state";
 
 // 由测试核对源码，部署产物无需携带 TypeScript 文件。
 export const graderSourceDigest =
-  "e3fbbf2fad2cbd67fac289e83f81b9e4c122570b613f70bc36b4678e915c2056";
+  "021954902cfad2305079dea76af6a7ed159a2a0a75865acc1a63a3b1de78c1d7";
 export const searchRubricSourceDigest =
   "6acb23b7056733534bede03453428590f0235e341f5cab952267181330f47a0f";
 // 旧版依赖继续按原始 Schema、门槛和校准组计算，新增判分器单独登记。
@@ -48,11 +48,11 @@ const gates = Object.fromEntries(Object.values(standardTemplates).map((d) => [d.
 const originalAnswer = standardExamples.find((x) => x.standard_id === "answer")!.definition;
 const searchGates = { ...gates, run_answer: originalAnswer.gates };
 export const executionSourceDigest =
-  "b18678d9490f1376a5eb95f2df7745f087c885f6200c5fb70d3fc718d42fda39";
+  "51058d2c3437033e023751bf62267424a3af7fa0a5705ee939ff2aeaba0fa886";
 export const genericSourceDigest =
   "f44a9085684abf5d739627645a499f4639c55b0d4c23fa8e9288aa0fdce93a5c";
 export const policySourceDigest =
-  "573c23f5148783750fd3dbda6b84177c8f1bf4e6c53d7471be82a5f978b56784";
+  "1b1d49dc9531c045450e98795fd224d1f8c928a9a3a9bdb6151d41c3a380fc90";
 export function publicationDigests(d: Definition) {
   if (d.schema_version === 4)
     return {

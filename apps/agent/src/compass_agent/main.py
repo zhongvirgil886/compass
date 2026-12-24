@@ -34,6 +34,13 @@ from compass_agent.api.workflows import router as workflow_asset_router
 from compass_agent.context_ops.mcp_server import router as contextops_mcp_router
 from compass_agent.data_connections.entities import DataConnection
 from compass_agent.database import Base, DemoSale, get_engine, get_session
+from compass_agent.evalops.entities import (
+    EvalopsJobControl,
+    EvalopsObservation,
+    EvalopsTrial,
+    EvalopsTrialAttempt,
+)
+from compass_agent.evalops.worker import consume_evalops_trials
 from compass_agent.llm.admission import ExecutionGate
 from compass_agent.memory.jobs import consume as consume_memory
 from compass_agent.models.entities import ModelCall, ModelChange, Provider
@@ -173,10 +180,26 @@ async def lifespan(app):
     evolution_worker = (
         asyncio.create_task(consume_evolution(runtime.store.engine, closing)) if runtime else None
     )
+    evalops_worker = (
+        asyncio.create_task(
+            consume_evalops_trials(
+                engine=get_engine(),
+                closing=closing,
+                access_check=runtime.access.check,
+                model_service_factory=lambda: create_model_service(app.state.execution_gate),
+                settings=settings,
+                app_state=app.state,
+            )
+        )
+        if runtime and settings.compass_evalops_worker_enabled
+        else None
+    )
     try:
         yield
     finally:
         closing.set()
+        if evalops_worker:
+            await evalops_worker
         if evolution_worker:
             await evolution_worker
         if memory_worker:
@@ -231,10 +254,17 @@ def readiness(request: Request) -> Health:
                 McpConnection,
                 PluginCatalogItem,
                 SandboxAllocation,
+                EvalopsJobControl,
+                EvalopsTrial,
+                EvalopsTrialAttempt,
+                EvalopsObservation,
             ):
                 connection.execute(select(model).limit(0))
             for table in Base.metadata.tables.values():
-                if table.name.startswith(("agent_", "prompt_")) or table.name == "model_attempt":
+                if (
+                    table.name.startswith(("agent_", "prompt_", "evalops_"))
+                    or table.name == "model_attempt"
+                ):
                     connection.execute(select(table).limit(0))
     except SQLAlchemyError as exc:
         raise HTTPException(status_code=503, detail="Database or migration unavailable") from exc

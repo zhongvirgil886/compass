@@ -9,10 +9,10 @@ import { prepareLessonResources } from "../scripts/lesson-resources.mjs";
 const app = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const lessons = JSON.parse(await readFile(path.join(app, "src/lib/lesson-resources.json"), "utf8"));
 
-test("course resources list lessons 7–38 in order", () => {
+test("course resources list lessons 7–40 in order", () => {
   assert.deepEqual(
     lessons.map((lesson) => lesson.number),
-    Array.from({ length: 32 }, (_, index) => index + 7),
+    Array.from({ length: 34 }, (_, index) => index + 7),
   );
 });
 
@@ -308,10 +308,10 @@ test("lesson 37 distributes the design, AI guide with prompts and offline gold r
 test("lesson 38 distributes six definitions and the same workbook online and offline", async (t) => {
   const lesson = lessons.find((item) => item.number === 38);
   const { fixture, read } = await publishEvalOpsLesson(t, lesson);
-  const [rules, design, prototype] = lesson.artifacts;
+  const [rules, design, prototype, retrospective] = lesson.artifacts;
   assert.deepEqual(
     lesson.artifacts.map((item) => item.id),
-    ["standards", "technical-design", "ui-prototype"],
+    ["standards", "technical-design", "ui-prototype", "sdd-retrospective"],
   );
   const [excel, json] = lesson.assets;
   const workbook = await readFile(path.join(fixture, "public", excel.href));
@@ -340,6 +340,7 @@ test("lesson 38 distributes six definitions and the same workbook online and off
     }
   }
   assert.match(await read(design), /四种评分范式/);
+  checkRetrospective(await read(retrospective), 38);
 });
 
 for (const lesson of lessons) {
@@ -543,4 +544,80 @@ test("nested lesson folders rewrite colliding basenames, strip unpublished md li
   } finally {
     await rm(root, { recursive: true, force: true });
   }
+});
+
+test("lesson 39 distributes both offline readers and the single-set experiment prototype", async () => {
+  const lesson = lessons.find(({ number }) => number === 39);
+  assert.deepEqual(lesson.guide, {
+    id: "practice-guide",
+    title: "评测实验运行与报告复验",
+    source: "docs/guides/references/eval-experiments.md",
+    href: "/follow-along/library/references-eval-experiments.html",
+  });
+  assert.deepEqual(
+    lesson.artifacts.map(({ id }) => id),
+    ["technical-design", "code-design", "ui-prototype", "sdd-retrospective"],
+  );
+  for (const { id, source, href, markdown } of lesson.artifacts) {
+    const html = await readFile(path.resolve(app, "../..", source), "utf8");
+    assert.match(href, /^\/resources\/lessons\/39\//);
+    assert.match(html, /Pass@K/i);
+    assert.doesNotMatch(html, /<(?:script|img)\b[^>]*\ssrc=["']https?:/i);
+    if (id === "sdd-retrospective") checkRetrospective(html, 39);
+    if (markdown)
+      assert.match(
+        await readFile(path.resolve(app, "../..", markdown.source), "utf8"),
+        /单集|单评测集/,
+      );
+  }
+});
+
+test("lesson 40 distributes offline readers, architecture diagram, prototype and practice guide", async (t) => {
+  const lesson = lessons.find(({ number }) => number === 40);
+  assert.ok(lesson, "lesson 40 should be registered");
+  assert.deepEqual(lesson.guide, {
+    id: "practice-guide",
+    title: "持续评测与受控进化复验",
+    source: "docs/guides/references/eval-evolution.md",
+    href: "/follow-along/library/references-eval-evolution.html",
+  });
+  assert.deepEqual(
+    lesson.artifacts.map(({ id }) => id),
+    [
+      "technical-design",
+      "code-design",
+      "evolution-architecture",
+      "ui-prototype",
+      "sdd-retrospective",
+    ],
+  );
+  const { root, fixture, read } = await publishEvalOpsLesson(t, lesson);
+  const [design, codeDesign, diagram, prototype, retrospective] = lesson.artifacts;
+  for (const item of lesson.artifacts) {
+    assert.match(item.href, /^\/resources\/lessons\/40\//);
+    const html = await read(item);
+    assert.doesNotMatch(html, /<(?:script|img|link)\b[^>]*\s(?:src|href)=["']https?:/i);
+    assert.doesNotMatch(html, /<script\b[^>]*\bsrc=|<link\b[^>]*\brel="stylesheet"/i);
+    if (item.markdown) {
+      assert.equal(
+        await read(item.markdown),
+        await readFile(path.join(root, item.markdown.source), "utf8"),
+      );
+    }
+  }
+  assert.match(await read(design), /Default-Deny/);
+  assert.match(await read(design), /class="diagram-stage"[^>]*>\s*<svg/);
+  assert.match(await read(codeDesign), /buildEvolutionComparison/);
+  assert.match(await read(codeDesign), /controlled_release/);
+  const archHtml = await read(diagram);
+  assert.match(archHtml, /id="view-overview"/);
+  assert.match(archHtml, /id="view-loop"/);
+  assert.match(archHtml, /id="view-storage"/);
+  assert.match(archHtml, /evalops_evolution_task/);
+  const protoHtml = await read(prototype);
+  assert.match(protoHtml, /\.app-shell\s*\{/);
+  assert.match(protoHtml, /受控进化/);
+  checkRetrospective(await read(retrospective), 40);
+  await rm(path.join(root, prototype.inlineAssets[0]));
+  await assert.rejects(prepareLessonResources(fixture, 40), /Missing lesson resource/);
 });

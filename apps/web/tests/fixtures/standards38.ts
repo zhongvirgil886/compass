@@ -37,7 +37,7 @@ function digest(value: unknown) {
   return createHash("sha256").update(serialized).digest("hex");
 }
 
-function register(file: string, identity: Identity) {
+function register(file: string, identity: Identity, corpus?: string) {
   if (existsSync(file)) {
     if (!lstatSync(file).isFile()) throw Error("A regular test material file is required");
     const current = readFileSync(file, "utf8").trim();
@@ -51,7 +51,7 @@ function register(file: string, identity: Identity) {
   }
   const materials = Array.from(refs, (ref) => ({
     ref,
-    text: "教学合成材料 " + ref,
+    text: corpus && ref === "memory-corpus.v1" ? corpus : "教学合成材料 " + ref,
     testOnly: false,
   }));
   for (const [method, validation, test] of groups)
@@ -250,12 +250,14 @@ async function freeze(
   const d = standards.find((x) => x.applicable_methods.includes(method))!,
     target = validation + test;
   const strata =
-    method === "run_answer"
-      ? [
-          { label: "plain", answer_type: "plain", target: 2 },
-          { label: "evidence", answer_type: "evidence", target: 4 },
-        ]
-      : [{ label: method, target }];
+    method === "run_answer" && target === 1
+      ? [{ label: "plain", answer_type: "plain", target }]
+      : method === "run_answer"
+        ? [
+            { label: "plain", answer_type: "plain", target: 2 },
+            { label: "evidence", answer_type: "evidence", target: 4 },
+          ]
+        : [{ label: method, target }];
   const {
     rows: [head],
   } = await db.query(
@@ -334,7 +336,9 @@ async function freeze(
   return id;
 }
 
-export async function seedStandardsSets(): Promise<Record<StandardMethod, string>> {
+export async function seedStandardsSets(live?: {
+  memoryCorpus: string;
+}): Promise<Record<StandardMethod, string>> {
   const dsn = process.env.WEB_TEST_MIGRATION_DATABASE_URL,
     app = process.env.WEB_TEST_DATABASE_URL;
   const file = process.env.COMPASS_EVALOPS_MATERIALS;
@@ -365,10 +369,12 @@ export async function seedStandardsSets(): Promise<Record<StandardMethod, string
       [dbUrl.pathname.slice(1)],
     );
     if (!identity) throw Error("Missing teaching test identity or mismatched test database");
-    register(file, identity);
+    if (live && !dbUrl.pathname.endsWith("_evalops_live"))
+      throw Error("Live fixtures require a separate _evalops_live database");
+    register(file, identity, live?.memoryCorpus);
     const sets = {} as Record<StandardMethod, string>;
     for (const [method, validation, test] of groups)
-      sets[method] = await freeze(db, identity, method, validation, test);
+      sets[method] = await freeze(db, identity, method, live ? 1 : validation, live ? 0 : test);
     await db.query("COMMIT");
     return sets;
   } catch (error) {

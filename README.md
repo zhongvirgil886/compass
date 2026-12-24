@@ -24,9 +24,13 @@ Compass 采用 Monorepo 组织代码。TypeScript 项目用 pnpm 管理，Python
 | `apps/mcp-gateway/` | Node.js、TypeScript        | 接入和管理 MCP 工具                          |
 | `apps/home/`        | Next.js、React、TypeScript | 课程官网，提供跟课手册、技术方案和原型       |
 
-当前课程检查点已到第 37 课。接着[第 36 课的候选样本](docs/guides/references/evalops.md)，按[第 37 课跟随开发手册](docs/guides/lessons/lesson-37.md)建集、复核金标准和冻结版本。开发完成后，按[评测集构建与复验](docs/guides/references/eval-datasets.md)检查同一道题在不同集合中的预期。
+当前课程检查点已到第 40 课。接着[第 36 课的候选样本](docs/guides/references/evalops.md)，按[第 37 课跟随开发手册](docs/guides/lessons/lesson-37.md)建集、复核金标准和冻结版本。开发完成后，按[评测集构建与复验](docs/guides/references/eval-datasets.md)检查同一道题在不同集合中的预期。
 
 第 38 课可先按[逐课手册](docs/guides/lessons/lesson-38.md)查看[六套评分标准定义](mai-specs/957-lesson-38-eval-governance-statistics/design/STANDARDS.md)，下载[试评工作簿](mai-specs/957-lesson-38-eval-governance-statistics/spec/第38课-六套评测集评分标准.xlsx)，再按[评分标准试评与复验](docs/guides/references/eval-standards.md)核对结果。
+
+第 39 课按[第 39 课跟随开发手册](docs/guides/lessons/lesson-39.md)在「管理与治理 → EvalOps → 评测运行」新建单评测集实验。四套课程资产分别用于 JEV 意图分流、Memory Search、Agentic Search 和端到端回答，各自锁定配套标准，并在「分析报告」按五维画像和业务维度交叉透视定位问题。可查阅[技术方案](mai-specs/956-lesson-39-eval-diagnosis-experiments/design/TECH_DESIGN.md)、[代码设计](mai-specs/956-lesson-39-eval-diagnosis-experiments/design/CODE_DESIGN.md)、[评测实验运行与报告复验](docs/guides/references/eval-experiments.md)和[运行与验收步骤](apps/web/README.md#第-39-课-评测运行与分析报告)。
+
+第 40 课按[第 40 课跟随开发手册](docs/guides/lessons/lesson-40.md)在「管理与治理 → EvalOps → 受控进化」贯通 Chat 反馈回捞、Badcase 诊断与防重洗晋升、PromptOps Default-Deny 白名单反思迭代、串行配对对比、Holdout 脱敏终检及单目标原子发布与精准回滚。可查阅[技术方案](mai-specs/955-lesson-40-continuous-eval-release/design/TECH_DESIGN.md)、[代码设计](mai-specs/955-lesson-40-continuous-eval-release/design/CODE_DESIGN.md)、[持续评测与受控进化复验](docs/guides/references/eval-evolution.md)和[运行与验收步骤](apps/web/README.md#第-40-课-持续评测与受控进化)。
 
 ## 怎么跟课
 

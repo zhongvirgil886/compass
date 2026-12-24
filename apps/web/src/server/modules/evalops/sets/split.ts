@@ -1,3 +1,4 @@
+import { reject } from "../../../platform/errors";
 import { createHash } from "node:crypto";
 import { normalizeSetPlan, type SetMember } from "../../../../contracts/evalops-sets";
 import type { Fields } from "../../../../contracts/evalops-sets";
@@ -48,55 +49,139 @@ function chooseFamilies(families: Family[], target: number, seed: string) {
   return selected;
 }
 
+export interface SplitHistoryContext {
+  /** 全部历史冻结版（version < h.version，含已软删成员历史）中曾落入 test 的母题家族 */
+  historicalTestFamilies: ReadonlySet<string>;
+  /** 全部历史冻结版中曾落入 validation 的母题家族 */
+  historicalValidationFamilies: ReadonlySet<string>;
+  /** 工作区 evalops_family_usage 中 purpose IN ('tuning', 'exposed') 的母题家族 */
+  workspaceTunedOrExposedFamilies: ReadonlySet<string>;
+}
+
 /**
- * Assigns a draft to validation and test partitions at publish time. Families
- * stay together and each feature bucket keeps its approximate ratio.
+ * Assigns a draft to validation and test partitions at publish time.
+ * Families stay together, historical test/validation/exposed partitions are preserved
+ * without reshuffling, and each unlocked feature bucket keeps its approximate ratio.
  */
-export function splitForPublish(h: Head, rows: Member[]): Member[] {
-  const plan = normalizeSetPlan(h.plan);
-  if (rows.length < 2) return rows.map((row) => ({ ...row, partition: "test" }));
-  const validationTarget = Math.min(
-    rows.length - 1,
-    Math.max(1, Math.round((rows.length * plan.validation_ratio) / 100)),
-  );
+export function splitForPublish(h: Head, rows: Member[], history?: SplitHistoryContext): Member[] {
+  const histTest = history?.historicalTestFamilies ?? new Set<string>();
+  const histVal = history?.historicalValidationFamilies ?? new Set<string>();
+  const tunedOrExposed = history?.workspaceTunedOrExposedFamilies ?? new Set<string>();
+
+  if (h.plan?.fixed_partitions === true) {
+    const assigned = new Map<string, string>();
+    for (const row of rows) {
+      if (row.partition !== "test" && row.partition !== "validation")
+        reject("validation_failed", "固定分组中的每道题都需要分区。");
+      if (row.partition === "test" && row.exposure !== "clear")
+        reject("validation_failed", "测试集包含已曝光或待核实的题目。");
+      const family = row.family_id?.trim() || row.case_id;
+      if (row.partition === "test" && (tunedOrExposed.has(family) || histVal.has(family)))
+        reject("validation_failed", `母题家族 ${family} 已用于调优/验证或曝光，禁止放入测试集。`);
+      if (assigned.has(family) && assigned.get(family) !== row.partition)
+        reject("validation_failed", "同一母题必须放在同一分区。");
+      assigned.set(family, row.partition);
+    }
+    return rows;
+  }
+
   const families = new Map<string, Family>();
   for (const row of rows) {
-    const key = row.family_id || row.case_id;
+    const key = row.family_id?.trim() || row.case_id;
     const family = families.get(key) ?? { key, rows: [] };
     family.rows.push(row);
     families.set(key, family);
   }
-  const buckets = new Map<string, Family[]>();
-  for (const family of families.values()) {
-    const key = bucketKey(family.rows[0]);
-    const bucket = buckets.get(key) ?? [];
-    bucket.push(family);
-    buckets.set(key, bucket);
-  }
-  const selected = new Set<string>();
-  let assignedValidation = 0;
-  for (const [bucket, bucketFamilies] of buckets) {
-    const bucketRows = bucketFamilies.reduce((sum, family) => sum + family.rows.length, 0);
-    const bucketTarget = Math.round((bucketRows * validationTarget) / rows.length);
-    const chosen = chooseFamilies(bucketFamilies, bucketTarget, h.set_id + ":" + bucket);
-    for (const family of bucketFamilies) {
-      if (chosen.has(family.key)) {
-        selected.add(family.key);
-        assignedValidation += family.rows.length;
+
+  const lockedValidation = new Set<string>();
+  const lockedTest = new Set<string>();
+  for (const [key, family] of families) {
+    const hasExposed = family.rows.some((r) => r.exposure === "exposed");
+    const isTunedOrHistVal = histVal.has(key) || tunedOrExposed.has(key);
+    if (histTest.has(key)) {
+      if (hasExposed || isTunedOrHistVal) {
+        reject(
+          "validation_failed",
+          `母题家族 ${key} 曾属历史测试集但已被曝光或用于调优，禁止自动发布，请人工核对处理。`,
+        );
       }
+      // Only keep historical test families in test when every member is exposure='clear'
+      // (DB CHECK requires partition <> 'test' OR exposure = 'clear').
+      if (family.rows.every((r) => r.exposure === "clear")) {
+        lockedTest.add(key);
+      } else {
+        lockedValidation.add(key);
+      }
+    } else if (hasExposed || isTunedOrHistVal) {
+      lockedValidation.add(key);
     }
   }
-  if (!assignedValidation) {
-    const first = [...families.values()].toSorted((a, b) => a.key.localeCompare(b.key))[0];
-    if (first) selected.add(first.key);
+
+  const unlocked = [...families.values()].filter(
+    (f) => !lockedValidation.has(f.key) && !lockedTest.has(f.key),
+  );
+  const selected = new Set<string>(lockedValidation);
+
+  // 保留单题未曝光、无历史约束评测集既有行为（落 test）；若单题已曝光则已锁入 validation
+  if (
+    rows.length < 2 &&
+    unlocked.length === 1 &&
+    lockedValidation.size === 0 &&
+    lockedTest.size === 0
+  ) {
+    return rows.map((row) => ({ ...row, partition: "test" }));
   }
-  if (selected.size === families.size) {
-    const last = [...families.values()].toSorted((a, b) => a.key.localeCompare(b.key)).at(-1);
-    if (last) selected.delete(last.key);
+
+  if (unlocked.length > 0) {
+    const plan = normalizeSetPlan(h.plan);
+    const totalRows = rows.length;
+    const lockedValRows = [...lockedValidation].reduce(
+      (sum, key) => sum + (families.get(key)?.rows.length ?? 0),
+      0,
+    );
+    const unlockedRows = unlocked.reduce((sum, family) => sum + family.rows.length, 0);
+    const globalValTarget = Math.min(
+      totalRows - (lockedTest.size > 0 ? 0 : 1),
+      Math.max(1, Math.round((totalRows * plan.validation_ratio) / 100)),
+    );
+    const remainingValTarget = Math.max(0, Math.min(unlockedRows, globalValTarget - lockedValRows));
+
+    const buckets = new Map<string, Family[]>();
+    for (const family of unlocked) {
+      const key = bucketKey(family.rows[0]);
+      const bucket = buckets.get(key) ?? [];
+      bucket.push(family);
+      buckets.set(key, bucket);
+    }
+
+    const selectedUnlocked = new Set<string>();
+    let assignedUnlockedVal = 0;
+    for (const [bucket, bucketFamilies] of buckets) {
+      const bucketRows = bucketFamilies.reduce((sum, family) => sum + family.rows.length, 0);
+      const bucketTarget =
+        unlockedRows > 0 ? Math.round((bucketRows * remainingValTarget) / unlockedRows) : 0;
+      const chosen = chooseFamilies(bucketFamilies, bucketTarget, h.set_id + ":" + bucket);
+      for (const family of bucketFamilies) {
+        if (chosen.has(family.key)) {
+          selectedUnlocked.add(family.key);
+          assignedUnlockedVal += family.rows.length;
+        }
+      }
+    }
+    if (lockedValidation.size === 0 && assignedUnlockedVal === 0 && unlocked.length > 1) {
+      const first = unlocked.toSorted((a, b) => a.key.localeCompare(b.key))[0];
+      if (first) selectedUnlocked.add(first.key);
+    }
+    if (lockedTest.size === 0 && selectedUnlocked.size === unlocked.length && unlocked.length > 1) {
+      const last = unlocked.toSorted((a, b) => a.key.localeCompare(b.key)).at(-1);
+      if (last) selectedUnlocked.delete(last.key);
+    }
+    for (const key of selectedUnlocked) selected.add(key);
   }
+
   return rows.map((row) => ({
     ...row,
-    partition: selected.has(row.family_id || row.case_id) ? "validation" : "test",
+    partition: selected.has(row.family_id?.trim() || row.case_id) ? "validation" : "test",
   }));
 }
 

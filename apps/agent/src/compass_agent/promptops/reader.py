@@ -67,6 +67,15 @@ class PromptReader:
         return value
 
     @staticmethod
+    def pin_snapshot(session: Session, snapshot_no: int) -> int:
+        value = session.scalar(
+            select(PromptGeneration.id).where(PromptGeneration.snapshot_no == snapshot_no)
+        )
+        if value is None:
+            raise PromptError("generation_unavailable", "指定的 PromptOps 快照不存在。", 404)
+        return value
+
+    @staticmethod
     def _generation(session: Session, generation: int) -> PromptGeneration:
         row = session.get(PromptGeneration, generation)
         if (

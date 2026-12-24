@@ -135,10 +135,12 @@ class RecallItem(SearchItem):
     next: VersionSummary | None = None
 
 
-def reference_time(as_of: datetime | None, now: datetime) -> datetime:
+def reference_time(as_of: datetime | None, now: datetime, *, eval_mode: bool = False) -> datetime:
     if as_of is None:
         return now
     at = as_of.astimezone(UTC)
+    if eval_mode:
+        return at
     if at.time() != time.min or at > now:
         raise ValueError("as_of must be a past or current UTC date at midnight")
     return at
@@ -180,7 +182,7 @@ def score(row, channels: dict[str, int], at: datetime) -> Candidate:
 
 
 def hybrid_search(scope: Scope, body: HybridSearch, now: datetime) -> HybridResults:
-    at = reference_time(body.as_of, now)
+    at = reference_time(body.as_of, now, eval_mode=scope.workspace_id.startswith("eval:"))
     eligible = sql.SQL("{} AND {} AND {}").format(
         SCOPE, HISTORICAL if body.as_of else CURRENT, SEARCH_FILTERS
     )
@@ -277,7 +279,7 @@ def hybrid_search(scope: Scope, body: HybridSearch, now: datetime) -> HybridResu
 def recall_item(
     scope: Scope, item_id: UUID, as_of: datetime | None, now: datetime
 ) -> RecallItem | None:
-    at = reference_time(as_of, now)
+    at = reference_time(as_of, now, eval_mode=scope.workspace_id.startswith("eval:"))
     # Neighbors are evidence about the root, so a superseded predecessor can be read.
     # Filter its ownership and creation separately; never expose an unchecked pointer.
     same_owner = sql.SQL("""

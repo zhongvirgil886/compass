@@ -616,29 +616,38 @@ export const courseChapters: CourseChapter[] = [
       },
       {
         number: 39,
-        title: "根因诊断与回归",
+        title: "EvalOps 系统实战——自动评测、问题诊断与调优实验",
+        reading: "/resources?lesson=39&doc=technical-design",
         engineering: output(
-          ["trace-viewer", "replay", "fork", "ablation"],
-          "关联失败 Case 与运行 Trace，用固定环境做对照实验，沉淀 Regression Case。",
+          ["评测实验", "异步试次队列", "隔离记忆沙箱", "多维分析报告"],
+          "保存并复跑单集实验，经持久队列与裁判执行试次，支持人工复核、不可变修订与业务维度交叉透视。",
         ),
         algorithm: output(
-          ["failureClassifier（可选）", "根因假设与对照策略"],
-          "辅助分类失败，通过实验验证问题来自模型、Context、Tool、Memory 或 Runtime。",
+          ["四方法适配器", "LLM Judge", "Pass@K / Pass^K", "交叉维度切片"],
+          "按意图分流、记忆检索、检索分析与端到端回答分离执行与判分，通过分层限量与单变量对照定位根因。",
         ),
-        acceptance: "错误指标口径的根因被证明，修复结果可复现且进入回归集。",
+        acceptance:
+          "四套单集实验完成预检、运行、试次诊断、复核与多维报告导出，历史修订可独立回看。",
       },
       {
         number: 40,
-        title: "发布门禁与完整回滚",
+        title: "持续评测与受控进化——变更回归、线上观测与反馈迭代",
+        reading: "/resources?lesson=40&doc=technical-design",
         engineering: output(
-          ["regression-gate", "release-bundle", "canary", "kill-switch", "rollback"],
-          "绑定代码与 Agent 资产版本，实现离线门禁、Shadow、灰度和完整行为回滚。",
+          [
+            "Badcase 问题中心",
+            "Evolution Pipeline",
+            "Holdout 防泄露守卫",
+            "PromptOps 原子发布/回滚",
+          ],
+          "贯通 Chat 反馈回捞、全历史防重洗晋升、独立串行调度、全出口 Holdout 脱敏与单目标原子发布回滚。",
         ),
         algorithm: output(
-          ["optimizationProposal（可选）", "候选版本比较策略"],
-          "提出 Prompt 或策略改进候选，经评测与发布规则验证；不自动修改授权和安全策略。",
+          ["AI 问题诊断器", "Default-Deny 白名单与护栏", "双侧消费追踪", "配对四分类对比"],
+          "基于通用 LLM 生成反思候选并校验安全不变量，以配对交集、SAFETY_GATES 零容忍和受影响子集筛选真实净改善。",
         ),
-        acceptance: "退化候选被拦截，修复后灰度，异常时能回退完整版本。",
+        acceptance:
+          "完成反馈回捞、晋升防重洗、串行验证、脱敏 Holdout 终检、单目标发布与异常精准回滚，非管理员禁止发布回滚。",
       },
     ],
     supplements: [],

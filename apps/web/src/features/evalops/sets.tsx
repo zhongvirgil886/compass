@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
 import Image from "next/image";
+import { Button } from "antd";
 import {
   Route,
   BrainCircuit,
@@ -12,6 +13,8 @@ import {
   Plus,
 } from "lucide-react";
 import { turnLabel } from "@/contracts/evalops-sets";
+import { canRunStandard } from "@/contracts/evalops-experiment-policy";
+import type { PreviewOptions } from "@/contracts/evalops-preview";
 import { UiPageHeading } from "@/components/ui/page-heading";
 import { UiButton } from "@/components/ui/button";
 import type {
@@ -313,13 +316,23 @@ function Catalog({
 }
 
 type DetailProps = { s: SetDetail; client: SetClient; reload: () => void; close: () => void };
+function ReleaseOptions(props: DetailProps & { locate: () => void }) {
+  const { value, error, retry } = useRead<PreviewOptions>(props.client, "standards/options");
+  return <Release {...props} options={value} loadError={error} retry={retry} />;
+}
 function Release({
+  loadError,
+  retry,
+  options,
   s,
   client,
   close,
   reload,
   locate,
 }: {
+  options?: PreviewOptions;
+  loadError?: string;
+  retry?: () => void;
   s: SetDetail;
   client: SetClient;
   close: () => void;
@@ -330,13 +343,25 @@ function Release({
   const write = useSetWrite(client);
   const blocked = Boolean(report?.blockers?.length);
   const next = s.status === "frozen";
+  const submitLabel = next ? "创建下一版" : report ? "确认发布" : "开始预检";
+  const [choice, choose] = useState("");
+  const available =
+    options?.standards.filter((v) =>
+      canRunStandard(v.definition, s.invocation.method, s.invocation.version),
+    ) ?? [];
+  const key = (v: PreviewOptions["standards"][number]) => v.standardId + ":" + v.version;
+  const selected = available.length === 1 ? available[0] : available.find((v) => key(v) === choice);
+  const binding = selected
+    ? { standardId: selected.standardId, standardVersion: selected.version }
+    : {};
   function commit() {
-    if (!next && !report) return void write.run({ action: "preflight", ...setTarget(s) }, set);
+    if (!next && !report)
+      return void write.run({ action: "preflight", ...setTarget(s), ...binding }, set);
     void write.run(
       {
         action: next ? "next" : "publish",
         ...setTarget(s),
-        ...(!next ? { digest: report?.digest } : {}),
+        ...(!next ? { digest: report?.digest, ...binding } : {}),
       },
       (result) => {
         const hash = setUrl(result.setId);
@@ -352,13 +377,19 @@ function Release({
       write={write}
       reload={reload}
       controls={
-        <UiButton
-          busy={write.busy}
-          disabled={blocked || (!next && !!report && !report.digest)}
+        <Button
+          type="primary"
+          aria-label={submitLabel}
+          loading={write.busy}
+          disabled={
+            blocked ||
+            (!next &&
+              (!options || (available.length > 0 && !selected) || (!!report && !report.digest)))
+          }
           onClick={commit}
         >
-          {write.busy ? "处理中…" : next ? "创建下一版" : report ? "确认发布" : "开始预检"}
-        </UiButton>
+          {write.busy ? "处理中…" : submitLabel}
+        </Button>
       }
     >
       <h3>
@@ -371,9 +402,48 @@ function Release({
         <p>保留当前冻结版，下一版沿用已确认的金标准。</p>
       ) : (
         <>
+          {!options && retry && (
+            <Reading label="正在核对已发布的评估标准…" error={loadError} retry={retry} />
+          )}
           <p className="eval-muted">
-            发布后，本版的成员、发布分组和金标准将锁定。后续修改进入下一版。
+            发布后，本版的样本、分区、金标准与配套评估标准将锁定。后续修改进入下一版。
           </p>
+          {available.length > 0 ? (
+            <div className="exec-stack">
+              <strong>配套评估标准</strong>
+              {available.length === 1 ? (
+                <span>
+                  {available[0].definition.name} v{available[0].version} · 已自动匹配
+                </span>
+              ) : (
+                <Select
+                  title="配套评估标准"
+                  value={choice}
+                  disabled={write.busy}
+                  empty={available.length > 3 ? "选择一个已发布版本" : undefined}
+                  options={Object.fromEntries(
+                    available.map((v) => [key(v), v.definition.name + " v" + v.version]),
+                  )}
+                  change={(value) => {
+                    choose(value);
+                    set(undefined);
+                    write.setError("");
+                  }}
+                />
+              )}
+            </div>
+          ) : (
+            options && (
+              <p className="exec-banner warn" role="status">
+                暂无兼容的已发布标准。
+                {s.method === "run_search" || s.method === "run_answer"
+                  ? "搜索与回答需选择模型裁判标准。"
+                  : "意图分流与记忆检索需选择规则判分标准。"}{" "}
+                本次只能冻结题库，无法启动实验。请先到
+                <a href="#rules">评估标准</a>发布适用的标准。
+              </p>
+            )
+          )}
           {s.gaps.map((g, i) => (
             <p key={i}>{g}</p>
           ))}
@@ -433,6 +503,7 @@ function Detail({
   resume: (target: ResumeTarget) => void;
 }) {
   const frozen = s.status === "frozen";
+  const ReleasePanel = frozen ? Release : ReleaseOptions;
   const [panel, open] = useState<Panel | undefined>(() => {
     const row = target?.kind === "edit" && s.members.find((m) => m.memberId === target.memberId);
     if (row && !frozen) return { kind: "edit", row };
@@ -519,6 +590,22 @@ function Detail({
           </>
         )}
       </UiPageHeading>
+
+      {frozen && (
+        <div className="exec-subline">
+          <strong>配套评估标准</strong>
+          {s.standard ? (
+            <>
+              <a href={`#rules/${s.standard.standardId}/${s.standard.version}`}>
+                {s.standard.name} v{s.standard.version}
+              </a>
+              <a href={`#jobs/new/${s.setId}/${s.version}`}>用此版本新建实验</a>
+            </>
+          ) : (
+            <span>此版只冻结题库。请在下一版发布预检时选择标准。</span>
+          )}
+        </div>
+      )}
 
       {!!s.unavailable && (
         <p role="alert" className="eval-error">
@@ -695,7 +782,7 @@ function Detail({
         </div>
       )}
       {panel === "release" ? (
-        <Release
+        <ReleasePanel
           {...props}
           locate={() => {
             close();

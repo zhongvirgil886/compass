@@ -137,6 +137,7 @@ export type TestDistribution = {
   buckets: Record<(typeof testDimensions)[number], [string, number][]>;
 };
 export type SetDetail = SetSummary & {
+  standard?: { standardId: string; version: number; name: string };
   testDistribution?: TestDistribution;
   members: SetMember[];
   versions: number[];
@@ -174,6 +175,8 @@ export type SetResponse = {
   candidates?: SetCandidate[];
 };
 export type SetCommand = {
+  standardId?: string;
+  standardVersion?: number;
   requestId: string;
   setId?: string;
   expectedRevision?: number;

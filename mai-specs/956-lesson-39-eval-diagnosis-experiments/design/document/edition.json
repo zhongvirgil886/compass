@@ -1,0 +1,11 @@
+{
+  "title": "单评测集实验的运行与分析",
+  "subtitle": "从第 38 课的题目和评分规则，到第 39 课可复跑的实验与报告。",
+  "brand": "Compass",
+  "label": "《企业级Agent工程架构实战营》 · 第 39 课 · 技术方案导读",
+  "topics": ["四套课程集", "冻结版本", "单集实验", "Pass@K", "Pass^K"],
+  "source": "../TECH_DESIGN.md",
+  "guide": "guide.md",
+  "output": "../TECH_DESIGN.html",
+  "lesson": 39
+}
