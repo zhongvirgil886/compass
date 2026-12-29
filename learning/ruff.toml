@@ -1,0 +1,3 @@
+extend = "../pyproject.toml"
+# 笔记原样保留，不格式化 Markdown 里的代码块。
+extend-exclude = ["老师笔记", "笔记"]
