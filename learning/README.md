@@ -1,6 +1,6 @@
 # 学习区入口
 
-本目录是《企业级Agent工程架构实战营》的个人学习层。`笔记/`、`全流程/` 随仓库提交；`raw/` 是老师资料的本地镜像，不进 Git。
+本目录是《企业级Agent工程架构实战营》的个人学习层。各课笔记以老师发布的为准，放在 [`老师笔记/`](老师笔记/README.md)，随仓库提交；`raw/` 是老师资料的完整本地镜像，不进 Git。
 
 ## 资料来源
 
@@ -9,7 +9,7 @@
 | 老师代码仓库（只拉取） | https://github.com/shanggqm/compass（remote `upstream`） | 合入本地 `main`；按课次的需求与方案另镜像到 `raw/repo/` |
 | 自己的仓库 | https://github.com/zhongvirgil886/compass（remote `origin`） | 本仓库 |
 | 课程说明站点 | https://shanggqm.github.io/compass/ | `raw/site/<页面>/index.html` 与同名 `.txt` 正文 |
-| 历次课程详细笔记 | https://shanggqm.github.io/compass/resources/ | `raw/site/resources/lessons/<课号>/` |
+| 历次课程详细笔记 | https://shanggqm.github.io/compass/resources/ | `老师笔记/第NN课/`；原始镜像在 `raw/site/resources/lessons/<课号>/` |
 | 课程配套仓库（只拉取） | https://github.com/shanggqm/agent-engineering-course-kit | 仓库外 `01_class/agent-engineering-course-kit/`（git clone，已禁用推送） |
 | 配套在线工具（第 02 课选型） | https://shanggqm.github.io/agent-engineering-course-kit/agent-architecture-composer/ | — |
 | 课件 PDF | 仓库外 `01_class/` | 目前只有第一至第五篇 |
@@ -35,20 +35,21 @@ bash learning/raw/sync.sh
 ```
 
 1. 先对比新旧 `lesson-resources.json`，记下站点新增、删除和改动的课程资料。
-2. 运行脚本重建 `raw/`。它会删除并重新生成 `raw/repo`、`raw/site` 和 `raw/README.md`，所以不要在 `raw/` 里写笔记。
+2. 运行脚本重建 `raw/`。它会删除并重新生成 `raw/repo`、`raw/site` 和 `raw/README.md`，所以不要在 `raw/` 里写笔记。最后由 `learning/export-notes.py` 把老师当前发布的笔记导出到 `老师笔记/`；老师已下线的旧附件只留在 `raw/`。
 3. 查看 `raw/README.md` 的“失败或跳过的项”，然后汇报这次新增了哪些课次资料。
-4. 更新课程配套仓库，并汇报它新增了什么：
+4. 提交并推送 `老师笔记/` 的变化，只有内容改过的文件会上传。
+5. 更新课程配套仓库，并汇报它新增了什么：
 
    ```bash
    K=../../01_class/agent-engineering-course-kit; old=$(git -C "$K" rev-parse HEAD); git -C "$K" pull --ff-only && git -C "$K" log --stat --format='%h %cs %s' "$old"..HEAD
    ```
 
-脚本只做 `git fetch upstream`、`git archive` 和 `curl`，不切分支，也不改工作区。完整下载要十几分钟。
+脚本只做 `git fetch upstream`、`git archive`、`curl` 和笔记导出，不切分支；工作区里只会更新 `老师笔记/`。完整下载约 25 分钟。
 
 ## 目录
 
 | 目录 | 内容 |
 | --- | --- |
+| `老师笔记/` | 老师当前发布的各课笔记，自动生成，不要手改 |
 | `raw/` | 老师资料的只读镜像，自动生成，不要手改 |
-| `笔记/` | 按课次的学习笔记，例如 `L22-企业经营语义治理/` |
-| `全流程/` | 按案例类型组织的“一次 Run 全流程”分层下钻页面 |
+| `笔记/` | 自己写的内容，目前只有第 22 课的《意图分流提示词治理方案》 |
