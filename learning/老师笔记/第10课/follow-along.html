@@ -1,0 +1,1409 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="color-scheme" content="light" />
+    <title>Compass 跟随开发手册 ｜ 企业级Agent工程架构实战营</title>
+    <script>
+      if (
+        window.self === window.top &&
+        /^https?:$/.test(location.protocol) &&
+        /\/follow-along\/(index\.html)?$/.test(location.pathname)
+      ) {
+        const home = new URL("../practice/", location.href);
+        if (location.hash) home.searchParams.set("section", location.hash.slice(1));
+        location.replace(home);
+      }
+    </script>
+    <style>
+      :root {
+        --paper: #f8f9f6;
+        --ink: #202b27;
+        --green: #1c5145;
+        --muted: #4e6058;
+        --line: #d8e0d7;
+        --sage: #e6efe3;
+        scroll-padding-top: 24px;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--paper);
+        color: var(--ink);
+        font:
+          16px/1.75 -apple-system,
+          BlinkMacSystemFont,
+          "PingFang SC",
+          "Microsoft YaHei",
+          sans-serif;
+        overflow-wrap: anywhere;
+      }
+      main {
+        max-width: 1180px;
+        margin: auto;
+        padding: clamp(28px, 4vw, 56px) clamp(18px, 4vw, 40px) 64px;
+      }
+      h1,
+      h2,
+      h3,
+      p,
+      dl,
+      dd,
+      ol {
+        margin: 0;
+      }
+      h1,
+      h2,
+      h3 {
+        line-height: 1.35;
+      }
+      h1 {
+        font-size: clamp(26px, 4.2vw, 44px);
+        letter-spacing: -0.04em;
+      }
+      h2 {
+        font-size: clamp(21px, 3vw, 26px);
+        letter-spacing: -0.02em;
+      }
+      h3 {
+        font-size: 18px;
+      }
+      p,
+      dd {
+        color: var(--muted);
+      }
+      strong {
+        color: var(--ink);
+      }
+      a {
+        color: var(--green);
+        text-underline-offset: 4px;
+      }
+      a:hover {
+        text-decoration-thickness: 2px;
+      }
+      :focus-visible {
+        outline: 3px solid var(--green);
+        outline-offset: 4px;
+      }
+      header p {
+        font-size: clamp(16px, 1.8vw, 18px);
+        margin-top: 14px;
+        max-width: 47em;
+      }
+      nav,
+      .download,
+      .example,
+      footer {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 12px 22px;
+      }
+      nav {
+        margin-top: 20px;
+      }
+      nav a,
+      .button,
+      button {
+        display: inline-flex;
+        justify-content: center;
+        align-items: center;
+        gap: 8px;
+        min-height: 44px;
+        line-height: 1.5;
+        font-size: 15px;
+        font-weight: 600;
+        text-decoration: none;
+      }
+      .button,
+      button {
+        border: 1px solid var(--green);
+        border-radius: 8px;
+        padding: 9px 18px;
+        cursor: pointer;
+        color: white;
+        background: var(--green);
+      }
+      .button:hover {
+        background: #103e34;
+      }
+      .lesson-link {
+        min-height: 52px;
+        padding: 12px 24px;
+        gap: 16px;
+        font-size: 17px;
+        font-weight: 650;
+      }
+      .lesson-link span {
+        font-size: 22px;
+        line-height: 1;
+      }
+      .download .button {
+        background: white;
+        color: var(--green);
+      }
+      .download .button:hover {
+        background: var(--sage);
+      }
+      nav a:not(.button):hover {
+        text-decoration: underline;
+      }
+      section {
+        margin-top: 36px;
+        padding-top: 30px;
+        border-top: 1px solid var(--line);
+      }
+      h2 + p {
+        margin-top: 8px;
+      }
+      .choices {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 18px;
+        margin-top: 20px;
+      }
+      article {
+        background: white;
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 22px 24px;
+      }
+      article dl {
+        display: grid;
+        gap: 18px;
+        margin-top: 20px;
+      }
+      article dl div {
+        position: relative;
+        padding-left: 42px;
+      }
+      dt {
+        font-weight: 650;
+      }
+      dt b {
+        position: absolute;
+        left: 0;
+        top: 2px;
+        width: 30px;
+        text-align: center;
+        font:
+          700 15px/30px ui-monospace,
+          monospace;
+        color: var(--green);
+        background: var(--sage);
+        border-radius: 8px;
+      }
+      article dd {
+        margin-top: 2px;
+        font-size: 15px;
+      }
+      .route {
+        margin-top: 16px;
+      }
+      code {
+        font:
+          500 0.94em/1.6 ui-monospace,
+          "SFMono-Regular",
+          Consolas,
+          monospace;
+        color: var(--green);
+      }
+      .download,
+      footer {
+        justify-content: space-between;
+      }
+      ol {
+        padding-left: 1.5em;
+        margin-top: 20px;
+      }
+      li {
+        padding-left: 6px;
+      }
+      li + li {
+        margin-top: 8px;
+      }
+      li::marker {
+        color: var(--green);
+        font-weight: 650;
+      }
+      .example {
+        margin: 16px 0;
+        border-radius: 10px;
+        padding: 10px 12px 10px 20px;
+        background: var(--sage);
+      }
+      .example code {
+        flex: 1 1 260px;
+        user-select: all;
+      }
+      button {
+        font-family: inherit;
+        background: white;
+        color: var(--green);
+        padding: 8px 14px;
+        font-size: 14px;
+      }
+      button:hover {
+        background: var(--paper);
+      }
+      footer {
+        margin-top: 32px;
+        padding: 28px;
+        background: var(--sage);
+        border-radius: 14px;
+      }
+      footer h2 {
+        color: var(--green);
+        font-size: 22px;
+      }
+      footer p {
+        font-size: 15px;
+      }
+      @media (max-width: 720px) {
+        footer {
+          padding: 20px;
+        }
+        footer .lesson-link {
+          width: 100%;
+          margin-top: 8px;
+        }
+      }
+      @media (max-width: 560px) {
+        nav {
+          justify-content: center;
+        }
+        nav .lesson-link {
+          width: 100%;
+        }
+      }
+      @media (max-width: 760px) {
+        .choices {
+          grid-template-columns: 1fr;
+        }
+        article {
+          padding: 18px;
+        }
+        section {
+          margin-top: 26px;
+          padding-top: 24px;
+        }
+        .choices {
+          gap: 12px;
+        }
+        nav,
+        footer {
+          gap: 8px 16px;
+        }
+        .example {
+          padding: 16px;
+        }
+      }
+      #flow,
+      #usage,
+      .workspace {
+        margin: 22px 0 0;
+        background: white;
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        overflow: hidden;
+      }
+      figcaption,
+      .tools,
+      .zoom-head {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+      }
+      figcaption,
+      .zoom-head {
+        justify-content: space-between;
+        padding: 6px 16px 6px 22px;
+        color: var(--muted);
+        font-size: 14px;
+        border-bottom: 1px solid var(--line);
+      }
+      .tools button,
+      .zoom-head button {
+        padding: 8px 12px;
+        border: 0;
+      }
+      #board {
+        background-color: #fefefa;
+        background-image: radial-gradient(#d9dbd2 0.85px, transparent 1px);
+        background-size: 18px 18px;
+      }
+      #board > svg {
+        display: block;
+        width: 100%;
+        height: auto;
+        margin: auto;
+      }
+      #mapZoom {
+        width: min(97vw, 250vh);
+        max-width: 97vw;
+        max-height: 96dvh;
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 0;
+        color: var(--ink);
+      }
+      #mapZoom::backdrop {
+        background: #14231fca;
+      }
+      #mapZoom .zoom-head {
+        position: sticky;
+        top: 0;
+        background: white;
+        z-index: 1;
+      }
+      #mapZoom #board {
+        overflow: auto;
+      }
+      #mapZoom #board > svg {
+        min-width: 1100px;
+      }
+      body:has(dialog[open]) {
+        overflow: hidden;
+      }
+      .skill-tabs {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 1px;
+        background: var(--line);
+        border-bottom: 1px solid var(--line);
+      }
+      .skill-tabs button {
+        color: var(--ink);
+        font-size: 16px;
+        border-radius: 0;
+        border: 0;
+        min-height: 72px;
+        padding: 10px 6px;
+      }
+      .skill-tabs button:focus-visible {
+        outline-offset: -4px;
+      }
+      .skill-tabs svg {
+        width: 50px;
+        height: 45px;
+        flex: none;
+      }
+      .skill-tabs [aria-pressed="true"] {
+        background: #eef4ea;
+        color: var(--green);
+        box-shadow: inset 0 -3px var(--green);
+      }
+      .skill-panel:not([hidden]),
+      .workspace,
+      .tips {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
+        gap: 32px;
+        padding: 28px;
+      }
+      .skill-panel h3 code {
+        font-weight: 650;
+        font-size: clamp(16px, 2vw, 20px);
+      }
+      .skill-panel h3 + p,
+      .tips p,
+      .download + p {
+        margin-top: 10px;
+      }
+      .skill-panel dt {
+        margin: 16px 0 2px;
+      }
+      .skill-panel dd,
+      .tips p,
+      .workspace li {
+        font-size: 15px;
+      }
+      .examples {
+        border-left: 1px solid var(--line);
+        padding-left: 28px;
+      }
+      .examples h4 {
+        margin: 0;
+        font-size: 16px;
+      }
+      .examples p {
+        margin-top: 14px;
+        font-size: 14px;
+      }
+      .examples .note {
+        font-size: 15px;
+      }
+      .example {
+        margin: 6px 0 0;
+        padding: 10px 10px 10px 16px;
+        gap: 8px;
+        flex-wrap: nowrap;
+      }
+      .example code {
+        min-width: 0;
+      }
+      .example button {
+        flex: none;
+        padding: 7px 10px;
+        border-color: #afc5b7;
+      }
+      .workspace ol {
+        margin: 16px 0;
+      }
+      .workspace a {
+        font-size: 15px;
+      }
+      .tree {
+        border-radius: 10px;
+        padding: 20px 24px;
+        background: #1e342e;
+      }
+      .tree h3 {
+        color: white;
+        font-size: 15px;
+      }
+      .tree pre {
+        margin: 10px 0 0;
+        color: #d3e4d7;
+        font:
+          14px/1.65 "SFMono-Regular",
+          Menlo,
+          Consolas,
+          monospace;
+        white-space: pre-wrap;
+      }
+      .tree strong {
+        color: #b8edc4;
+      }
+      .tree h3:not(:first-child) {
+        margin-top: 16px;
+        padding-top: 16px;
+        border-top: 1px solid #496057;
+      }
+      .tree p {
+        color: #c7d8ce;
+        font-size: 13px;
+        margin-top: 10px;
+      }
+      .tips {
+        padding-bottom: 0;
+      }
+      .tips h3 {
+        font-size: 16px;
+      }
+      kbd {
+        white-space: nowrap;
+        font-family: inherit;
+      }
+      @media (max-width: 840px) {
+        #flow #board > svg {
+          max-width: 450px;
+        }
+        .skill-panel:not([hidden]),
+        .workspace,
+        .tips {
+          grid-template-columns: minmax(0, 1fr);
+          padding: 20px;
+          gap: 20px;
+        }
+        .examples {
+          padding: 16px 0 0;
+          border-left: 0;
+          border-top: 1px solid var(--line);
+        }
+        .skill-tabs svg {
+          width: 35px;
+          height: 34px;
+        }
+        .skill-tabs button {
+          font-size: 14px;
+          min-height: 56px;
+        }
+      }
+      @media (max-width: 660px) {
+        figcaption {
+          align-items: flex-start;
+          flex-direction: column;
+          padding: 12px 14px 0;
+        }
+        .tools {
+          margin-left: -10px;
+        }
+        .skill-tabs {
+          grid-template-columns: repeat(2, 1fr);
+        }
+        .skill-tabs button {
+          gap: 4px;
+          font-size: 13px;
+        }
+        .skill-panel:not([hidden]),
+        .workspace {
+          padding: 16px;
+        }
+        .example {
+          flex-wrap: wrap;
+          padding: 12px;
+        }
+        .example button {
+          margin-left: auto;
+        }
+        .tree {
+          padding: 16px 12px;
+        }
+        .tree pre {
+          font-size: clamp(11px, 3.45vw, 14px);
+        }
+        .tips {
+          padding: 22px 0 0;
+        }
+      }
+      @media print {
+        .skill-panel[hidden] {
+          display: block;
+        }
+        .skill-tabs,
+        .tools {
+          display: none;
+        }
+        #flow #board > svg {
+          max-width: 100%;
+        }
+      }
+
+      @media print {
+        body {
+          background: white;
+        }
+        main {
+          padding: 0;
+        }
+        nav,
+        button {
+          display: none;
+        }
+        article,
+        dl div,
+        #setup {
+          break-inside: avoid;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header id="overview">
+        <h1>Compass 跟随开发手册</h1>
+        <p>
+          从第 11 课开始，你会跟着课程一步步开发电商经营分析
+          Agent「Compass」。老师提供初始代码、每课的需求文档和参考方案。你在自己的工程里实现功能，验收后保存进度。
+        </p>
+        <p>
+          为了节省大家的时间，我们把搭建环境、获取代码、整理课程资料等准备工作做成了 4 个
+          Skill。你可以在 Codex
+          里直接调用它们，把更多精力放在打磨本课的产品需求文档（PRD）和设计技术方案上。
+        </p>
+        <nav aria-label="跟课入口">
+          <a id="lessons" class="button lesson-link" href="https://shanggqm.github.io/compass/follow-along/lessons/index.html"
+            >查看逐课手册 <span aria-hidden="true">→</span></a
+          >
+          <a href="#skills">四个 Skill 怎么用</a>
+          <a href="#setup">下载与使用 <span aria-hidden="true">↓</span></a>
+        </nav>
+      </header>
+
+      <section id="paths">
+        <h2>怎么选跟课方式？</h2>
+        <p>逐课手册里的 A、B 表示代码起点，X、Y 表示设计方式。两组各选一项。</p>
+        <div class="choices">
+          <article>
+            <h3>从哪份代码开始？</h3>
+            <dl>
+              <div>
+                <dt><b>A</b>连续跟课</dt>
+                <dd>从初始代码开始，以后每课接着自己上一课的成果做，逐步完成整个项目。</dd>
+              </div>
+              <div>
+                <dt><b>B</b>单独选练</dt>
+                <dd>挑一节标有「可选练」的课，从老师提供的课前检查点另开工程，保留原来的进度。</dd>
+              </div>
+            </dl>
+          </article>
+          <article>
+            <h3>技术方案怎么来？</h3>
+            <dl>
+              <div>
+                <dt><b>X</b>自己设计</dt>
+                <dd>读本课的产品需求文档（PRD），自己分析实现思路，写出技术方案。</dd>
+              </div>
+              <div>
+                <dt><b>Y</b>参考老师的方案</dt>
+                <dd>对照需求读老师的技术方案，看看哪些可以沿用，哪些需要根据自己的代码调整。</dd>
+              </div>
+            </dl>
+          </article>
+        </div>
+        <p class="route">
+          例如，想连续跟课、先参考老师的方案，就选 <strong>A + Y</strong>。下一课想自己设计，换成
+          <strong>A + X</strong>，继续用自己的代码。
+        </p>
+      </section>
+
+      <section id="skills">
+        <h2>四个 Skill 怎么用？</h2>
+        <p>
+          环境通常只需准备一次。每课先准备工程，再从 X 和 Y
+          中选一个，把本课资料放进自己的工程。之后就可以开始设计和开发了。
+        </p>
+        <figure id="flow">
+          <figcaption>
+            <span>点击图中的 Skill，查看用法和指令</span>
+            <div class="tools">
+              <button id="downloadGraph" type="button" aria-label="下载流程图 SVG">
+                <svg
+                  width="17"
+                  height="17"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4" /></svg
+                >下载 SVG
+              </button>
+              <button id="expand" type="button" aria-label="放大流程图" aria-haspopup="dialog">
+                <svg
+                  width="17"
+                  height="17"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6" /></svg
+                >放大
+              </button>
+            </div>
+          </figcaption>
+          <div id="board"></div>
+        </figure>
+        <dialog id="mapZoom" aria-label="跟随开发流程大图">
+          <div class="zoom-head">
+            <strong>跟随开发流程</strong><button id="unzoom" autofocus type="button">关闭</button>
+          </div>
+        </dialog>
+        <div id="usage">
+          <div class="skill-tabs" role="group" aria-label="查看 Skill 用法">
+            <button type="button" aria-controls="bootstrap">
+              <svg aria-hidden="true" viewBox="0 0 200 180">
+                <use href="#machine" width="200" height="180" /></svg
+              >搭建环境
+            </button>
+            <button type="button" aria-controls="prepare">
+              <svg aria-hidden="true" viewBox="0 0 200 180">
+                <use href="#folder" width="200" height="180" /></svg
+              >准备工程
+            </button>
+            <button type="button" aria-controls="prd">
+              <svg aria-hidden="true" viewBox="0 0 200 180">
+                <use href="#request" width="200" height="180" /></svg
+              >X · 自己设计
+            </button>
+            <button type="button" aria-controls="design">
+              <svg aria-hidden="true" viewBox="0 0 200 180">
+                <use href="#plan" width="200" height="180" /></svg
+              >Y · 参考方案
+            </button>
+          </div>
+          <div class="skill-panel" id="bootstrap">
+            <div>
+              <h3><code>@compass-bootstrap</code></h3>
+              <p>
+                第一次搭建开发环境，或换了电脑时使用。如果已经装过一些工具，可以先让它检查，看看还缺什么。
+              </p>
+              <dl>
+                <dt>它会做什么</dt>
+                <dd>
+                  检查 Git、Node.js、Python、Docker 等工具。选择搭建时，再准备本地数据库和练习数据。
+                </dd>
+                <dt>完成后看什么</dt>
+                <dd>
+                  查看工具检查、数据库连接和数据导入结果。如果有未通过的项目，先按提示补齐。<a
+                    href="https://shanggqm.github.io/compass/follow-along/library/setup-software.html"
+                    >查看环境准备指南 →</a
+                  >
+                </dd>
+              </dl>
+            </div>
+            <div class="examples">
+              <h4>按需选一条发给 Codex</h4>
+              <p>查看已有环境</p>
+              <div class="example">
+                <code>@compass-bootstrap 只检查本机环境和数据库，不修改配置。</code
+                ><button type="button" aria-live="polite">复制</button>
+              </div>
+              <p>首次搭建</p>
+              <div class="example">
+                <code>@compass-bootstrap 准备公共开发环境和零售数据库。</code
+                ><button type="button" aria-live="polite">复制</button>
+              </div>
+              <p>只补充零售数据</p>
+              <div class="example">
+                <code>@compass-bootstrap 只准备零售数据库。</code
+                ><button type="button" aria-live="polite">复制</button>
+              </div>
+            </div>
+          </div>
+          <div class="skill-panel" id="prepare">
+            <div>
+              <h3><code>@compass-prepare</code></h3>
+              <p>每次开始新的一课，用它告诉 Codex 你要练哪一课、接着自己的进度做，还是单独练习。</p>
+              <dl>
+                <dt>它会做什么</dt>
+                <dd>
+                  A 沿用个人工程，B
+                  用课前检查点另建工程。两种方式都从老师仓库的主线取回本课资料，再运行测试。
+                </dd>
+                <dt>完成后看什么</dt>
+                <dd>核对工程目录、代码起点和测试结果。确认可以开工后，在同一会话里选 X 或 Y。</dd>
+              </dl>
+            </div>
+            <div class="examples">
+              <h4>按进度选一条，课号换成你要练的那一课</h4>
+              <p>A · 第一次连续跟课</p>
+              <div class="example">
+                <code id="prompt">@compass-prepare 从第 11 课开始连续跟课</code
+                ><button type="button" aria-live="polite">复制</button>
+              </div>
+              <p>A · 在自己的工程里继续下一课</p>
+              <div class="example">
+                <code>@compass-prepare 沿用 compass-mine，继续第 12 课</code
+                ><button type="button" aria-live="polite">复制</button>
+              </div>
+              <p>B · 单独选练</p>
+              <div class="example">
+                <code>@compass-prepare 选练第 11 课</code
+                ><button type="button" aria-live="polite">复制</button>
+              </div>
+            </div>
+          </div>
+          <div class="skill-panel" id="prd">
+            <div>
+              <h3><code>@compass-from-prd</code></h3>
+              <p>想练习从需求推导技术方案时，准备好工程后选 X。</p>
+              <dl>
+                <dt>它会做什么</dt>
+                <dd>
+                  调用 My AI Infra 的
+                  <code>my-create-feature</code>
+                  创建个人需求目录，带入课程背景、需求文档和附件。老师的技术方案留在参考仓库里。
+                </dd>
+                <dt>完成后看什么</dt>
+                <dd>
+                  打开个人目录里的 <code>spec/PRD.md</code>，结合自己的代码梳理需求，写出技术方案。
+                </dd>
+              </dl>
+            </div>
+            <div class="examples">
+              <h4>在准备工程的会话里发送</h4>
+              <p>以第 11 课为例，替换成当前课号</p>
+              <div class="example">
+                <code>@compass-from-prd 第 11 课</code
+                ><button type="button" aria-live="polite">复制</button>
+              </div>
+              <p class="note">
+                想先独立思考，可以等自己的方案成形后，再打开老师的方案比较两种思路。
+              </p>
+            </div>
+          </div>
+          <div class="skill-panel" id="design">
+            <div>
+              <h3><code>@compass-from-design</code></h3>
+              <p>想先读懂老师的设计，再结合自己的代码调整时，准备好工程后选 Y。</p>
+              <dl>
+                <dt>它会做什么</dt>
+                <dd>
+                  调用 My AI Infra 的
+                  <code>my-create-feature</code>
+                  创建个人需求目录，同时带入需求、技术方案和配套附件。
+                </dd>
+                <dt>完成后看什么</dt>
+                <dd>
+                  先读 <code>spec/PRD.md</code>，再看
+                  <code>design/TECH_DESIGN.md</code>。对照自己的工程，标出需要调整的部分。
+                </dd>
+              </dl>
+            </div>
+            <div class="examples">
+              <h4>在准备工程的会话里发送</h4>
+              <p>以第 11 课为例，替换成当前课号</p>
+              <div class="example">
+                <code>@compass-from-design 第 11 课</code
+                ><button type="button" aria-live="polite">复制</button>
+              </div>
+              <p class="note">这条指令会同时准备需求和方案，可以直接使用，无需先运行 X。</p>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section id="setup">
+        <div class="download">
+          <h2>下载并使用工具包</h2>
+          <a class="button" href="https://shanggqm.github.io/compass/follow-along/compass-follow-along.zip" download
+            >下载跟课工具包 ZIP
+            <svg
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4" />
+            </svg>
+          </a>
+        </div>
+        <p>
+          <strong>第一次跟课，建议新建一个独立的 <code>compass-practice</code> 目录。</strong>
+          解压 ZIP 会自动创建这个目录，里面已包含 4 个 Skill 和 17 份 Prompt，无需再建一层。
+        </p>
+        <div class="workspace">
+          <div>
+            <h3>在 Codex 里打开练习目录</h3>
+            <ol>
+              <li>把解压得到的 <code>compass-practice</code> 文件夹放在已有项目之外。</li>
+              <li>
+                用 Codex 打开 <code>compass-practice</code> 这一层。新建会话，键入
+                <code>@</code>，搜索 <code>compass-prepare</code>，确认能看到跟课 Skill。
+              </li>
+              <li>
+                选中需要的
+                Skill，补充任务后发送。新电脑先搭建环境，环境已就绪就从准备工程开始。等这一步完成，再发送下一条指令。
+              </li>
+            </ol>
+            <p><a href="#usage">查看并复制 Skill 指令 ↑</a></p>
+          </div>
+          <div class="tree">
+            <h3>解压后</h3>
+            <pre><strong>compass-practice/</strong>   ← 打开这一层
+├── README.md       使用说明
+└── .agents/
+    ├── skills/     4 个 Skill
+    └── prompts/    17 份 Prompt</pre>
+            <h3>运行 Skill 后按需增加</h3>
+            <pre><strong>compass-practice/</strong>
+├── .compass-base/  公共环境
+├── compass-ref/    老师的参考仓库
+├── compass-mine/   A 连续跟课
+└── compass-l11/    B 单练第 11 课</pre>
+            <p>后面这些目录由 Skill 创建。选练目录的数字随课号变化。</p>
+          </div>
+        </div>
+        <div class="tips">
+          <div>
+            <h3>已经有练习工程？</h3>
+            <p>
+              在练习父目录备份已有的 <code>.agents</code>，比对个人修改后，成套更新四个 Compass
+              Skill、课程登记表和配套 Prompt。保留其他工具与练习记录。macOS 在 Finder 中按
+              <kbd>⌘ + Shift + .</kbd> 可显示隐藏目录。
+            </p>
+          </div>
+          <div>
+            <h3>想直接使用 Prompt？</h3>
+            <p>
+              打开<a href="https://shanggqm.github.io/compass/follow-along/library/follow-along-AI跟课手册（纯Prompt版）.html">纯 Prompt 跟课手册</a
+              >，按场景选一段，复制后发给 AI。工具包的
+              <code>.agents/prompts/</code> 里也有同样的内容。
+            </p>
+          </div>
+        </div>
+        <p>
+          需要安装工具、配置模型或排查问题？<a href="https://shanggqm.github.io/compass/follow-along/library/index.html">开发环境与常见问题 →</a>
+        </p>
+      </section>
+      <footer>
+        <div>
+          <h2>选一课，开始跟练</h2>
+          <p>按课号查看本课目标、代码起点和可以直接复制的开发指令。</p>
+        </div>
+        <a class="button lesson-link" href="https://shanggqm.github.io/compass/follow-along/lessons/index.html"
+          >查看逐课手册 <span aria-hidden="true">→</span></a
+        >
+      </footer>
+    </main>
+    <template id="artwork">
+      <svg xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <pattern
+            id="hatch"
+            patternUnits="userSpaceOnUse"
+            width="4"
+            height="4"
+            patternTransform="rotate(30)"
+          >
+            <path d="M0 0V4" stroke="#252620" stroke-width="1.25" />
+          </pattern>
+          <pattern id="dots" patternUnits="userSpaceOnUse" width="4" height="4">
+            <circle cx="1" cy="1" r=".78" fill="#242622" />
+          </pattern>
+          <pattern id="faint" patternUnits="userSpaceOnUse" width="18" height="18">
+            <circle cx="1" cy="1" r=".86" fill="#d9dbd2" />
+          </pattern>
+          <marker
+            id="arr"
+            viewBox="0 0 10 10"
+            refX="8.8"
+            refY="5"
+            markerWidth="5"
+            markerHeight="5"
+            orient="auto-start-reverse"
+          >
+            <path d="m0 0 10 5-10 5z" fill="#2b3029" />
+          </marker>
+
+          <!-- Workstation and shared databases -->
+          <symbol id="machine" viewBox="0 0 200 180">
+            <path fill="url(#hatch)" d="M8 138 98 176 123 162 151 168 199 143 162 122 78 100Z" />
+            <g stroke="#232520" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.2">
+              <path fill="#f1efe6" d="M39 109 39 123 96 146 138 124 138 110 80 88Z" />
+              <path fill="#bfc1b7" d="m96 131 42-21v14l-42 22Z" />
+              <path fill="#242622" d="M52 107v9l43 17 27-13v-10z" />
+              <path fill="#fffcf0" d="M27 36 71 14Q75 12 80 14l82 30q5 2 5 8v56q0 5-5 7l-43 22Z" />
+              <path fill="#cbcbc1" d="m118 72 47-24q2 1 2 5v55q0 5-5 7l-43 22Z" />
+              <path d="M124 78 166 57v49l-42 22Z" fill="url(#dots)" stroke="none" />
+              <path
+                fill="#fffcf1"
+                d="m23 43 0 52q0 8 7 10l81 32q11 4 11-7V79q0-9-8-12L33 36Q23 32 23 43Z"
+              />
+              <path
+                d="m31 49 0 39q0 5 6 8l64 25q9 3 9-6V82q0-7-6-10L39 47Q31 44 31 49Z"
+                fill="#222824"
+              />
+              <path
+                d="M37 51v34q0 4 5 6l62 24V82q0-5-5-7Z"
+                fill="#323933"
+                stroke="#141815"
+                stroke-width="1.3"
+              />
+              <path
+                d="m47 66 10 13-10 5m16 7 16 6"
+                stroke="#ff753d"
+                stroke-width="4.5"
+                fill="none"
+              />
+              <path
+                d="m83 32 30 11m-35-8 30 11m-35-8 30 11m-35-9 30 12M131 75v16m5-19v15m5-18v15m5-17v15m5-18v15m5-17v15"
+                stroke-width="1.6"
+              />
+              <path d="M32 99 53 107m-21-4 13 5" stroke-width="1.4" />
+              <path d="m99 126 10 4" stroke="#ec571c" stroke-width="3" />
+              <path d="M7 130 32 118 110 149v6l-21 13L7 136Z" fill="#c3c5bb" />
+              <path d="M7 130 32 118 110 149 89 161Z" fill="#fdfced" />
+              <path
+                d="m20 130 69 26m-62-29 69 26m-63-29 68 26m-72-19 9-5m1 9 9-5m0 9 9-5m1 9 9-5m0 9 9-5m1 9 9-5m0 9 9-5"
+                stroke-width="1.45"
+              />
+              <g fill="#ff6b30">
+                <path d="M127 101v40c0 18 60 18 60 0v-40Z" />
+                <path d="M127 112c0 18 60 18 60 0m-60 14c0 18 60 18 60 0" fill="none" />
+                <ellipse cx="157" cy="101" rx="30" ry="12" fill="#ff9b61" />
+                <path d="M138 99q15-9 36-2" stroke="#ffd8b9" stroke-width="2.6" fill="none" />
+                <path fill="url(#hatch)" d="M172 112q9-1 14-8v37q-3 6-14 9Z" stroke="none" />
+                <path d="M135 113v3m0 12v3m0 10v3" stroke="#fff5dc" stroke-width="3" />
+              </g>
+            </g>
+          </symbol>
+          <!-- Folder with versioned documents -->
+          <symbol id="folder" viewBox="0 0 200 180">
+            <path fill="url(#hatch)" d="m12 138 42 27 115-32 27-16-46-19Z" />
+            <g stroke="#232520" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round">
+              <path
+                d="M14 53q0-6 6-8l38-11q6-1 10 3l9 8 71-21q6-1 6 6v92L28 156q-8 1-8-8Z"
+                fill="#ff722e"
+              />
+              <path d="M21 64 149 30l6 95-127 28Z" fill="#383b34" />
+              <path d="m28 68 2-16 43-12 18-22 59-12 13 115-119 22Z" fill="#efede3" />
+              <path d="M29 68 32 49 87 34l6-10 52-10 13 94-114 38Z" fill="#bfc1b5" />
+              <path fill="#fffdf4" d="M35 53 145 19l23 14v82L36 147Z" />
+              <path fill="#cdcec4" d="m145 19 2 21 21-7Z" />
+              <path d="M47 61 74 53m-27 16 74-23m-74 31 57-17m-57 25 24-7" stroke-width="1.8" />
+              <path d="M48 81 171 44l-6 68-121 39Z" fill="#e6e4da" />
+              <path d="M37 87 169 49 175 52 166 126 38 156Z" fill="#fffced" />
+              <path
+                d="M25 156q6-1 7-8l10-55q1-7 9-9l44-12 12-15q2-3 9-5l63-18q9-2 8 6l-15 78q-1 7-8 9L38 162q-11 3-17-9Z"
+                fill="#ff702e"
+              />
+              <path d="m45 91 47-13m16-8 73-21" stroke="#ffbd87" fill="none" stroke-width="2" />
+              <path d="m154 130 16-77 12-4-13 71Z" fill="url(#dots)" stroke="none" />
+              <path d="m53 138 21-6m-22 12 12-3" stroke-width="2" />
+              <path
+                d="M100 125 107 87m-5 26c5-18 26-10 29-31"
+                stroke="#292a24"
+                stroke-width="4"
+                fill="none"
+              />
+              <g fill="#fff9e9" stroke-width="2.7">
+                <ellipse cx="107" cy="86" rx="5.5" ry="6.5" />
+                <ellipse cx="131" cy="81" rx="5.5" ry="6.5" />
+                <ellipse cx="100" cy="125" rx="5.5" ry="6.5" />
+              </g>
+            </g>
+          </symbol>
+          <!-- Product requirements and pencil -->
+          <symbol id="request" viewBox="0 0 160 150">
+            <path d="M10 108 95 144 152 116 68 83Z" fill="url(#hatch)" />
+            <g stroke="#222520" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M17 97V16l58-9 42 17v103l-21 11-79-32Z" fill="#c9c8bf" />
+              <path d="M26 9 93 34v102l-75-30V16Z" fill="#f9f8ef" />
+              <path d="m24 18 65 25v87l-65-27Z" fill="#e3e3d9" />
+              <path d="m26 14 53 19 17 21v79l-70-27Z" fill="#fffdf3" />
+              <path d="M79 33v16l17 5Z" fill="#cacbbf" />
+              <path d="M37 36 66 47" stroke-width="5" stroke="#ff6427" />
+              <path
+                d="m36 53 4 6 7-7m-11 19 4 6 7-7m-11 19 4 6 7-7"
+                stroke="#e84f17"
+                fill="none"
+                stroke-width="3.8"
+              />
+              <path d="m55 62 25 10m-25 8 23 9m-23 9 19 8" stroke-width="3" />
+              <path d="M87 118 96 96l34-54q5-8 13-3l5 4q4 4 0 11l-35 55-25 12Z" fill="#ff6b2c" />
+              <path d="m87 121 9-25 17 13Z" fill="#fff5dc" />
+              <path d="m87 121 4-11 7 6Z" fill="#282a25" />
+              <path d="m129 43 18 13-5 7-18-12Z" fill="#f9f7ed" />
+              <path d="m104 101 27-43" stroke="#ffad72" stroke-width="3" />
+              <path d="m110 105 27-43" stroke-width="1.7" />
+            </g>
+          </symbol>
+          <!-- Design document with connected components -->
+          <symbol id="plan" viewBox="0 0 160 150">
+            <path fill="url(#hatch)" d="m6 103 87 39 62-33-88-38Z" />
+            <g stroke="#222520" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M11 39 35 26l55 5 22-11 33 13v79l-24 13-46-3-19 11-45-18Z" fill="#fcfbef" />
+              <path d="M11 39 56 55v78l-45-18Z" fill="#e1e2d6" />
+              <path d="M56 55 99 32v79l-43 22Z" fill="#fffdf2" />
+              <path d="M99 32 145 49v78l-46-16Z" fill="#f1f0e7" />
+              <path d="M145 49V33l-32-13-14 12Z" fill="#c5c6bb" />
+              <path d="M11 39 53 17l46 15-43 23Z" fill="#edece4" />
+              <path d="M56 55v78M99 32v79" stroke-width="1.6" stroke-dasharray="3 4" />
+              <path d="M22 101 46 110m-24-3 15 6m76-9 21 8" stroke-width="2" />
+              <path d="M34 83 78 61l46 17m-46-35v51" stroke-width="3.2" fill="none" />
+              <path d="M21 74 33 67l14 5v14l-13 7-13-5Z" fill="#ff7c3a" />
+              <path d="m21 74 13 5 13-7m-13 7v14" fill="none" />
+              <path d="m66 90 13-7 13 5v13l-13 7-13-5Z" fill="#ff7c3a" />
+              <path d="m66 90 13 5 13-7m-13 7v13" fill="none" />
+              <path d="m112 75 12-7 13 5v13l-12 7-13-5Z" fill="#ff7c3a" />
+              <path d="m112 75 13 5 12-7m-12 7v13" fill="none" />
+              <path d="M55 19 77 7l24 9v24L79 52l-24-9Z" fill="#ff7232" />
+              <path d="m55 19 24 10 22-13-24-9Z" fill="#ffac72" />
+              <path d="M79 29v23l22-12V16Z" fill="#ee551d" />
+            </g>
+          </symbol>
+          <!-- Layered test results -->
+          <symbol id="verify" viewBox="0 0 200 180">
+            <path d="m11 129 88 41 90-43-87-41Z" fill="url(#hatch)" />
+            <g stroke="#232520" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round">
+              <path d="m21 112 73-35 84 31v16l-75 37-82-34Z" fill="#c4c5bb" />
+              <path d="m21 112 82 34 75-38-84-31Z" fill="#fffdf2" />
+              <path d="m21 112 82 34v15l-82-34Z" fill="#f5f4eb" />
+              <path d="M103 146v15l75-37v-16Z" fill="url(#dots)" />
+              <path d="m21 91 73-34 84 31v16l-75 37-82-34Z" fill="#c4c5bb" />
+              <path d="m21 91 82 34 75-37-84-31Z" fill="#fffdf2" />
+              <path d="m21 91 82 34v16l-82-34Z" fill="#f5f4eb" />
+              <path d="M103 125v16l75-37V88Z" fill="url(#dots)" />
+              <path d="m30 102 16 7m-16 14 16 7" stroke-width="3" stroke="#f26629" />
+              <path d="m81 124 11 5m-11 16 11 5" stroke-width="2.4" />
+              <path d="m70 95 52-23 32 13-54 24Z" fill="url(#hatch)" stroke="none" />
+              <path
+                d="M67 82c-7-18-1-44 12-56 9-9 19-14 31-12l15 5c24 8 30 42 17 66-9 19-28 30-45 24L82 103Q72 99 67 82Z"
+                fill="#ffb278"
+              />
+              <ellipse
+                cx="112"
+                cy="64"
+                rx="37"
+                ry="47"
+                transform="rotate(20 112 64)"
+                fill="#ff692b"
+              />
+              <path d="m88 65 16 19 33-39" fill="none" stroke-width="11" />
+              <path d="m88 65 16 19 33-39" fill="none" stroke="#fffdf2" stroke-width="6.5" />
+              <path d="m41 43 11 5m-1-25 10 10m86-8 10-11m2 23 10-4" stroke-width="2.8" />
+            </g>
+          </symbol>
+        </defs>
+      </svg>
+    </template>
+    <script>
+      const $ = (selector) => document.querySelector(selector);
+      const panels = Array.from(document.querySelectorAll(".skill-panel"));
+      const tabs = Array.from(document.querySelectorAll(".skill-tabs button"));
+      const names = panels.map((panel) => panel.querySelector("h3 code").textContent.slice(1));
+      const drawings = ["machine", "folder", "request", "plan", "verify"];
+      const titles = ["首次搭建环境", "准备当课工程", "选一种方式整理资料", "进入逐课手册"];
+      const artDefs = $("#artwork").content.querySelector("defs").outerHTML;
+      const board = $("#board"),
+        zoom = $("#mapZoom");
+      const narrow = matchMedia("(max-width: 840px)");
+      function diagram(compact = false) {
+        const width = compact ? 400 : 1240,
+          height = compact ? 681 : 374;
+        const styles = `
+ .map{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;fill:#21231f}
+ .map .stage{font-size:20px;font-weight:670}
+ .map .digit,.map .slug,.map .tag{font-family:"SFMono-Regular",Menlo,Consolas,"Liberation Mono",monospace}
+ .map .digit{font-size:17px;fill:#ce460e;font-weight:700}
+ .map .slug{font-size:18px;font-weight:650;letter-spacing:-.45px}
+ .map .caption{font-size:16px;fill:#555b52;font-weight:480}
+ .map .option{font-size:19px;font-weight:670}
+ .map .tag{font-size:16px;font-weight:700;fill:white}
+ .map .small{font-size:15px;fill:#595f54}
+ .map .item{cursor:pointer}
+ .map .hit{fill:transparent;stroke:transparent}
+ .map .item:focus-visible{outline:none}
+ .map .item:focus-visible .hit{stroke:#ed5c20;stroke-width:2}
+ .map .current .hit{fill:#ff70200c;stroke:#ce460e;stroke-width:1.5}
+ .map .current .slug{fill:#ad3b0b}
+ @media(hover:hover){.map .item:hover .slug{fill:#bd410f}.map .item:hover .hit{fill:#f75e1d09;stroke:#f5a880;stroke-width:1.2}.map .item:hover{opacity:1}}
+ .map.compact .slug{font-size:16.25px}.map.compact .stage{font-size:17px}.map.compact .digit{font-size:15px}
+ .map.compact .option{font-size:17px}.map.compact .caption{font-size:15px}`;
+        const title = (n, x, y, anchor = "middle") =>
+          `<text x="${x}" y="${y}" text-anchor="${anchor}" class="stage"><tspan class="digit">0${n + 1}</tspan><tspan dx="10">${titles[n]}</tspan></text>`;
+        const label = (x, y, text, cls = "caption", anchor = "middle") =>
+          `<text x="${x}" y="${y}" class="${cls}" text-anchor="${anchor}">${text}</text>`;
+        const art = (n, x, y, w, h) =>
+          `<use href="#${drawings[n]}" x="${x}" y="${y}" width="${w}" height="${h}"/>`;
+        const arrow = (d, end = true) =>
+          `<path d="${d}" stroke="#2b3029" stroke-width="2.3" fill="none" ${end ? 'marker-end="url(#arr)"' : ""}/>`;
+        const box = (n, x, y, w, h, body) =>
+          `<g class="item" data-go="${n}" tabindex="0" role="button" aria-label="${names[n] ? "查看 " + names[n] + " 用法" : "打开逐课手册"}"><rect class="hit" x="${x}" y="${y}" width="${w}" height="${h}" rx="11"/>${body}</g>`;
+        const mark = (letter, x, y) =>
+          `<rect x="${x}" y="${y - 17}" width="24" height="23" rx="5" fill="#be450e"/>${label(x + 12, y, letter, "tag")}`;
+        const ab = (x, y) =>
+          ["A", "B"]
+            .map((letter, i) => {
+              const a = x + i * 111;
+              return `<g>${mark(letter, a, y)}${label(a + 30, y + 1, i ? "单独选练" : "连续跟课", "caption", "start")}</g>`;
+            })
+            .join("");
+        const xy = (i, x, y) => {
+          const letter = i ? "Y" : "X",
+            l = x + (compact ? 116 : 119);
+          return box(
+            i + 2,
+            x - 5,
+            y,
+            compact ? 311 : 327,
+            compact ? 109 : 118,
+            art(i + 2, x, y + 5, compact ? 103 : 112, compact ? 98 : 108) +
+              mark(letter, l, y + 32) +
+              label(l + 32, y + 33, i ? "参考老师的方案" : "从 PRD 开始", "option", "start") +
+              label(l, y + 64, names[i + 2], "slug", "start") +
+              label(l, y + 92, i ? "带入需求和参考方案" : "带入需求，自己设计", "caption", "start"),
+          );
+        };
+        const cycle = (d, x, y, w = 170) =>
+          `<path d="${d}" fill="none" stroke="#787e72" stroke-width="1.6" stroke-dasharray="5 5" marker-end="url(#arr)"/><rect x="${x - w / 2}" y="${y - 18}" rx="4" width="${w}" height="25" fill="#fefefa"/>${label(x, y, "下一课从准备工程开始", "small")}`;
+        let content;
+        if (!compact) {
+          content =
+            title(0, 131, 43) +
+            title(1, 421, 43) +
+            title(2, 796, 43) +
+            title(3, 1110, 43) +
+            arrow("M227 160H312") +
+            arrow("M523 160H564", false) +
+            arrow("M564 160Q582 160 582 142V132Q582 114 600 114H629") +
+            arrow("M564 160Q582 160 582 178V237Q582 255 600 255H629") +
+            arrow("M969 114H978Q993 114 993 129V142Q993 160 1009 160H1022") +
+            arrow("M969 255H978Q993 255 993 240V178Q993 160 1009 160H1022") +
+            box(
+              0,
+              11,
+              59,
+              218,
+              259,
+              art(0, 31, 66, 194, 180) +
+                label(131, 269, names[0], "slug") +
+                label(131, 302, "已有环境可跳过"),
+            ) +
+            box(
+              1,
+              305,
+              59,
+              232,
+              259,
+              art(1, 321, 66, 200, 180) + label(421, 269, names[1], "slug") + ab(318, 302),
+            ) +
+            xy(0, 641, 59) +
+            xy(1, 641, 200) +
+            box(
+              4,
+              1001,
+              59,
+              222,
+              259,
+              art(4, 1018, 68, 188, 176) +
+                label(1110, 270, "设计、实现、验收", "option") +
+                label(1110, 302, "保存本课进度"),
+            ) +
+            cycle("M1110 319v12q0 12-12 12H433q-12 0-12-12v-12", 772, 348);
+        } else {
+          content =
+            box(
+              0,
+              6,
+              6,
+              383,
+              116,
+              art(0, 11, 12, 113, 100) +
+                title(0, 139, 35, "start") +
+                label(139, 68, names[0], "slug", "start") +
+                label(139, 97, "已有环境可跳过", "caption", "start"),
+            ) +
+            arrow("M65 112v31") +
+            box(
+              1,
+              6,
+              142,
+              383,
+              120,
+              art(1, 10, 149, 112, 104) +
+                title(1, 139, 173, "start") +
+                label(139, 206, names[1], "slug", "start") +
+                ab(139, 236),
+            ) +
+            title(2, 139, 294, "start") +
+            arrow("M65 254v9q0 14-12 14h-2q-12 0-12 12v71h30") +
+            arrow("M65 254v9q0 14-12 14h-2q-12 0-12 12v185h30") +
+            xy(0, 73, 306) +
+            xy(1, 73, 421) +
+            arrow("M375 367h4q9 0 9 10v166q0 10-10 10h-102q-12 0-12 12v6") +
+            arrow("M375 481h4q9 0 9 10v52q0 10-10 10h-102q-12 0-12 12v6") +
+            box(
+              4,
+              6,
+              565,
+              383,
+              109,
+              art(4, 12, 567, 110, 100) +
+                title(3, 139, 591, "start") +
+                label(139, 623, "设计、实现、验收", "option", "start") +
+                label(139, 651, "保存本课进度", "caption", "start"),
+            );
+        }
+        return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" class="map${compact ? " compact" : ""}" role="group" aria-label="Compass 跟随开发流程"><title>Compass 跟随开发流程</title><desc>首次搭建环境，每课准备工程，再选一种方式带入资料。完成开发和验收后保存进度，下一课从准备工程开始。</desc>${artDefs}<style>${styles}</style><rect width="100%" height="100%" fill="#fefefa"/><rect width="100%" height="100%" fill="url(#faint)"/>${content}</svg>`;
+      }
+
+      let current = 0;
+      function selectSkill(index) {
+        current = index;
+        for (const [i, tab] of tabs.entries()) {
+          tab.setAttribute("aria-pressed", String(i === current));
+          panels[i].hidden = i !== current;
+        }
+        board.querySelectorAll("[data-go]").forEach((item) => {
+          const selected = Number(item.dataset.go) === current;
+          item.classList.toggle("current", selected);
+        });
+      }
+      function draw() {
+        board.innerHTML = diagram(narrow.matches && !zoom.open);
+        selectSkill(current);
+      }
+      function followStep(event) {
+        const step = event.target.closest("[data-go]");
+        if (!step) return;
+        if (event.type === "keydown" && event.key !== "Enter" && event.key !== " ") return;
+        event.preventDefault();
+        if (zoom.open) zoom.close();
+        const index = Number(step.dataset.go);
+        if (index === panels.length) {
+          $("#lessons").click();
+          return;
+        }
+        selectSkill(index);
+        tabs[index].focus({ preventScroll: true });
+        $("#usage").scrollIntoView({ block: "start" });
+      }
+      board.addEventListener("click", followStep);
+      board.addEventListener("keydown", followStep);
+      tabs.forEach((tab, i) => tab.addEventListener("click", () => selectSkill(i)));
+      narrow.addEventListener("change", draw);
+      $("#expand").onclick = () => {
+        zoom.append(board);
+        zoom.showModal();
+        draw();
+      };
+      $("#unzoom").onclick = () => zoom.close();
+      zoom.onclose = () => {
+        $("#flow").append(board);
+        draw();
+      };
+      draw();
+      $("#downloadGraph").onclick = () => {
+        const svg = new DOMParser().parseFromString(diagram(), "image/svg+xml").documentElement;
+        svg.setAttribute("width", "1240");
+        svg.setAttribute("height", "374");
+        svg
+          .querySelectorAll(".item")
+          .forEach((el) =>
+            ["role", "tabindex", "data-go"].forEach((attr) => el.removeAttribute(attr)),
+          );
+        svg.querySelector("style").textContent = svg
+          .querySelector("style")
+          .textContent.replace(/cursor:pointer/g, "cursor:default")
+          .replace(/@media\(hover:hover\).*$/m, "");
+        const url = URL.createObjectURL(
+          new Blob([new XMLSerializer().serializeToString(svg)], {
+            type: "image/svg+xml;charset=utf-8",
+          }),
+        );
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "Compass-跟随开发流程.svg";
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 30000);
+      };
+
+      for (const button of document.querySelectorAll(".example button")) {
+        const example = button.previousElementSibling;
+        let reset;
+        button.addEventListener("click", async () => {
+          try {
+            await navigator.clipboard.writeText(example.textContent);
+            button.textContent = "已复制";
+          } catch {
+            const range = document.createRange();
+            range.selectNodeContents(example);
+            const selection = window.getSelection();
+            selection.removeAllRanges();
+            selection.addRange(range);
+            button.textContent = "已选中，请手动复制";
+          }
+          clearTimeout(reset);
+          reset = setTimeout(() => (button.textContent = "复制"), 2500);
+        });
+      }
+    </script>
+  <script>
+        if (location.protocol === "file:") {
+          const site = "https://shanggqm.github.io/compass/";
+          for (const a of document.querySelectorAll('a[href^="https://shanggqm.github.io/compass/follow-along/"]')) {
+            const file = a.getAttribute("href").slice("https://shanggqm.github.io/compass/follow-along/".length);
+            a.href = site + (a.hasAttribute("download") ? "follow-along/" + file : "practice/?page=" + encodeURIComponent(file));
+          }
+        }
+      </script></body>
+</html>

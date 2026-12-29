@@ -49,3 +49,6 @@ uv.lock
 
 # The installer compares existing skills and prompts byte for byte.
 /docs/guides/follow-along/assets/
+
+# Personal study layer: exported teacher notes stay byte-identical to the published files.
+/learning/
